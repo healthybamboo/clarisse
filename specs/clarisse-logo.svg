@@ -1,0 +1,101 @@
+<svg width="980" height="660" viewBox="0 0 980 660" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, sans-serif">
+  <defs>
+    <style>.serif{font-family:Georgia,'Times New Roman',serif}.mono{font-family:ui-monospace,monospace}</style>
+    <linearGradient id="em" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient>
+    <g id="mk">
+      <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#em)" stroke-width="14" stroke-linecap="round"/>
+      <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#293330" stroke-width="13" stroke-linecap="round"/>
+      <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#293330" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="mkLight">
+      <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#em)" stroke-width="14" stroke-linecap="round"/>
+      <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#EAEDE5" stroke-width="13" stroke-linecap="round"/>
+      <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#EAEDE5" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- 背景: 上=ライト / 下=ダーク -->
+  <rect width="980" height="360" fill="#EAEDE5"/>
+  <rect y="360" width="980" height="300" fill="#1B211E"/>
+
+  <!-- ===================== ライト ===================== -->
+  <text x="48" y="44" class="mono" font-size="12" fill="#697670">LOGO ／ ライトモード</text>
+
+  <!-- 主役マーク -->
+  <g transform="translate(140,180) scale(1.55)"><use href="#mk"/></g>
+
+  <!-- 横ロックアップ -->
+  <g transform="translate(300,108)">
+    <g transform="translate(34,46) scale(0.55)"><use href="#mk"/></g>
+    <text x="92" y="42" class="serif" font-size="40" font-weight="600" fill="#293330" letter-spacing="0.5">Clarisse</text>
+    <text x="94" y="68" class="mono" font-size="12" fill="#697670" letter-spacing="1.5">炎の向こうの、その裏側へ</text>
+  </g>
+
+  <!-- 縦ロックアップ -->
+  <g transform="translate(330,210)">
+    <g transform="translate(54,36) scale(0.52)"><use href="#mk"/></g>
+    <text x="54" y="106" text-anchor="middle" class="serif" font-size="23" font-weight="600" fill="#293330">Clarisse</text>
+  </g>
+
+  <!-- アプリアイコン -->
+  <g transform="translate(560,116)">
+    <text x="0" y="-10" class="mono" font-size="11" fill="#697670">アプリアイコン</text>
+    <rect x="0" y="0" width="116" height="116" rx="26" fill="#EAEDE5" stroke="#CFD6C9"/>
+    <g transform="translate(58,66) scale(0.64)"><use href="#mk"/></g>
+  </g>
+
+  <!-- 各サイズ(縦に揃えて重なり回避) -->
+  <g transform="translate(720,106)"><text x="0" y="-10" class="mono" font-size="11" fill="#697670">サイズ展開</text></g>
+  <g transform="translate(724,116)">
+    <rect width="56" height="56" rx="13" fill="#EAEDE5" stroke="#CFD6C9"/><g transform="translate(28,32) scale(0.30)"><use href="#mk"/></g>
+    <text x="70" y="34" class="mono" font-size="10" fill="#9AA69E">48 px</text>
+  </g>
+  <g transform="translate(724,184)">
+    <rect width="40" height="40" rx="9" fill="#EAEDE5" stroke="#CFD6C9"/><g transform="translate(20,23) scale(0.21)"><use href="#mk"/></g>
+    <text x="54" y="26" class="mono" font-size="10" fill="#9AA69E">32 px</text>
+  </g>
+  <g transform="translate(724,238)">
+    <rect width="28" height="28" rx="6" fill="#EAEDE5" stroke="#CFD6C9"/><g transform="translate(14,16) scale(0.145)"><use href="#mk"/></g>
+    <text x="42" y="19" class="mono" font-size="10" fill="#9AA69E">20 px</text>
+  </g>
+
+  <!-- ===================== ダーク ===================== -->
+  <text x="48" y="404" class="mono" font-size="12" fill="#9AA69E">LOGO ／ ダークモード</text>
+
+  <!-- 主役マーク -->
+  <g transform="translate(140,532) scale(1.55)"><use href="#mkLight"/></g>
+
+  <!-- 横ロックアップ -->
+  <g transform="translate(300,468)">
+    <g transform="translate(34,46) scale(0.55)"><use href="#mkLight"/></g>
+    <text x="92" y="42" class="serif" font-size="40" font-weight="600" fill="#EAEDE5" letter-spacing="0.5">Clarisse</text>
+    <text x="94" y="68" class="mono" font-size="12" fill="#9AA69E" letter-spacing="1.5">炎の向こうの、その裏側へ</text>
+  </g>
+
+  <!-- 縦ロックアップ -->
+  <g transform="translate(330,560)">
+    <g transform="translate(54,30) scale(0.52)"><use href="#mkLight"/></g>
+    <text x="54" y="100" text-anchor="middle" class="serif" font-size="23" font-weight="600" fill="#EAEDE5">Clarisse</text>
+  </g>
+
+  <!-- アプリアイコン -->
+  <g transform="translate(560,476)">
+    <text x="0" y="-10" class="mono" font-size="11" fill="#9AA69E">アプリアイコン</text>
+    <rect x="0" y="0" width="116" height="116" rx="26" fill="#11150F"/>
+    <g transform="translate(58,66) scale(0.64)"><use href="#mkLight"/></g>
+  </g>
+
+  <!-- 各サイズ -->
+  <g transform="translate(724,476)">
+    <rect width="56" height="56" rx="13" fill="#11150F"/><g transform="translate(28,32) scale(0.30)"><use href="#mkLight"/></g>
+    <text x="70" y="34" class="mono" font-size="10" fill="#697670">48 px</text>
+  </g>
+  <g transform="translate(724,544)">
+    <rect width="40" height="40" rx="9" fill="#11150F"/><g transform="translate(20,23) scale(0.21)"><use href="#mkLight"/></g>
+    <text x="54" y="26" class="mono" font-size="10" fill="#697670">32 px</text>
+  </g>
+  <g transform="translate(724,598)">
+    <rect width="28" height="28" rx="6" fill="#11150F"/><g transform="translate(14,16) scale(0.145)"><use href="#mkLight"/></g>
+    <text x="42" y="19" class="mono" font-size="10" fill="#697670">20 px</text>
+  </g>
+</svg>
