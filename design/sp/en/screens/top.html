@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — Today</title>
+<link rel="stylesheet" href="../../../theme.css">
+<link rel="stylesheet" href="../../sp.css">
+<link rel="icon" type="image/svg+xml" href="../../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  .breaking{display:flex;align-items:center;gap:9px;margin:14px 0 0;padding:10px 13px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-1)}
+  .breaking .dot{width:7px;height:7px;border-radius:50%;background:var(--cat-breaking);
+    box-shadow:0 0 0 4px rgba(192,57,43,.14);flex:none}
+  .breaking .lb{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--cat-breaking);flex:none}
+  .breaking .tx{font-size:12.5px;font-weight:500;line-height:1.4;color:var(--ink)}
+
+  .hero{margin-top:14px;border-radius:var(--r-xl);overflow:hidden;border:1px solid var(--line);box-shadow:var(--sh-2)}
+  .hero .pic{position:relative;min-height:220px;padding:20px 18px;color:#F7F3EB;display:flex;flex-direction:column;justify-content:flex-end;
+    background:
+      radial-gradient(360px 220px at 88% 112%, rgba(242,163,94,.28), transparent 60%),
+      linear-gradient(100deg, rgba(16,20,15,.94) 8%, rgba(19,24,19,.7) 55%, rgba(22,27,21,.35) 100%),
+      url("../../../assets/hero.jpg") center/cover no-repeat}
+  .hero .kicker{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--ember-soft);text-transform:uppercase}
+  .hero h1{font-family:var(--serif);font-size:24px;font-weight:600;line-height:1.32;margin:8px 0 0}
+  .hero .meta{font-family:var(--mono);font-size:11px;color:#CCD2C8;margin-top:10px}
+  .hero .trace{margin-top:12px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#F8B87E}
+  .shelf{background:var(--surface);padding:13px 15px}
+  .shelf .bl{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:9px;letter-spacing:.5px}
+  .shelf .chain{display:flex;align-items:center;gap:9px}
+  .shelf .cnode{flex:1;min-width:0;border-radius:var(--r-sm);padding:8px 10px;border:1px solid}
+  .shelf .cnode i{display:block;font-family:var(--mono);font-size:9px;font-style:normal;margin-bottom:2px}
+  .shelf .cnode span{font-size:12px;font-weight:600;line-height:1.3;display:block}
+  .shelf .cnode.cause{background:var(--cause-tint);border-color:var(--cause-line)}.shelf .cnode.cause i{color:var(--cause)}
+  .shelf .cnode.future{background:var(--future-tint);border-color:var(--future-line)}.shelf .cnode.future i{color:var(--future)}
+  .shelf .ar{flex:none;color:var(--faint)}
+  .shelf .open{display:block;margin-top:11px;font-family:var(--mono);font-size:11px;color:var(--ember);font-weight:600;text-align:right}
+
+  .most{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:4px 15px 8px;margin-top:16px}
+  .most .row{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--hairline);align-items:baseline;text-decoration:none;color:inherit}
+  .most .row:last-child{border-bottom:0}
+  .most .n{font-family:var(--serif);font-size:17px;font-weight:600;color:var(--faint);width:16px;flex:none}
+  .most .row.top .n{color:var(--ember)}
+  .most .row h3{font-size:13px;font-weight:600;line-height:1.5;margin:0;color:var(--ink)}
+  .most .row .m{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px}
+
+  .colh{font-family:var(--serif);font-size:16px;font-weight:700;margin:28px 4px 2px;padding-bottom:10px;border-bottom:1px solid var(--hairline)}
+  .hl{display:block;padding:14px 4px;border-bottom:1px solid var(--hairline);text-decoration:none}
+  .hl span{display:block;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--ink)}
+  .hl em{display:block;font-family:var(--mono);font-style:normal;font-size:9.5px;color:var(--faint);margin-top:5px}
+</style>
+</head>
+<body class="sp">
+
+<header class="appbar">
+  <button class="flame" id="flame" aria-label="Clarisse">
+    <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+      <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+      <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+      <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+      <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <span class="wm">Clarisse</span>
+  <span class="spacer"></span>
+  <button class="iconbtn" aria-label="Search">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg>
+  </button>
+  <button class="iconbtn" id="darktoggle" aria-label="Theme">🌙</button>
+</header>
+
+<nav class="catbar">
+  <a class="on" href="top.html">Today</a>
+  <a href="map.html">Breaking</a>
+  <a href="map.html">Business</a>
+  <a href="map.html">World</a>
+  <a href="map.html">Tech</a>
+  <a href="map.html">Japan</a>
+  <a href="map.html">Life</a>
+</nav>
+
+<div class="ticker">
+  <span class="lbl">🕸 Where opinion splits</span>
+  <span class="sig"><b>The weak yen</b><span class="bar"><i style="width:52%"></i><u style="width:48%"></u></span><span class="pct">Fix 52 / Accept 48</span></span>
+  <span class="sig"><b>Rising prices</b><span class="bar"><i style="width:58%"></i><u style="width:42%"></u></span><span class="pct">Defend 58 / Accept 42</span></span>
+  <span class="sig"><b>AI regulation</b><span class="bar"><i style="width:39%"></i><u style="width:61%"></u></span><span class="pct">Caution 39 / Support 61</span></span>
+  <span class="sig"><b>Mideast oil</b><span class="bar"><i style="width:54%"></i><u style="width:46%"></u></span><span class="pct">Alarm 54 / Calm 46</span></span>
+</div>
+
+<main class="scr">
+  <a class="breaking" href="map.html">
+    <span class="dot"></span><span class="lb">BREAKING</span>
+    <span class="tx">Undersea cable cuts slow the internet across three continents — carriers convene emergency talks</span>
+  </a>
+
+  <article class="hero">
+    <a class="pic" href="map.html" style="text-decoration:none">
+      <span class="kicker">Business · Markets</span>
+      <h1>Yen breaks 160<br>to the dollar</h1>
+      <span class="meta">18 min ago · 2,310 comments</span>
+      <span class="trace">🕸 Trace what's behind this →</span>
+    </a>
+    <div class="shelf">
+      <div class="bl">THE STORY BEHIND</div>
+      <div class="chain">
+        <span class="cnode cause"><i>CAUSE · 78%</i><span>A wide U.S.–Japan rate gap</span></span>
+        <span class="ar">▸</span>
+        <span class="cnode future"><i>NEXT · 72%</i><span>Costlier imports squeeze households</span></span>
+      </div>
+      <a class="open" href="map.html">Open the map →</a>
+    </div>
+  </article>
+
+  <div class="sec"><h2>Most read now</h2></div>
+  <div class="most">
+    <a class="row top" href="map.html"><span class="n">1</span><div><h3>Yen breaks 160 to the dollar, households say they're at the limit</h3><div class="m">Market Wire · 2,310</div></div></a>
+    <a class="row top" href="map.html"><span class="n">2</span><div><h3>Tensions spike in the Middle East, oil swings wildly</h3><div class="m">World Wire · 890</div></div></a>
+    <a class="row top" href="map.html"><span class="n">3</span><div><h3>Sweeping AI rules by spring, creators reel</h3><div class="m">Tech Ledger · 1,670</div></div></a>
+    <a class="row" href="map.html"><span class="n">4</span><div><h3>Record rain hits the capital, transit snarls</h3><div class="m">Regional News · 760</div></div></a>
+    <a class="row" href="article.html"><span class="n">5</span><div><h3>“Why does it keep happening?” — a column</h3><div class="m">by C. McClellan · 451</div></div></a>
+  </div>
+
+  <div class="adband" style="margin-top:16px"><span class="tag">AD</span>
+    <div class="im" style="background:linear-gradient(135deg,#1f3a52,#2a6f8f)">MC</div>
+    <div class="ct"><div class="br">Meridian Capital</div><div class="hd">Volatile FX markets? Start with a free portfolio review.</div></div>
+  </div>
+
+  <div class="sec"><h2>What to follow now</h2><span class="r">with a map behind it</span></div>
+  <a class="newsrow" href="map.html"><div class="txt"><div class="kick" style="color:var(--cat-world)">World</div><h3>Tensions spike in the Middle East, oil swings wildly</h3><div class="m">World Wire · 34 min ago · 890</div></div><div class="rt"><img src="../../../assets/oil.jpg" alt=""></div></a>
+  <a class="newsrow" href="map.html"><div class="txt"><div class="kick" style="color:var(--cat-it)">Tech</div><h3>Sweeping AI rules by spring, creators reel</h3><div class="m">Tech Ledger · 52 min ago · 1,670</div></div><div class="rt"><img src="../../../assets/ai.jpg" alt=""></div></a>
+  <a class="newsrow" href="map.html"><div class="txt"><div class="kick" style="color:var(--cat-domestic)">Japan</div><h3>Record rain hits the capital, transit snarls</h3><div class="m">Regional News · 1 hour ago · 760</div></div><div class="rt"><img src="../../../assets/rain.jpg" alt=""></div></a>
+  <a class="newsrow" href="map.html"><div class="txt"><div class="kick" style="color:var(--cat-life)">Life</div><h3>Another season of price hikes — even that staple, now</h3><div class="m">Everyday Living · 2 hours ago · 1,580</div></div><div class="rt"><img src="../../../assets/grocery.jpg" alt=""></div></a>
+
+  <div class="colh" style="color:var(--cat-econ)">Business</div>
+  <a class="hl" href="map.html"><span>Markets split over whether the BOJ should hike again</span><em>Market Wire · 40 min ago</em></a>
+  <a class="hl" href="map.html"><span>Earnings season: the weak yen sorts winners from losers</span><em>Business Daily · 1 hour ago</em></a>
+  <a class="hl" href="map.html"><span>Signs of a consumer slowdown as thrift takes hold</span><em>Everyday Living · 2 hours ago</em></a>
+
+  <div class="colh" style="color:var(--cat-world)">World</div>
+  <a class="hl" href="map.html"><span>Washington signals tougher tariffs on China again</span><em>World Wire · 25 min ago</em></a>
+  <a class="hl" href="map.html"><span>Europe's energy prices turn higher again</span><em>World Wire · 1 hour ago</em></a>
+  <a class="hl" href="map.html"><span>Emerging-market currencies under pressure as outflows quicken</span><em>Global Economy · 2 hours ago</em></a>
+
+  <div class="colh" style="color:var(--cat-it)">Technology</div>
+  <a class="hl" href="map.html"><span>Chip giant pulls forward next-gen production</span><em>Tech Ledger · 30 min ago</em></a>
+  <a class="hl" href="map.html"><span>Major platform to sharply restrict minors' use</span><em>Tech Ledger · 1 hour ago</em></a>
+
+  <p class="note">Tap a story to trace the causal map behind it.<br>For Fahrenheit 451° — where paper burns, and curiosity ignites.</p>
+</main>
+
+<nav class="tabbar">
+  <a class="tab on" href="top.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-7 8 7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h12v-9" stroke-linecap="round" stroke-linejoin="round"/></svg>Today</a>
+  <a class="tab" href="map.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="8" r="2"/><circle cx="12" cy="19" r="2"/><path d="M7 6.6l9.6 1M17.6 10 13 16.6M10.6 17.5 6.4 8" stroke-linecap="round"/></svg>Map</a>
+  <a class="tab" href="opinion.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16h16" stroke-linecap="round"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/><path d="M8 8v4M16 8v4" stroke-linecap="round" opacity=".5"/></svg>Opinion</a>
+  <a class="tab" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h9M17 8h3M4 16h3M11 16h9" stroke-linecap="round"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/></svg>Sources</a>
+</nav>
+
+<script>
+  (function(){
+    var root=document.documentElement, dt=document.getElementById('darktoggle');
+    function sync(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀' : '🌙'; }
+    sync();
+    dt.addEventListener('click',function(){
+      var d=root.getAttribute('data-theme')!=='dark';
+      root.setAttribute('data-theme',d?'dark':'light');
+      try{localStorage.setItem('clarisse-theme',d?'dark':'light');}catch(e){} sync();
+    });
+  })();
+</script>
+</body>
+</html>

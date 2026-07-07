@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — Causal map</title>
+<link rel="stylesheet" href="../../../theme.css">
+<link rel="stylesheet" href="../../sp.css">
+<link rel="icon" type="image/svg+xml" href="../../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  .mlabel{font-family:var(--mono);font-size:10.5px;margin:18px 2px 10px;letter-spacing:.2px}
+  .mlabel.cause{color:var(--cause)} .mlabel.future{color:var(--future)}
+
+  /* ── Causal thread: one spine threads causes → focus → futures ── */
+  .thread{position:relative;margin:4px 0 2px}
+  .thread::before{content:"";position:absolute;left:16px;top:6px;bottom:6px;width:3px;border-radius:2px;
+    background:linear-gradient(180deg,var(--cause) 0%,var(--ember) 48%,var(--future) 100%);opacity:.55}
+  .frow{position:relative;padding-left:38px}
+  .frow + .frow{margin-top:12px}
+  .frow::before{content:"";position:absolute;left:19px;top:24px;width:19px;height:3px;opacity:.55}
+  .frow.c::before{background:var(--cause)} .frow.f::before{background:var(--future)}
+  .knob{position:absolute;left:10px;top:17px;width:15px;height:15px;border-radius:50%;
+    background:var(--surface);border:3px solid var(--line);z-index:2}
+  .frow.c .knob{border-color:var(--cause)} .frow.f .knob{border-color:var(--future)}
+  .frow.focusrow > .knob{width:21px;height:21px;left:7px;top:calc(50% - 10px);
+    background:var(--ember);border-color:var(--surface);box-shadow:0 0 0 4px var(--ember-tint),var(--sh-1)}
+  .frow.focusrow::before{top:calc(50% - 1px);left:20px;width:18px;background:var(--ember);opacity:.6}
+  .kids{display:none;position:relative;margin:11px 0 0;padding-left:20px}
+  .kids.open{display:block}
+  .kids::before{content:"";position:absolute;left:6px;top:-7px;bottom:12px;width:2px;opacity:.4}
+  .frow.c .kids::before{background:var(--cause)} .frow.f .kids::before{background:var(--future)}
+  .krow{position:relative;padding-left:20px}
+  .krow + .krow{margin-top:9px}
+  .krow::before{content:"";position:absolute;left:6px;top:22px;width:14px;height:2px;opacity:.55}
+  .frow.c .krow::before{background:var(--cause)} .frow.f .krow::before{background:var(--future)}
+  .krow > .knob{left:1px;top:17px;width:11px;height:11px;border-width:2.5px}
+  .junction{display:flex;align-items:center;justify-content:center;gap:7px;margin:13px 0;
+    font-family:var(--mono);font-size:11px}
+  .junction.cause{color:var(--cause)} .junction.future{color:var(--future)}
+  .junction .chev{font-size:12px}
+
+  .mnode.tap{cursor:pointer}
+  .mnode.focused{border-color:var(--ember);box-shadow:0 0 0 2px var(--ember-tint),var(--sh-2)}
+  .mnode .toggle{display:inline-block;margin-top:9px;font-family:var(--mono);font-size:10px;
+    color:var(--muted);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px 10px;cursor:pointer}
+  .mnode.tap:active{transform:scale(.99)}
+
+  .root{border:2px solid var(--ink);border-radius:var(--r-lg);overflow:hidden;background:var(--surface);box-shadow:var(--sh-3)}
+  .root.focused{box-shadow:0 0 0 3px var(--ember-tint),var(--sh-3)}
+  .root .rthumb{height:150px;position:relative;background:var(--bg-sunk);overflow:hidden}
+  .root .rthumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .root .chip-focus{position:absolute;top:11px;left:12px;font-family:var(--mono);font-size:10px;color:#fff;
+    background:var(--ember);border-radius:var(--r-pill);padding:3px 11px;font-weight:600}
+  .root .rbody{padding:14px 16px 16px}
+  .root .rt{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--ink);line-height:1.2}
+  .root .rc{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:6px}
+
+  /* Opinion map (inside bottom sheet) */
+  .sheet .od{font-size:12.5px;color:var(--muted);line-height:1.65;margin:2px 0 12px}
+  .sheet .cov{font-family:var(--mono);font-size:10px;color:var(--muted);margin:0 0 14px;line-height:1.6}
+  .sheet .cov b{color:var(--ink)}
+  .srclabel{font-family:var(--mono);font-size:10px;color:var(--muted);margin:15px 0 8px}
+  .srcs{display:flex;flex-direction:column;gap:9px}
+  .op-more{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;
+    padding:13px 15px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);
+    text-decoration:none;color:var(--ink);font-size:12.5px;font-weight:600}
+  .op-more .arw{font-family:var(--mono);color:var(--ember);font-size:12px}
+</style>
+</head>
+<body class="sp">
+
+<header class="appbar">
+  <button class="back" onclick="location.href='top.html'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Today</button>
+  <span class="abt">🕸 Causal map</span>
+  <span class="spacer"></span>
+  <button class="iconbtn" id="darktoggle" aria-label="Theme">🌙</button>
+</header>
+
+<main class="scr">
+  <div class="crumb"><span class="web">🕸</span> Business <span style="opacity:.4">›</span> <b>Yen breaks 160 to the dollar</b></div>
+
+  <div class="mlabel cause">▲ WHY IT HAPPENED — causes (deeper roots higher · tap for the opinion map)</div>
+
+  <div class="thread">
+    <!-- Causes -->
+    <div class="frow c">
+      <span class="knob"></span>
+      <a class="mnode cause tap" data-title="A wide U.S.–Japan rate gap" data-desc="U.S. rates high, Japan's low. The wider the gap, the more the yen gets sold.">
+        <div class="nh"><span class="kind">Fact</span><span class="prob">78%</span><span class="eye">👁 Opinion</span></div>
+        <div class="tt">A wide U.S.–Japan rate gap</div><div class="desc">U.S. rates high, Japan's low. The wider the gap, the more the yen gets sold.</div>
+        <span class="toggle" data-kids>▸ 2 deeper causes</span>
+      </a>
+      <div class="kids">
+        <div class="krow"><span class="knob"></span><a class="mnode cause tap" data-title="The BOJ is cautious on hikes" data-desc="Wary of hurting growth, the BOJ is slow to raise rates."><div class="nh"><span class="kind">Context</span><span class="prob">70%</span><span class="eye">👁 Opinion</span></div><div class="tt">The BOJ is cautious on hikes</div><div class="desc">Wary of hurting growth, the BOJ is slow to raise rates.</div></a></div>
+        <div class="krow"><span class="knob"></span><a class="mnode cause tap" data-title="U.S. rates stay higher for longer" data-desc="Sticky inflation keeps U.S. rates elevated, lifting the dollar."><div class="nh"><span class="kind">Fact</span><span class="prob">66%</span><span class="eye">👁 Opinion</span></div><div class="tt">U.S. rates stay higher for longer</div><div class="desc">Sticky inflation keeps U.S. rates elevated, lifting the dollar.</div></a></div>
+      </div>
+    </div>
+    <div class="frow c">
+      <span class="knob"></span>
+      <a class="mnode cause tap" data-title="The BOJ's easy-money stance" data-desc="Continued large-scale easing keeps weighing on the yen.">
+        <div class="nh"><span class="kind">Context</span><span class="prob">60%</span><span class="eye">👁 Opinion</span></div>
+        <div class="tt">The BOJ's easy-money stance</div><div class="desc">Continued large-scale easing keeps weighing on the yen.</div>
+        <span class="toggle" data-kids>▸ 1 deeper cause</span>
+      </a>
+      <div class="kids">
+        <div class="krow"><span class="knob"></span><a class="mnode cause tap" data-title="Years of deflation and low growth" data-desc="Persistent low growth makes easing hard to exit."><div class="nh"><span class="kind">Context</span><span class="prob">55%</span><span class="eye">👁 Opinion</span></div><div class="tt">Years of deflation and low growth</div><div class="desc">Persistent low growth makes easing hard to exit.</div></a></div>
+      </div>
+    </div>
+    <div class="frow c">
+      <span class="knob"></span>
+      <a class="mnode cause contested tap" data-title="Speculative selling of the yen" data-desc="Some argue short-term traders amplify the swings (disputed).">
+        <div class="nh"><span class="kind">Disputed</span><span class="prob">30%</span><span class="eye">👁 Opinion</span></div>
+        <div class="tt">Speculative selling of the yen</div><div class="desc">Some argue short-term traders amplify the swings (disputed).</div>
+      </a>
+    </div>
+
+    <div class="junction cause"><span class="chev">▼</span> as these combine</div>
+
+    <!-- Focus (root) -->
+    <div class="frow focusrow">
+      <span class="knob"></span>
+      <div class="root focused" data-title="Yen breaks 160 to the dollar" data-desc="Driven by the U.S.–Japan rate gap, yen selling accelerates. Through higher import prices, it ripples broadly to households and businesses.">
+        <div class="rthumb"><img src="../../../assets/hero.jpg" alt=""><span class="chip-focus">IN FOCUS</span></div>
+        <div class="rbody"><div class="rt">Yen breaks 160 to the dollar</div><div class="rc">3 causes · 4 futures / tap for opinion</div></div>
+      </div>
+    </div>
+
+    <div class="junction future"><span class="chev">▼</span> which then plays out as</div>
+
+    <!-- Futures -->
+    <div class="frow f">
+      <span class="knob"></span>
+      <a class="mnode future tap" data-title="Costlier imports squeeze households" data-desc="Higher import costs feed into food and utility bills, hitting households.">
+        <div class="nh"><span class="kind">Forecast</span><span class="prob">72%</span><span class="eye">👁 Opinion</span></div>
+        <div class="tt">Costlier imports squeeze households</div><div class="desc">Higher import costs feed into food and utility bills, hitting households.</div>
+        <span class="toggle" data-kids>▸ 2 more ahead</span>
+      </a>
+      <div class="kids">
+        <div class="krow"><span class="knob"></span><a class="mnode future tap" data-title="Real wages stall" data-desc="Wages fail to keep up with prices, eroding purchasing power."><div class="nh"><span class="kind">Forecast</span><span class="prob">60%</span><span class="eye">👁 Opinion</span></div><div class="tt">Real wages stall</div><div class="desc">Wages fail to keep up with prices, eroding purchasing power.</div></a></div>
+        <div class="krow"><span class="knob"></span><a class="mnode future tap" data-title="Consumers pull back spending" data-desc="Price hikes push households to tighten their budgets."><div class="nh"><span class="kind">Forecast</span><span class="prob">45%</span><span class="eye">👁 Opinion</span></div><div class="tt">Consumers pull back spending</div><div class="desc">Price hikes push households to tighten their budgets.</div></a></div>
+      </div>
+    </div>
+    <div class="frow f">
+      <span class="knob"></span>
+      <a class="mnode future tap" data-title="A tailwind for exports and tourism" data-desc="A weak yen improves export margins and inbound demand.">
+        <div class="nh"><span class="kind">Forecast</span><span class="prob">55%</span><span class="eye">👁 Opinion</span></div>
+        <div class="tt">A tailwind for exports and tourism</div><div class="desc">A weak yen improves export margins and inbound demand.</div>
+        <span class="toggle" data-kids>▸ 1 more ahead</span>
+      </a>
+      <div class="kids">
+        <div class="krow"><span class="knob"></span><a class="mnode future tap" data-title="Manufacturers' earnings improve" data-desc="Overseas sales convert into more yen, lifting margins."><div class="nh"><span class="kind">Forecast</span><span class="prob">58%</span><span class="eye">👁 Opinion</span></div><div class="tt">Manufacturers' earnings improve</div><div class="desc">Overseas sales convert into more yen, lifting margins.</div></a></div>
+      </div>
+    </div>
+    <div class="frow f">
+      <span class="knob"></span>
+      <a class="mnode future tap" data-title="Talk of currency intervention" data-desc="To curb sharp moves, speculation of official intervention grows.">
+        <div class="nh"><span class="kind">Forecast</span><span class="prob">50%</span><span class="eye">👁 Opinion</span></div>
+        <div class="tt">Talk of currency intervention</div><div class="desc">To curb sharp moves, speculation of official intervention grows.</div>
+      </a>
+    </div>
+    <div class="frow f">
+      <span class="knob"></span>
+      <a class="mnode future tap" data-title="Rate-hike bets build" data-desc="As a response to the weak yen, expectations of a hike slowly rise.">
+        <div class="nh"><span class="kind">Forecast</span><span class="prob">38%</span><span class="eye">👁 Opinion</span></div>
+        <div class="tt">Rate-hike bets build</div><div class="desc">As a response to the weak yen, expectations of a hike slowly rise.</div>
+      </a>
+    </div>
+  </div>
+  <div class="mlabel future">▼ WHAT'S NEXT — futures (further out lower)</div>
+
+  <p class="note">Tap a node and that point's <b style="color:var(--ember)">opinion map</b> slides up from the bottom. Positions are auto-classified estimates.</p>
+</main>
+
+<nav class="tabbar">
+  <a class="tab" href="top.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-7 8 7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h12v-9" stroke-linecap="round" stroke-linejoin="round"/></svg>Today</a>
+  <a class="tab on" href="map.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="8" r="2"/><circle cx="12" cy="19" r="2"/><path d="M7 6.6l9.6 1M17.6 10 13 16.6M10.6 17.5 6.4 8" stroke-linecap="round"/></svg>Map</a>
+  <a class="tab" href="opinion.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16h16" stroke-linecap="round"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/><path d="M8 8v4M16 8v4" stroke-linecap="round" opacity=".5"/></svg>Opinion</a>
+  <a class="tab" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h9M17 8h3M4 16h3M11 16h9" stroke-linecap="round"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/></svg>Sources</a>
+</nav>
+
+<!-- Opinion map (bottom sheet) -->
+<div class="sheet-backdrop" id="sheet-bd"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Opinion map">
+  <div class="grip" id="sheet-grip"></div>
+  <div class="shead">
+    <div><div class="oh">Opinion map · selected point</div><div class="ot" id="op-title"></div></div>
+    <button class="sclose" id="sheet-close" aria-label="Close">✕</button>
+  </div>
+  <div class="sbody">
+    <div class="od" id="op-desc"></div>
+    <div class="cov" id="op-cov"></div>
+    <div class="spec">
+      <div class="st" id="op-atitle"></div>
+      <div class="ends"><span class="l" id="op-l"></span><span class="r" id="op-r"></span></div>
+      <div class="track" id="op-track"><div class="tline"></div></div>
+    </div>
+    <div class="legend" id="op-legend" style="margin-top:11px"></div>
+    <div class="summary" id="op-summary" style="margin-top:11px"></div>
+    <div class="srclabel">How each outlet frames it</div>
+    <div class="srcs" id="op-sources"></div>
+    <a class="op-more" href="opinion.html">See the full opinion map for this issue<span class="arw">→</span></a>
+  </div>
+</section>
+
+<script>
+  (function(){
+    var root=document.documentElement, dt=document.getElementById('darktoggle');
+    function sync(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀' : '🌙'; }
+    sync();
+    dt.addEventListener('click',function(){ var d=root.getAttribute('data-theme')!=='dark'; root.setAttribute('data-theme',d?'dark':'light'); try{localStorage.setItem('clarisse-theme',d?'dark':'light');}catch(e){} sync(); });
+
+    // Expand / collapse child nodes (keep original label)
+    document.querySelectorAll('.toggle[data-kids]').forEach(function(tog){
+      var label=tog.textContent;
+      tog.addEventListener('click',function(e){
+        e.preventDefault(); e.stopPropagation();
+        var kids=tog.closest('.frow').querySelector('.kids');
+        var open=kids.classList.toggle('open');
+        tog.textContent = open ? '▾ Collapse' : label;
+      });
+    });
+
+    var CAMPCOL={'Fix camp':'#B14A3C','Household-first':'#B14A3C','Cautious':'#B26A30','Accept camp':'#2A8893','Optimist':'#2A8893','Neutral':'#697670'};
+    function cc(c){return CAMPCOL[c]||'#697670';}
+    var OP={
+      'Yen breaks 160 to the dollar':{axis:{t:'How to judge the weak yen',l:'Damaging · fix it',r:'Tolerable · has upsides'},
+        bd:[['Fix',9,'#B14A3C'],['Neutral',7,'#697670'],['Accept',8,'#2A8893']],
+        sum:'Opinion splits between a "fix" camp that stresses the hit to households and an "accept" camp that highlights gains for exporters and tourism.',
+        src:[{n:'Everyday Living',ty:'National daily',h:'Households near the limit as the yen slides',q:'Even staple foods are rising now — the strain on households is close to its limit',b:'Concern',camp:'Fix camp'},
+             {n:'Fiscal Authority',ty:'Government',h:'Watching sharp moves closely',q:'We will respond appropriately to sharp moves out of line with fundamentals',b:'Caution',camp:'Fix camp'},
+             {n:'National Wire',ty:'Wire service',h:'Laying out the facts first',q:'It reports the level and the drivers, calmly and in sequence',b:'Neutral',camp:'Neutral'},
+             {n:'Market Wire',ty:'Business media',h:'A tailwind for exports and tourism',q:'Manufacturing and tourism gain a lot from a weak yen, lifting earnings',b:'Upbeat',camp:'Accept camp'}]},
+      'Costlier imports squeeze households':{axis:{t:'How to handle rising prices',l:'Defend households · critical',r:'Unavoidable'},
+        bd:[['Household-first',11,'#B14A3C'],['Neutral',6,'#697670'],['Accept',5,'#2A8893']],
+        sum:'Split between voices that stress the burden on households and those who see cost-driven price rises as unavoidable.',
+        src:[{n:'Everyday Living',ty:'National daily',h:'Price rises reach staple goods',q:'Belt-tightening is spreading and the felt cost of living keeps getting harder',b:'Concern',camp:'Household-first'},
+             {n:'Consumer Group',ty:'Nonprofit',h:'Watching for opportunistic hikes',q:'We need to watch for excessive pass-through dressed up as cost increases',b:'Watchdog',camp:'Household-first'},
+             {n:'National Wire',ty:'Wire service',h:'Laying out the price data',q:'It reports the rise by category, calmly',b:'Neutral',camp:'Neutral'},
+             {n:'Trade Press',ty:'Industry media',h:'Unavoidable on higher input costs',q:'Higher energy and import costs have to be reflected in prices',b:'Accept',camp:'Accept camp'}]},
+      'A tailwind for exports and tourism':{axis:{t:'How to read the weak yen for exports',l:'Gains are uneven',r:'A broad tailwind'},
+        bd:[['Cautious',7,'#B26A30'],['Neutral',6,'#697670'],['Optimist',9,'#2A8893']],
+        sum:'Some celebrate the boost to exporters, while others caution that the gains are concentrated in a few players.',
+        src:[{n:'Trade Press',ty:'Industry media',h:'An opening for manufacturers',q:'Overseas sales convert into more yen, sharply improving margins',b:'Upbeat',camp:'Optimist'},
+             {n:'Tourism Board',ty:'Trade body',h:'Inbound demand rebounds',q:'The bargain effect drives a fast rebound in inbound demand, helping local economies',b:'Welcome',camp:'Optimist'},
+             {n:'National Wire',ty:'Wire service',h:'Laying out the trade data',q:'It reports the moves in export and import volumes and value',b:'Neutral',camp:'Neutral'},
+             {n:'Regional Business',ty:'Local media',h:'Gains skew to big firms',q:'Little reaches smaller and regional firms; the gap risks widening',b:'Cautious',camp:'Cautious'}]}
+    };
+    function generic(title){return {axis:{t:'Where opinion stands on this',l:'Cautious · critical',r:'Positive · supportive'},
+      bd:[['Cautious',8,'#B14A3C'],['Neutral',9,'#697670'],['Positive',7,'#2A8893']],
+      sum:'On "'+title+'", opinion splits between those who see it cautiously and those who take it positively.',
+      src:[{n:'National Wire',ty:'Wire service',h:'Laying out the facts',q:'It calmly reports what happened first',b:'Neutral',camp:'Neutral'},
+           {n:'Specialist Media',ty:'Analysis media',h:'Explaining the background',q:'It reads the structure behind why this happened',b:'Analysis',camp:'Neutral'},
+           {n:'Cautious Column',ty:'Opinion',h:'Flagging the risks',q:'It warns of side effects that are easy to overlook',b:'Concern',camp:'Cautious'},
+           {n:'Upbeat Column',ty:'Opinion',h:'Seeing an opportunity',q:'Used well, it could be a springboard forward',b:'Upbeat',camp:'Optimist'}]};}
+    var SRCIMG={'Everyday Living':'src-living','Economics Lab':'src-econ','Market Wire':'src-money','Fiscal Authority':'src-gov','Consumer Group':'src-consumer','Trade Press':'src-industry','Regional Business':'src-region','Tourism Board':'src-tourism','National Wire':'src-wire','Specialist Media':'src-analysis','Cautious Column':'src-caution','Upbeat Column':'src-positive'};
+    function srcImg(n){return '../../../assets/'+(SRCIMG[n]||'src-wire')+'.jpg';}
+    var $=function(id){return document.getElementById(id);};
+    function renderOpinion(title,desc){
+      var d=OP[title]||generic(title), tot=d.bd.reduce(function(s,x){return s+x[1];},0);
+      $('op-title').textContent=title;
+      $('op-desc').textContent=desc||'';
+      $('op-cov').innerHTML='Analyzed <b>'+tot+'</b> outlets · '+d.bd.map(function(x){return '<span style="color:'+x[2]+'">'+x[0]+' '+x[1]+'</span>';}).join(' / ');
+      $('op-atitle').textContent=d.axis.t;
+      $('op-l').textContent='◀ '+d.axis.l; $('op-r').textContent=d.axis.r+' ▶';
+      var track=$('op-track'); track.innerHTML='<div class="tline"></div>';
+      var lays=[[13,24],[27,60],[41,20],[57,60],[66,24],[83,58]];
+      d.src.concat(d.src).slice(0,6).forEach(function(p,i){
+        var s=document.createElement('span'); s.className='dot';
+        s.style.cssText='left:'+lays[i][0]+'%;top:'+lays[i][1]+'px;background:'+cc((d.src[i%d.src.length]).camp);
+        track.appendChild(s);
+      });
+      $('op-legend').innerHTML=d.bd.map(function(x){return '<span class="lg" style="color:'+x[2]+';border-color:'+x[2]+'"><i style="background:'+x[2]+'"></i>'+x[0]+' ('+x[1]+')</span>';}).join('');
+      $('op-summary').innerHTML='📝 '+d.sum;
+      $('op-sources').innerHTML=d.src.map(function(p){var col=cc(p.camp);
+        return '<a class="srccard" href="https://www.google.com/search?q='+encodeURIComponent(p.n+' '+title)+'" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:'+col+'"></span><img src="'+srcImg(p.n)+'" alt=""></div><div class="sb"><div class="sm"><i style="background:'+col+'"></i><span>'+p.n+' · '+p.ty+'</span></div><h4>'+p.h+'</h4><div class="q">“'+p.q+'”</div><div class="st2"><span class="bd" style="background:'+col+'">'+p.b+'</span><span class="cp">'+p.camp+'</span><span class="go" style="color:'+col+'">Search ↗</span></div></div></a>';}).join('');
+    }
+
+    var sheet=document.getElementById('sheet'), bd=document.getElementById('sheet-bd');
+    function openSheet(){ sheet.classList.add('open'); bd.classList.add('open'); }
+    function closeSheet(){ sheet.classList.remove('open'); bd.classList.remove('open'); }
+    document.getElementById('sheet-close').addEventListener('click',closeSheet);
+    document.getElementById('sheet-grip').addEventListener('click',closeSheet);
+    bd.addEventListener('click',closeSheet);
+
+    document.querySelectorAll('.mnode.tap, .root').forEach(function(node){
+      node.addEventListener('click',function(e){
+        if(e.target.closest('.toggle')) return;
+        document.querySelectorAll('.focused').forEach(function(n){n.classList.remove('focused');});
+        node.classList.add('focused');
+        renderOpinion(node.getAttribute('data-title'), node.getAttribute('data-desc')||'');
+        $('op-sources').parentElement.scrollTop=0;
+        openSheet();
+      });
+    });
+    renderOpinion('Yen breaks 160 to the dollar','Driven by the U.S.–Japan rate gap, yen selling accelerates. Through higher import prices, it ripples broadly to households and businesses.');
+  })();
+</script>
+</body>
+</html>

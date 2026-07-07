@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — Mobile UI mock</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<style>
+  html,body{height:100%}
+  body{
+    margin:0;min-height:100dvh;
+    background:
+      radial-gradient(700px 480px at 50% -6%, rgba(206,74,34,.16), transparent 60%),
+      radial-gradient(600px 500px at 50% 120%, rgba(42,136,147,.12), transparent 60%),
+      linear-gradient(180deg,#20261F 0%,#171C16 100%);
+    color:#EFEAE0;font-family:var(--sans);
+    display:flex;flex-direction:column;align-items:center;
+    padding:26px 16px 34px;gap:18px;
+  }
+  .head{text-align:center;max-width:520px}
+  .head .brand{display:inline-flex;align-items:center;gap:10px}
+  .head .wm{font-family:var(--serif);font-size:23px;font-weight:600;letter-spacing:.4px}
+  .head .tag{font-family:var(--mono);font-size:10px;color:#9BA79D;margin-top:8px;letter-spacing:.4px}
+  .head .lead{font-size:12.5px;color:#B7BEB3;line-height:1.7;margin:9px 0 0}
+
+  .locale{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;color:#9BA79D}
+  .locale a{color:#CFD4CC;border-bottom:1px solid rgba(255,255,255,.24);padding-bottom:2px}
+  .locale a:hover{color:#fff}
+  .locale .on{color:#fff;font-weight:600}
+
+  .switch{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:560px}
+  .switch button{font-family:var(--mono);font-size:11px;color:#CFD4CC;cursor:pointer;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+    border-radius:var(--r-pill);padding:6px 13px;transition:.14s var(--ease)}
+  .switch button:hover{background:rgba(255,255,255,.12);color:#fff}
+  .switch button.on{background:var(--ember);border-color:var(--ember);color:#fff;font-weight:600}
+
+  .phone{
+    position:relative;flex:none;width:min(412px,94vw);aspect-ratio:412/860;
+    background:#0B0E0A;border-radius:54px;padding:12px;
+    box-shadow:0 0 0 2px #2c322b, 0 30px 70px rgba(0,0,0,.6), inset 0 0 3px rgba(255,255,255,.12);
+  }
+  .screen-inner{position:relative;height:100%;width:100%;border-radius:42px;overflow:hidden;background:var(--bg-top);
+    display:flex;flex-direction:column}
+  .statusbar{height:40px;flex:none;display:flex;align-items:center;padding:0 26px;
+    background:var(--bg-top);color:var(--ink);position:relative;z-index:2}
+  .statusbar .time{font-family:var(--mono);font-size:12.5px;font-weight:600;letter-spacing:.3px}
+  .statusbar .right{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px}
+  .island{position:absolute;left:50%;top:9px;transform:translateX(-50%);
+    width:104px;height:26px;background:#000;border-radius:var(--r-pill);z-index:5}
+  .screen-inner iframe{flex:1;width:100%;border:0;display:block;background:var(--bg)}
+  .homebar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:6;
+    width:128px;height:5px;border-radius:3px;background:rgba(20,25,20,.32)}
+
+  .foot{font-family:var(--mono);font-size:9.5px;color:#8B968D;text-align:center}
+  .foot a{color:#B7BEB3;text-decoration:underline}
+  @media(max-width:480px){ .head .lead{display:none} .head .tag{display:none} }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="brand">
+      <svg width="30" height="26" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#EFEAE0" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#EFEAE0" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span class="wm">Clarisse</span>
+    </div>
+    <div class="tag">Mobile UI mock · responsive</div>
+    <p class="lead">The same theme.css as desktop, re-laid-out for a phone. Move between screens inside the frame.</p>
+  </div>
+
+  <div class="locale"><a href="../index.html">← 日本語</a><span class="on">English</span></div>
+
+  <div class="switch" id="switch">
+    <button data-s="onboarding.html">Intro</button>
+    <button data-s="top.html">Today</button>
+    <button data-s="map.html">Causal map</button>
+    <button data-s="opinion.html">Opinion map</button>
+    <button data-s="article.html">Article</button>
+    <button data-s="settings.html">Sources</button>
+  </div>
+
+  <div class="phone">
+    <div class="screen-inner">
+      <div class="island"></div>
+      <div class="statusbar">
+        <span class="time">9:41</span>
+        <span class="right"><span>●●●</span><span>Wi-Fi</span><span>100%</span></span>
+      </div>
+      <iframe id="frame" src="screens/top.html" title="Clarisse mobile"></iframe>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <div class="foot">design/sp/en/ · open at real width → <a href="screens/top.html" target="_blank">screens/</a></div>
+
+<script>
+  (function(){
+    var frame=document.getElementById('frame');
+    var btns=[].slice.call(document.querySelectorAll('#switch button'));
+    function mark(src){ btns.forEach(function(b){ b.classList.toggle('on', src.indexOf(b.dataset.s)>-1); }); }
+    btns.forEach(function(b){ b.addEventListener('click',function(){ frame.src='screens/'+b.dataset.s; mark(b.dataset.s); }); });
+    frame.addEventListener('load',function(){ try{ mark(frame.contentWindow.location.pathname); }catch(e){} });
+    mark('top.html');
+  })();
+</script>
+</body>
+</html>

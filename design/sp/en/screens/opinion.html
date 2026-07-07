@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — Opinion map</title>
+<link rel="stylesheet" href="../../../theme.css">
+<link rel="stylesheet" href="../../sp.css">
+<link rel="icon" type="image/svg+xml" href="../../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  /* 論点の見出しブロック */
+  .ohead{margin:4px 2px 0}
+  .ohead .oh{font-family:var(--mono);font-size:10px;color:var(--positive);letter-spacing:.8px;text-transform:uppercase}
+  .ohead h1{font-family:var(--serif);font-size:23px;font-weight:600;line-height:1.32;margin:7px 0 6px;color:var(--ink)}
+  .ohead .sub{font-size:12.5px;color:var(--muted);line-height:1.65}
+  .spec{margin-top:16px}
+  .summary{margin-top:12px}
+</style>
+</head>
+<body class="sp">
+
+<header class="appbar">
+  <button class="back" onclick="location.href='map.html'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Causal map</button>
+  <span class="abt">Opinion map</span>
+  <span class="spacer"></span>
+  <button class="iconbtn" id="darktoggle" aria-label="Theme">🌙</button>
+</header>
+
+<main class="scr">
+  <div class="crumb"><span class="web">🕸</span> Yen breaks 160 to the dollar › <b>Opinion map (full)</b></div>
+
+  <div class="ohead">
+    <div class="oh">Opinion map · full issue</div>
+    <h1>How to judge the weak yen</h1>
+    <div class="sub">How different outlets report the same story — "Yen breaks 160 to the dollar" — laid out along a single axis.</div>
+  </div>
+
+  <div class="spec">
+    <div class="st">Analyzed 24 outlets · Fix 9 / Neutral 7 / Accept 8</div>
+    <div class="ends"><span class="l">◀ Damaging · fix it</span><span class="r">Tolerable · has upsides ▶</span></div>
+    <div class="track">
+      <div class="tline"></div>
+      <div class="dot" style="left:14%;top:24px;background:#B14A3C"></div>
+      <div class="dot" style="left:24%;top:52px;background:#B14A3C"></div>
+      <div class="dot" style="left:33%;top:24px;background:#B14A3C"></div>
+      <div class="dot" style="left:47%;top:52px;background:#697670"></div>
+      <div class="dot" style="left:56%;top:24px;background:#697670"></div>
+      <div class="dot" style="left:68%;top:52px;background:#2A8893"></div>
+      <div class="dot" style="left:78%;top:24px;background:#2A8893"></div>
+      <div class="dot" style="left:88%;top:52px;background:#2A8893"></div>
+    </div>
+    <div class="legend">
+      <span class="lg" style="color:#B14A3C;border-color:#B14A3C"><i style="background:#B14A3C"></i>Fix (9)</span>
+      <span class="lg" style="color:#697670;border-color:#697670"><i style="background:#697670"></i>Neutral (7)</span>
+      <span class="lg" style="color:#2A8893;border-color:#2A8893"><i style="background:#2A8893"></i>Accept (8)</span>
+    </div>
+  </div>
+
+  <div class="summary">📝 Opinion splits sharply between a <b>Fix camp</b> that stresses the hit to households and an <b>Accept camp</b> that highlights gains for exporters and tourism. Neutral specialist outlets separate speculation from structural drivers. What's needed now is a reading that leans to neither extreme.</div>
+
+  <div class="sec"><h2>How each outlet frames it</h2><span class="r">positions are estimates</span></div>
+
+  <a class="srccard" href="https://www.google.com/search?q=weak+yen+household+prices" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:#B14A3C"></span><img src="../../../assets/src-living.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#B14A3C"></i><span>Everyday Living · National daily</span></div><h4>Households near the limit as the yen slides</h4><div class="q">“Even staple foods are rising now — the strain on households is close to its limit”</div><div class="st2"><span class="bd" style="background:#B14A3C">Concern</span><span class="cp">Fix camp</span><span class="go" style="color:#B14A3C">Search ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=weak+yen+price+gouging" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#B14A3C"></span><img src="../../../assets/src-consumer.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#B14A3C"></i><span>Consumer Group · Nonprofit</span></div><h4>Watching for opportunistic hikes</h4><div class="q">“We need to watch for excessive pass-through dressed up as cost increases”</div><div class="st2"><span class="bd" style="background:#B14A3C">Watchdog</span><span class="cp">Fix camp</span><span class="go" style="color:#B14A3C">Search ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=weak+yen+intervention+warning" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#B14A3C"></span><img src="../../../assets/src-gov.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#B14A3C"></i><span>Fiscal Authority · Government</span></div><h4>Watching sharp moves closely</h4><div class="q">“We will respond appropriately to sharp moves out of line with fundamentals”</div><div class="st2"><span class="bd" style="background:#B14A3C">Caution</span><span class="cp">Fix camp</span><span class="go" style="color:#B14A3C">Search ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=weak+yen+structural+drivers" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#697670"></span><img src="../../../assets/src-econ.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#697670"></i><span>Economics Lab · Think tank</span></div><h4>Reading the structural drivers calmly</h4><div class="q">“The main driver is the U.S.–Japan rate gap; don't confuse it with short-term speculation”</div><div class="st2"><span class="bd" style="background:#697670">Analysis</span><span class="cp">Neutral</span><span class="go" style="color:#697670">Search ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=weak+yen+what+happened" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#697670"></span><img src="../../../assets/src-wire.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#697670"></i><span>National Wire · Wire service</span></div><h4>Laying out the facts first</h4><div class="q">“It reports what happened, calmly and in sequence”</div><div class="st2"><span class="bd" style="background:#697670">Neutral</span><span class="cp">Neutral</span><span class="go" style="color:#697670">Search ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=weak+yen+exports+tailwind" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#2A8893"></span><img src="../../../assets/src-money.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#2A8893"></i><span>Market Wire · Business media</span></div><h4>A tailwind for exports and inbound tourism</h4><div class="q">“Manufacturing and tourism gain a lot from a weak yen, lifting earnings”</div><div class="st2"><span class="bd" style="background:#2A8893">Upbeat</span><span class="cp">Accept camp</span><span class="go" style="color:#2A8893">Search ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=weak+yen+manufacturing+margins" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#2A8893"></span><img src="../../../assets/src-industry.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#2A8893"></i><span>Trade Press · Industry media</span></div><h4>An opening for manufacturers</h4><div class="q">“Overseas sales convert into more yen, sharply improving margins”</div><div class="st2"><span class="bd" style="background:#2A8893">Upbeat</span><span class="cp">Accept camp</span><span class="go" style="color:#2A8893">Search ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=weak+yen+inbound+tourism" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#2A8893"></span><img src="../../../assets/src-tourism.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#2A8893"></i><span>Tourism Board · Trade body</span></div><h4>Inbound demand rebounds</h4><div class="q">“The bargain effect drives a fast rebound in inbound demand, helping local economies”</div><div class="st2"><span class="bd" style="background:#2A8893">Welcome</span><span class="cp">Accept camp</span><span class="go" style="color:#2A8893">Search ↗</span></div></div></a>
+
+  <div class="adband" style="margin-top:16px"><span class="tag">AD</span>
+    <div class="im" style="background:linear-gradient(135deg,#1f3a52,#2a6f8f)">MC</div>
+    <div class="ct"><div class="br">Meridian Capital</div><div class="hd">Investing through a weak yen — start free with an advisor.</div></div>
+  </div>
+
+  <p class="note">Positions are auto-classified estimates. The aim is to capture the main framings, not full coverage. Select a node in the causal map to switch to the opinion map for that point.</p>
+</main>
+
+<nav class="tabbar">
+  <a class="tab" href="top.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-7 8 7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h12v-9" stroke-linecap="round" stroke-linejoin="round"/></svg>Today</a>
+  <a class="tab" href="map.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="8" r="2"/><circle cx="12" cy="19" r="2"/><path d="M7 6.6l9.6 1M17.6 10 13 16.6M10.6 17.5 6.4 8" stroke-linecap="round"/></svg>Map</a>
+  <a class="tab on" href="opinion.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16h16" stroke-linecap="round"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/><path d="M8 8v4M16 8v4" stroke-linecap="round" opacity=".5"/></svg>Opinion</a>
+  <a class="tab" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h9M17 8h3M4 16h3M11 16h9" stroke-linecap="round"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/></svg>Sources</a>
+</nav>
+
+<script>
+  (function(){
+    var root=document.documentElement, dt=document.getElementById('darktoggle');
+    function sync(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀' : '🌙'; }
+    sync();
+    dt.addEventListener('click',function(){
+      var d=root.getAttribute('data-theme')!=='dark';
+      root.setAttribute('data-theme',d?'dark':'light');
+      try{localStorage.setItem('clarisse-theme',d?'dark':'light');}catch(e){} sync();
+    });
+  })();
+</script>
+</body>
+</html>
