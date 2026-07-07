@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "design",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4610", "--directory", "design"],
+      "port": 4610
+    },
+    {
+      "name": "dist",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4620", "--directory", "dist"],
+      "port": 4620
+    }
+  ]
+}
