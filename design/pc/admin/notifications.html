@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse 管理画面 — 通知</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="admin.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<style>
+  .wh{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--r-md);padding:14px 16px;margin-bottom:10px}
+  .wh .ic{width:40px;height:40px;border-radius:var(--r-sm);flex:none;display:flex;align-items:center;justify-content:center;
+    background:var(--surface-2);border:1px solid var(--line);font-weight:700;font-family:var(--serif);color:#1a73e8}
+  .wh .nm{font-size:14px;font-weight:600}
+  .wh .url{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:420px}
+  .wh .r{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .chan-add{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .chan-add .c{font-family:var(--mono);font-size:11px;color:var(--faint);border:1px dashed var(--line);border-radius:var(--r-pill);padding:6px 12px}
+  /* Google Chat カードプレビュー */
+  .gcard{background:#fff;border:1px solid #dadce0;border-radius:10px;box-shadow:0 1px 3px rgba(60,64,67,.15);padding:14px 16px;max-width:360px}
+  .gcard .top{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+  .gcard .bot{width:24px;height:24px;border-radius:50%;background:var(--grad-ember);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700}
+  .gcard .app{font-size:12px;font-weight:600;color:#202124}
+  .gcard .app span{color:#5f6368;font-weight:400;font-size:11px;margin-left:6px}
+  .gcard h4{font-size:14px;margin:0 0 4px;color:#202124}
+  .gcard p{font-size:12.5px;color:#3c4043;line-height:1.55;margin:0}
+  .gcard .btns{display:flex;gap:8px;margin-top:11px}
+  .gcard .btns a{font-size:12px;font-weight:600;color:#1a73e8;border:1px solid #dadce0;border-radius:var(--r-sm);padding:6px 12px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══ Sidebar ═══ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#E7E4DA" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#E7E4DA" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span class="wm">Clarisse</span><span class="env">CONSOLE</span>
+    </div>
+    <nav class="nav">
+      <div class="grp">運用</div>
+      <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>ダッシュボード</a>
+      <a href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>コンテンツ<span class="count">1,240</span></a>
+      <a href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4" stroke-linecap="round"/><circle cx="12" cy="16.6" r=".6" fill="currentColor" stroke="none"/></svg>要確認<span class="count">18</span></a>
+      <div class="grp">自動化</div>
+      <a href="auto-review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>自動レビュー</a>
+      <div class="grp">カタログ</div>
+      <a href="regions.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン</a>
+      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体</a>
+      <div class="grp">設定</div>
+      <a class="on" href="notifications.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9a6 6 0 1112 0c0 6 2.5 6.5 2.5 8.5H3.5C3.5 15.5 6 15 6 9z" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke-linecap="round"/></svg>通知</a>
+      <div class="grp">その他</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/></svg>アナリティクス<span class="soon-tag">準備中</span></a>
+    </nav>
+    <div class="foot"><div class="av">C</div><div class="who"><b>編集者</b><span>solo · admin</span></div></div>
+  </aside>
+
+  <!-- ═══ Main ═══ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><b>通知</b></div>
+      <div class="grow"></div>
+      <div class="region"><span class="flag"></span>INTL <span class="muted">▾</span></div>
+    </div>
+
+    <div class="page">
+      <div class="phead">
+        <div class="t"><h1>通知</h1><p>重要なイベントを Webhook で外部に通知する。まずは Google Chat 宛に送信。</p></div>
+        <div class="actions">
+          <button class="btn btn--primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>Webhookを追加</button>
+        </div>
+      </div>
+
+      <div class="grid-2-1">
+        <div>
+          <!-- 通知チャンネル -->
+          <div class="panel">
+            <div class="panel-h"><h2>通知チャンネル（Webhook）</h2><span class="r">送信先の宛先を管理</span></div>
+            <div class="panel-b">
+              <div class="wh">
+                <div class="ic">G</div>
+                <div>
+                  <div class="nm">運用チャンネル <span class="pill pill--soft" style="margin-left:4px">Google Chat</span></div>
+                  <div class="url">https://chat.googleapis.com/v1/spaces/AAAA…/messages?key=•••••&token=•••••</div>
+                </div>
+                <div class="r">
+                  <span class="pill pill--published"><span class="dot"></span>最終送信 2分前 · 200</span>
+                  <button class="btn btn--sm">テスト送信</button>
+                  <button class="sw on" title="有効"></button>
+                </div>
+              </div>
+              <div class="field" style="margin:14px 0 0">
+                <label>Webhook URL</label>
+                <input class="input mono" value="https://chat.googleapis.com/v1/spaces/AAAA…/messages?key=•••••&token=•••••">
+                <div class="hint">Google Chat の「スペース → アプリと統合 → Webhook」で発行した URL を貼り付ける。POST で JSON を送信。</div>
+              </div>
+              <div class="frow" style="margin-top:6px">
+                <div class="field" style="margin-bottom:0"><label>送信フォーマット</label><select class="select"><option>Google Chat カード（cardsV2）</option><option>テキストのみ</option></select></div>
+                <div class="field" style="margin-bottom:0"><label>まとめ送信</label><select class="select"><option>即時</option><option>5分ごとにまとめる</option><option>1時間ごと</option></select></div>
+              </div>
+              <div class="chan-add">
+                <span class="c">＋ Slack（準備中）</span><span class="c">＋ メール（準備中）</span><span class="c">＋ Discord（準備中）</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 通知するイベント -->
+          <div class="panel" style="margin-top:18px">
+            <div class="panel-h"><h2>通知するイベント</h2><span class="r">条件に合致したら送信</span></div>
+            <div class="panel-b flush scroll-x">
+              <table class="table">
+                <thead><tr><th>イベント</th><th>条件 / しきい値</th><th>宛先</th><th>通知</th></tr></thead>
+                <tbody>
+                  <tr><td><div class="ttl">要確認が閾値超過</div><div class="sub">保留（要確認）が増えたら知らせる</div></td><td><input class="input mono" style="width:110px;padding:5px 9px" value="50 件/日"></td><td class="muted">運用チャンネル</td><td><button class="sw on"></button></td></tr>
+                  <tr><td><div class="ttl">自動公開の失敗</div><div class="sub">公開処理でエラーが発生</div></td><td class="muted">即時</td><td class="muted">運用チャンネル</td><td><button class="sw on"></button></td></tr>
+                  <tr><td><div class="ttl">生成パイプラインのエラー</div><div class="sub">生成が停止 / 例外</div></td><td class="muted">即時</td><td class="muted">運用チャンネル</td><td><button class="sw on"></button></td></tr>
+                  <tr><td><div class="ttl">必須チェック不合格の急増</div><div class="sub">ソース・因果の不合格が急に増えた</div></td><td><input class="input mono" style="width:110px;padding:5px 9px" value="+30 %/時"></td><td class="muted">運用チャンネル</td><td><button class="sw on"></button></td></tr>
+                  <tr><td><div class="ttl">緊急停止の発動</div><div class="sub">全件を強制的に人手レビューへ切替</div></td><td class="muted">即時</td><td class="muted">運用チャンネル</td><td><button class="sw on"></button></td></tr>
+                  <tr><td><div class="ttl">日次サマリ</div><div class="sub">生成数・自動公開率・要確認件数</div></td><td><input class="input mono" style="width:110px;padding:5px 9px" value="毎朝 08:00"></td><td class="muted">運用チャンネル</td><td><button class="sw off"></button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 送信ログ -->
+          <div class="panel" style="margin-top:18px">
+            <div class="panel-h"><h2>送信ログ</h2><span class="r">直近の送信結果</span></div>
+            <div class="panel-b flush scroll-x">
+              <table class="table">
+                <thead><tr><th>日時</th><th>イベント</th><th>宛先</th><th>結果</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono muted">09:41</td><td>テスト送信</td><td class="muted">運用チャンネル</td><td><span class="pill pill--published"><span class="dot"></span>200 OK</span></td></tr>
+                  <tr><td class="mono muted">08:00</td><td>日次サマリ</td><td class="muted">運用チャンネル</td><td><span class="pill pill--published"><span class="dot"></span>200 OK</span></td></tr>
+                  <tr><td class="mono muted">昨日 22:10</td><td>要確認が閾値超過</td><td class="muted">運用チャンネル</td><td><span class="pill pill--rejected"><span class="dot"></span>失敗 · 再試行3回</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：プレビュー -->
+        <div>
+          <div class="panel">
+            <div class="panel-h"><h2>プレビュー</h2><span class="r">Google Chat</span></div>
+            <div class="panel-b">
+              <div class="gcard">
+                <div class="top"><div class="bot">C</div><div class="app">Clarisse<span>bot · 09:41</span></div></div>
+                <h4>⚠️ 要確認が閾値超過</h4>
+                <p>本日の要確認が <b>54 件</b>（上限 50）に達しました。自動公開率 76%。<br>スコアが基準未満のコンテンツが増えています。</p>
+                <div class="btns"><a>要確認を開く</a><a>自動レビュー設定</a></div>
+              </div>
+              <button class="btn btn--sm" style="width:100%;justify-content:center;margin-top:14px">このカードでテスト送信</button>
+              <div class="hint" style="margin-top:10px">実際の送信は Worker/バックエンドが Webhook URL に POST する。管理画面では宛先・条件・文面だけを設定する。</div>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-top:18px">
+            <div class="panel-h"><h2>受信者メンション</h2></div>
+            <div class="panel-b">
+              <div class="field" style="margin-bottom:0"><label>失敗・緊急時にメンション</label><input class="input" value="@editor"><div class="hint">重大イベントのみ、Google Chat 上でメンションする。</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  document.querySelectorAll('.sw').forEach(function(sw){
+    sw.addEventListener('click',function(){var on=sw.classList.toggle('on');sw.classList.toggle('off',!on);});
+  });
+</script>
+</body>
+</html>
