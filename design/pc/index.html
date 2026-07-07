@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — 画面設計 / サイトマップ</title>
+<link rel="stylesheet" href="../theme.css">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<style>
+  .wrap{max-width:1120px;margin:0 auto;padding:0 26px}
+
+  /* ── ヘッダー ── */
+  header.site{padding:44px 0 30px;border-bottom:1px solid var(--hairline)}
+  .site .brand{display:flex;align-items:center;gap:13px}
+  .site .brand .name{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:.4px}
+  .site .brand .tag{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px}
+  .site .locale{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted);display:flex;gap:6px;align-items:center}
+  .site .locale a{padding:3px 9px;border-radius:var(--r-pill);border:1px solid var(--line)}
+  .site .locale a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .site h1{font-size:15px;font-weight:600;color:var(--muted);margin:22px 0 0}
+  .site p.lead{font-size:13.5px;color:var(--muted);margin:6px 0 0;max-width:640px;line-height:1.7}
+
+  /* ── セクション見出し ── */
+  .shead{display:flex;align-items:baseline;gap:12px;margin:44px 0 18px}
+  .shead h2{font-family:var(--serif);font-size:22px;font-weight:600;margin:0}
+  .shead .n{font-family:var(--mono);font-size:11px;color:var(--faint)}
+  .shead .line{flex:1;height:1px;background:var(--hairline)}
+
+  /* ── カラーパレット ── */
+  .palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .pgroup{margin-bottom:6px}
+  .pgroup > .gl{font-family:var(--mono);font-size:10px;color:var(--muted);margin:0 0 10px;letter-spacing:.5px}
+  .sw{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-1)}
+  .sw .chip-c{height:62px}
+  .sw .cap{padding:8px 10px}
+  .sw .cap .nm{font-size:11.5px;font-weight:600}
+  .sw .cap .hx{font-family:var(--mono);font-size:9.5px;color:var(--muted);margin-top:2px;text-transform:uppercase}
+
+  /* ── タイポ ── */
+  .type-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  .tcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--sh-1)}
+  .tcard .role{font-family:var(--mono);font-size:9.5px;color:var(--ember);letter-spacing:.5px;margin-bottom:10px}
+  .tcard .spec{font-family:var(--mono);font-size:9.5px;color:var(--faint);margin-top:12px;border-top:1px solid var(--hairline);padding-top:10px}
+
+  /* ── サイトマップ / iframe プレビュー ── */
+  .maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:24px}
+  .screen{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-1);transition:transform .16s var(--ease),box-shadow .2s var(--ease)}
+  .screen:hover{transform:translateY(-3px);box-shadow:var(--sh-3)}
+  .thumb{position:relative;height:230px;background:var(--bg-sunk);border-bottom:1px solid var(--hairline);overflow:hidden}
+  .thumb iframe{width:1200px;height:820px;border:0;transform:scale(.2775);transform-origin:top left;pointer-events:none;background:var(--bg)}
+  .thumb a.open{position:absolute;inset:0;z-index:2}
+  .thumb .badge{position:absolute;top:10px;left:10px;z-index:3}
+  .screen .info{padding:15px 17px 17px}
+  .screen .info .r{display:flex;align-items:center;gap:8px}
+  .screen .info h3{font-family:var(--serif);font-size:16px;font-weight:600;margin:0}
+  .screen .info .path{font-family:var(--mono);font-size:9px;color:var(--faint);margin-left:auto}
+  .screen .info p{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 0}
+  .screen .info .go{margin-top:11px;font-size:11px;color:var(--ember);font-weight:600}
+
+  footer{margin:56px 0 40px;text-align:center}
+  footer .ded{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:1px}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="42" height="36" viewBox="-78 -70 140 122" fill="none">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#212A27" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#212A27" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="name">Clarisse</div>
+        <div class="tag">炎の向こうの、その裏側へ</div>
+      </div>
+      <div class="locale"><a href="./en/index.html">EN</a><a class="on" href="./index.html">JA</a></div>
+    </div>
+    <h1>画面設計 / サイトマップ</h1>
+    <p class="lead">デザインテーマ（カラー・タイポ）を確定し、各画面を小さくプレビューで俯瞰するための index です。方向性は <strong>モダン・機能美・シンプル</strong>。ロゴの ember グラデを核に、紙のように静かな地の上で情報の“裏側”を読ませます。</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ═══ デザインテーマ ═══ -->
+  <div class="shead"><h2>デザインテーマ</h2><span class="n">theme.css</span><span class="line"></span></div>
+
+  <div class="pgroup">
+    <div class="gl">SURFACES ── 紙のように静かな地</div>
+    <div class="palette">
+      <div class="sw"><div class="chip-c" style="background:#ECEEE8"></div><div class="cap"><div class="nm">bg / 地</div><div class="hx">#ECEEE8</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#E4E7DF"></div><div class="cap"><div class="nm">bg-sunk</div><div class="hx">#E4E7DF</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#FFFFFF"></div><div class="cap"><div class="nm">surface</div><div class="hx">#FFFFFF</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#F4F6F0"></div><div class="cap"><div class="nm">surface-2</div><div class="hx">#F4F6F0</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#DBDFD5"></div><div class="cap"><div class="nm">line</div><div class="hx">#DBDFD5</div></div></div>
+    </div>
+  </div>
+
+  <div class="pgroup" style="margin-top:22px">
+    <div class="gl">INK ── 文字</div>
+    <div class="palette">
+      <div class="sw"><div class="chip-c" style="background:#212A27"></div><div class="cap"><div class="nm">ink / 主</div><div class="hx">#212A27</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#61706A"></div><div class="cap"><div class="nm">muted</div><div class="hx">#61706A</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#9AA69E"></div><div class="cap"><div class="nm">faint</div><div class="hx">#9AA69E</div></div></div>
+    </div>
+  </div>
+
+  <div class="pgroup" style="margin-top:22px">
+    <div class="gl">BRAND ── ロゴの炎 / 主役アクセント</div>
+    <div class="palette">
+      <div class="sw"><div class="chip-c" style="background:linear-gradient(135deg,#C8431F,#F2A35E)"></div><div class="cap"><div class="nm">grad-ember</div><div class="hx">#C8431F→#F2A35E</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#CE4A22"></div><div class="cap"><div class="nm">ember</div><div class="hx">#CE4A22</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#B23A18"></div><div class="cap"><div class="nm">ember-deep</div><div class="hx">#B23A18</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#FBEEE4"></div><div class="cap"><div class="nm">ember-tint</div><div class="hx">#FBEEE4</div></div></div>
+    </div>
+  </div>
+
+  <div class="pgroup" style="margin-top:22px">
+    <div class="gl">CAUSAL ── 因果マップの意味色</div>
+    <div class="palette">
+      <div class="sw"><div class="chip-c" style="background:#B26A30"></div><div class="cap"><div class="nm">cause / 原因</div><div class="hx">#B26A30</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#2A8893"></div><div class="cap"><div class="nm">future / 未来</div><div class="hx">#2A8893</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#B5860C"></div><div class="cap"><div class="nm">contested</div><div class="hx">#B5860C</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#5C8C4E"></div><div class="cap"><div class="nm">positive</div><div class="hx">#5C8C4E</div></div></div>
+    </div>
+  </div>
+
+  <div class="pgroup" style="margin-top:22px">
+    <div class="gl">CATEGORY ── ニュースのカテゴリ</div>
+    <div class="palette">
+      <div class="sw"><div class="chip-c" style="background:#C0392B"></div><div class="cap"><div class="nm">速報</div><div class="hx">#C0392B</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#5C8C4E"></div><div class="cap"><div class="nm">経済</div><div class="hx">#5C8C4E</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#6E5BA6"></div><div class="cap"><div class="nm">海外</div><div class="hx">#6E5BA6</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#2D7DB0"></div><div class="cap"><div class="nm">IT</div><div class="hx">#2D7DB0</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#3E7C8C"></div><div class="cap"><div class="nm">国内</div><div class="hx">#3E7C8C</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#C98A2B"></div><div class="cap"><div class="nm">生活</div><div class="hx">#C98A2B</div></div></div>
+    </div>
+  </div>
+
+  <div class="shead" style="margin-top:34px"><h2>タイポグラフィ</h2><span class="n">3書体構成</span><span class="line"></span></div>
+  <div class="type-grid">
+    <div class="tcard">
+      <div class="role">DISPLAY ── 見出し・ロゴ</div>
+      <div class="disp" style="font-size:30px;line-height:1.2">円、1ドル160円突破</div>
+      <div class="spec">Fraunces / 600 · 見出しと数字に品と体温を</div>
+    </div>
+    <div class="tcard">
+      <div class="role">BODY ── 本文・UI</div>
+      <div style="font-size:15px;line-height:1.6">家計打撃を重く見る是正派と、輸出の恩恵を説く容認派に割れています。</div>
+      <div class="spec">Inter / 400–600 · 可読性の高い中立な地の文</div>
+    </div>
+    <div class="tcard">
+      <div class="role">MONO ── メタ・数値・ラベル</div>
+      <div class="mono" style="font-size:15px">78% · 3分前 · 💬 2,310</div>
+      <div class="spec">Spline Sans Mono / 400–500 · 確率と時刻に機能的な硬さを</div>
+    </div>
+  </div>
+
+  <!-- ═══ サイトマップ ═══ -->
+  <div class="shead" style="margin-top:46px"><h2>画面プレビュー</h2><span class="n">iframe · クリックで実寸を開く</span><span class="line"></span></div>
+  <div class="maps">
+
+    <div class="screen">
+      <div class="thumb"><span class="chip chip--solid badge" style="background:var(--ember)">詳細</span><iframe src="./pages/top.html" title="ニューストップ" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/top.html" target="_blank" aria-label="ニューストップを開く"></a></div>
+      <div class="info"><div class="r"><h3>ニューストップ</h3><span class="path">pages/top.html</span></div><p>アプリの玄関。ヒーロー＋ランキング＋カテゴリ別カード。各記事に「🕸 裏側をたどる」導線を置き、Clarisse 独自の因果・意見マップへ誘導する。</p><div class="go">実寸で開く →</div></div>
+    </div>
+
+    <div class="screen">
+      <div class="thumb"><span class="chip badge" style="background:var(--surface)">軽め</span><iframe src="./pages/map.html" title="因果マップ" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/map.html" target="_blank" aria-label="因果マップを開く"></a></div>
+      <div class="info"><div class="r"><h3>因果マップ</h3><span class="path">pages/map.html</span></div><p>アプリの核。上=原因 / 中央=注目 / 下=未来。ノードをタップすると中心が入れ替わり、世界が組み直される。確率つきエッジで“もっともらしさ”を可視化。</p><div class="go">実寸で開く →</div></div>
+    </div>
+
+    <div class="screen">
+      <div class="thumb"><span class="chip badge" style="background:var(--surface)">軽め</span><iframe src="./pages/opinion.html" title="意見マップ" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/opinion.html" target="_blank" aria-label="意見マップを開く"></a></div>
+      <div class="info"><div class="r"><h3>意見マップ</h3><span class="path">pages/opinion.html</span></div><p>同じ出来事を各サイトがどう報じているか。対立軸の上に立場をプロットし、陣営・要約・サイト別プレビューで“報じ方の差”を一望する。</p><div class="go">実寸で開く →</div></div>
+    </div>
+
+    <div class="screen">
+      <div class="thumb"><span class="chip badge" style="background:var(--surface)">軽め</span><iframe src="./pages/article.html" title="記事ビュー" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/article.html" target="_blank" aria-label="記事ビューを開く"></a></div>
+      <div class="info"><div class="r"><h3>記事ビュー</h3><span class="path">pages/article.html</span></div><p>個別ソースの読み込み面。その記事の“立場”を要約で明示し、同一論点の別の立場へ横断できる。原文リンクと引用はここに。</p><div class="go">実寸で開く →</div></div>
+    </div>
+
+    <div class="screen">
+      <div class="thumb"><span class="chip badge" style="background:var(--surface)">軽め</span><iframe src="./pages/settings.html" title="ソース設定" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/settings.html" target="_blank" aria-label="ソース設定を開く"></a></div>
+      <div class="info"><div class="r"><h3>ソース設定</h3><span class="path">pages/settings.html</span></div><p>事前生成／ライブAI参照の切替、取り込む立場のバランス、ミュート、表示。裏側マップの“素材”をユーザーが調整する。</p><div class="go">実寸で開く →</div></div>
+    </div>
+
+    <div class="screen">
+      <div class="thumb"><span class="chip badge" style="background:var(--surface)">軽め</span><iframe src="./pages/onboarding.html" title="オンボーディング" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/onboarding.html" target="_blank" aria-label="オンボーディングを開く"></a></div>
+      <div class="info"><div class="r"><h3>オンボーディング</h3><span class="path">pages/onboarding.html</span></div><p>初回の入口。「出来事を選ぶ→裏側をたどる→立場を見比べる」の3ステップでアプリの独自価値を最初に伝える。</p><div class="go">実寸で開く →</div></div>
+    </div>
+
+  </div>
+</div>
+
+<footer><div class="ded">Fahrenheit <span style="color:var(--ember)">451°</span> に捧ぐ</div></footer>
+</body>
+</html>

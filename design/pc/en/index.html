@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — Screen Design / Sitemap</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<style>
+  .wrap{max-width:1120px;margin:0 auto;padding:0 26px}
+
+  header.site{padding:44px 0 30px;border-bottom:1px solid var(--hairline)}
+  .site .brand{display:flex;align-items:center;gap:13px}
+  .site .brand .name{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:.4px}
+  .site .brand .tag{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px;letter-spacing:.3px}
+  .site .locale{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted);display:flex;gap:6px;align-items:center}
+  .site .locale a{padding:3px 9px;border-radius:var(--r-pill);border:1px solid var(--line)}
+  .site .locale a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .site h1{font-size:15px;font-weight:600;color:var(--muted);margin:22px 0 0}
+  .site p.lead{font-size:13.5px;color:var(--muted);margin:6px 0 0;max-width:660px;line-height:1.7}
+
+  .shead{display:flex;align-items:baseline;gap:12px;margin:44px 0 18px}
+  .shead h2{font-family:var(--serif);font-size:22px;font-weight:600;margin:0}
+  .shead .n{font-family:var(--mono);font-size:11px;color:var(--faint)}
+  .shead .line{flex:1;height:1px;background:var(--hairline)}
+
+  .palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .pgroup{margin-bottom:6px}
+  .pgroup > .gl{font-family:var(--mono);font-size:10px;color:var(--muted);margin:0 0 10px;letter-spacing:.5px}
+  .sw{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-1)}
+  .sw .chip-c{height:62px}
+  .sw .cap{padding:8px 10px}
+  .sw .cap .nm{font-size:11.5px;font-weight:600}
+  .sw .cap .hx{font-family:var(--mono);font-size:9.5px;color:var(--muted);margin-top:2px;text-transform:uppercase}
+
+  .type-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  .tcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--sh-1)}
+  .tcard .role{font-family:var(--mono);font-size:9.5px;color:var(--ember);letter-spacing:.5px;margin-bottom:10px}
+  .tcard .spec{font-family:var(--mono);font-size:9.5px;color:var(--faint);margin-top:12px;border-top:1px solid var(--hairline);padding-top:10px}
+
+  .maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:24px}
+  .screen{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-1);transition:transform .16s var(--ease),box-shadow .2s var(--ease)}
+  .screen:hover{transform:translateY(-3px);box-shadow:var(--sh-3)}
+  .thumb{position:relative;height:230px;background:var(--bg-sunk);border-bottom:1px solid var(--hairline);overflow:hidden}
+  .thumb iframe{width:1200px;height:820px;border:0;transform:scale(.2775);transform-origin:top left;pointer-events:none;background:var(--bg)}
+  .thumb a.open{position:absolute;inset:0;z-index:2}
+  .thumb .badge{position:absolute;top:10px;left:10px;z-index:3}
+  .screen .info{padding:15px 17px 17px}
+  .screen .info .r{display:flex;align-items:center;gap:8px}
+  .screen .info h3{font-family:var(--serif);font-size:16px;font-weight:600;margin:0}
+  .screen .info .path{font-family:var(--mono);font-size:9px;color:var(--faint);margin-left:auto}
+  .screen .info p{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 0}
+  .screen .info .go{margin-top:11px;font-size:11px;color:var(--ember);font-weight:600}
+
+  footer{margin:56px 0 40px;text-align:center}
+  footer .ded{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:1px}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="42" height="36" viewBox="-78 -70 140 122" fill="none">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#212A27" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#212A27" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="name">Clarisse</div>
+        <div class="tag">BEYOND THE FLAME, THE STORY BEHIND</div>
+      </div>
+      <div class="locale"><a class="on" href="./index.html">EN</a><a href="../index.html">JA</a></div>
+    </div>
+    <h1>Screen Design / Sitemap</h1>
+    <p class="lead">Locking the design theme (color &amp; type) and surveying every screen at a glance. Direction: <strong>modern, functional, simple</strong>. Built for an international audience — leaning into the “how each outlet frames it” angle. The ember gradient from the logo sits over a quiet, paper-like ground so readers can look <em>behind</em> the news.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ═══ Design theme ═══ -->
+  <div class="shead"><h2>Design theme</h2><span class="n">theme.css</span><span class="line"></span></div>
+
+  <div class="pgroup">
+    <div class="gl">SURFACES ── a quiet, paper-like ground</div>
+    <div class="palette">
+      <div class="sw"><div class="chip-c" style="background:#ECEEE8"></div><div class="cap"><div class="nm">bg</div><div class="hx">#ECEEE8</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#E4E7DF"></div><div class="cap"><div class="nm">bg-sunk</div><div class="hx">#E4E7DF</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#FFFFFF"></div><div class="cap"><div class="nm">surface</div><div class="hx">#FFFFFF</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#F4F6F0"></div><div class="cap"><div class="nm">surface-2</div><div class="hx">#F4F6F0</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#DBDFD5"></div><div class="cap"><div class="nm">line</div><div class="hx">#DBDFD5</div></div></div>
+    </div>
+  </div>
+
+  <div class="pgroup" style="margin-top:22px">
+    <div class="gl">INK ── text</div>
+    <div class="palette">
+      <div class="sw"><div class="chip-c" style="background:#212A27"></div><div class="cap"><div class="nm">ink</div><div class="hx">#212A27</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#61706A"></div><div class="cap"><div class="nm">muted</div><div class="hx">#61706A</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#9AA69E"></div><div class="cap"><div class="nm">faint</div><div class="hx">#9AA69E</div></div></div>
+    </div>
+  </div>
+
+  <div class="pgroup" style="margin-top:22px">
+    <div class="gl">BRAND ── the flame from the logo · primary accent</div>
+    <div class="palette">
+      <div class="sw"><div class="chip-c" style="background:linear-gradient(135deg,#C8431F,#F2A35E)"></div><div class="cap"><div class="nm">grad-ember</div><div class="hx">#C8431F→#F2A35E</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#CE4A22"></div><div class="cap"><div class="nm">ember</div><div class="hx">#CE4A22</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#B23A18"></div><div class="cap"><div class="nm">ember-deep</div><div class="hx">#B23A18</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#FBEEE4"></div><div class="cap"><div class="nm">ember-tint</div><div class="hx">#FBEEE4</div></div></div>
+    </div>
+  </div>
+
+  <div class="pgroup" style="margin-top:22px">
+    <div class="gl">CAUSAL ── semantic colors of the map</div>
+    <div class="palette">
+      <div class="sw"><div class="chip-c" style="background:#B26A30"></div><div class="cap"><div class="nm">cause</div><div class="hx">#B26A30</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#2A8893"></div><div class="cap"><div class="nm">future</div><div class="hx">#2A8893</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#B5860C"></div><div class="cap"><div class="nm">contested</div><div class="hx">#B5860C</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#5C8C4E"></div><div class="cap"><div class="nm">positive</div><div class="hx">#5C8C4E</div></div></div>
+    </div>
+  </div>
+
+  <div class="pgroup" style="margin-top:22px">
+    <div class="gl">CATEGORY ── news sections</div>
+    <div class="palette">
+      <div class="sw"><div class="chip-c" style="background:#C0392B"></div><div class="cap"><div class="nm">Breaking</div><div class="hx">#C0392B</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#5C8C4E"></div><div class="cap"><div class="nm">Business</div><div class="hx">#5C8C4E</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#6E5BA6"></div><div class="cap"><div class="nm">World</div><div class="hx">#6E5BA6</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#2D7DB0"></div><div class="cap"><div class="nm">Tech</div><div class="hx">#2D7DB0</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#3E7C8C"></div><div class="cap"><div class="nm">Politics</div><div class="hx">#3E7C8C</div></div></div>
+      <div class="sw"><div class="chip-c" style="background:#C98A2B"></div><div class="cap"><div class="nm">Life</div><div class="hx">#C98A2B</div></div></div>
+    </div>
+  </div>
+
+  <div class="shead" style="margin-top:34px"><h2>Typography</h2><span class="n">three-typeface system</span><span class="line"></span></div>
+  <div class="type-grid">
+    <div class="tcard">
+      <div class="role">DISPLAY ── headlines &amp; logo</div>
+      <div class="disp" style="font-size:29px;line-height:1.2">Oil jumps past $95</div>
+      <div class="spec">Fraunces / 600 · warmth and poise for heads &amp; numerals</div>
+    </div>
+    <div class="tcard">
+      <div class="role">BODY ── copy &amp; UI</div>
+      <div style="font-size:15px;line-height:1.6">Outlets split between a household squeeze and upside for producers.</div>
+      <div class="spec">Inter / 400–600 · a neutral, highly legible body</div>
+    </div>
+    <div class="tcard">
+      <div class="role">MONO ── meta, numbers, labels</div>
+      <div class="mono" style="font-size:15px">78% · 3 min ago · 💬 2,310</div>
+      <div class="spec">Spline Sans Mono / 400–500 · functional edge for data</div>
+    </div>
+  </div>
+
+  <!-- ═══ Sitemap ═══ -->
+  <div class="shead" style="margin-top:46px"><h2>Screen previews</h2><span class="n">iframe · click to open full size</span><span class="line"></span></div>
+  <div class="maps">
+
+    <div class="screen">
+      <div class="thumb"><span class="chip chip--solid badge" style="background:var(--ember)">DETAILED</span><iframe src="./pages/top.html" title="Today" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/top.html" target="_blank" aria-label="Open Today"></a></div>
+      <div class="info"><div class="r"><h3>Today (Home)</h3><span class="path">pages/top.html</span></div><p>The front door. Hero + most-read + section cards. Every story carries a “🕸 Trace it” hook into Clarisse's causal and opinion maps — the thing no other reader does.</p><div class="go">Open full size →</div></div>
+    </div>
+
+    <div class="screen">
+      <div class="thumb"><span class="chip badge" style="background:var(--surface)">LIGHT</span><iframe src="./pages/map.html" title="Causal Map" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/map.html" target="_blank" aria-label="Open Causal Map"></a></div>
+      <div class="info"><div class="r"><h3>Causal Map</h3><span class="path">pages/map.html</span></div><p>The core. Top = causes / center = focus / bottom = futures. Tap a node and it becomes the new center, re-composing the world. Probability-weighted edges show plausibility.</p><div class="go">Open full size →</div></div>
+    </div>
+
+    <div class="screen">
+      <div class="thumb"><span class="chip badge" style="background:var(--surface)">LIGHT</span><iframe src="./pages/opinion.html" title="Opinion Map" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/opinion.html" target="_blank" aria-label="Open Opinion Map"></a></div>
+      <div class="info"><div class="r"><h3>Opinion Map</h3><span class="path">pages/opinion.html</span></div><p>How each outlet frames the same event. Positions plotted on a debate axis, with camps, a summary, and per-outlet previews — media bias made legible at a glance.</p><div class="go">Open full size →</div></div>
+    </div>
+
+    <div class="screen">
+      <div class="thumb"><span class="chip badge" style="background:var(--surface)">LIGHT</span><iframe src="./pages/article.html" title="Article View" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/article.html" target="_blank" aria-label="Open Article View"></a></div>
+      <div class="info"><div class="r"><h3>Article View</h3><span class="path">pages/article.html</span></div><p>The source reader. States each piece's stance up front and cross-links to other stances on the same issue. Quotes and the link out live here.</p><div class="go">Open full size →</div></div>
+    </div>
+
+    <div class="screen">
+      <div class="thumb"><span class="chip badge" style="background:var(--surface)">LIGHT</span><iframe src="./pages/settings.html" title="Sources" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/settings.html" target="_blank" aria-label="Open Sources"></a></div>
+      <div class="info"><div class="r"><h3>Sources &amp; Balance</h3><span class="path">pages/settings.html</span></div><p>Precomputed vs. live-AI grounding, how wide a spectrum to pull, muting, display. Where the reader tunes the raw material of every map.</p><div class="go">Open full size →</div></div>
+    </div>
+
+    <div class="screen">
+      <div class="thumb"><span class="chip badge" style="background:var(--surface)">LIGHT</span><iframe src="./pages/onboarding.html" title="Welcome" loading="lazy" scrolling="no"></iframe><a class="open" href="./pages/onboarding.html" target="_blank" aria-label="Open Welcome"></a></div>
+      <div class="info"><div class="r"><h3>Onboarding</h3><span class="path">pages/onboarding.html</span></div><p>The first entry. Three steps — pick an event, trace the why, compare the takes — to land the app's distinct value from the very first screen.</p><div class="go">Open full size →</div></div>
+    </div>
+
+  </div>
+</div>
+
+<footer><div class="ded">FOR FAHRENHEIT <span style="color:var(--ember)">451°</span></div></footer>
+</body>
+</html>

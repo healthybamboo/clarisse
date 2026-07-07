@@ -1,0 +1,135 @@
+/* ============================================================
+   Clarisse — Design Theme  "Ember & Paper (modernized)"
+   既存アイコン(emberグラデ)を核に、モダン / 機能美 / シンプルへ寄せた
+   デザイントークン。全ページはこの1枚を読み込む＝これが唯一の真実。
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;450;500;600;700&family=Spline+Sans+Mono:wght@400;500&family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap');
+
+:root{
+  /* ── Surfaces (紙のような静かなキャンバス。寒色グレーを避け、温かい象牙色へ) ── */
+  --bg:        #F0EEE7;   /* ページ地(warm ivory) */
+  --bg-top:    #F5F3EC;   /* 地の上端(ほんのり明るい紙のグラデ開始) */
+  --bg-sunk:   #E7E4DA;   /* 一段沈んだ面 */
+  --surface:   #FFFFFF;   /* カード */
+  --surface-2: #F6F4EC;   /* 軽い塗り */
+  --line:      #DFDCD0;   /* 標準の境界線 */
+  --hairline:  #EAE7DD;   /* かすれた分割線 */
+
+  /* ── Dark surfaces (主役・脚注を締める濃色パネル＝メリハリの核) ── */
+  --night:     #1B211D;   /* 濃色パネル地 */
+  --night-2:   #12160F;   /* さらに深い */
+  --on-night:  #EFEAE0;   /* 濃色上の文字 */
+  --on-night-mute:#9BA79D; /* 濃色上の副次 */
+
+  /* ── Text ── */
+  --ink:   #212A27;       /* 主テキスト */
+  --muted: #61706A;       /* 副次 */
+  --faint: #9AA69E;       /* 補助・メタ */
+
+  /* ── Brand / ember (ロゴの炎。プロダクト全体の主役アクセント) ── */
+  --ember:      #CE4A22;
+  --ember-deep: #B23A18;
+  --ember-soft: #F2A35E;
+  --ember-tint: #FBEEE4;
+  --grad-ember: linear-gradient(135deg,#C8431F 0%,#F2A35E 100%);
+
+  /* ── Causal semantics (因果マップの意味色) ── */
+  --cause:      #B26A30;  --cause-tint:#F7EEE2;  --cause-line:#E3C49E;  /* 原因・過去 */
+  --future:     #2A8893;  --future-tint:#E3F1F1; --future-line:#A9D3D6; /* 未来・予測 */
+  --contested:  #B5860C;  /* 諸説あり */
+  --positive:   #5C8C4E;  /* 肯定・アクション補助 */
+
+  /* ── Category accents (ニュースのカテゴリ) ── */
+  --cat-breaking:#C0392B; --cat-econ:#5C8C4E; --cat-world:#6E5BA6;
+  --cat-it:#2D7DB0;       --cat-domestic:#3E7C8C; --cat-life:#C98A2B;
+
+  /* ── Elevation (控えめで機能的な影。厚みではなく浮遊感) ── */
+  --sh-1: 0 1px 2px rgba(28,36,32,.05);
+  --sh-2: 0 4px 16px rgba(28,36,32,.08);
+  --sh-3: 0 14px 38px rgba(28,36,32,.14);
+
+  /* ── Radius (角丸は一段大きめ＝現代的な柔らかさ) ── */
+  --r-xs:6px; --r-sm:9px; --r-md:13px; --r-lg:17px; --r-xl:24px; --r-pill:999px;
+
+  /* ── Type ── */
+  /* 欧文はFraunces/Inter/Spline、和文はグリフ単位でフォールバック先の
+     和文書体(明朝=Shippori Mincho / ゴシック=Noto Sans JP)に落ちる。
+     ＝英語はそのまま、日本語だけ意図した書体になる。 */
+  --serif:'Fraunces','Shippori Mincho',Georgia,serif;   /* 見出し・ロゴ */
+  --sans:'Inter','Noto Sans JP','Hiragino Sans',system-ui,sans-serif; /* 本文 */
+  --mono:'Spline Sans Mono','Noto Sans JP',ui-monospace,monospace;     /* メタ・数値・ラベル */
+
+  /* ── Motion ── */
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+
+/* ── Dark mode (html[data-theme="dark"] で切替。華氏451度=夜と炎) ── */
+html[data-theme="dark"]{
+  --bg:#15191B; --bg-top:#1B2124; --bg-sunk:#0E1113; --surface:#1E2329; --surface-2:#252B31;
+  --line:#343C42; --hairline:#272E33;
+  --ink:#EAE7DF; --muted:#9DA8A2; --faint:#6C7873;
+  --ember-tint:#2C1A11;
+  --cause-tint:#292017; --cause-line:#4A3B27;
+  --future-tint:#14272A; --future-line:#264A4E;
+  --sh-1:0 1px 2px rgba(0,0,0,.45);
+  --sh-2:0 6px 20px rgba(0,0,0,.5);
+  --sh-3:0 16px 40px rgba(0,0,0,.6);
+}
+html[data-theme="dark"] body{color-scheme:dark}
+
+/* ── Reset / base ─────────────────────────────────────────── */
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  line-height:1.5;
+}
+.disp{font-family:var(--serif);font-weight:600;letter-spacing:.1px}
+.mono{font-family:var(--mono)}
+a{color:inherit;text-decoration:none}
+
+/* ── 共通コンポーネント (機能美: 少ない部品で全画面を組む) ──── */
+
+/* チップ / ラベル */
+.chip{
+  font-family:var(--mono);font-size:10px;font-weight:500;
+  padding:2px 9px;border-radius:var(--r-pill);
+  border:1px solid var(--line);color:var(--muted);
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+}
+.chip--ember{color:var(--ember);border-color:var(--ember)}
+.chip--cause{color:var(--cause);border-color:var(--cause-line);background:var(--cause-tint)}
+.chip--future{color:var(--future);border-color:var(--future-line);background:var(--future-tint)}
+.chip--solid{color:#fff;border:none}
+
+/* ボタン */
+.btn{
+  font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;
+  padding:9px 16px;border-radius:var(--r-sm);border:1px solid transparent;
+  display:inline-flex;align-items:center;gap:7px;
+  transition:transform .12s var(--ease),box-shadow .16s var(--ease),background .16s;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn--ember{background:var(--ember);color:#fff;box-shadow:var(--sh-1)}
+.btn--ember:hover{background:var(--ember-deep);box-shadow:var(--sh-2)}
+.btn--ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+.btn--ghost:hover{background:var(--surface-2);color:var(--ink)}
+
+/* カード */
+.card{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-lg);box-shadow:var(--sh-1);
+  transition:transform .14s var(--ease),box-shadow .2s var(--ease),border-color .16s;
+}
+.card--tap{cursor:pointer}
+.card--tap:hover{transform:translateY(-2px);box-shadow:var(--sh-3);border-color:#cfd5c9}
+
+/* スクロールバー */
+.scroll::-webkit-scrollbar{width:9px;height:9px}
+.scroll::-webkit-scrollbar-thumb{background:#cfd5c9;border-radius:5px}
+.scroll::-webkit-scrollbar-track{background:transparent}

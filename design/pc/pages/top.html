@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — ニューストップ</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  body{min-height:100vh;background:linear-gradient(180deg,var(--bg-top) 0%,var(--bg) 42%)}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 30px}
+  ::selection{background:var(--ember-tint)}
+
+  /* ═══ 上部ユーティリティ帯(商用メディアのクローム) ═══ */
+  .util{background:var(--night)}
+  .util .in{max-width:1060px;margin:0 auto;padding:0 30px;height:34px;display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--on-night-mute)}
+  .util .in a{color:var(--on-night-mute)} .util .in a:hover{color:#fff}
+  .util .sep{opacity:.35}
+  .util .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .util .join{background:var(--ember);color:#fff;padding:4px 13px;border-radius:var(--r-pill);font-weight:500;letter-spacing:.3px}
+  .util #darktoggle{color:#EFEAE0;border:1px solid rgba(255,255,255,.24);border-radius:var(--r-pill);padding:3px 12px;display:inline-flex;align-items:center;gap:5px}
+  .util #darktoggle:hover{background:rgba(255,255,255,.10);color:#fff}
+
+  /* ═══ 市況ティッカー ═══ */
+  /* Clarisse 独自の「いま割れている論点」ティッカー(外部データ不要) */
+  .mkt{border-bottom:1px solid var(--hairline);background:var(--surface)}
+  .mkt .in{max-width:1060px;margin:0 auto;padding:0 30px;height:40px;display:flex;align-items:center;gap:22px;overflow-x:auto}
+  .mkt .in::-webkit-scrollbar{height:0}
+  .sig-lbl{flex:none;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;font-weight:700;color:var(--ember);letter-spacing:.3px;padding-right:16px;border-right:1px solid var(--hairline)}
+  .sig{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;white-space:nowrap;flex:none}
+  .sig b{font-weight:600;color:var(--ink)}
+  .sig .bar{width:44px;height:7px;border-radius:4px;overflow:hidden;display:flex;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .sig .bar i{background:#B14A3C;height:100%} .sig .bar u{background:#2A8893;height:100%}
+  .sig .pct{color:var(--muted)}
+
+  /* ═══ 広告 ═══ */
+  .ad{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+  .ad .tag{position:absolute;top:7px;right:9px;font-family:var(--mono);font-size:8px;color:var(--faint);letter-spacing:.5px;background:var(--surface-2);padding:1px 6px;border-radius:3px;z-index:3}
+  .ad-board{display:flex;align-items:center;gap:20px;padding:15px 20px;margin-top:28px}
+  .ad-board .im{width:108px;height:62px;border-radius:var(--r-sm);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--serif);font-weight:600;font-size:15px;letter-spacing:.5px}
+  .ad-board .ct{flex:1;min-width:0}
+  .ad-board .br{font-family:var(--mono);font-size:9.5px;color:var(--ember);letter-spacing:1px;text-transform:uppercase}
+  .ad-board .hd{font-size:15px;font-weight:700;margin-top:5px;color:var(--ink)}
+  .ad-board .cta{flex:none;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:9px 18px;border-radius:var(--r-sm)}
+  .ad-rect .body{padding:18px;min-height:250px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff}
+  .ad-rect .br{font-family:var(--mono);font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:#F2A35E}
+  .ad-rect .hd{font-size:18px;font-weight:700;line-height:1.35;margin-top:6px}
+  .ad-rect .cta{align-self:flex-start;margin-top:13px;background:#fff;color:var(--ink);font-size:12px;font-weight:600;padding:8px 15px;border-radius:var(--r-sm)}
+
+  /* 右カラム(ランキング＋広告を縦に) */
+  .rail{display:flex;flex-direction:column;gap:18px}
+
+  /* ═══ フッターナビ(重いフッター＝媒体らしさ) ═══ */
+  .fnav{background:var(--night-2)}
+  .fnav .in{max-width:1060px;margin:0 auto;padding:36px 30px 10px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:28px}
+  .fnav .brandcol .disp{font-family:var(--serif);font-size:19px;font-weight:600;color:#fff}
+  .fnav .brandcol p{font-size:11px;color:var(--on-night-mute);line-height:1.7;margin:10px 0 0;max-width:220px}
+  .fnav h4{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:#fff;margin:2px 0 10px;text-transform:uppercase}
+  .fnav a{display:block;font-size:12px;color:var(--on-night-mute);padding:5px 0}
+  .fnav a:hover{color:#fff}
+
+  /* ═══ マストヘッド ═══ */
+  header.mast{padding-top:22px}
+  .mast-row{display:flex;align-items:center;gap:16px}
+  .flame{background:none;border:0;padding:0;cursor:pointer;line-height:0;color:var(--ink)}
+  .wordmark{font-family:var(--serif);font-size:25px;font-weight:600;letter-spacing:.4px;line-height:1}
+  .mast-right{margin-left:auto;display:flex;align-items:center;gap:18px;color:var(--muted)}
+  .mast-right .date{font-family:var(--mono);font-size:10.5px;letter-spacing:.5px}
+  .mast-right .ic{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+  .mast-right .ic:hover{color:var(--ink)}
+  .whisper{position:absolute;top:44px;left:0;z-index:40;max-width:300px;background:var(--night);color:var(--on-night);
+    font-family:var(--mono);font-size:11px;line-height:1.6;padding:9px 13px;border-radius:var(--r-md);
+    box-shadow:var(--sh-3);opacity:0;transform:translateY(-4px);pointer-events:none;transition:.2s var(--ease)}
+  .whisper::before{content:"";position:absolute;top:-5px;left:15px;width:10px;height:10px;background:var(--night);transform:rotate(45deg)}
+  .whisper.show{opacity:1;transform:none}
+  .rule{height:2px;margin-top:16px;background:linear-gradient(90deg,var(--ember),var(--ember-soft) 30%,var(--line) 30%,var(--line) 100%)}
+  /* カテゴリ: 虹色をやめ、静かに。現在地だけ ember */
+  nav.cats{display:flex;gap:26px;padding:12px 0 0}
+  nav.cats a{font-size:13px;font-weight:500;color:var(--muted);padding-bottom:12px;border-bottom:2px solid transparent;letter-spacing:.3px}
+  nav.cats a.on{color:var(--ink);font-weight:700;border-bottom-color:var(--ember)}
+  nav.cats a:hover{color:var(--ink)}
+
+  /* ═══ 速報(細い一行に格下げ) ═══ */
+  .breaking{display:flex;align-items:center;gap:11px;margin-top:22px;padding:11px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-1)}
+  .breaking .dot{width:7px;height:7px;border-radius:50%;background:var(--cat-breaking);box-shadow:0 0 0 4px rgba(192,57,43,.14);flex:none}
+  .breaking .lb{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--cat-breaking);letter-spacing:.5px;flex:none}
+  .breaking .tx{font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .breaking .tx a{color:var(--ink)}
+
+  /* ═══ リード(主役) ═══ */
+  .lead{display:grid;grid-template-columns:1.62fr 1fr;gap:26px;margin-top:26px;align-items:start}
+  .hero{border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--sh-2);border:1px solid var(--line)}
+  .hero-main{position:relative;min-height:288px;padding:30px 30px 26px;color:var(--on-night);
+    background:
+      radial-gradient(560px 280px at 90% 110%, rgba(242,163,94,.26), transparent 60%),
+      linear-gradient(100deg, rgba(16,20,15,.95) 0%, rgba(19,24,19,.86) 40%, rgba(22,27,21,.52) 100%),
+      url("../../assets/hero.jpg") center/cover no-repeat;
+    display:flex;flex-direction:column}
+  .hero-main .kicker{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--ember-soft);text-transform:uppercase}
+  .hero-main h1{font-family:var(--serif);font-size:33px;font-weight:600;line-height:1.32;margin:13px 0 0;letter-spacing:.2px;color:#F7F3EB}
+  .hero-main .meta{font-family:var(--mono);font-size:11.5px;color:#CCD2C8;margin-top:16px}
+  .hero-main .trace{margin-top:17px;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:#F8B87E}
+  .ti{flex:none}
+  /* 裏側シェルフ(主役の下に接続、独自機能を前面に) */
+  .shelf{background:var(--surface);padding:15px 20px 17px;display:flex;align-items:center;gap:16px}
+  .shelf .bl{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.5px;flex:none;writing-mode:horizontal-tb;font-weight:500}
+  .chain{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+  .cnode{flex:1;min-width:0;border-radius:var(--r-sm);padding:9px 12px;border:1px solid}
+  .cnode i{display:block;font-family:var(--mono);font-size:10px;font-style:normal;margin-bottom:3px}
+  .cnode span{font-size:13px;font-weight:600;line-height:1.35;display:block}
+  .cnode.cause{background:var(--cause-tint);border-color:var(--cause-line)}
+  .cnode.cause i{color:var(--cause)}
+  .cnode.future{background:var(--future-tint);border-color:var(--future-line)}
+  .cnode.future i{color:var(--future)}
+  .chain .ar{flex:none;color:var(--faint);font-size:13px}
+  .shelf .open{flex:none;font-family:var(--mono);font-size:11.5px;color:var(--ember);font-weight:500}
+
+  /* 読まれている(白いカード面で地から分離) */
+  .most{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:6px 20px 12px}
+  .most h2{font-family:var(--serif);font-size:16px;font-weight:600;margin:16px 0 2px}
+  .most .row{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--hairline);align-items:baseline}
+  .most .row:last-child{border-bottom:0}
+  .most .n{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--faint);width:17px;flex:none}
+  .most .row.top .n{color:var(--ember)}
+  .most .row h3{font-size:14px;font-weight:600;line-height:1.5;margin:0;color:var(--ink)}
+  .most .row .m{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:5px}
+
+  /* ═══ セクション ═══ */
+  .sec{display:flex;align-items:baseline;gap:14px;margin:46px 0 6px}
+  .sec h2{font-family:var(--serif);font-size:22px;font-weight:600;margin:0}
+  .sec .r{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .list{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+  .item{display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-1);overflow:hidden;transition:transform .14s var(--ease),box-shadow .2s var(--ease),border-color .16s}
+  .item:hover{transform:translateY(-2px);box-shadow:var(--sh-2);border-color:#cfccbf}
+  .item .thumb{height:106px;overflow:hidden;background:var(--bg-sunk);position:relative}
+  .item .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s var(--ease)}
+  .item:hover .thumb img{transform:scale(1.05)}
+  .item .thumb .kick{position:absolute;left:9px;top:9px;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.5px;color:#fff;background:rgba(20,25,20,.62);backdrop-filter:blur(3px);padding:2px 8px;border-radius:var(--r-pill)}
+  .item .body{padding:12px 14px 13px}
+  .item h3{font-size:14px;font-weight:700;line-height:1.5;margin:0;color:var(--ink);letter-spacing:.1px}
+  .item .m{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:8px}
+  .item:hover h3{color:var(--ember-deep)}
+
+  /* ═══ カテゴリ別見出しリスト(高密度) ═══ */
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:0 36px;margin-top:40px;padding-top:26px;border-top:2px solid var(--ink)}
+  .col .ch{font-family:var(--serif);font-size:15px;font-weight:700;margin:0 0 4px;padding-bottom:9px;border-bottom:1px solid var(--hairline)}
+  .hl{display:block;padding:12px 0;border-bottom:1px solid var(--hairline)}
+  .hl:last-child{border-bottom:0}
+  .hl span{display:block;font-size:13.5px;font-weight:600;line-height:1.5;color:var(--ink)}
+  .hl em{display:block;font-family:var(--mono);font-style:normal;font-size:9.5px;color:var(--faint);margin-top:5px}
+  .hl:hover span{color:var(--ember-deep)}
+
+  /* ═══ 脚注(濃色で締める) ═══ */
+  footer{margin-top:52px;background:linear-gradient(158deg,var(--night) 0%,var(--night-2) 100%);color:var(--on-night)}
+  .colophon{max-width:1060px;margin:0 auto;padding:30px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .colophon .lock{display:flex;align-items:center;gap:12px}
+  .colophon .disp{font-family:var(--serif);font-size:18px;font-weight:600}
+  .colophon .named{font-family:var(--mono);font-size:10.5px;color:#B7BEB3;margin-top:3px}
+  .colophon .sig{margin-left:auto;text-align:right;font-family:var(--mono);font-size:10.5px;color:#B7BEB3;line-height:1.9;letter-spacing:.4px}
+  .colophon .sig b{color:var(--ember-soft);font-weight:500}
+</style>
+</head>
+<body>
+<div class="util"><div class="in">
+  <span>2026年7月3日(金)</span><span class="sep">|</span><span>東京 ☀ 28℃ / 湿度62%</span>
+  <div class="right">
+    <a id="darktoggle" style="cursor:pointer">🌙 ダーク</a><span class="sep">|</span><a href="../en/pages/top.html">English</a>
+  </div>
+</div></div>
+
+<header class="mast">
+  <div class="wrap">
+    <div class="mast-row" style="position:relative">
+      <button class="flame" id="flame" title="“なぜ?” と問う" aria-label="Clarisse">
+        <svg width="30" height="26" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+          <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+          <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+          <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+          <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="wordmark">Clarisse</div>
+      <div class="whisper" id="whisper">「あなた、幸せ?」— クラリス</div>
+      <div class="mast-right">
+        <span class="date">2026.7.3</span>
+        <span class="ic" onclick="location.href='list.html'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg>検索</span>
+      </div>
+    </div>
+    <div class="rule"></div>
+    <nav class="cats">
+      <a class="on" href="top.html">トップ</a><a href="list.html">速報</a><a href="list.html">経済</a><a href="list.html">海外</a><a href="list.html">IT</a><a href="list.html">国内</a><a href="list.html">生活</a>
+    </nav>
+  </div>
+</header>
+
+<div class="mkt"><div class="in scroll">
+  <span class="sig-lbl">🕸 いま割れている論点</span>
+  <span class="sig"><b>円安の評価</b><span class="bar"><i style="width:52%"></i><u style="width:48%"></u></span><span class="pct">是正52 / 容認48</span></span>
+  <span class="sig"><b>物価高への対応</b><span class="bar"><i style="width:58%"></i><u style="width:42%"></u></span><span class="pct">防衛58 / 容認42</span></span>
+  <span class="sig"><b>生成AI規制</b><span class="bar"><i style="width:39%"></i><u style="width:61%"></u></span><span class="pct">慎重39 / 賛成61</span></span>
+  <span class="sig"><b>中東・原油</b><span class="bar"><i style="width:54%"></i><u style="width:46%"></u></span><span class="pct">警戒54 / 静観46</span></span>
+  <span class="sig"><b>欧州総選挙</b><span class="bar"><i style="width:49%"></i><u style="width:51%"></u></span><span class="pct">現状49 / 変化51</span></span>
+  <span class="sig"><b>大雨・防災</b><span class="bar"><i style="width:63%"></i><u style="width:37%"></u></span><span class="pct">批判63 / 擁護37</span></span>
+</div></div>
+
+<div class="wrap">
+  <div class="breaking">
+    <span class="dot"></span><span class="lb">速報</span>
+    <span class="tx"><a href="map.html">各地でクマの市街地侵入が相次ぐ、政府が緊急の対応会議を開催へ</a></span>
+  </div>
+
+  <!-- ═══ リード ═══ -->
+  <div class="lead">
+    <article class="hero" onclick="location.href='map.html'" style="cursor:pointer">
+      <div class="hero-main">
+        <div class="kicker">経済 · マネー速報</div>
+        <h1>円、1ドル160円突破<br>「家計が限界」の声</h1>
+        <div class="meta">18分前 · 2,310 コメント</div>
+        <span class="trace"><svg class="ti" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="6" r="2.4"/><circle cx="19" cy="8" r="2.4"/><circle cx="12" cy="19" r="2.4"/><path d="M7 6.6l9.6 1M17.6 10 13 16.6M10.6 17.5 6.4 8" stroke-linecap="round"/></svg>この出来事の裏側をたどる →</span>
+      </div>
+      <div class="shelf">
+        <span class="bl">この一本の裏側</span>
+        <div class="chain">
+          <span class="cnode cause"><i>原因・78%</i><span>日米の大きな金利差</span></span>
+          <span class="ar">▸</span>
+          <span class="cnode future"><i>この先・72%</i><span>輸入物価高で家計を圧迫</span></span>
+        </div>
+        <span class="open">マップを開く →</span>
+      </div>
+    </article>
+
+    <aside class="most">
+      <h2>いま読まれている</h2>
+      <div class="row top"><span class="n">1</span><div><h3>円、1ドル160円突破　「家計が限界」の声続出</h3><div class="m">マネー速報 · 2,310</div></div></div>
+      <div class="row top"><span class="n">2</span><div><h3>中東で緊張が一気に高まる　原油市場が乱高下</h3><div class="m">ワールド通信 · 890</div></div></div>
+      <div class="row top"><span class="n">3</span><div><h3>生成AI規制、来春にも　クリエイター激震</h3><div class="m">テックウォッチ · 1,670</div></div></div>
+      <div class="row"><span class="n">4</span><div><h3>首都圏を襲った記録的大雨　交通網マヒ</h3><div class="m">地域ニュース · 760</div></div></div>
+      <div class="row"><span class="n">5</span><div><h3>「なぜ、繰り返すのか」——ある論説</h3><div class="m">C・マクレラン 記 · 451</div></div></div>
+    </aside>
+  </div>
+
+  <!-- 横バナー広告 -->
+  <div class="ad ad-board"><span class="tag">広告</span>
+    <div class="im" style="background:linear-gradient(135deg,#1f3a52,#2a6f8f)">MC</div>
+    <div class="ct"><div class="br">Marunouchi Capital</div><div class="hd">円安時代の資産運用、プロと無料ではじめる。</div></div>
+    <span class="cta">無料で相談</span>
+  </div>
+
+  <!-- ═══ セクション ═══ -->
+  <div class="sec"><h2>いま追うべき出来事</h2><span class="r">— 裏側マップつき</span></div>
+  <div class="list">
+    <a class="item" href="map.html"><div class="thumb"><img src="../../assets/oil.jpg" alt=""><span class="kick">海外</span></div><div class="body"><h3>中東で緊張が一気に高まる　原油市場が乱高下</h3><div class="m">ワールド通信 · 34分前 · 890</div></div></a>
+    <a class="item" href="map.html"><div class="thumb"><img src="../../assets/ai.jpg" alt=""><span class="kick">IT</span></div><div class="body"><h3>生成AI規制、来春にも　クリエイター激震</h3><div class="m">テックウォッチ · 52分前 · 1,670</div></div></a>
+    <a class="item" href="map.html"><div class="thumb"><img src="../../assets/rain.jpg" alt=""><span class="kick">国内</span></div><div class="body"><h3>首都圏を襲った記録的大雨　交通網マヒ</h3><div class="m">地域ニュース · 1時間前 · 760</div></div></a>
+    <a class="item" href="map.html"><div class="thumb"><img src="../../assets/world.jpg" alt=""><span class="kick">海外</span></div><div class="body"><h3>欧州で総選挙　政治地図に地殻変動の兆し</h3><div class="m">ワールド通信 · 1時間前 · 1,120</div></div></a>
+    <a class="item" href="map.html"><div class="thumb"><img src="../../assets/transit.jpg" alt=""><span class="kick">国内</span></div><div class="body"><h3>都心の地下鉄で大規模遅延　通勤直撃</h3><div class="m">地域ニュース · 2時間前 · 430</div></div></a>
+    <a class="item" href="map.html"><div class="thumb"><img src="../../assets/grocery.jpg" alt=""><span class="kick">生活</span></div><div class="body"><h3>値上げの春、再び　あの定番商品もついに…</h3><div class="m">くらし新報 · 2時間前 · 1,580</div></div></a>
+  </div>
+
+  <!-- ═══ カテゴリ別見出し(高密度) ═══ -->
+  <div class="cols">
+    <section class="col">
+      <h3 class="ch" style="color:var(--cat-econ)">経済</h3>
+      <a class="hl" href="map.html"><span>日銀、追加利上げの是非で市場が二分</span><em>マネー速報 · 40分前</em></a>
+      <a class="hl" href="map.html"><span>主要企業の決算、円安が明暗くっきり</span><em>ビジネス日報 · 1時間前</em></a>
+      <a class="hl" href="map.html"><span>個人消費に減速の兆し　節約志向が鮮明に</span><em>くらし新報 · 2時間前</em></a>
+      <a class="hl" href="map.html"><span>新NISA、想定を超える資金流入が続く</span><em>マネー速報 · 3時間前</em></a>
+    </section>
+    <section class="col">
+      <h3 class="ch" style="color:var(--cat-world)">海外</h3>
+      <a class="hl" href="map.html"><span>米政権、対中関税の再強化を示唆</span><em>ワールド通信 · 25分前</em></a>
+      <a class="hl" href="map.html"><span>欧州のエネルギー価格、再び上昇局面へ</span><em>ワールド通信 · 1時間前</em></a>
+      <a class="hl" href="map.html"><span>新興国通貨に売り圧力　資金流出が加速</span><em>グローバル経済 · 2時間前</em></a>
+      <a class="hl" href="map.html"><span>国連、今年の気候目標「未達の公算」と警告</span><em>国際ニュース · 4時間前</em></a>
+    </section>
+    <section class="col">
+      <h3 class="ch" style="color:var(--cat-it)">テクノロジー</h3>
+      <a class="hl" href="map.html"><span>半導体大手、次世代チップを前倒し量産</span><em>テックウォッチ · 30分前</em></a>
+      <a class="hl" href="map.html"><span>大手SNS、未成年の利用を大幅に制限へ</span><em>テックウォッチ · 1時間前</em></a>
+      <a class="hl" href="map.html"><span>量子計算のスタートアップに巨額調達</span><em>スタートアップ通信 · 3時間前</em></a>
+      <a class="hl" href="map.html"><span>サイバー攻撃、重要インフラ狙いが拡大</span><em>セキュリティ日報 · 5時間前</em></a>
+    </section>
+  </div>
+  <div class="ad ad-board"><span class="tag">広告</span>
+    <div class="im" style="background:linear-gradient(135deg,#2f5d3a,#57a05e)">GP</div>
+    <div class="ct"><div class="br">greenpower でんき</div><div class="hd">電気代、見直しませんか。切り替え5分・基本料0円プラン。</div></div>
+    <span class="cta">料金を見る</span>
+  </div>
+</div>
+
+<div class="fnav"><div class="in">
+  <div class="brandcol">
+    <div class="disp">Clarisse</div>
+    <p>出来事の“裏側”をたどるニュース。原因と未来、各メディアの立場を一枚の地図に。</p>
+  </div>
+  <div><h4>サービス</h4><a href="../pages/top.html">ニューストップ</a><a href="../pages/map.html">因果マップ</a><a href="../pages/opinion.html">意見マップ</a><a href="../pages/list.html">記事一覧・検索</a></div>
+  <div><h4>カテゴリ</h4><a href="../pages/list.html">速報</a><a href="../pages/list.html">経済</a><a href="../pages/list.html">海外</a><a href="../pages/list.html">テクノロジー</a><a href="../pages/list.html">国内 / 生活</a></div>
+  <div><h4>情報</h4><a href="../pages/terms.html">利用規約</a><a href="../pages/privacy.html">プライバシー</a><a href="../pages/contact.html">お問い合わせ</a><a>広告掲載について</a></div>
+</div></div>
+
+<footer>
+  <div class="colophon">
+    <div class="lock">
+      <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm2)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#EFEAE0" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#EFEAE0" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="disp">Clarisse</div>
+        <div class="named">“<span style="color:var(--ember-soft)">なぜ</span>?” と問うた少女に、名を借りて。</div>
+      </div>
+    </div>
+    <div class="sig">Fahrenheit <b>451°</b> に捧ぐ — 紙が燃え、好奇心が灯る温度。<br>灰から、不死鳥のように立ちのぼれ。</div>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var lines=[
+      '「あなた、幸せ?」— クラリス',
+      '“なぜ?” — それだけが、問いだ。',
+      '華氏451度 — 紙が燃え、好奇心が灯る温度。',
+      '「本を焼くのは愉快だった」— いまは、知ることが愉快だ。',
+      '「本には、きっと何かがある」— モンターグ'
+    ];
+    var i=0, flame=document.getElementById('flame'), w=document.getElementById('whisper'), t;
+    flame.addEventListener('click',function(){
+      w.textContent=lines[i%lines.length]; i++;
+      w.classList.add('show');
+      clearTimeout(t); t=setTimeout(function(){w.classList.remove('show');},3200);
+    });
+    // ダークモード切替(選択を記憶)
+    var dt=document.getElementById('darktoggle'), root=document.documentElement;
+    function syncLabel(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀ ライトモード' : '🌙 ダークモード'; }
+    syncLabel();
+    dt.addEventListener('click',function(){
+      var toDark=root.getAttribute('data-theme')!=='dark';
+      root.setAttribute('data-theme',toDark?'dark':'light');
+      try{localStorage.setItem('clarisse-theme',toDark?'dark':'light');}catch(e){}
+      syncLabel();
+    });
+    // 動線: ランキングの各行も因果マップへ
+    document.querySelectorAll('.most .row').forEach(function(r){
+      r.style.cursor='pointer';
+      r.addEventListener('click',function(){location.href='map.html';});
+    });
+  })();
+</script>
+</body>
+</html>

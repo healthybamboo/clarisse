@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — Getting started</title>
+<link rel="stylesheet" href="../../../theme.css">
+<link rel="icon" type="image/svg+xml" href="../../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  body{min-height:100vh;background:linear-gradient(180deg,var(--bg-top) 0%,var(--bg) 46%);overflow-x:hidden}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 30px}
+  ::selection{background:var(--ember-tint)}
+
+  /* chrome */
+  .util{background:var(--night)}
+  .util .in{max-width:1060px;margin:0 auto;padding:0 30px;height:34px;display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--on-night-mute)}
+  .util .in a{color:var(--on-night-mute);cursor:pointer} .util .in a:hover{color:#fff}
+  .util .sep{opacity:.35} .util .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .util #darktoggle{color:#EFEAE0;border:1px solid rgba(255,255,255,.24);border-radius:var(--r-pill);padding:3px 12px}
+  .util #darktoggle:hover{background:rgba(255,255,255,.10);color:#fff}
+
+  /* hero copy */
+  .hero{max-width:760px;margin:0 auto;text-align:center;padding:54px 28px 6px;position:relative}
+  .flame{background:none;border:0;padding:0;cursor:pointer;line-height:0;color:var(--ink);display:inline-block}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--ember);text-transform:uppercase;margin:18px 0 0}
+  h1{font-family:var(--serif);font-size:46px;font-weight:600;line-height:1.16;margin:13px 0 12px;letter-spacing:.2px}
+  h1 em{font-style:normal;background:var(--grad-ember);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{color:var(--muted);font-size:15px;line-height:1.8;margin:0 auto;max-width:520px}
+  .whisper{position:absolute;top:44px;left:50%;transform:translateX(-50%) translateY(-4px);z-index:40;max-width:320px;background:var(--night);color:var(--on-night);font-family:var(--mono);font-size:11px;line-height:1.6;padding:9px 13px;border-radius:var(--r-md);box-shadow:var(--sh-3);opacity:0;pointer-events:none;transition:.2s var(--ease)}
+  .whisper.show{opacity:1;transform:translateX(-50%)}
+
+  /* ═══ 3D scene ═══ */
+  .stage{position:relative;height:490px;margin:6px auto 0;max-width:900px;perspective:1300px;perspective-origin:50% 42%}
+  .glow{position:absolute;left:50%;top:52%;width:520px;height:520px;transform:translate(-50%,-50%);
+    background:radial-gradient(circle at 50% 50%, rgba(206,74,34,.30), rgba(242,163,94,.10) 34%, transparent 62%);
+    filter:blur(4px);z-index:0;pointer-events:none}
+  .deck{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;z-index:2;
+    transform:translate(-50%,-50%) rotateX(var(--rx,9deg)) rotateY(var(--ry,-15deg));
+    transition:transform .5s cubic-bezier(.22,.61,.36,1)}
+  .floaty{transform-style:preserve-3d;animation:bob 6.5s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(-8px)}50%{transform:translateY(8px)}}
+
+  /* causal backbone (vertical rail in 3D) */
+  .beam{position:absolute;left:-3px;top:-186px;width:6px;height:372px;border-radius:6px;
+    background:linear-gradient(180deg,var(--cause),var(--ember) 50%,var(--future));
+    transform:translateZ(-58px);box-shadow:0 0 22px rgba(206,74,34,.45)}
+  .pivot{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--ember);
+    border:3px solid var(--surface);transform:translateZ(46px);box-shadow:0 0 16px rgba(206,74,34,.7);z-index:5}
+
+  .card{position:absolute;width:250px;margin-left:-125px;border-radius:14px;padding:15px 17px;text-align:left;
+    background:var(--surface);border:1px solid var(--line);box-shadow:0 18px 40px rgba(20,16,10,.24)}
+  .card .k{font-family:var(--mono);font-size:10px;letter-spacing:.4px;margin-bottom:5px}
+  .card .t{font-size:16px;font-weight:700;line-height:1.4;color:var(--ink)}
+  .card.cause{top:-176px;transform:translateZ(-14px);background:var(--cause-tint);border-color:var(--cause-line)}
+  .card.cause .k{color:var(--cause)}
+  .card.future{top:52px;transform:translateZ(-14px);background:var(--future-tint);border-color:var(--future-line)}
+  .card.future .k{color:var(--future)}
+  .card.focus{top:-72px;width:280px;margin-left:-140px;padding:16px 18px;transform:translateZ(52px);
+    border:2px solid var(--ember);box-shadow:0 26px 60px rgba(206,74,34,.30),0 0 0 6px var(--ember-tint)}
+  .card.focus .k{color:var(--ember);display:flex;align-items:center;gap:6px}
+  .card.focus .t{font-family:var(--serif);font-size:20px;font-weight:600}
+  .card .chip{display:inline-block;margin-top:9px;font-family:var(--mono);font-size:9px;color:var(--muted);
+    background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-pill);padding:2px 8px}
+
+  /* burning book (source of the embers) */
+  .book{position:absolute;left:-95px;top:150px;width:190px;transform:translateZ(-30px) rotateX(58deg);transform-origin:50% 0;z-index:1}
+  .book svg{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
+
+  /* rising embers (from the ashes, like a phoenix) */
+  .embers{position:absolute;inset:0;z-index:3;pointer-events:none}
+  .ember{position:absolute;bottom:120px;width:5px;height:5px;border-radius:50%;background:var(--ember-soft);
+    box-shadow:0 0 8px 1px rgba(242,163,94,.8);opacity:0;animation:rise 4.6s ease-in infinite}
+  @keyframes rise{0%{opacity:0;transform:translateY(0) scale(1)}12%{opacity:.95}
+    70%{opacity:.7}100%{opacity:0;transform:translateY(-230px) translateX(var(--dx,10px)) scale(.4)}}
+
+  /* in-space labels (a guide to what you're seeing) */
+  .pin{position:absolute;z-index:6;font-family:var(--mono);font-size:10px;color:var(--ink);
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 11px;
+    box-shadow:var(--sh-1);white-space:nowrap}
+  .pin b{color:var(--ember)}
+  .pin.p-cause{left:calc(50% + 150px);top:74px}
+  .pin.p-focus{left:calc(50% + 176px);top:206px}
+  .pin.p-future{left:calc(50% + 150px);top:330px}
+  .pin::before{content:"";position:absolute;top:50%;width:34px;height:1px;background:var(--line)}
+  .pin.p-cause::before,.pin.p-focus::before,.pin.p-future::before{right:100%;margin-right:2px}
+  @media(max-width:760px){.pin{display:none}}
+
+  /* opinion-map strip */
+  .spectrum{max-width:560px;margin:4px auto 0;position:relative;z-index:4}
+  .spectrum .sl{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.4px;text-align:center;margin-bottom:9px}
+  .spectrum .sl b{color:var(--ink)}
+  .spbar{position:relative;height:8px;border-radius:5px;background:linear-gradient(90deg,var(--cause),var(--line) 46%,var(--line) 54%,var(--future))}
+  .spdot{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;border:2px solid var(--surface);transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .spends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:7px}
+
+  /* feature captions (no emoji, line icons) */
+  .feats{max-width:900px;margin:30px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;position:relative;z-index:4}
+  .feat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 18px;box-shadow:var(--sh-1);position:relative;overflow:hidden}
+  .feat .bar{position:absolute;left:0;top:0;bottom:0;width:3px}
+  .feat.f1 .bar{background:var(--cause)} .feat.f2 .bar{background:var(--ember)} .feat.f3 .bar{background:var(--future)}
+  .feat .ic{color:var(--ink);opacity:.9}
+  .feat .n{font-family:var(--serif);font-size:16px;font-weight:600;margin-top:9px;color:var(--ink)}
+  .feat .d{font-size:12px;color:var(--muted);line-height:1.65;margin-top:6px}
+
+  /* CTA / dedication */
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+  .btn-primary{background:var(--ember);color:#fff;border:0;border-radius:var(--r-md);padding:13px 30px;font-size:14px;font-weight:600;font-family:var(--sans);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+  .btn-primary:hover{background:var(--ember-deep)}
+  .btn-ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:13px 24px;font-size:14px;font-weight:600;font-family:var(--sans);cursor:pointer;text-decoration:none}
+  .btn-ghost:hover{border-color:#cfccbf}
+
+  footer{margin-top:44px;background:linear-gradient(158deg,var(--night) 0%,var(--night-2) 100%);color:var(--on-night)}
+  .colophon{max-width:1060px;margin:0 auto;padding:26px 30px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .colophon .disp{font-family:var(--serif);font-size:17px;font-weight:600}
+  .colophon .sig{margin-left:auto;font-family:var(--mono);font-size:10px;color:#B7BEB3;text-align:right;line-height:1.9}
+  .colophon .sig b{color:var(--ember-soft);font-weight:500}
+  @media(prefers-reduced-motion:reduce){.floaty{animation:none}.ember{animation:none;opacity:0}}
+</style>
+</head>
+<body>
+<div class="util"><div class="in">
+  <span>Welcome to Clarisse</span><span class="sep">|</span><span>Getting started</span>
+  <div class="right"><a id="darktoggle">🌙 Dark</a><span class="sep">|</span><a href="../../pages/onboarding.html">日本語</a></div>
+</div></div>
+
+<div class="hero">
+  <button class="flame" id="flame" title="Ask why." aria-label="Clarisse">
+    <svg width="58" height="50" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+      <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+      <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+      <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+      <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div class="whisper" id="whisper">“Are you happy?” — Clarisse</div>
+  <div class="eyebrow">Clarisse</div>
+  <h1>Read the <em>story behind the story</em>.</h1>
+  <p class="lead">Beneath the headline lie the cause and the consequence. Starting from a single event, Clarisse traces why it happened, what comes next, and how each outlet frames it — the story behind it, on one map.</p>
+</div>
+
+<!-- ═══ 3D scene (self-contained, tilts with the mouse) ═══ -->
+<div class="stage" id="stage">
+  <div class="glow"></div>
+
+  <div class="deck" id="deck">
+    <div class="floaty">
+      <div class="beam"></div>
+
+      <!-- burning book = source of the embers (Fahrenheit 451) -->
+      <div class="book">
+        <svg viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF7EE"/><stop offset="1" stop-color="#E6DFcf"/></linearGradient>
+          <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+          <path d="M100 96 L14 74 L14 30 Q56 44 100 34 Z" fill="url(#pg)" stroke="#CBB68F" stroke-width="1.5"/>
+          <path d="M100 96 L186 74 L186 30 Q144 44 100 34 Z" fill="url(#pg)" stroke="#CBB68F" stroke-width="1.5"/>
+          <path d="M100 34 L100 96" stroke="#B99B6B" stroke-width="2"/>
+          <path d="M30 40 Q56 50 92 44 M30 52 Q56 62 92 56 M170 40 Q144 50 108 44 M170 52 Q144 62 108 56" stroke="#D8C7A0" stroke-width="1.4" fill="none"/>
+          <path d="M92 40 C86 20 104 16 98 -2 C112 12 110 30 100 40 C112 34 118 18 116 8 C128 30 118 46 100 46 C88 46 86 42 92 40 Z" fill="url(#fl)" opacity=".95"/>
+        </svg>
+      </div>
+
+      <!-- the three causal cards -->
+      <div class="card cause"><div class="k">▲ CAUSE · 78%</div><div class="t">A wide U.S.–Japan rate gap</div><span class="chip">why it happened</span></div>
+      <div class="pivot"></div>
+      <div class="card focus">
+        <div class="k">
+          <svg width="12" height="12" viewBox="-78 -70 140 122" fill="none"><path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round"/></svg>
+          IN FOCUS
+        </div>
+        <div class="t">Yen breaks 160 to the dollar</div><span class="chip">3 causes · 4 futures</span>
+      </div>
+      <div class="card future"><div class="k">▼ NEXT · 72%</div><div class="t">Costlier imports squeeze households</div><span class="chip">what's next</span></div>
+    </div>
+  </div>
+
+  <!-- in-space labels -->
+  <div class="pin p-cause">trace the <b>cause</b></div>
+  <div class="pin p-focus">start from <b>now</b></div>
+  <div class="pin p-future">read <b>what's next</b></div>
+
+  <div class="embers" id="embers"></div>
+</div>
+
+<!-- opinion-map strip -->
+<div class="spectrum">
+  <div class="sl">How different outlets report the same story — the <b>opinion map</b></div>
+  <div class="spbar">
+    <span class="spdot" style="left:18%;background:#B14A3C"></span>
+    <span class="spdot" style="left:33%;background:#B14A3C"></span>
+    <span class="spdot" style="left:50%;background:#697670"></span>
+    <span class="spdot" style="left:68%;background:#2A8893"></span>
+    <span class="spdot" style="left:82%;background:#2A8893"></span>
+  </div>
+  <div class="spends"><span style="color:var(--cause)">Damaging · fix it</span><span style="color:var(--future)">Tolerable · upsides</span></div>
+</div>
+
+<!-- features (no emoji, line icons) -->
+<div class="feats">
+  <div class="feat f1"><span class="bar"></span>
+    <svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21V9M12 9l-5-5M12 9l5-5" stroke-linecap="round"/><circle cx="12" cy="21" r="1.6" fill="currentColor" stroke="none"/><circle cx="7" cy="4" r="1.6" fill="currentColor" stroke="none"/><circle cx="17" cy="4" r="1.6" fill="currentColor" stroke="none"/></svg>
+    <div class="n">Causal map</div>
+    <div class="d">From one event, branch out to causes (the past) and futures — each scored for confidence. The shape of the story, at a glance.</div>
+  </div>
+  <div class="feat f2"><span class="bar"></span>
+    <svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke-linecap="round"/><path d="M12 12l4-3" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg>
+    <div class="n">Start from now</div>
+    <div class="d">Just tap the story you care about. Dive straight past the headline into the “why” and the “what's next.”</div>
+  </div>
+  <div class="feat f3"><span class="bar"></span>
+    <svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16h16" stroke-linecap="round"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/><path d="M8 8v4M16 8v4" stroke-linecap="round" opacity=".5"/></svg>
+    <div class="n">Opinion map</div>
+    <div class="d">How each outlet reports the same event. Positions laid along a single axis, so you can compare how the framing splits.</div>
+  </div>
+</div>
+
+<div class="hero" style="padding-top:6px">
+  <div class="cta">
+    <a class="btn-primary" href="top.html">Read the news <span aria-hidden="true">→</span></a>
+    <a class="btn-ghost" href="map.html">Try the causal map</a>
+  </div>
+</div>
+
+<footer>
+  <div class="colophon">
+    <div class="disp">Clarisse</div>
+    <div class="sig">FOR FAHRENHEIT <b>451°</b> — rise from the ashes, like a phoenix.</div>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var lines=['“Are you happy?” — Clarisse','“Why?” is the only question that matters.','451°F — where paper burns, and curiosity ignites.','“There must be something in books.” — Montag'];
+    var i=0, flame=document.getElementById('flame'), w=document.getElementById('whisper'), t;
+    flame.addEventListener('click',function(){ w.textContent=lines[i%lines.length]; i++; w.classList.add('show'); clearTimeout(t); t=setTimeout(function(){w.classList.remove('show');},3200); });
+    var dt=document.getElementById('darktoggle'), root=document.documentElement;
+    function syncLabel(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀ Light' : '🌙 Dark'; }
+    syncLabel();
+    dt.addEventListener('click',function(){ var d=root.getAttribute('data-theme')!=='dark'; root.setAttribute('data-theme',d?'dark':'light'); try{localStorage.setItem('clarisse-theme',d?'dark':'light');}catch(e){} syncLabel(); });
+
+    // tilt the 3D deck with the mouse (parallax)
+    var stage=document.getElementById('stage'), deck=document.getElementById('deck');
+    stage.addEventListener('mousemove',function(e){
+      var r=stage.getBoundingClientRect();
+      var px=(e.clientX-r.left)/r.width-0.5, py=(e.clientY-r.top)/r.height-0.5;
+      deck.style.setProperty('--ry',(px*26)+'deg');
+      deck.style.setProperty('--rx',(9 - py*20)+'deg');
+    });
+    stage.addEventListener('mouseleave',function(){ deck.style.setProperty('--ry','-15deg'); deck.style.setProperty('--rx','9deg'); });
+
+    // spawn the rising embers
+    var em=document.getElementById('embers');
+    for(var k=0;k<14;k++){
+      var s=document.createElement('span'); s.className='ember';
+      s.style.left=(38+((k*61)%26))+'%';
+      s.style.setProperty('--dx',((k%2?-1:1)*(8+(k*7)%22))+'px');
+      s.style.animationDelay=((k*0.34)%4.6).toFixed(2)+'s';
+      s.style.bottom=(96+(k%5)*10)+'px';
+      em.appendChild(s);
+    }
+  })();
+</script>
+</body>
+</html>

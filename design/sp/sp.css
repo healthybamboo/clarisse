@@ -1,0 +1,188 @@
+/* ============================================================
+   Clarisse — SP (mobile) shared styles
+   theme.css を土台に、スマホ専用 UI のクローム（上部バー・下部タブ）と
+   モバイル向けの共通コンポーネントだけを足す薄い一枚。
+   各画面は  <link theme.css> → <link sp.css>  の順で読み込む。
+   幅は流動的（width:100%）なので、端末実寸でもそのまま馴染む＝レスポンシブ。
+   ============================================================ */
+
+.sp{
+  min-height:100dvh;
+  background:linear-gradient(180deg,var(--bg-top) 0%,var(--bg) 44%) no-repeat;
+  background-attachment:local;
+  -webkit-text-size-adjust:100%;
+}
+.sp *{-webkit-tap-highlight-color:transparent}
+::selection{background:var(--ember-tint)}
+
+/* 本文スクロール領域（下タブ分の余白を確保・左右16pxで余裕を持たせる） */
+.scr{padding:16px 16px calc(86px + env(safe-area-inset-bottom))}
+.scr.flush{padding-left:0;padding-right:0}
+
+/* ── 上部アプリバー ─────────────────────────────── */
+.appbar{
+  position:sticky;top:0;z-index:40;height:52px;
+  display:flex;align-items:center;gap:10px;padding:0 12px;
+  background:color-mix(in srgb,var(--bg-top) 82%,transparent);
+  -webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);
+  border-bottom:1px solid var(--hairline);
+}
+.appbar .flame{background:none;border:0;padding:0;line-height:0;color:var(--ink);cursor:pointer;flex:none}
+.appbar .wm{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.3px;line-height:1}
+.appbar .abt{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appbar .spacer{margin-left:auto}
+.iconbtn{width:36px;height:36px;border-radius:50%;border:0;background:none;color:var(--muted);
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;font-size:16px}
+.iconbtn:active{background:var(--surface-2)}
+.back{display:inline-flex;align-items:center;gap:7px;border:0;background:none;color:var(--ink);
+  font-family:var(--mono);font-size:12px;cursor:pointer;padding:0;flex:none}
+.back svg{flex:none}
+
+/* パンくず（サブ画面の文脈） */
+.crumb{font-family:var(--mono);font-size:10.5px;color:var(--muted);
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 2px 12px}
+.crumb .web{color:var(--ember)} .crumb b{color:var(--ink);font-weight:600}
+
+/* ── 下部タブバー ─────────────────────────────── */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  display:flex;padding-bottom:env(safe-area-inset-bottom);
+  background:color-mix(in srgb,var(--bg-top) 88%,transparent);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border-top:1px solid var(--hairline);
+}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:9px 0 10px;color:var(--faint);font-family:var(--mono);font-size:9px;letter-spacing:.2px;cursor:pointer}
+.tab svg{width:21px;height:21px}
+.tab.on{color:var(--ember)}
+.tab .fab{margin-top:-22px;width:46px;height:46px;border-radius:50%;background:var(--grad-ember);
+  color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh-2);border:3px solid var(--bg)}
+
+/* ── セクション見出し ─────────────────────────── */
+.sec{display:flex;align-items:baseline;gap:10px;margin:30px 4px 14px}
+.sec h2{font-family:var(--serif);font-size:20px;font-weight:600;margin:0}
+.sec .r{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)}
+
+/* ── カテゴリタブ（アプリバー直下・横スクロールの下線タブ） ── */
+.catbar{display:flex;gap:20px;overflow-x:auto;padding:0 16px;scrollbar-width:none;
+  background:color-mix(in srgb,var(--bg-top) 72%,transparent);border-bottom:1px solid var(--hairline)}
+.catbar::-webkit-scrollbar{height:0}
+.catbar a{flex:none;font-size:13.5px;font-weight:600;color:var(--muted);
+  padding:11px 0;border-bottom:2px solid transparent;white-space:nowrap}
+.catbar a.on{color:var(--ink);border-bottom-color:var(--ember)}
+
+/* ── ニュースリスト行（左テキスト／右サムネ・定番パターン） ── */
+.newsrow{display:flex;gap:13px;align-items:flex-start;padding:16px 0;
+  border-bottom:1px solid var(--hairline);text-decoration:none;color:inherit}
+.newsrow:first-of-type{padding-top:4px}
+.newsrow .txt{flex:1;min-width:0}
+.newsrow .kick{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.3px}
+.newsrow h3{font-size:15px;font-weight:700;line-height:1.5;margin:4px 0 0;color:var(--ink)}
+.newsrow .m{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:9px}
+.newsrow .rt{width:92px;height:92px;flex:none;border-radius:var(--r-md);overflow:hidden;background:var(--bg-sunk)}
+.newsrow .rt img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ── ボトムシート ────────────────────────────── */
+.sheet-backdrop{position:fixed;inset:0;z-index:50;background:rgba(15,19,14,.44);
+  opacity:0;pointer-events:none;transition:opacity .26s var(--ease)}
+.sheet-backdrop.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-height:88%;
+  background:var(--surface);border-radius:var(--r-xl) var(--r-xl) 0 0;
+  box-shadow:0 -14px 44px rgba(0,0,0,.30);transform:translateY(100%);
+  transition:transform .3s var(--ease);display:flex;flex-direction:column}
+.sheet.open{transform:translateY(0)}
+.sheet .grip{padding:10px 0 4px;display:flex;justify-content:center;flex:none;cursor:grab}
+.sheet .grip::before{content:"";width:38px;height:5px;border-radius:3px;background:var(--line)}
+.sheet .shead{display:flex;align-items:flex-start;gap:10px;padding:2px 18px 12px;flex:none;
+  border-bottom:1px solid var(--hairline)}
+.sheet .shead .oh{font-family:var(--mono);font-size:10px;color:var(--positive);letter-spacing:.3px;text-transform:uppercase}
+.sheet .shead .ot{font-family:var(--serif);font-size:18px;font-weight:600;line-height:1.3;margin-top:3px;color:var(--ink)}
+.sheet .sclose{margin-left:auto;flex:none;width:30px;height:30px;border-radius:50%;border:0;
+  background:var(--surface-2);color:var(--muted);font-size:15px;cursor:pointer}
+.sheet .sbody{overflow-y:auto;padding:14px 18px calc(22px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+
+/* ── 「割れている論点」ティッカー（横スクロール） ── */
+.ticker{display:flex;gap:16px;overflow-x:auto;padding:11px 14px;margin:0;
+  background:var(--surface);border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline);
+  scrollbar-width:none}
+.ticker::-webkit-scrollbar{height:0}
+.ticker .lbl{flex:none;display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;
+  font-weight:700;color:var(--ember);padding-right:14px;border-right:1px solid var(--hairline)}
+.sig{flex:none;display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;white-space:nowrap}
+.sig b{font-weight:600;color:var(--ink)}
+.sig .bar{width:40px;height:7px;border-radius:4px;overflow:hidden;display:flex;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.sig .bar i{background:#B14A3C;height:100%} .sig .bar u{background:var(--future);height:100%}
+.sig .pct{color:var(--muted)}
+
+/* ── 因果ノード（モバイル共通） ───────────────── */
+.mnode{display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
+  box-shadow:var(--sh-1);padding:12px 14px;text-decoration:none;color:inherit}
+.mnode .nh{display:flex;align-items:center;gap:8px}
+.mnode .kind{font-family:var(--mono);font-size:9px;border:1px solid;border-radius:4px;padding:1px 7px}
+.mnode .prob{font-family:var(--mono);font-size:12px;font-weight:600}
+.mnode .eye{margin-left:auto;font-family:var(--mono);font-size:9px;border:1px solid var(--line);
+  border-radius:var(--r-pill);padding:2px 9px;color:var(--muted)}
+.mnode .tt{font-size:14px;font-weight:700;line-height:1.4;margin:8px 0 0;color:var(--ink)}
+.mnode .desc{font-size:11.5px;color:var(--muted);line-height:1.55;margin:5px 0 0}
+.mnode.cause{background:var(--cause-tint);border-color:var(--cause-line)}
+.mnode.cause .kind,.mnode.cause .prob{color:var(--cause);border-color:var(--cause)}
+.mnode.future{background:var(--future-tint);border-color:var(--future-line)}
+.mnode.future .kind,.mnode.future .prob{color:var(--future);border-color:var(--future)}
+.mnode.contested{border-style:dashed;border-color:var(--contested)}
+.mnode.contested .kind,.mnode.contested .prob{color:var(--contested);border-color:var(--contested)}
+/* 縦コネクタ */
+.conn{display:flex;justify-content:center;height:16px}
+.conn span{width:2px;height:100%}
+.conn.cause span{background:var(--cause);opacity:.5}
+.conn.future span{background:var(--future);opacity:.5}
+
+/* ── 意見スペクトラム（横軸に立場を並べる） ─────── */
+.spec{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
+  box-shadow:var(--sh-1);padding:14px 14px 10px}
+.spec .st{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:center;margin-bottom:8px}
+.spec .ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;margin-bottom:4px}
+.spec .ends .l{color:var(--cause)} .spec .ends .r{color:var(--future)}
+.spec .track{position:relative;height:74px}
+.spec .tline{position:absolute;left:0;right:0;top:36px;height:6px;border-radius:4px;
+  background:linear-gradient(90deg,var(--cause),var(--line) 42%,var(--line) 58%,var(--future))}
+.spec .dot{position:absolute;width:13px;height:13px;border-radius:50%;border:2px solid var(--surface);
+  box-shadow:0 1px 4px rgba(0,0,0,.28);transform:translate(-50%,-50%)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.legend .lg{font-family:var(--mono);font-size:9.5px;border:1px solid;border-radius:var(--r-pill);
+  padding:2px 9px;display:flex;align-items:center;gap:5px}
+.legend .lg i{width:7px;height:7px;border-radius:50%}
+.summary{font-size:12px;line-height:1.65;color:var(--ink);background:var(--surface-2);
+  border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 13px}
+.summary b{font-weight:700}
+
+/* ── 各媒体ソースカード ───────────────────────── */
+.srccard{display:flex;gap:11px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-md);overflow:hidden;text-decoration:none;color:inherit;box-shadow:var(--sh-1)}
+.srccard .th{width:78px;flex:none;position:relative;background:var(--bg-sunk);overflow:hidden}
+.srccard .th img{width:100%;height:100%;object-fit:cover;display:block}
+.srccard .th .cbar{position:absolute;left:0;top:0;bottom:0;width:4px}
+.srccard .sb{flex:1;min-width:0;padding:10px 12px 10px 2px}
+.srccard .sm{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+.srccard .sm i{width:8px;height:8px;border-radius:2px;flex:none}
+.srccard .sm span{font-family:var(--mono);font-size:9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srccard h4{font-size:13px;font-weight:600;line-height:1.35;margin:0;color:var(--ink)}
+.srccard .q{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px;padding-left:8px;border-left:2px solid var(--line)}
+.srccard .st2{display:flex;align-items:center;gap:6px;margin-top:7px}
+.srccard .st2 .bd{font-family:var(--mono);font-size:8.5px;color:#fff;border-radius:3px;padding:1px 6px}
+.srccard .st2 .cp{font-family:var(--mono);font-size:8.5px;color:var(--faint)}
+.srccard .st2 .go{font-family:var(--mono);font-size:9px;margin-left:auto}
+
+/* ── 汎用の注記 ──────────────────────────────── */
+.note{font-family:var(--mono);font-size:9.5px;color:var(--faint);line-height:1.7;margin:14px 2px 0}
+
+/* ── 横バナー広告（モバイル縮小版） ───────────── */
+.adband{position:relative;display:flex;align-items:center;gap:12px;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;overflow:hidden}
+.adband .tag{position:absolute;top:6px;right:8px;font-family:var(--mono);font-size:8px;color:var(--faint);
+  background:var(--surface-2);padding:1px 6px;border-radius:3px}
+.adband .im{width:56px;height:48px;border-radius:var(--r-sm);flex:none;display:flex;align-items:center;
+  justify-content:center;color:#fff;font-family:var(--serif);font-weight:600;font-size:14px}
+.adband .ct{flex:1;min-width:0}
+.adband .br{font-family:var(--mono);font-size:9px;color:var(--ember);letter-spacing:.6px;text-transform:uppercase}
+.adband .hd{font-size:12.5px;font-weight:700;margin-top:3px;color:var(--ink);line-height:1.4}

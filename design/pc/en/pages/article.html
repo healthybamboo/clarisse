@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — Article</title>
+<link rel="stylesheet" href="../../../theme.css">
+<link rel="icon" type="image/svg+xml" href="../../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  body{min-height:100vh;background:linear-gradient(180deg,var(--bg-top) 0%,var(--bg) 42%)}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 30px}
+  ::selection{background:var(--ember-tint)}
+
+  /* chrome */
+  .util{background:var(--night)}
+  .util .in{max-width:1060px;margin:0 auto;padding:0 30px;height:34px;display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--on-night-mute)}
+  .util .in a{color:var(--on-night-mute);cursor:pointer} .util .in a:hover{color:#fff}
+  .util .sep{opacity:.35}
+  .util .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .util .join{background:var(--ember);color:#fff;padding:4px 13px;border-radius:var(--r-pill);font-weight:500}
+  .util #darktoggle{color:#EFEAE0;border:1px solid rgba(255,255,255,.24);border-radius:var(--r-pill);padding:3px 12px;display:inline-flex;align-items:center;gap:5px}
+  .util #darktoggle:hover{background:rgba(255,255,255,.10);color:#fff}
+
+  header.mast{padding-top:22px}
+  .mast-row{display:flex;align-items:center;gap:16px;position:relative}
+  .flame{background:none;border:0;padding:0;cursor:pointer;line-height:0;color:var(--ink)}
+  .wordmark{font-family:var(--serif);font-size:25px;font-weight:600;letter-spacing:.4px;line-height:1}
+  .mast-right{margin-left:auto;display:flex;align-items:center;gap:18px;color:var(--muted);font-size:12px}
+  .mast-right .ic{cursor:pointer} .mast-right .ic:hover{color:var(--ink)}
+  .whisper{position:absolute;top:44px;left:0;z-index:40;max-width:300px;background:var(--night);color:var(--on-night);font-family:var(--mono);font-size:11px;line-height:1.6;padding:9px 13px;border-radius:var(--r-md);box-shadow:var(--sh-3);opacity:0;transform:translateY(-4px);pointer-events:none;transition:.2s var(--ease)}
+  .whisper.show{opacity:1;transform:none}
+  .rule{height:2px;margin-top:16px;background:linear-gradient(90deg,var(--ember),var(--ember-soft) 30%,var(--line) 30%,var(--line) 100%)}
+  .crumb{font-family:var(--mono);font-size:11px;color:var(--muted);padding:13px 0 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .crumb a{color:var(--muted);cursor:pointer} .crumb a:hover{color:var(--ink)}
+  .crumb b{color:var(--ink);font-weight:600} .crumb .web{color:var(--ember)}
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:minmax(0,700px) 300px;justify-content:center;gap:40px;margin-top:24px;padding-bottom:30px;align-items:start}
+  @media(max-width:980px){.grid{grid-template-columns:1fr}}
+
+  /* article */
+  .badges{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .badge{font-family:var(--mono);font-size:9.5px;color:#fff;border-radius:var(--r-pill);padding:3px 10px;font-weight:600}
+  .tag{font-family:var(--mono);font-size:9.5px;border:1px solid var(--cause);color:var(--cause);border-radius:var(--r-pill);padding:2px 10px}
+  .src-id{font-family:var(--mono);font-size:9.5px;color:var(--faint)}
+  h1{font-family:var(--serif);font-size:32px;font-weight:600;line-height:1.35;margin:0 0 12px;color:var(--ink)}
+  .meta{font-family:var(--mono);font-size:10.5px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--hairline);margin-bottom:20px}
+  .lede{width:100%;height:280px;border-radius:var(--r-lg);object-fit:cover;display:block;margin-bottom:8px;background:var(--bg-sunk)}
+  .cap{font-family:var(--mono);font-size:9.5px;color:var(--faint);margin-bottom:20px}
+  .stance{display:flex;gap:12px;background:var(--cause-tint);border:1px solid var(--cause-line);border-radius:var(--r-md);padding:14px 16px;margin:4px 0 22px}
+  .stance .st-t{font-family:var(--mono);font-size:9.5px;color:var(--cause);margin-bottom:4px;letter-spacing:.5px}
+  .stance .st-b{font-size:13px;line-height:1.6;color:var(--ink)}
+  p.body{font-size:15px;line-height:1.95;color:var(--ink);margin:0 0 18px}
+  p.body.mut{color:var(--muted)}
+  .pull{font-family:var(--serif);font-size:20px;font-weight:600;line-height:1.5;color:var(--ink);border-left:3px solid var(--ember);padding:4px 0 4px 18px;margin:24px 0}
+  .sk{background:var(--surface-2);border-radius:6px;height:14px}
+  .origin{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--ember);margin-top:6px;text-decoration:none}
+
+  /* in-article ad */
+  .ad{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;display:flex;align-items:center;gap:18px;padding:15px 18px;margin:26px 0}
+  .ad .tag2{position:absolute;top:7px;right:9px;font-family:var(--mono);font-size:8px;color:var(--faint);background:var(--surface-2);padding:1px 6px;border-radius:3px}
+  .ad .im{width:96px;height:58px;border-radius:var(--r-sm);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--serif);font-weight:600;font-size:14px}
+  .ad .ct{flex:1;min-width:0}
+  .ad .br{font-family:var(--mono);font-size:9px;color:var(--ember);letter-spacing:1px;text-transform:uppercase}
+  .ad .hd{font-size:14px;font-weight:700;margin-top:4px;color:var(--ink)}
+  .ad .cta{flex:none;background:var(--ink);color:var(--bg);font-size:11.5px;font-weight:600;padding:8px 15px;border-radius:var(--r-sm)}
+
+  /* sidebar */
+  .side{position:sticky;top:18px;display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:16px 18px}
+  .card .ct{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:12px;letter-spacing:.5px;text-transform:uppercase}
+  .other{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--hairline);text-decoration:none}
+  .other:last-child{border-bottom:0}
+  .other .oc{width:9px;height:9px;border-radius:50%;flex:none;margin-top:4px}
+  .other .ob{flex:1;min-width:0}
+  .other .oh{font-size:13px;font-weight:600;color:var(--ink);line-height:1.4}
+  .other .om{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:3px}
+  .other .go{font-family:var(--mono);font-size:10px;color:var(--future);flex:none;margin-top:2px}
+  .backmap{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--ink);border-radius:var(--r-md);padding:13px 15px;text-decoration:none;color:var(--ink)}
+  .backmap .bt{flex:1}.backmap .bt .n{font-size:13px;font-weight:700}.backmap .bt .d{font-family:var(--mono);font-size:9.5px;color:var(--muted);margin-top:2px}
+  .ad-rect{padding:16px 16px 15px}
+  .ad-rect .br{font-family:var(--mono);font-size:9px;color:var(--ember);letter-spacing:1px;text-transform:uppercase}
+  .ad-rect .im{height:130px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--serif);font-weight:600;font-size:18px;margin:9px 0 11px}
+  .ad-rect .hd{font-size:13.5px;font-weight:700;line-height:1.4;color:var(--ink)}
+  .ad-rect .cta{display:inline-block;margin-top:10px;background:var(--ink);color:var(--bg);font-size:11.5px;font-weight:600;padding:8px 15px;border-radius:var(--r-sm)}
+
+  footer{margin-top:26px;background:linear-gradient(158deg,var(--night) 0%,var(--night-2) 100%);color:var(--on-night)}
+  .colophon{max-width:1060px;margin:0 auto;padding:26px 30px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .colophon .disp{font-family:var(--serif);font-size:17px;font-weight:600}
+  .colophon .sig{margin-left:auto;font-family:var(--mono);font-size:10px;color:#B7BEB3;text-align:right;line-height:1.9}
+  .colophon .sig b{color:var(--ember-soft);font-weight:500}
+</style>
+</head>
+<body>
+<div class="util"><div class="in">
+  <span>Thu, Jul 3, 2026</span><span class="sep">|</span><span>Article</span>
+  <div class="right">
+    <a id="darktoggle">🌙 Dark</a><span class="sep">|</span><a href="../../pages/article.html">日本語</a>
+  </div>
+</div></div>
+
+<header class="mast">
+  <div class="wrap">
+    <div class="mast-row">
+      <button class="flame" id="flame" title="Ask why." aria-label="Clarisse">
+        <svg width="30" height="26" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+          <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+          <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+          <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+          <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="wordmark">Clarisse</div>
+      <div class="whisper" id="whisper">"Are you happy?" — Clarisse</div>
+      <div class="mast-right">
+        <span class="ic" onclick="location.href='map.html'">🕸 Causal Map</span>
+        <span class="ic" onclick="location.href='opinion.html'">👁 Opinion Map</span>
+      </div>
+    </div>
+    <div class="rule"></div>
+    <div class="crumb"><a href="map.html"><span class="web">🕸</span> Yen breaks 160 to the dollar</a><span style="opacity:.4">›</span> How outlets frame it <span style="opacity:.4">›</span> <b>Everyday Living</b></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <!-- 記事本文 -->
+    <main>
+      <div class="badges">
+        <span class="badge" style="background:#B14A3C">Concern</span>
+        <span class="tag">Fix camp</span>
+        <span class="src-id">Everyday Living · everyday-living.example</span>
+      </div>
+      <h1>Households at the limit as the relentless weak yen hits the dinner table</h1>
+      <div class="meta"><span>Everyday Living Staff</span><span>2 hr ago</span><span>💬 512</span><span>4 min read</span></div>
+
+      <img class="lede" src="../../../assets/grocery.jpg" alt="">
+      <div class="cap">Stock image (free license). See the original source for its own images.</div>
+
+      <div class="stance">
+        <span style="font-size:20px">🧭</span>
+        <div><div class="st-t">Clarisse's read on the stance</div><div class="st-b">This piece treats the weak yen as damage that should be corrected, arguing from the household's side. On the opinion map it sits with the <b>Fix camp</b> (damaging · should be fixed).</div></div>
+      </div>
+
+      <p class="body">With the yen at record lows, rising prices for food and daily goods are hitting households directly. Price increases have reached even staple seasonings and frozen foods, and shoppers everywhere say they feel the strain with every trip.</p>
+      <p class="pull">"There's nothing left to cut." — from one family's dinner table, the weight of the weak yen comes into view.</p>
+      <p class="body">Experts point to a weak yen, driven by the U.S.–Japan rate gap, behind this round of inflation. Higher import costs are feeding into shelf prices with a lag, and the squeeze on everyday life is likely to persist for a while.</p>
+
+      <div class="ad"><span class="tag2">AD</span>
+        <div class="im" style="background:linear-gradient(135deg,#1f3a52,#2a6f8f)">MC</div>
+        <div class="ct"><div class="br">Meridian Capital</div><div class="hd">Defend your budget against a weak yen — start free with an advisor.</div></div>
+        <span class="cta">Talk to an advisor</span>
+      </div>
+
+      <p class="body mut">Note: this is a placeholder for the external-source reader view. In production it shows quoted/summarized excerpts with a link to the original, plus cross-links to how other outlets frame the same issue.</p>
+      <div class="sk" style="width:100%"></div><div class="sk" style="width:97%;margin-top:12px"></div><div class="sk" style="width:99%;margin-top:12px"></div><div class="sk" style="width:64%;margin-top:12px"></div>
+
+      <a class="origin" href="https://www.google.com/search?q=weak+yen+household+prices" target="_blank" rel="noreferrer">Open the original (web search) ↗</a>
+    </main>
+
+    <!-- サイドバー -->
+    <aside class="side">
+      <a class="backmap" href="map.html">
+        <span style="font-size:18px">🕸</span>
+        <div class="bt"><div class="n">Back to the causal map</div><div class="d">This article is part of "Yen breaks 160 to the dollar"</div></div>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--ember)">→</span>
+      </a>
+
+      <div class="card">
+        <div class="ct">Other stances on this issue</div>
+        <a class="other" href="https://www.google.com/search?q=weak+yen+exports+tailwind" target="_blank" rel="noreferrer"><span class="oc" style="background:#2A8893"></span><div class="ob"><div class="oh">A tailwind for exports</div><div class="om">Market Wire · Accept camp</div></div><span class="go">↗</span></a>
+        <a class="other" href="https://www.google.com/search?q=weak+yen+structural+drivers" target="_blank" rel="noreferrer"><span class="oc" style="background:#697670"></span><div class="ob"><div class="oh">Reading the structural drivers calmly</div><div class="om">Economics Lab · Neutral</div></div><span class="go">↗</span></a>
+        <a class="other" href="https://www.google.com/search?q=weak+yen+intervention+warning" target="_blank" rel="noreferrer"><span class="oc" style="background:#B14A3C"></span><div class="ob"><div class="oh">Watching sharp moves closely</div><div class="om">Fiscal Authority · Fix camp</div></div><span class="go">↗</span></a>
+      </div>
+
+      <div class="ad ad-rect card" style="display:block;position:relative">
+        <span class="tag2">AD</span>
+        <div class="br">GreenVolt Energy</div>
+        <div class="im" style="background:linear-gradient(135deg,#2f5d3a,#57a05e)">GP</div>
+        <div class="hd">Rethink your power bill. Switch in 5 minutes, no base fee.</div>
+        <span class="cta">See plans</span>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<footer>
+  <div class="colophon">
+    <div class="disp">Clarisse</div>
+    <div class="sig">FOR FAHRENHEIT <b>451°</b> — where paper burns, and curiosity ignites.</div>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var lines=['"Are you happy?" — Clarisse','"Why?" is the only question that matters.','"It was a pleasure to burn." — now, a pleasure to understand.'];
+    var i=0, flame=document.getElementById('flame'), w=document.getElementById('whisper'), t;
+    flame.addEventListener('click',function(){ w.textContent=lines[i%lines.length]; i++; w.classList.add('show'); clearTimeout(t); t=setTimeout(function(){w.classList.remove('show');},3200); });
+    var dt=document.getElementById('darktoggle'), root=document.documentElement;
+    function syncLabel(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀ Light' : '🌙 Dark'; }
+    syncLabel();
+    dt.addEventListener('click',function(){ var toDark=root.getAttribute('data-theme')!=='dark'; root.setAttribute('data-theme',toDark?'dark':'light'); try{localStorage.setItem('clarisse-theme',toDark?'dark':'light');}catch(e){} syncLabel(); });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — 意見マップ</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  body{min-height:100vh;background:linear-gradient(180deg,var(--bg-top) 0%,var(--bg) 42%)}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 30px}
+  ::selection{background:var(--ember-tint)}
+
+  /* chrome */
+  .util{background:var(--night)}
+  .util .in{max-width:1060px;margin:0 auto;padding:0 30px;height:34px;display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--on-night-mute)}
+  .util .in a{color:var(--on-night-mute);cursor:pointer} .util .in a:hover{color:#fff}
+  .util .sep{opacity:.35}
+  .util .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .util .join{background:var(--ember);color:#fff;padding:4px 13px;border-radius:var(--r-pill);font-weight:500}
+  .util #darktoggle{color:#EFEAE0;border:1px solid rgba(255,255,255,.24);border-radius:var(--r-pill);padding:3px 12px;display:inline-flex;align-items:center;gap:5px}
+  .util #darktoggle:hover{background:rgba(255,255,255,.10);color:#fff}
+
+  header.mast{padding-top:22px}
+  .mast-row{display:flex;align-items:center;gap:16px;position:relative}
+  .flame{background:none;border:0;padding:0;cursor:pointer;line-height:0;color:var(--ink)}
+  .wordmark{font-family:var(--serif);font-size:25px;font-weight:600;letter-spacing:.4px;line-height:1}
+  .mast-right{margin-left:auto;display:flex;align-items:center;gap:18px;color:var(--muted);font-size:12px}
+  .mast-right .ic{cursor:pointer} .mast-right .ic:hover{color:var(--ink)}
+  .whisper{position:absolute;top:44px;left:0;z-index:40;max-width:300px;background:var(--night);color:var(--on-night);font-family:var(--mono);font-size:11px;line-height:1.6;padding:9px 13px;border-radius:var(--r-md);box-shadow:var(--sh-3);opacity:0;transform:translateY(-4px);pointer-events:none;transition:.2s var(--ease)}
+  .whisper.show{opacity:1;transform:none}
+  .rule{height:2px;margin-top:16px;background:linear-gradient(90deg,var(--ember),var(--ember-soft) 30%,var(--line) 30%,var(--line) 100%)}
+  .crumb{font-family:var(--mono);font-size:11px;color:var(--muted);padding:13px 0 2px;display:flex;align-items:center;gap:8px}
+  .crumb a{color:var(--muted);cursor:pointer} .crumb a:hover{color:var(--ink)}
+  .crumb b{color:var(--ink);font-weight:600} .crumb .web{color:var(--ember)}
+
+  /* head */
+  .ohead{margin-top:24px;text-align:center;max-width:760px;margin-left:auto;margin-right:auto}
+  .ohead .oh{font-family:var(--mono);font-size:10.5px;color:var(--positive);letter-spacing:1px;text-transform:uppercase}
+  .ohead h1{font-family:var(--serif);font-size:32px;font-weight:600;line-height:1.3;margin:8px 0 6px;color:var(--ink)}
+  .ohead .sub{font-size:13.5px;color:var(--muted);line-height:1.7}
+
+  /* big spectrum */
+  .spectrum{max-width:820px;margin:26px auto 0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:20px 26px 16px}
+  .spectrum .st{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-align:center;margin-bottom:12px}
+  .spectrum .ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;margin-bottom:6px}
+  .spectrum .ends .l{color:var(--cause)} .spectrum .ends .r{color:var(--future)}
+  .track{position:relative;height:120px}
+  .track .tline{position:absolute;left:0;right:0;top:57px;height:8px;border-radius:5px;background:linear-gradient(90deg,var(--cause),var(--line) 42%,var(--line) 58%,var(--future))}
+  .pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px}
+  .pin .d{width:17px;height:17px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 1px 5px rgba(0,0,0,.3)}
+  .pin .nm{font-family:var(--mono);font-size:9px;color:var(--muted);white-space:nowrap}
+  .legend{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:14px 0 2px}
+  .lg{font-family:var(--mono);font-size:10px;border:1px solid;border-radius:var(--r-pill);padding:3px 11px;display:flex;align-items:center;gap:6px}
+  .lg i{width:8px;height:8px;border-radius:50%}
+  .summary{max-width:820px;margin:14px auto 0;font-size:12.5px;line-height:1.7;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 16px}
+
+  /* outlet grid */
+  .sec{max-width:1060px;margin:38px auto 0;display:flex;align-items:baseline;gap:12px}
+  .sec h2{font-family:var(--serif);font-size:20px;font-weight:600;margin:0}
+  .sec .r{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:16px}
+  .src{display:flex;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;text-decoration:none;color:inherit;box-shadow:var(--sh-1);transition:transform .12s var(--ease),box-shadow .16s,border-color .15s}
+  .src:hover{transform:translateY(-2px);box-shadow:var(--sh-2);border-color:#cfccbf}
+  .src .th{width:96px;flex:none;overflow:hidden;background:var(--bg-sunk);position:relative}
+  .src .th img{width:100%;height:100%;object-fit:cover;display:block}
+  .src .th .cbar{position:absolute;left:0;top:0;bottom:0;width:4px}
+  .src .sb{flex:1;min-width:0;padding:12px 14px 12px 2px}
+  .src .sm{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .src .sm i{width:8px;height:8px;border-radius:2px;flex:none}
+  .src .sm span{font-family:var(--mono);font-size:9px;color:var(--muted)}
+  .src h3{font-size:14px;font-weight:600;line-height:1.4;margin:0;color:var(--ink)}
+  .src .q{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:7px;padding-left:9px;border-left:2px solid var(--line)}
+  .src .st{display:flex;align-items:center;gap:7px;margin-top:8px}
+  .src .st .bd{font-family:var(--mono);font-size:8.5px;color:#fff;border-radius:3px;padding:1px 7px}
+  .src .st .cp{font-family:var(--mono);font-size:8.5px;color:var(--faint)}
+  .src .st .go{font-family:var(--mono);font-size:9px;margin-left:auto}
+
+  /* ad */
+  .ad{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;display:flex;align-items:center;gap:20px;padding:15px 20px;margin:26px 0 0}
+  .ad .tag2{position:absolute;top:7px;right:9px;font-family:var(--mono);font-size:8px;color:var(--faint);background:var(--surface-2);padding:1px 6px;border-radius:3px}
+  .ad .im{width:108px;height:62px;border-radius:var(--r-sm);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--serif);font-weight:600;font-size:15px}
+  .ad .ct{flex:1;min-width:0} .ad .br{font-family:var(--mono);font-size:9.5px;color:var(--ember);letter-spacing:1px;text-transform:uppercase} .ad .hd{font-size:15px;font-weight:700;margin-top:5px;color:var(--ink)}
+  .ad .cta{flex:none;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:9px 18px;border-radius:var(--r-sm)}
+  .refnote{font-family:var(--mono);font-size:9.5px;color:var(--faint);line-height:1.7;text-align:center;max-width:760px;margin:22px auto 0}
+
+  footer{margin-top:36px;background:linear-gradient(158deg,var(--night) 0%,var(--night-2) 100%);color:var(--on-night)}
+  .colophon{max-width:1060px;margin:0 auto;padding:26px 30px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .colophon .disp{font-family:var(--serif);font-size:17px;font-weight:600}
+  .colophon .sig{margin-left:auto;font-family:var(--mono);font-size:10px;color:#B7BEB3;text-align:right;line-height:1.9}
+  .colophon .sig b{color:var(--ember-soft);font-weight:500}
+</style>
+</head>
+<body>
+<div class="util"><div class="in">
+  <span>2026年7月3日(金)</span><span class="sep">|</span><span>意見マップ</span>
+  <div class="right">
+    <a id="darktoggle">🌙 ダーク</a><span class="sep">|</span><a href="../en/pages/opinion.html">English</a>
+  </div>
+</div></div>
+
+<header class="mast">
+  <div class="wrap">
+    <div class="mast-row">
+      <button class="flame" id="flame" title="“なぜ?” と問う" aria-label="Clarisse">
+        <svg width="30" height="26" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+          <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+          <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+          <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+          <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="wordmark">Clarisse</div>
+      <div class="whisper" id="whisper">「あなた、幸せ?」— クラリス</div>
+      <div class="mast-right">
+        <span class="ic" onclick="location.href='map.html'">🕸 因果マップ</span>
+      </div>
+    </div>
+    <div class="rule"></div>
+    <div class="crumb"><a href="map.html"><span class="web">🕸</span> 円、1ドル160円突破</a><span style="opacity:.4">›</span> <b>意見マップ（全体）</b></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="ohead">
+    <div class="oh">意見マップ · 論点全体</div>
+    <h1>円安をどう評価するか</h1>
+    <div class="sub">同じ「円、1ドル160円突破」を、各メディアがどう報じているか。立場を一本の軸の上に並べて俯瞰します。</div>
+  </div>
+
+  <div class="spectrum">
+    <div class="st">全 24 サイトを分析 · 是正 9 / 中立 7 / 容認 8</div>
+    <div class="ends"><span class="l">◀ 打撃・是正すべき</span><span class="r">許容・恩恵もある ▶</span></div>
+    <div class="track">
+      <div class="tline"></div>
+      <div class="pin" style="left:16%;top:34px"><span class="d" style="background:#B14A3C"></span><span class="nm">くらし新報</span></div>
+      <div class="pin" style="left:27%;top:80px"><span class="d" style="background:#B14A3C"></span><span class="nm">消費者団体</span></div>
+      <div class="pin" style="left:33%;top:34px"><span class="d" style="background:#B14A3C"></span><span class="nm">財政当局</span></div>
+      <div class="pin" style="left:47%;top:80px"><span class="d" style="background:#697670"></span><span class="nm">経済研究所</span></div>
+      <div class="pin" style="left:55%;top:34px"><span class="d" style="background:#697670"></span><span class="nm">全国ニュース</span></div>
+      <div class="pin" style="left:68%;top:80px"><span class="d" style="background:#2A8893"></span><span class="nm">業界紙</span></div>
+      <div class="pin" style="left:76%;top:34px"><span class="d" style="background:#2A8893"></span><span class="nm">マネー速報</span></div>
+      <div class="pin" style="left:86%;top:80px"><span class="d" style="background:#2A8893"></span><span class="nm">観光協会</span></div>
+    </div>
+    <div class="legend">
+      <span class="lg" style="color:#B14A3C;border-color:#B14A3C"><i style="background:#B14A3C"></i>是正派（9）</span>
+      <span class="lg" style="color:#697670;border-color:#697670"><i style="background:#697670"></i>中立（7）</span>
+      <span class="lg" style="color:#2A8893;border-color:#2A8893"><i style="background:#2A8893"></i>容認派（8）</span>
+    </div>
+  </div>
+  <div class="summary">📝 家計打撃を重く見る<b>是正派</b>と、輸出・観光の恩恵を説く<b>容認派</b>に大きく割れています。中立の専門メディアは、投機と構造要因を切り分けて論じる立場です。左右どちらの端にも寄りすぎない読み方が、いま求められています。</div>
+
+  <div class="sec"><h2>各メディアの報じ方</h2><span class="r">— 立場は自動分類による目安</span></div>
+  <div class="grid">
+    <a class="src" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E5%AE%B6%E8%A8%88%20%E9%99%90%E7%95%8C" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:#B14A3C"></span><img src="../../assets/src-living.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#B14A3C"></i><span>くらし新報 · 全国紙</span></div><h3>家計は限界に、止まらぬ円安</h3><div class="q">「定番の食品まで値上げが及び、生活者の負担は限界に近い」</div><div class="st"><span class="bd" style="background:#B14A3C">懸念</span><span class="cp">是正派</span><span class="go" style="color:#B14A3C">検索 ↗</span></div></div></a>
+    <a class="src" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E4%BE%BF%E4%B9%97%E5%80%A4%E4%B8%8A%E3%81%92" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:#B14A3C"></span><img src="../../assets/src-consumer.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#B14A3C"></i><span>消費者団体 · NPO</span></div><h3>便乗値上げを注視する</h3><div class="q">「コスト増を口実にした過度な価格転嫁がないか監視が要る」</div><div class="st"><span class="bd" style="background:#B14A3C">監視</span><span class="cp">是正派</span><span class="go" style="color:#B14A3C">検索 ↗</span></div></div></a>
+    <a class="src" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E4%BB%8B%E5%85%A5%20%E7%89%BD%E5%88%B6" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:#B14A3C"></span><img src="../../assets/src-gov.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#B14A3C"></i><span>財政当局より · 政府系</span></div><h3>急激な変動を注視する</h3><div class="q">「ファンダメンタルズに沿わない急変動には、適切に対応していく」</div><div class="st"><span class="bd" style="background:#B14A3C">牽制</span><span class="cp">是正派</span><span class="go" style="color:#B14A3C">検索 ↗</span></div></div></a>
+    <a class="src" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E6%A7%8B%E9%80%A0%E8%A6%81%E5%9B%A0" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:#697670"></span><img src="../../assets/src-econ.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#697670"></i><span>経済研究所 · シンクタンク</span></div><h3>構造要因を冷静に読む</h3><div class="q">「主因は日米の金利差。一時的な投機と混同すべきではない」</div><div class="st"><span class="bd" style="background:#697670">分析</span><span class="cp">中立</span><span class="go" style="color:#697670">検索 ↗</span></div></div></a>
+    <a class="src" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E4%BA%8B%E5%AE%9F%E9%96%A2%E4%BF%82" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:#697670"></span><img src="../../assets/src-wire.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#697670"></i><span>全国ニュース · 通信社</span></div><h3>まず事実関係を整理する</h3><div class="q">「何が起きたのかを、淡々と時系列で伝える」</div><div class="st"><span class="bd" style="background:#697670">中立報道</span><span class="cp">中立</span><span class="go" style="color:#697670">検索 ↗</span></div></div></a>
+    <a class="src" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E8%BC%B8%E5%87%BA%20%E8%BF%BD%E3%81%84%E9%A2%A8" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:#2A8893"></span><img src="../../assets/src-money.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#2A8893"></i><span>マネー速報 · 経済メディア</span></div><h3>輸出とインバウンドに追い風</h3><div class="q">「製造業と観光には円安メリットが大きく、業績を押し上げる」</div><div class="st"><span class="bd" style="background:#2A8893">前向き</span><span class="cp">容認派</span><span class="go" style="color:#2A8893">検索 ↗</span></div></div></a>
+    <a class="src" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E8%A3%BD%E9%80%A0%E6%A5%AD%20%E5%A5%BD%E6%A9%9F" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:#2A8893"></span><img src="../../assets/src-industry.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#2A8893"></i><span>業界紙 · 業界メディア</span></div><h3>製造業に好機</h3><div class="q">「海外売上の円換算が膨らみ、採算が大きく改善する」</div><div class="st"><span class="bd" style="background:#2A8893">前向き</span><span class="cp">容認派</span><span class="go" style="color:#2A8893">検索 ↗</span></div></div></a>
+    <a class="src" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E3%82%A4%E3%83%B3%E3%83%90%E3%82%A6%E3%83%B3%E3%83%89%20%E5%9B%9E%E5%BE%A9" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:#2A8893"></span><img src="../../assets/src-tourism.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#2A8893"></i><span>観光協会 · 業界団体</span></div><h3>インバウンド需要が回復</h3><div class="q">「割安感から訪日需要が急回復し、地域経済を潤す」</div><div class="st"><span class="bd" style="background:#2A8893">歓迎</span><span class="cp">容認派</span><span class="go" style="color:#2A8893">検索 ↗</span></div></div></a>
+  </div>
+
+  <div class="ad"><span class="tag2">広告</span>
+    <div class="im" style="background:linear-gradient(135deg,#1f3a52,#2a6f8f)">MC</div>
+    <div class="ct"><div class="br">Marunouchi Capital</div><div class="hd">円安時代の資産運用、プロと無料ではじめる。</div></div>
+    <span class="cta">無料で相談</span>
+  </div>
+
+  <div class="refnote">※ 立場は自動分類による目安です。網羅ではなく、主要な論調の把握を目的としています。因果マップから各ノードを選ぶと、その論点に対応した意見マップに切り替わります。</div>
+</div>
+
+<footer>
+  <div class="colophon">
+    <div class="disp">Clarisse</div>
+    <div class="sig">Fahrenheit <b>451°</b> に捧ぐ — 紙が燃え、好奇心が灯る温度。</div>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var lines=['「あなた、幸せ?」— クラリス','“なぜ?” — それだけが、問いだ。','華氏451度 — 紙が燃え、好奇心が灯る温度。'];
+    var i=0, flame=document.getElementById('flame'), w=document.getElementById('whisper'), t;
+    flame.addEventListener('click',function(){ w.textContent=lines[i%lines.length]; i++; w.classList.add('show'); clearTimeout(t); t=setTimeout(function(){w.classList.remove('show');},3200); });
+    var dt=document.getElementById('darktoggle'), root=document.documentElement;
+    function syncLabel(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀ ライトモード' : '🌙 ダークモード'; }
+    syncLabel();
+    dt.addEventListener('click',function(){ var toDark=root.getAttribute('data-theme')!=='dark'; root.setAttribute('data-theme',toDark?'dark':'light'); try{localStorage.setItem('clarisse-theme',toDark?'dark':'light');}catch(e){} syncLabel(); });
+  })();
+</script>
+</body>
+</html>

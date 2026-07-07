@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — はじめに</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="../sp.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  .ob{overflow:hidden}
+  .hero{position:relative;text-align:center;padding:30px 22px 6px}
+  .glow{position:absolute;left:50%;top:20px;width:340px;height:340px;transform:translateX(-50%);pointer-events:none;
+    background:radial-gradient(circle at 50% 50%, rgba(206,74,34,.26), rgba(242,163,94,.08) 36%, transparent 62%);filter:blur(3px)}
+  .hero .flame{position:relative;display:inline-block;line-height:0;background:none;border:0}
+  .eyebrow{position:relative;font-family:var(--mono);font-size:10.5px;letter-spacing:2px;color:var(--ember);text-transform:uppercase;margin:14px 0 0}
+  .hero h1{position:relative;font-family:var(--serif);font-size:32px;font-weight:600;line-height:1.24;margin:10px 0 12px}
+  .hero h1 em{font-style:normal;background:var(--grad-ember);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .lead{position:relative;color:var(--muted);font-size:14px;line-height:1.8;margin:0 auto;max-width:340px}
+
+  /* 因果の縦スタック（原因→注目→未来） */
+  .demo{display:flex;flex-direction:column;align-items:center;gap:0;margin:22px 0 6px}
+  .beam{width:5px;height:14px;border-radius:4px}
+  .dcard{width:100%;max-width:300px;border-radius:14px;padding:13px 15px;text-align:left;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1)}
+  .dcard .k{font-family:var(--mono);font-size:10px;margin-bottom:4px}
+  .dcard .t{font-size:15px;font-weight:700;line-height:1.35;color:var(--ink)}
+  .dcard.cause{background:var(--cause-tint);border-color:var(--cause-line)} .dcard.cause .k{color:var(--cause)}
+  .dcard.future{background:var(--future-tint);border-color:var(--future-line)} .dcard.future .k{color:var(--future)}
+  .dcard.focus{border:2px solid var(--ember);box-shadow:0 10px 30px rgba(206,74,34,.18),0 0 0 5px var(--ember-tint)}
+  .dcard.focus .k{color:var(--ember);font-family:var(--mono);display:flex;align-items:center;gap:5px}
+  .dcard.focus .t{font-family:var(--serif);font-size:19px;font-weight:600}
+  .dcard .chip{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:9px;color:var(--muted);
+    background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-pill);padding:2px 8px}
+
+  /* 意見の帯 */
+  .spband{max-width:320px;margin:20px auto 0}
+  .spband .sl{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:center;margin-bottom:8px}
+  .spband .sl b{color:var(--ink)}
+  .spbar{position:relative;height:8px;border-radius:5px;background:linear-gradient(90deg,var(--cause),var(--line) 46%,var(--line) 54%,var(--future))}
+  .spdot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;border:2px solid var(--surface);transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .spends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:7px}
+
+  /* 機能 3 点 */
+  .feats{display:flex;flex-direction:column;gap:11px;margin-top:24px}
+  .feat{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:var(--sh-1);padding:15px 15px 15px 18px;overflow:hidden}
+  .feat .bar{position:absolute;left:0;top:0;bottom:0;width:3px}
+  .feat.f1 .bar{background:var(--cause)} .feat.f2 .bar{background:var(--ember)} .feat.f3 .bar{background:var(--future)}
+  .feat .n{font-family:var(--serif);font-size:15px;font-weight:600;color:var(--ink)}
+  .feat .d{font-size:12px;color:var(--muted);line-height:1.65;margin-top:5px}
+
+  /* CTA */
+  .cta{display:flex;flex-direction:column;gap:10px;margin:26px 0 8px}
+  .btn-primary{background:var(--ember);color:#fff;border:0;border-radius:var(--r-md);padding:14px;font-size:14px;font-weight:600;
+    text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px}
+  .btn-ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:13px;
+    font-size:14px;font-weight:600;text-align:center;text-decoration:none}
+  .ded{font-family:var(--mono);font-size:9.5px;color:var(--faint);text-align:center;line-height:1.7;margin-top:18px}
+  .ded b{color:var(--ember)}
+</style>
+</head>
+<body class="sp ob">
+
+<header class="appbar">
+  <span class="wm" style="margin-left:4px">Clarisse</span>
+  <span class="spacer"></span>
+  <button class="iconbtn" id="darktoggle" aria-label="表示テーマ">🌙</button>
+  <a class="back" href="top.html" style="margin-left:4px">スキップ</a>
+</header>
+
+<main class="scr">
+  <section class="hero">
+    <div class="glow"></div>
+    <span class="flame">
+      <svg width="52" height="45" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <div class="eyebrow">Clarisse</div>
+    <h1>ニュースの、<em>その裏側</em>へ。</h1>
+    <p class="lead">見出しの下には、原因と未来がある。ひとつの出来事を起点に、なぜ起きたのか、この先どうなるのか、各メディアがどう報じているのか——その“裏側”を一枚の地図でたどります。</p>
+  </section>
+
+  <!-- 因果の縦デモ -->
+  <div class="demo">
+    <div class="dcard cause"><div class="k">▲ 原因 · 78%</div><div class="t">日米の大きな金利差</div><span class="chip">なぜ起きた</span></div>
+    <span class="beam" style="background:var(--cause)"></span>
+    <div class="dcard focus"><div class="k">🔥 いま注目</div><div class="t">円、1ドル160円突破</div><span class="chip">原因 3 ・ 未来 4</span></div>
+    <span class="beam" style="background:var(--future)"></span>
+    <div class="dcard future"><div class="k">▼ この先 · 72%</div><div class="t">輸入物価高が家計を圧迫</div><span class="chip">この先どうなる</span></div>
+  </div>
+
+  <!-- 意見の帯 -->
+  <div class="spband">
+    <div class="sl">同じ出来事を、各メディアはどう報じているか — <b>意見マップ</b></div>
+    <div class="spbar">
+      <span class="spdot" style="left:18%;background:#B14A3C"></span>
+      <span class="spdot" style="left:33%;background:#B14A3C"></span>
+      <span class="spdot" style="left:50%;background:#697670"></span>
+      <span class="spdot" style="left:68%;background:#2A8893"></span>
+      <span class="spdot" style="left:82%;background:#2A8893"></span>
+    </div>
+    <div class="spends"><span style="color:var(--cause)">打撃・是正すべき</span><span style="color:var(--future)">許容・恩恵もある</span></div>
+  </div>
+
+  <!-- 機能 -->
+  <div class="feats">
+    <div class="feat f1"><span class="bar"></span><div class="n">因果マップ</div><div class="d">出来事を起点に、原因（過去）と未来を確からしさつきで枝分かれ表示。ニュースの構造がひと目で。</div></div>
+    <div class="feat f2"><span class="bar"></span><div class="n">いまを起点に</div><div class="d">気になる一本をタップするだけ。見出しの奥にある「なぜ」と「この先」へ、すぐに潜れます。</div></div>
+    <div class="feat f3"><span class="bar"></span><div class="n">意見マップ</div><div class="d">同じ出来事を各社がどう報じているか。立場を一本の軸に並べ、論調の割れ方を見比べられます。</div></div>
+  </div>
+
+  <div class="cta">
+    <a class="btn-primary" href="top.html">ニュースを見る <span aria-hidden="true">→</span></a>
+    <a class="btn-ghost" href="map.html">因果マップを試す</a>
+  </div>
+  <div class="ded">Fahrenheit <b>451°</b> に捧ぐ — 灰から、不死鳥のように立ちのぼれ。</div>
+</main>
+
+<script>
+  (function(){
+    var root=document.documentElement, dt=document.getElementById('darktoggle');
+    function sync(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀' : '🌙'; }
+    sync();
+    dt.addEventListener('click',function(){ var d=root.getAttribute('data-theme')!=='dark'; root.setAttribute('data-theme',d?'dark':'light'); try{localStorage.setItem('clarisse-theme',d?'dark':'light');}catch(e){} sync(); });
+  })();
+</script>
+</body>
+</html>

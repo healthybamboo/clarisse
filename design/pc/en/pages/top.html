@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — Today</title>
+<link rel="stylesheet" href="../../../theme.css">
+<link rel="icon" type="image/svg+xml" href="../../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  body{min-height:100vh;background:linear-gradient(180deg,var(--bg-top) 0%,var(--bg) 42%)}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 30px}
+  ::selection{background:var(--ember-tint)}
+
+  /* Utility bar */
+  .util{background:var(--night)}
+  .util .in{max-width:1060px;margin:0 auto;padding:0 30px;height:34px;display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--on-night-mute)}
+  .util .in a{color:var(--on-night-mute)} .util .in a:hover{color:#fff}
+  .util .sep{opacity:.35}
+  .util .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .util .join{background:var(--ember);color:#fff;padding:4px 13px;border-radius:var(--r-pill);font-weight:500;letter-spacing:.3px}
+  .util #darktoggle{color:#EFEAE0;border:1px solid rgba(255,255,255,.24);border-radius:var(--r-pill);padding:3px 12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+  .util #darktoggle:hover{background:rgba(255,255,255,.10);color:#fff}
+
+  /* Clarisse-native "where opinion splits" ticker (no external data) */
+  .mkt{border-bottom:1px solid var(--hairline);background:var(--surface)}
+  .mkt .in{max-width:1060px;margin:0 auto;padding:0 30px;height:40px;display:flex;align-items:center;gap:22px;overflow-x:auto}
+  .mkt .in::-webkit-scrollbar{height:0}
+  .sig-lbl{flex:none;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;font-weight:700;color:var(--ember);letter-spacing:.3px;padding-right:16px;border-right:1px solid var(--hairline)}
+  .sig{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;white-space:nowrap;flex:none}
+  .sig b{font-weight:600;color:var(--ink)}
+  .sig .bar{width:44px;height:7px;border-radius:4px;overflow:hidden;display:flex;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .sig .bar i{background:#B14A3C;height:100%} .sig .bar u{background:#2A8893;height:100%}
+  .sig .pct{color:var(--muted)}
+
+  /* Ads */
+  .ad{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+  .ad .tag{position:absolute;top:7px;right:9px;font-family:var(--mono);font-size:8px;color:var(--faint);letter-spacing:.5px;background:var(--surface-2);padding:1px 6px;border-radius:3px;z-index:3}
+  .ad-board{display:flex;align-items:center;gap:20px;padding:15px 20px;margin-top:28px}
+  .ad-board .im{width:108px;height:62px;border-radius:var(--r-sm);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--serif);font-weight:600;font-size:15px;letter-spacing:.5px}
+  .ad-board .ct{flex:1;min-width:0}
+  .ad-board .br{font-family:var(--mono);font-size:9.5px;color:var(--ember);letter-spacing:1px;text-transform:uppercase}
+  .ad-board .hd{font-size:15px;font-weight:700;margin-top:5px;color:var(--ink)}
+  .ad-board .cta{flex:none;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:9px 18px;border-radius:var(--r-sm)}
+
+  .rail{display:flex;flex-direction:column;gap:18px}
+
+  /* Footer nav */
+  .fnav{background:var(--night-2)}
+  .fnav .in{max-width:1060px;margin:0 auto;padding:36px 30px 10px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:28px}
+  .fnav .brandcol .disp{font-family:var(--serif);font-size:19px;font-weight:600;color:#fff}
+  .fnav .brandcol p{font-size:11px;color:var(--on-night-mute);line-height:1.7;margin:10px 0 0;max-width:230px}
+  .fnav h4{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:#fff;margin:2px 0 10px;text-transform:uppercase}
+  .fnav a{display:block;font-size:12px;color:var(--on-night-mute);padding:5px 0}
+  .fnav a:hover{color:#fff}
+
+  /* Masthead */
+  header.mast{padding-top:22px}
+  .mast-row{display:flex;align-items:center;gap:16px}
+  .flame{background:none;border:0;padding:0;cursor:pointer;line-height:0;color:var(--ink)}
+  .wordmark{font-family:var(--serif);font-size:25px;font-weight:600;letter-spacing:.4px;line-height:1}
+  .mast-right{margin-left:auto;display:flex;align-items:center;gap:18px;color:var(--muted)}
+  .mast-right .date{font-family:var(--mono);font-size:10.5px;letter-spacing:.5px}
+  .mast-right .ic{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+  .mast-right .ic:hover{color:var(--ink)}
+  .whisper{position:absolute;top:44px;left:0;z-index:40;max-width:300px;background:var(--night);color:var(--on-night);
+    font-family:var(--mono);font-size:11px;line-height:1.6;padding:9px 13px;border-radius:var(--r-md);
+    box-shadow:var(--sh-3);opacity:0;transform:translateY(-4px);pointer-events:none;transition:.2s var(--ease)}
+  .whisper::before{content:"";position:absolute;top:-5px;left:15px;width:10px;height:10px;background:var(--night);transform:rotate(45deg)}
+  .whisper.show{opacity:1;transform:none}
+  .rule{height:2px;margin-top:16px;background:linear-gradient(90deg,var(--ember),var(--ember-soft) 30%,var(--line) 30%,var(--line) 100%)}
+  nav.cats{display:flex;gap:26px;padding:12px 0 0}
+  nav.cats a{font-size:13px;font-weight:500;color:var(--muted);padding-bottom:12px;border-bottom:2px solid transparent;letter-spacing:.3px}
+  nav.cats a.on{color:var(--ink);font-weight:700;border-bottom-color:var(--ember)}
+  nav.cats a:hover{color:var(--ink)}
+
+  /* Breaking */
+  .breaking{display:flex;align-items:center;gap:11px;margin-top:22px;padding:11px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-1)}
+  .breaking .dot{width:7px;height:7px;border-radius:50%;background:var(--cat-breaking);box-shadow:0 0 0 4px rgba(192,57,43,.14);flex:none}
+  .breaking .lb{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--cat-breaking);letter-spacing:.5px;flex:none}
+  .breaking .tx{font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .breaking .tx a{color:var(--ink)}
+
+  /* Lead */
+  .lead{display:grid;grid-template-columns:1.62fr 1fr;gap:26px;margin-top:26px;align-items:start}
+  .hero{border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--sh-2);border:1px solid var(--line)}
+  .hero-main{position:relative;min-height:288px;padding:30px 30px 26px;color:var(--on-night);
+    background:
+      radial-gradient(560px 280px at 90% 110%, rgba(242,163,94,.26), transparent 60%),
+      linear-gradient(100deg, rgba(16,20,15,.95) 0%, rgba(19,24,19,.86) 40%, rgba(22,27,21,.52) 100%),
+      url("../../../assets/hero.jpg") center/cover no-repeat;
+    display:flex;flex-direction:column}
+  .hero-main .kicker{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--ember-soft);text-transform:uppercase}
+  .hero-main h1{font-family:var(--serif);font-size:33px;font-weight:600;line-height:1.24;margin:13px 0 0;letter-spacing:.2px;color:#F7F3EB}
+  .hero-main .meta{font-family:var(--mono);font-size:11.5px;color:#CCD2C8;margin-top:16px}
+  .hero-main .trace{margin-top:17px;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:#F8B87E}
+  .ti{flex:none}
+  .shelf{background:var(--surface);padding:15px 20px 17px;display:flex;align-items:center;gap:16px}
+  .shelf .bl{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.5px;flex:none;font-weight:500}
+  .chain{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+  .cnode{flex:1;min-width:0;border-radius:var(--r-sm);padding:9px 12px;border:1px solid}
+  .cnode i{display:block;font-family:var(--mono);font-size:10px;font-style:normal;margin-bottom:3px}
+  .cnode span{font-size:13px;font-weight:600;line-height:1.35;display:block}
+  .cnode.cause{background:var(--cause-tint);border-color:var(--cause-line)}
+  .cnode.cause i{color:var(--cause)}
+  .cnode.future{background:var(--future-tint);border-color:var(--future-line)}
+  .cnode.future i{color:var(--future)}
+  .chain .ar{flex:none;color:var(--faint);font-size:13px}
+  .shelf .open{flex:none;font-family:var(--mono);font-size:11.5px;color:var(--ember);font-weight:500}
+
+  /* Most read */
+  .most{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:6px 20px 12px}
+  .most h2{font-family:var(--serif);font-size:16px;font-weight:600;margin:16px 0 2px}
+  .most .row{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--hairline);align-items:baseline}
+  .most .row:last-child{border-bottom:0}
+  .most .n{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--faint);width:17px;flex:none}
+  .most .row.top .n{color:var(--ember)}
+  .most .row h3{font-size:14px;font-weight:600;line-height:1.5;margin:0;color:var(--ink)}
+  .most .row .m{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:5px}
+
+  /* Section */
+  .sec{display:flex;align-items:baseline;gap:14px;margin:46px 0 6px}
+  .sec h2{font-family:var(--serif);font-size:22px;font-weight:600;margin:0}
+  .sec .r{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .list{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+  .item{display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-1);overflow:hidden;transition:transform .14s var(--ease),box-shadow .2s var(--ease),border-color .16s}
+  .item:hover{transform:translateY(-2px);box-shadow:var(--sh-2);border-color:#cfccbf}
+  .item .thumb{height:106px;overflow:hidden;background:var(--bg-sunk);position:relative}
+  .item .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s var(--ease)}
+  .item:hover .thumb img{transform:scale(1.05)}
+  .item .thumb .kick{position:absolute;left:9px;top:9px;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.5px;color:#fff;background:rgba(20,25,20,.62);backdrop-filter:blur(3px);padding:2px 8px;border-radius:var(--r-pill)}
+  .item .body{padding:12px 14px 13px}
+  .item h3{font-size:14px;font-weight:700;line-height:1.45;margin:0;color:var(--ink);letter-spacing:.1px}
+  .item .m{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:8px}
+  .item:hover h3{color:var(--ember-deep)}
+
+  /* Category columns */
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:0 36px;margin-top:40px;padding-top:26px;border-top:2px solid var(--ink)}
+  .col .ch{font-family:var(--serif);font-size:15px;font-weight:700;margin:0 0 4px;padding-bottom:9px;border-bottom:1px solid var(--hairline)}
+  .hl{display:block;padding:12px 0;border-bottom:1px solid var(--hairline)}
+  .hl:last-child{border-bottom:0}
+  .hl span{display:block;font-size:13.5px;font-weight:600;line-height:1.45;color:var(--ink)}
+  .hl em{display:block;font-family:var(--mono);font-style:normal;font-size:9.5px;color:var(--faint);margin-top:5px}
+  .hl:hover span{color:var(--ember-deep)}
+
+  /* Colophon */
+  footer{margin-top:52px;background:linear-gradient(158deg,var(--night) 0%,var(--night-2) 100%);color:var(--on-night)}
+  .colophon{max-width:1060px;margin:0 auto;padding:30px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .colophon .lock{display:flex;align-items:center;gap:12px}
+  .colophon .disp{font-family:var(--serif);font-size:18px;font-weight:600}
+  .colophon .named{font-family:var(--mono);font-size:10.5px;color:#B7BEB3;margin-top:3px}
+  .colophon .sig{margin-left:auto;text-align:right;font-family:var(--mono);font-size:10.5px;color:#B7BEB3;line-height:1.9;letter-spacing:.4px}
+  .colophon .sig b{color:var(--ember-soft);font-weight:500}
+</style>
+</head>
+<body>
+<div class="util"><div class="in">
+  <span>Thu, Jul 3, 2026</span><span class="sep">|</span><span>New York ☀ 79°F</span>
+  <div class="right">
+    <a id="darktoggle">🌙 Dark</a><span class="sep">|</span><a href="../../pages/top.html">日本語</a>
+  </div>
+</div></div>
+
+<header class="mast">
+  <div class="wrap">
+    <div class="mast-row" style="position:relative">
+      <button class="flame" id="flame" title="Ask why." aria-label="Clarisse">
+        <svg width="30" height="26" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+          <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+          <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+          <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+          <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="wordmark">Clarisse</div>
+      <div class="whisper" id="whisper">“Are you happy?” — Clarisse</div>
+      <div class="mast-right">
+        <span class="date">JUL 3</span>
+        <span class="ic" onclick="location.href='list.html'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg>Search</span>
+      </div>
+    </div>
+    <div class="rule"></div>
+    <nav class="cats">
+      <a class="on" href="top.html">Top</a><a href="list.html">Breaking</a><a href="list.html">Business</a><a href="list.html">World</a><a href="list.html">Tech</a><a href="list.html">Politics</a><a href="list.html">Life</a>
+    </nav>
+  </div>
+</header>
+
+<div class="mkt"><div class="in scroll">
+  <span class="sig-lbl">🕸 WHERE OPINION SPLITS</span>
+  <span class="sig"><b>The oil spike</b><span class="bar"><i style="width:54%"></i><u style="width:46%"></u></span><span class="pct">Alarm 54 / Calm 46</span></span>
+  <span class="sig"><b>AI regulation</b><span class="bar"><i style="width:39%"></i><u style="width:61%"></u></span><span class="pct">Caution 39 / Support 61</span></span>
+  <span class="sig"><b>Grocery inflation</b><span class="bar"><i style="width:63%"></i><u style="width:37%"></u></span><span class="pct">Blame 63 / Accept 37</span></span>
+  <span class="sig"><b>Ceasefire terms</b><span class="bar"><i style="width:52%"></i><u style="width:48%"></u></span><span class="pct">Doubt 52 / Hope 48</span></span>
+  <span class="sig"><b>EU election</b><span class="bar"><i style="width:49%"></i><u style="width:51%"></u></span><span class="pct">Status 49 / Change 51</span></span>
+  <span class="sig"><b>Climate targets</b><span class="bar"><i style="width:58%"></i><u style="width:42%"></u></span><span class="pct">Urgent 58 / Measured 42</span></span>
+</div></div>
+
+<div class="wrap">
+  <div class="breaking">
+    <span class="dot"></span><span class="lb">BREAKING</span>
+    <span class="tx"><a href="map.html">Undersea cable cuts slow the internet across three continents — carriers convene emergency talks</a></span>
+  </div>
+
+  <!-- Lead -->
+  <div class="lead">
+    <article class="hero" onclick="location.href='map.html'" style="cursor:pointer">
+      <div class="hero-main">
+        <div class="kicker">Business · Global Markets</div>
+        <h1>Oil jumps past $95<br>as supply fears mount</h1>
+        <div class="meta">18 min ago · 2,310 comments</div>
+        <span class="trace"><svg class="ti" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="6" r="2.4"/><circle cx="19" cy="8" r="2.4"/><circle cx="12" cy="19" r="2.4"/><path d="M7 6.6l9.6 1M17.6 10 13 16.6M10.6 17.5 6.4 8" stroke-linecap="round"/></svg>Trace what's behind this →</span>
+      </div>
+      <div class="shelf">
+        <span class="bl">THE STORY BEHIND</span>
+        <div class="chain">
+          <span class="cnode cause"><i>CAUSE · 78%</i><span>OPEC+ extends its output cuts</span></span>
+          <span class="ar">▸</span>
+          <span class="cnode future"><i>NEXT · 72%</i><span>Higher fuel and energy bills</span></span>
+        </div>
+        <span class="open">Open the map →</span>
+      </div>
+    </article>
+
+    <aside class="most">
+      <h2>Most read now</h2>
+      <div class="row top"><span class="n">1</span><div><h3>Oil jumps past $95 as supply fears mount</h3><div class="m">Global Markets · 2,310</div></div></div>
+      <div class="row top"><span class="n">2</span><div><h3>Undersea cables severed, internet slows across continents</h3><div class="m">World Wire · 1,240</div></div></div>
+      <div class="row top"><span class="n">3</span><div><h3>Sweeping AI rules advance, startups scramble</h3><div class="m">Tech Ledger · 1,670</div></div></div>
+      <div class="row"><span class="n">4</span><div><h3>Ceasefire talks stall as tensions rise overnight</h3><div class="m">World Wire · 890</div></div></div>
+      <div class="row"><span class="n">5</span><div><h3>“Why does it keep happening?” — a column</h3><div class="m">by C. McClellan · 451</div></div></div>
+    </aside>
+  </div>
+
+  <!-- Banner ad -->
+  <div class="ad ad-board"><span class="tag">AD</span>
+    <div class="im" style="background:linear-gradient(135deg,#1f3a52,#2a6f8f)">MC</div>
+    <div class="ct"><div class="br">Meridian Capital</div><div class="hd">Volatile markets? Start with a free portfolio review.</div></div>
+    <span class="cta">Talk to an advisor</span>
+  </div>
+
+  <!-- Section -->
+  <div class="sec"><h2>Stories worth tracing</h2><span class="r">— with the map behind them</span></div>
+  <div class="list">
+    <a class="item" href="map.html"><div class="thumb"><img src="../../../assets/oil.jpg" alt=""><span class="kick">WORLD</span></div><div class="body"><h3>Ceasefire talks stall as tensions rise overnight</h3><div class="m">World Wire · 34 min · 890</div></div></a>
+    <a class="item" href="map.html"><div class="thumb"><img src="../../../assets/ai.jpg" alt=""><span class="kick">TECH</span></div><div class="body"><h3>Sweeping AI rules advance, startups scramble</h3><div class="m">Tech Ledger · 52 min · 1,670</div></div></a>
+    <a class="item" href="map.html"><div class="thumb"><img src="../../../assets/rain.jpg" alt=""><span class="kick">CLIMATE</span></div><div class="body"><h3>Record rainfall paralyzes the capital's transit</h3><div class="m">Metro Desk · 1 hr · 760</div></div></a>
+    <a class="item" href="map.html"><div class="thumb"><img src="../../../assets/world.jpg" alt=""><span class="kick">POLITICS</span></div><div class="body"><h3>EU vote signals a shift in the political map</h3><div class="m">World Wire · 1 hr · 1,120</div></div></a>
+    <a class="item" href="map.html"><div class="thumb"><img src="../../../assets/transit.jpg" alt=""><span class="kick">CITIES</span></div><div class="body"><h3>Major subway delays hit the morning commute</h3><div class="m">Metro Desk · 2 hr · 430</div></div></a>
+    <a class="item" href="map.html"><div class="thumb"><img src="../../../assets/grocery.jpg" alt=""><span class="kick">LIFE</span></div><div class="body"><h3>Grocery prices climb again — staples hit hardest</h3><div class="m">Everyday · 2 hr · 1,580</div></div></a>
+  </div>
+
+  <!-- Category columns -->
+  <div class="cols">
+    <section class="col">
+      <h3 class="ch" style="color:var(--cat-econ)">Business</h3>
+      <a class="hl" href="map.html"><span>Central banks split on whether to hold or cut</span><em>Global Markets · 40 min</em></a>
+      <a class="hl" href="map.html"><span>Earnings season: a strong dollar cuts both ways</span><em>Business Daily · 1 hr</em></a>
+      <a class="hl" href="map.html"><span>Consumer spending shows the first signs of a slowdown</span><em>Everyday · 2 hr</em></a>
+      <a class="hl" href="map.html"><span>Retail funds see record inflows despite the swings</span><em>Global Markets · 3 hr</em></a>
+    </section>
+    <section class="col">
+      <h3 class="ch" style="color:var(--cat-world)">World</h3>
+      <a class="hl" href="map.html"><span>Washington signals tougher tariffs on Beijing</span><em>World Wire · 25 min</em></a>
+      <a class="hl" href="map.html"><span>Europe's energy prices tick up once again</span><em>World Wire · 1 hr</em></a>
+      <a class="hl" href="map.html"><span>Emerging-market currencies under selling pressure</span><em>Global Economy · 2 hr</em></a>
+      <a class="hl" href="map.html"><span>UN warns this year's climate targets may be missed</span><em>Wire Services · 4 hr</em></a>
+    </section>
+    <section class="col">
+      <h3 class="ch" style="color:var(--cat-it)">Tech</h3>
+      <a class="hl" href="map.html"><span>Chip giant pulls forward its next-gen production</span><em>Tech Ledger · 30 min</em></a>
+      <a class="hl" href="map.html"><span>Major platform moves to lock out minors</span><em>Tech Ledger · 1 hr</em></a>
+      <a class="hl" href="map.html"><span>Quantum startup lands an outsized funding round</span><em>Startup Wire · 3 hr</em></a>
+      <a class="hl" href="map.html"><span>Cyberattacks increasingly target critical infrastructure</span><em>Security Daily · 5 hr</em></a>
+    </section>
+  </div>
+  <div class="ad ad-board"><span class="tag">AD</span>
+    <div class="im" style="background:linear-gradient(135deg,#2f5d3a,#57a05e)">GV</div>
+    <div class="ct"><div class="br">GreenVolt Energy</div><div class="hd">Cut your power bill. Switch in 5 minutes, no base fee.</div></div>
+    <span class="cta">See plans</span>
+  </div>
+</div>
+
+<div class="fnav"><div class="in">
+  <div class="brandcol">
+    <div class="disp">Clarisse</div>
+    <p>The news reader that traces the story behind the story — causes, futures, and how each outlet frames it, on one map.</p>
+  </div>
+  <div><h4>Product</h4><a href="top.html">Today</a><a href="map.html">Causal Map</a><a href="opinion.html">Opinion Map</a><a href="list.html">Articles &amp; Search</a></div>
+  <div><h4>Sections</h4><a href="list.html">Breaking</a><a href="list.html">Business</a><a href="list.html">World</a><a href="list.html">Tech</a><a href="list.html">Politics / Life</a></div>
+  <div><h4>Info</h4><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="contact.html">Contact</a><a>Advertise</a></div>
+</div></div>
+
+<footer>
+  <div class="colophon">
+    <div class="lock">
+      <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm2)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#EFEAE0" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#EFEAE0" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="disp">Clarisse</div>
+        <div class="named">Named for the girl who asked <span style="color:var(--ember-soft)">why</span>.</div>
+      </div>
+    </div>
+    <div class="sig">FOR FAHRENHEIT <b>451°</b> — where paper burns, and curiosity ignites.<br>Rise from the ashes, like a phoenix.</div>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var lines=[
+      '“Are you happy?” — Clarisse',
+      '“Why?” is the only question that matters.',
+      '451°F — where paper burns, and curiosity ignites.',
+      '“It was a pleasure to burn.” — now, a pleasure to understand.',
+      '“There must be something in books.” — Montag'
+    ];
+    var i=0, flame=document.getElementById('flame'), w=document.getElementById('whisper'), t;
+    flame.addEventListener('click',function(){
+      w.textContent=lines[i%lines.length]; i++;
+      w.classList.add('show');
+      clearTimeout(t); t=setTimeout(function(){w.classList.remove('show');},3200);
+    });
+    var dt=document.getElementById('darktoggle'), root=document.documentElement;
+    function syncLabel(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀ Light' : '🌙 Dark'; }
+    syncLabel();
+    dt.addEventListener('click',function(){
+      var toDark=root.getAttribute('data-theme')!=='dark';
+      root.setAttribute('data-theme',toDark?'dark':'light');
+      try{localStorage.setItem('clarisse-theme',toDark?'dark':'light');}catch(e){}
+      syncLabel();
+    });
+    document.querySelectorAll('.most .row').forEach(function(r){
+      r.style.cursor='pointer';
+      r.addEventListener('click',function(){location.href='map.html';});
+    });
+  })();
+</script>
+</body>
+</html>

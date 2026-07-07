@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — お問い合わせ</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  body{min-height:100vh;background:linear-gradient(180deg,var(--bg-top) 0%,var(--bg) 42%)}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 30px}
+  ::selection{background:var(--ember-tint)}
+  .util{background:var(--night)}
+  .util .in{max-width:1060px;margin:0 auto;padding:0 30px;height:34px;display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--on-night-mute)}
+  .util .in a{color:var(--on-night-mute);cursor:pointer} .util .in a:hover{color:#fff}
+  .util .sep{opacity:.35} .util .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .util #darktoggle{color:#EFEAE0;border:1px solid rgba(255,255,255,.24);border-radius:var(--r-pill);padding:3px 12px}
+  .util #darktoggle:hover{background:rgba(255,255,255,.10);color:#fff}
+  header.mast{padding-top:22px}
+  .mast-row{display:flex;align-items:center;gap:16px}
+  .flame{background:none;border:0;padding:0;cursor:pointer;line-height:0;color:var(--ink)}
+  .wordmark{font-family:var(--serif);font-size:25px;font-weight:600;letter-spacing:.4px;line-height:1;text-decoration:none;color:inherit}
+  .rule{height:2px;margin-top:16px;background:linear-gradient(90deg,var(--ember),var(--ember-soft) 30%,var(--line) 30%,var(--line) 100%)}
+  .crumb{font-family:var(--mono);font-size:11px;color:var(--muted);padding:13px 0 2px;display:flex;align-items:center;gap:8px}
+  .crumb a{color:var(--muted);cursor:pointer} .crumb a:hover{color:var(--ink)} .crumb b{color:var(--ink);font-weight:600}
+  .doc{max-width:600px;margin:26px auto 0;padding-bottom:40px}
+  .doc h1{font-family:var(--serif);font-size:30px;font-weight:600;margin:0 0 6px}
+  .doc .lead{font-size:13.5px;color:var(--muted);line-height:1.8;margin:0 0 22px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:6px}
+  .field label .req{color:var(--ember);font-family:var(--mono);font-size:10px;margin-left:5px}
+  .field input,.field select,.field textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-md);padding:12px 14px;font-family:var(--sans);font-size:14px;color:var(--ink);outline:none;transition:border-color .15s}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--ember)}
+  .field textarea{min-height:130px;resize:vertical;line-height:1.6}
+  .submit{background:var(--ember);color:#fff;border:0;border-radius:var(--r-md);padding:13px 28px;font-size:14px;font-weight:600;font-family:var(--sans);cursor:pointer}
+  .submit:hover{background:var(--ember-deep)}
+  .privnote{font-family:var(--mono);font-size:9.5px;color:var(--faint);line-height:1.7;margin-top:14px}
+  .privnote a{color:var(--ember);text-decoration:none}
+  .other{margin-top:26px;padding-top:18px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted);line-height:1.9}
+  .other a{color:var(--ember);text-decoration:none}
+  .sent{display:none;background:var(--cause-tint);border:1px solid var(--cause-line);border-radius:var(--r-md);padding:14px 16px;font-size:13px;color:var(--ink);line-height:1.6;margin-bottom:18px}
+  .sent.show{display:block}
+  footer{margin-top:20px;background:linear-gradient(158deg,var(--night) 0%,var(--night-2) 100%);color:var(--on-night)}
+  .colophon{max-width:1060px;margin:0 auto;padding:24px 30px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .colophon .disp{font-family:var(--serif);font-size:16px;font-weight:600}
+  .colophon .sig{margin-left:auto;font-family:var(--mono);font-size:10px;color:#B7BEB3;text-align:right;line-height:1.9}
+  .colophon .sig b{color:var(--ember-soft);font-weight:500}
+</style>
+</head>
+<body>
+<div class="util"><div class="in">
+  <span>Clarisse</span><span class="sep">|</span><span>お問い合わせ</span>
+  <div class="right"><a id="darktoggle">🌙 ダーク</a><span class="sep">|</span><a href="../en/pages/contact.html">English</a></div>
+</div></div>
+
+<header class="mast"><div class="wrap">
+  <div class="mast-row">
+    <button class="flame" id="flame" aria-label="Clarisse">
+      <svg width="30" height="26" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <a class="wordmark" href="top.html">Clarisse</a>
+  </div>
+  <div class="rule"></div>
+  <div class="crumb"><a href="top.html">← ニューストップ</a><span style="opacity:.4">›</span> <b>お問い合わせ</b></div>
+</div></header>
+
+<div class="wrap"><div class="doc">
+  <h1>お問い合わせ</h1>
+  <p class="lead">ご意見・ご要望、表示内容の誤りのご指摘、掲載についてのご相談など、お気軽にお寄せください。いただいた内容は、サービス改善の参考にさせていただきます。</p>
+
+  <div class="sent" id="sent">✓ 送信しました（デザインモックのため実際には送信されません）。ありがとうございます。</div>
+
+  <form id="cform" onsubmit="return false">
+    <div class="field"><label>お名前 <span class="req">任意</span></label><input type="text" placeholder="お名前"></div>
+    <div class="field"><label>メールアドレス <span class="req">必須</span></label><input type="email" placeholder="you@example.com"></div>
+    <div class="field"><label>種類</label>
+      <select><option>ご意見・ご要望</option><option>表示内容の誤りの指摘</option><option>広告・掲載のご相談</option><option>不具合の報告</option><option>その他</option></select>
+    </div>
+    <div class="field"><label>内容 <span class="req">必須</span></label><textarea placeholder="お問い合わせ内容をご記入ください"></textarea></div>
+    <button class="submit" id="send">送信する</button>
+    <div class="privnote">送信により、<a href="privacy.html">プライバシーポリシー</a>に同意いただいたものとみなします。個人を特定する情報の入力は最小限にとどめてください。</div>
+  </form>
+
+  <div class="other">
+    そのほかの情報：<a href="terms.html">利用規約</a> ・ <a href="privacy.html">プライバシーポリシー</a><br>
+    Clarisse は個人により運営されています。返信にお時間をいただく場合があります。
+  </div>
+</div></div>
+
+<footer><div class="colophon">
+  <div class="disp">Clarisse</div>
+  <div class="sig">Fahrenheit <b>451°</b> に捧ぐ — 紙が燃え、好奇心が灯る温度。</div>
+</div></footer>
+
+<script>
+  (function(){
+    var root=document.documentElement, dt=document.getElementById('darktoggle');
+    function sync(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀ ライトモード' : '🌙 ダークモード'; }
+    sync();
+    dt.addEventListener('click',function(){ var d=root.getAttribute('data-theme')!=='dark'; root.setAttribute('data-theme',d?'dark':'light'); try{localStorage.setItem('clarisse-theme',d?'dark':'light');}catch(e){} sync(); });
+    document.getElementById('send').addEventListener('click',function(){
+      document.getElementById('sent').classList.add('show');
+      document.getElementById('cform').reset();
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+  })();
+</script>
+</body>
+</html>

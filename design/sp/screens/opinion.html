@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — 意見マップ</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="../sp.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  /* 論点の見出しブロック */
+  .ohead{margin:4px 2px 0}
+  .ohead .oh{font-family:var(--mono);font-size:10px;color:var(--positive);letter-spacing:.8px;text-transform:uppercase}
+  .ohead h1{font-family:var(--serif);font-size:23px;font-weight:600;line-height:1.32;margin:7px 0 6px;color:var(--ink)}
+  .ohead .sub{font-size:12.5px;color:var(--muted);line-height:1.65}
+  .spec{margin-top:16px}
+  .summary{margin-top:12px}
+</style>
+</head>
+<body class="sp">
+
+<header class="appbar">
+  <button class="back" onclick="location.href='map.html'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>因果マップ</button>
+  <span class="abt">意見マップ</span>
+  <span class="spacer"></span>
+  <button class="iconbtn" id="darktoggle" aria-label="表示テーマ">🌙</button>
+</header>
+
+<main class="scr">
+  <div class="crumb"><span class="web">🕸</span> 円、1ドル160円突破 › <b>意見マップ（全体）</b></div>
+
+  <div class="ohead">
+    <div class="oh">意見マップ · 論点全体</div>
+    <h1>円安をどう評価するか</h1>
+    <div class="sub">同じ「円、1ドル160円突破」を、各メディアがどう報じているか。立場を一本の軸の上に並べて俯瞰します。</div>
+  </div>
+
+  <div class="spec">
+    <div class="st">全 24 サイトを分析 · 是正 9 / 中立 7 / 容認 8</div>
+    <div class="ends"><span class="l">◀ 打撃・是正すべき</span><span class="r">許容・恩恵もある ▶</span></div>
+    <div class="track">
+      <div class="tline"></div>
+      <div class="dot" style="left:14%;top:24px;background:#B14A3C"></div>
+      <div class="dot" style="left:24%;top:52px;background:#B14A3C"></div>
+      <div class="dot" style="left:33%;top:24px;background:#B14A3C"></div>
+      <div class="dot" style="left:47%;top:52px;background:#697670"></div>
+      <div class="dot" style="left:56%;top:24px;background:#697670"></div>
+      <div class="dot" style="left:68%;top:52px;background:#2A8893"></div>
+      <div class="dot" style="left:78%;top:24px;background:#2A8893"></div>
+      <div class="dot" style="left:88%;top:52px;background:#2A8893"></div>
+    </div>
+    <div class="legend">
+      <span class="lg" style="color:#B14A3C;border-color:#B14A3C"><i style="background:#B14A3C"></i>是正派（9）</span>
+      <span class="lg" style="color:#697670;border-color:#697670"><i style="background:#697670"></i>中立（7）</span>
+      <span class="lg" style="color:#2A8893;border-color:#2A8893"><i style="background:#2A8893"></i>容認派（8）</span>
+    </div>
+  </div>
+
+  <div class="summary">📝 家計打撃を重く見る<b>是正派</b>と、輸出・観光の恩恵を説く<b>容認派</b>に大きく割れています。中立の専門メディアは、投機と構造要因を切り分けて論じる立場です。左右どちらの端にも寄りすぎない読み方が、いま求められています。</div>
+
+  <div class="sec"><h2>各メディアの報じ方</h2><span class="r">立場は目安</span></div>
+
+  <a class="srccard" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E5%AE%B6%E8%A8%88%20%E9%99%90%E7%95%8C" target="_blank" rel="noreferrer"><div class="th"><span class="cbar" style="background:#B14A3C"></span><img src="../../assets/src-living.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#B14A3C"></i><span>くらし新報 · 全国紙</span></div><h4>家計は限界に、止まらぬ円安</h4><div class="q">「定番の食品まで値上げが及び、生活者の負担は限界に近い」</div><div class="st2"><span class="bd" style="background:#B14A3C">懸念</span><span class="cp">是正派</span><span class="go" style="color:#B14A3C">検索 ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E4%BE%BF%E4%B9%97%E5%80%A4%E4%B8%8A%E3%81%92" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#B14A3C"></span><img src="../../assets/src-consumer.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#B14A3C"></i><span>消費者団体 · NPO</span></div><h4>便乗値上げを注視する</h4><div class="q">「コスト増を口実にした過度な価格転嫁がないか監視が要る」</div><div class="st2"><span class="bd" style="background:#B14A3C">監視</span><span class="cp">是正派</span><span class="go" style="color:#B14A3C">検索 ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E4%BB%8B%E5%85%A5%20%E7%89%BD%E5%88%B6" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#B14A3C"></span><img src="../../assets/src-gov.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#B14A3C"></i><span>財政当局より · 政府系</span></div><h4>急激な変動を注視する</h4><div class="q">「ファンダメンタルズに沿わない急変動には、適切に対応していく」</div><div class="st2"><span class="bd" style="background:#B14A3C">牽制</span><span class="cp">是正派</span><span class="go" style="color:#B14A3C">検索 ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E6%A7%8B%E9%80%A0%E8%A6%81%E5%9B%A0" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#697670"></span><img src="../../assets/src-econ.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#697670"></i><span>経済研究所 · シンクタンク</span></div><h4>構造要因を冷静に読む</h4><div class="q">「主因は日米の金利差。一時的な投機と混同すべきではない」</div><div class="st2"><span class="bd" style="background:#697670">分析</span><span class="cp">中立</span><span class="go" style="color:#697670">検索 ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E4%BA%8B%E5%AE%9F%E9%96%A2%E4%BF%82" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#697670"></span><img src="../../assets/src-wire.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#697670"></i><span>全国ニュース · 通信社</span></div><h4>まず事実関係を整理する</h4><div class="q">「何が起きたのかを、淡々と時系列で伝える」</div><div class="st2"><span class="bd" style="background:#697670">中立報道</span><span class="cp">中立</span><span class="go" style="color:#697670">検索 ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E8%BC%B8%E5%87%BA%20%E8%BF%BD%E3%81%84%E9%A2%A8" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#2A8893"></span><img src="../../assets/src-money.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#2A8893"></i><span>マネー速報 · 経済メディア</span></div><h4>輸出とインバウンドに追い風</h4><div class="q">「製造業と観光には円安メリットが大きく、業績を押し上げる」</div><div class="st2"><span class="bd" style="background:#2A8893">前向き</span><span class="cp">容認派</span><span class="go" style="color:#2A8893">検索 ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E8%A3%BD%E9%80%A0%E6%A5%AD%20%E5%A5%BD%E6%A9%9F" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#2A8893"></span><img src="../../assets/src-industry.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#2A8893"></i><span>業界紙 · 業界メディア</span></div><h4>製造業に好機</h4><div class="q">「海外売上の円換算が膨らみ、採算が大きく改善する」</div><div class="st2"><span class="bd" style="background:#2A8893">前向き</span><span class="cp">容認派</span><span class="go" style="color:#2A8893">検索 ↗</span></div></div></a>
+
+  <a class="srccard" href="https://www.google.com/search?q=%E5%86%86%E5%AE%89%20%E3%82%A4%E3%83%B3%E3%83%90%E3%82%A6%E3%83%B3%E3%83%89%20%E5%9B%9E%E5%BE%A9" target="_blank" rel="noreferrer" style="margin-top:12px"><div class="th"><span class="cbar" style="background:#2A8893"></span><img src="../../assets/src-tourism.jpg" alt=""></div><div class="sb"><div class="sm"><i style="background:#2A8893"></i><span>観光協会 · 業界団体</span></div><h4>インバウンド需要が回復</h4><div class="q">「割安感から訪日需要が急回復し、地域経済を潤す」</div><div class="st2"><span class="bd" style="background:#2A8893">歓迎</span><span class="cp">容認派</span><span class="go" style="color:#2A8893">検索 ↗</span></div></div></a>
+
+  <div class="adband" style="margin-top:16px"><span class="tag">広告</span>
+    <div class="im" style="background:linear-gradient(135deg,#1f3a52,#2a6f8f)">MC</div>
+    <div class="ct"><div class="br">Marunouchi Capital</div><div class="hd">円安時代の資産運用、プロと無料ではじめる。</div></div>
+  </div>
+
+  <p class="note">※ 立場は自動分類による目安です。網羅ではなく、主要な論調の把握を目的としています。因果マップから各ノードを選ぶと、その論点に対応した意見マップに切り替わります。</p>
+</main>
+
+<nav class="tabbar">
+  <a class="tab" href="top.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-7 8 7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h12v-9" stroke-linecap="round" stroke-linejoin="round"/></svg>トップ</a>
+  <a class="tab" href="map.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="8" r="2"/><circle cx="12" cy="19" r="2"/><path d="M7 6.6l9.6 1M17.6 10 13 16.6M10.6 17.5 6.4 8" stroke-linecap="round"/></svg>因果</a>
+  <a class="tab on" href="opinion.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16h16" stroke-linecap="round"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/><path d="M8 8v4M16 8v4" stroke-linecap="round" opacity=".5"/></svg>意見</a>
+  <a class="tab" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h9M17 8h3M4 16h3M11 16h9" stroke-linecap="round"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/></svg>設定</a>
+</nav>
+
+<script>
+  (function(){
+    var root=document.documentElement, dt=document.getElementById('darktoggle');
+    function sync(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀' : '🌙'; }
+    sync();
+    dt.addEventListener('click',function(){
+      var d=root.getAttribute('data-theme')!=='dark';
+      root.setAttribute('data-theme',d?'dark':'light');
+      try{localStorage.setItem('clarisse-theme',d?'dark':'light');}catch(e){} sync();
+    });
+  })();
+</script>
+</body>
+</html>

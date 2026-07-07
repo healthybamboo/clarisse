@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — デザインモック</title>
+<link rel="stylesheet" href="./theme.css">
+<link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+<style>
+  body{min-height:100dvh;background:
+    radial-gradient(760px 420px at 50% -8%, var(--ember-tint), transparent 60%),
+    linear-gradient(180deg,var(--bg-top) 0%,var(--bg) 46%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:56px 22px;gap:34px}
+  .head{text-align:center;max-width:560px}
+  .head .brand{display:inline-flex;align-items:center;gap:13px}
+  .head .wm{font-family:var(--serif);font-size:32px;font-weight:600;letter-spacing:.4px}
+  .head .tag{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:8px;letter-spacing:.4px}
+  .head .lead{font-size:14px;color:var(--muted);line-height:1.75;margin:14px 0 0}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;width:100%;max-width:720px}
+  a.card{display:flex;flex-direction:column;gap:10px;padding:26px 24px;text-decoration:none;color:inherit;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--sh-1);
+    transition:transform .14s var(--ease),box-shadow .2s var(--ease),border-color .16s}
+  a.card:hover{transform:translateY(-3px);box-shadow:var(--sh-3);border-color:#cfd5c9}
+  a.card .ic{width:52px;height:52px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;
+    font-size:26px;background:var(--surface-2);border:1px solid var(--line)}
+  a.card h2{font-family:var(--serif);font-size:19px;font-weight:600;margin:4px 0 0}
+  a.card p{font-size:12.5px;color:var(--muted);line-height:1.65;margin:0}
+  a.card .go{margin-top:4px;font-family:var(--mono);font-size:11px;color:var(--ember);font-weight:600}
+
+  .sub{display:flex;gap:16px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .sub a{color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:2px}
+  .sub a:hover{color:var(--ink)}
+  footer{font-family:var(--mono);font-size:9.5px;color:var(--faint);letter-spacing:.6px}
+  footer b{color:var(--ember)}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="brand">
+      <svg width="44" height="38" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="var(--ink)" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span class="wm">Clarisse</span>
+    </div>
+    <div class="tag">炎の向こうの、その裏側へ</div>
+    <p class="lead">出来事の“裏側”をたどるニュースの、デザインモック。<br>PC 版とスマホ版に分けて公開しています。</p>
+  </div>
+
+  <div class="cards">
+    <a class="card" href="./pc/index.html">
+      <div class="ic">🖥️</div>
+      <h2>PC 版</h2>
+      <p>デザインシステム（カラー・タイポ）と、各画面の実寸プレビュー。ニューストップ・因果マップ・意見マップ・記事・設定・はじめに。</p>
+      <span class="go">PC デザインを開く →</span>
+    </a>
+    <a class="card" href="./sp/index.html">
+      <div class="ic">📱</div>
+      <h2>スマホ版</h2>
+      <p>PC と同じ theme.css を土台に、スマホ枠の中で 6 画面をレスポンシブ実装。枠内で画面を行き来できます。</p>
+      <span class="go">スマホモックを開く →</span>
+    </a>
+  </div>
+
+  <div class="sub">
+    <a href="./pc/en/index.html">English (PC)</a>
+    <a href="./sp/index.html">Mobile mock</a>
+  </div>
+
+  <footer>Fahrenheit <b>451°</b> に捧ぐ — 紙が燃え、好奇心が灯る温度。</footer>
+</body>
+</html>

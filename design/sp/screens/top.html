@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse — ニューストップ</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="../sp.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<script>try{if(localStorage.getItem('clarisse-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+  /* 速報の一行 */
+  .breaking{display:flex;align-items:center;gap:9px;margin:14px 0 0;padding:10px 13px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-1)}
+  .breaking .dot{width:7px;height:7px;border-radius:50%;background:var(--cat-breaking);
+    box-shadow:0 0 0 4px rgba(192,57,43,.14);flex:none}
+  .breaking .lb{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--cat-breaking);flex:none}
+  .breaking .tx{font-size:12.5px;font-weight:500;line-height:1.4;color:var(--ink)}
+
+  /* ヒーロー */
+  .hero{margin-top:14px;border-radius:var(--r-xl);overflow:hidden;border:1px solid var(--line);box-shadow:var(--sh-2)}
+  .hero .pic{position:relative;min-height:220px;padding:20px 18px;color:#F7F3EB;display:flex;flex-direction:column;justify-content:flex-end;
+    background:
+      radial-gradient(360px 220px at 88% 112%, rgba(242,163,94,.28), transparent 60%),
+      linear-gradient(100deg, rgba(16,20,15,.94) 8%, rgba(19,24,19,.7) 55%, rgba(22,27,21,.35) 100%),
+      url("../../assets/hero.jpg") center/cover no-repeat}
+  .hero .kicker{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--ember-soft);text-transform:uppercase}
+  .hero h1{font-family:var(--serif);font-size:24px;font-weight:600;line-height:1.32;margin:8px 0 0}
+  .hero .meta{font-family:var(--mono);font-size:11px;color:#CCD2C8;margin-top:10px}
+  .hero .trace{margin-top:12px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#F8B87E}
+  /* 裏側シェルフ */
+  .shelf{background:var(--surface);padding:13px 15px}
+  .shelf .bl{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:9px}
+  .shelf .chain{display:flex;align-items:center;gap:9px}
+  .shelf .cnode{flex:1;min-width:0;border-radius:var(--r-sm);padding:8px 10px;border:1px solid}
+  .shelf .cnode i{display:block;font-family:var(--mono);font-size:9px;font-style:normal;margin-bottom:2px}
+  .shelf .cnode span{font-size:12px;font-weight:600;line-height:1.3;display:block}
+  .shelf .cnode.cause{background:var(--cause-tint);border-color:var(--cause-line)}.shelf .cnode.cause i{color:var(--cause)}
+  .shelf .cnode.future{background:var(--future-tint);border-color:var(--future-line)}.shelf .cnode.future i{color:var(--future)}
+  .shelf .ar{flex:none;color:var(--faint)}
+  .shelf .open{display:block;margin-top:11px;font-family:var(--mono);font-size:11px;color:var(--ember);font-weight:600;text-align:right}
+
+  /* いま読まれている */
+  .most{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:4px 15px 8px;margin-top:16px}
+  .most .row{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--hairline);align-items:baseline;text-decoration:none;color:inherit}
+  .most .row:last-child{border-bottom:0}
+  .most .n{font-family:var(--serif);font-size:17px;font-weight:600;color:var(--faint);width:16px;flex:none}
+  .most .row.top .n{color:var(--ember)}
+  .most .row h3{font-size:13px;font-weight:600;line-height:1.5;margin:0;color:var(--ink)}
+  .most .row .m{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px}
+
+  /* カテゴリ別見出し */
+  .colh{font-family:var(--serif);font-size:16px;font-weight:700;margin:28px 4px 2px;padding-bottom:10px;border-bottom:1px solid var(--hairline)}
+  .hl{display:block;padding:14px 4px;border-bottom:1px solid var(--hairline);text-decoration:none}
+  .hl span{display:block;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--ink)}
+  .hl em{display:block;font-family:var(--mono);font-style:normal;font-size:9.5px;color:var(--faint);margin-top:5px}
+</style>
+</head>
+<body class="sp">
+
+<header class="appbar">
+  <button class="flame" id="flame" aria-label="Clarisse">
+    <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+      <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+      <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+      <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+      <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <span class="wm">Clarisse</span>
+  <span class="spacer"></span>
+  <button class="iconbtn" aria-label="検索">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg>
+  </button>
+  <button class="iconbtn" id="darktoggle" aria-label="表示テーマ">🌙</button>
+</header>
+
+<nav class="catbar">
+  <a class="on" href="top.html">トップ</a>
+  <a href="map.html">速報</a>
+  <a href="map.html">経済</a>
+  <a href="map.html">海外</a>
+  <a href="map.html">IT</a>
+  <a href="map.html">国内</a>
+  <a href="map.html">生活</a>
+</nav>
+
+<div class="ticker">
+  <span class="lbl">🕸 割れている論点</span>
+  <span class="sig"><b>円安の評価</b><span class="bar"><i style="width:52%"></i><u style="width:48%"></u></span><span class="pct">是正52/容認48</span></span>
+  <span class="sig"><b>物価高対応</b><span class="bar"><i style="width:58%"></i><u style="width:42%"></u></span><span class="pct">防衛58/容認42</span></span>
+  <span class="sig"><b>生成AI規制</b><span class="bar"><i style="width:39%"></i><u style="width:61%"></u></span><span class="pct">慎重39/賛成61</span></span>
+  <span class="sig"><b>中東・原油</b><span class="bar"><i style="width:54%"></i><u style="width:46%"></u></span><span class="pct">警戒54/静観46</span></span>
+</div>
+
+<main class="scr">
+  <a class="breaking" href="map.html">
+    <span class="dot"></span><span class="lb">速報</span>
+    <span class="tx">各地でクマの市街地侵入が相次ぐ、政府が緊急の対応会議を開催へ</span>
+  </a>
+
+  <!-- ヒーロー -->
+  <article class="hero">
+    <a class="pic" href="map.html" style="text-decoration:none">
+      <span class="kicker">経済 · マネー速報</span>
+      <h1>円、1ドル160円突破<br>「家計が限界」の声</h1>
+      <span class="meta">18分前 · 2,310 コメント</span>
+      <span class="trace">🕸 この出来事の裏側をたどる →</span>
+    </a>
+    <div class="shelf">
+      <div class="bl">この一本の裏側</div>
+      <div class="chain">
+        <span class="cnode cause"><i>原因・78%</i><span>日米の大きな金利差</span></span>
+        <span class="ar">▸</span>
+        <span class="cnode future"><i>この先・72%</i><span>輸入物価高で家計圧迫</span></span>
+      </div>
+      <a class="open" href="map.html">マップを開く →</a>
+    </div>
+  </article>
+
+  <!-- いま読まれている -->
+  <div class="sec"><h2>いま読まれている</h2></div>
+  <div class="most">
+    <a class="row top" href="map.html"><span class="n">1</span><div><h3>円、1ドル160円突破　「家計が限界」の声続出</h3><div class="m">マネー速報 · 2,310</div></div></a>
+    <a class="row top" href="map.html"><span class="n">2</span><div><h3>中東で緊張が一気に高まる　原油市場が乱高下</h3><div class="m">ワールド通信 · 890</div></div></a>
+    <a class="row top" href="map.html"><span class="n">3</span><div><h3>生成AI規制、来春にも　クリエイター激震</h3><div class="m">テックウォッチ · 1,670</div></div></a>
+    <a class="row" href="map.html"><span class="n">4</span><div><h3>首都圏を襲った記録的大雨　交通網マヒ</h3><div class="m">地域ニュース · 760</div></div></a>
+    <a class="row" href="article.html"><span class="n">5</span><div><h3>「なぜ、繰り返すのか」——ある論説</h3><div class="m">C・マクレラン 記 · 451</div></div></a>
+  </div>
+
+  <div class="adband" style="margin-top:16px"><span class="tag">広告</span>
+    <div class="im" style="background:linear-gradient(135deg,#1f3a52,#2a6f8f)">MC</div>
+    <div class="ct"><div class="br">Marunouchi Capital</div><div class="hd">円安時代の資産運用、プロと無料ではじめる。</div></div>
+  </div>
+
+  <!-- 出来事リスト（左テキスト／右サムネ） -->
+  <div class="sec"><h2>いま追うべき出来事</h2><span class="r">裏側マップつき</span></div>
+  <a class="newsrow" href="map.html"><div class="txt"><div class="kick" style="color:var(--cat-world)">海外</div><h3>中東で緊張が一気に高まる　原油市場が乱高下</h3><div class="m">ワールド通信 · 34分前 · 890</div></div><div class="rt"><img src="../../assets/oil.jpg" alt=""></div></a>
+  <a class="newsrow" href="map.html"><div class="txt"><div class="kick" style="color:var(--cat-it)">IT</div><h3>生成AI規制、来春にも　クリエイター激震</h3><div class="m">テックウォッチ · 52分前 · 1,670</div></div><div class="rt"><img src="../../assets/ai.jpg" alt=""></div></a>
+  <a class="newsrow" href="map.html"><div class="txt"><div class="kick" style="color:var(--cat-domestic)">国内</div><h3>首都圏を襲った記録的大雨　交通網マヒ</h3><div class="m">地域ニュース · 1時間前 · 760</div></div><div class="rt"><img src="../../assets/rain.jpg" alt=""></div></a>
+  <a class="newsrow" href="map.html"><div class="txt"><div class="kick" style="color:var(--cat-life)">生活</div><h3>値上げの春、再び　あの定番商品もついに…</h3><div class="m">くらし新報 · 2時間前 · 1,580</div></div><div class="rt"><img src="../../assets/grocery.jpg" alt=""></div></a>
+
+  <!-- カテゴリ別見出し -->
+  <div class="colh" style="color:var(--cat-econ)">経済</div>
+  <a class="hl" href="map.html"><span>日銀、追加利上げの是非で市場が二分</span><em>マネー速報 · 40分前</em></a>
+  <a class="hl" href="map.html"><span>主要企業の決算、円安が明暗くっきり</span><em>ビジネス日報 · 1時間前</em></a>
+  <a class="hl" href="map.html"><span>個人消費に減速の兆し　節約志向が鮮明に</span><em>くらし新報 · 2時間前</em></a>
+
+  <div class="colh" style="color:var(--cat-world)">海外</div>
+  <a class="hl" href="map.html"><span>米政権、対中関税の再強化を示唆</span><em>ワールド通信 · 25分前</em></a>
+  <a class="hl" href="map.html"><span>欧州のエネルギー価格、再び上昇局面へ</span><em>ワールド通信 · 1時間前</em></a>
+  <a class="hl" href="map.html"><span>新興国通貨に売り圧力　資金流出が加速</span><em>グローバル経済 · 2時間前</em></a>
+
+  <div class="colh" style="color:var(--cat-it)">テクノロジー</div>
+  <a class="hl" href="map.html"><span>半導体大手、次世代チップを前倒し量産</span><em>テックウォッチ · 30分前</em></a>
+  <a class="hl" href="map.html"><span>大手SNS、未成年の利用を大幅に制限へ</span><em>テックウォッチ · 1時間前</em></a>
+
+  <p class="note">出来事をタップすると、その“裏側”をたどる因果マップへ。<br>Fahrenheit 451° に捧ぐ — 紙が燃え、好奇心が灯る温度。</p>
+</main>
+
+<nav class="tabbar">
+  <a class="tab on" href="top.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-7 8 7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h12v-9" stroke-linecap="round" stroke-linejoin="round"/></svg>トップ</a>
+  <a class="tab" href="map.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="8" r="2"/><circle cx="12" cy="19" r="2"/><path d="M7 6.6l9.6 1M17.6 10 13 16.6M10.6 17.5 6.4 8" stroke-linecap="round"/></svg>因果</a>
+  <a class="tab" href="opinion.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16h16" stroke-linecap="round"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/><path d="M8 8v4M16 8v4" stroke-linecap="round" opacity=".5"/></svg>意見</a>
+  <a class="tab" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h9M17 8h3M4 16h3M11 16h9" stroke-linecap="round"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/></svg>設定</a>
+</nav>
+
+<script>
+  (function(){
+    var root=document.documentElement, dt=document.getElementById('darktoggle');
+    function sync(){ dt.textContent = root.getAttribute('data-theme')==='dark' ? '☀' : '🌙'; }
+    sync();
+    dt.addEventListener('click',function(){
+      var d=root.getAttribute('data-theme')!=='dark';
+      root.setAttribute('data-theme',d?'dark':'light');
+      try{localStorage.setItem('clarisse-theme',d?'dark':'light');}catch(e){} sync();
+    });
+  })();
+</script>
+</body>
+</html>
