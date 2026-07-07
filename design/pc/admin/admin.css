@@ -261,3 +261,65 @@ a{color:inherit;text-decoration:none}
 .pubtoggle button{font-family:var(--mono);font-size:11px;border:0;background:none;color:var(--muted);padding:6px 14px;border-radius:var(--r-pill);cursor:pointer}
 .pubtoggle button.on-pub{background:var(--positive);color:#fff;font-weight:700}
 .pubtoggle button.on-unpub{background:var(--muted);color:#fff;font-weight:700}
+
+/* ── AI 呼び出しボタン（編集フォームに付く小さな✨） ─────── */
+.aibtn{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:9.5px;font-weight:600;
+  color:var(--ember);background:var(--ember-tint);border:1px solid #efd2c3;border-radius:var(--r-pill);
+  padding:3px 9px;cursor:pointer;line-height:1.3;white-space:nowrap;transition:background .12s}
+.aibtn:hover{background:#f6ded1}
+.aibtn svg{width:11px;height:11px}
+/* ラベルに付ける場合は右寄せ */
+.field > label{display:flex;align-items:center;gap:8px}
+.field > label .aibtn{margin-left:auto;text-transform:none;letter-spacing:0}
+/* AI ポップオーバー（クイックアクション） */
+.aipop{position:absolute;z-index:60;min-width:210px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-md);box-shadow:var(--sh-3);padding:6px;font-size:12.5px}
+.aipop .h{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.4px;padding:5px 8px 4px;text-transform:uppercase}
+.aipop button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:none;
+  color:var(--ink);font-size:12.5px;padding:8px 9px;border-radius:var(--r-sm);cursor:pointer;font-family:var(--sans)}
+.aipop button:hover{background:var(--surface-2)}
+.aipop button .mcp{margin-left:auto;font-family:var(--mono);font-size:8px;color:var(--future);
+  border:1px solid var(--future-line);background:var(--future-tint);border-radius:var(--r-pill);padding:1px 6px}
+.aipop .busy{padding:11px 10px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.aipop .busy .sp{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--ember);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── AI コパイロット（記事をAIと共に編集） ─────────────── */
+.copilot{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-lg);box-shadow:var(--sh-1);overflow:hidden;position:sticky;top:70px;height:calc(100dvh - 96px)}
+.copilot .ch{display:flex;align-items:center;gap:9px;padding:12px 15px;border-bottom:1px solid var(--hairline)}
+.copilot .ch .dot{width:8px;height:8px;border-radius:50%;background:var(--positive)}
+.copilot .ch h3{font-size:13px;font-weight:700;margin:0}
+.copilot .ch .mcp{margin-left:auto;font-family:var(--mono);font-size:8.5px;color:var(--future);
+  border:1px solid var(--future-line);background:var(--future-tint);border-radius:var(--r-pill);padding:2px 8px}
+.copilot .msgs{flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:13px}
+.cmsg{max-width:88%;font-size:12.5px;line-height:1.65;border-radius:var(--r-md);padding:10px 13px}
+.cmsg.ai{align-self:flex-start;background:var(--surface-2);border:1px solid var(--line)}
+.cmsg.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
+.cmsg .who{font-family:var(--mono);font-size:8.5px;color:var(--muted);margin-bottom:5px;letter-spacing:.4px;text-transform:uppercase}
+.cmsg.me .who{color:#B7BEB3}
+.cmsg .act{display:flex;gap:7px;margin-top:9px}
+.cmsg .act button{font-family:var(--mono);font-size:9.5px;border:1px solid var(--line);background:var(--surface);
+  color:var(--muted);border-radius:var(--r-pill);padding:3px 9px;cursor:pointer}
+.cmsg .act button:hover{color:var(--ink)}
+.copilot .quickacts{display:flex;gap:6px;overflow-x:auto;padding:9px 12px;border-top:1px solid var(--hairline);scrollbar-width:none}
+.copilot .quickacts::-webkit-scrollbar{height:0}
+.copilot .qa{flex:none;font-family:var(--mono);font-size:10.5px;color:var(--muted);background:var(--surface-2);
+  border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 11px;cursor:pointer;white-space:nowrap}
+.copilot .qa:hover{color:var(--ink);border-color:var(--muted)}
+.copilot .compose{display:flex;align-items:center;gap:8px;padding:11px 12px;border-top:1px solid var(--hairline)}
+.copilot .compose input{flex:1;border:1px solid var(--line);border-radius:var(--r-pill);padding:9px 14px;font-size:12.5px;font-family:var(--sans);outline:none}
+.copilot .compose input:focus{border-color:var(--ember)}
+.copilot .compose .send{width:34px;height:34px;border-radius:50%;border:0;background:var(--ember);color:#fff;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
+
+/* 一括割り当てのルール行（リージョン詳細など） */
+.rule-card{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rule-card .tt{font-size:13px;font-weight:600}
+.rule-card .d{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px}
+
+/* ── レスポンシブ（狭い画面でサイドバーを畳む保険） ─────── */
+@media(max-width:920px){
+  .app{grid-template-columns:64px 1fr}
+  .sidebar .brand .wm,.sidebar .brand .env,.nav a span,.nav .grp,.sidebar .foot .who{display:none}
+  .nav a{justify-content:center;padding:10px 0}
+}

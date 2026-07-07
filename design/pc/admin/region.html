@@ -8,31 +8,36 @@
 <link rel="stylesheet" href="admin.css">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <style>
-  /* リージョン詳細 — メタ行 & 媒体ロスター */
-  .metagrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;
-    border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:hidden;box-shadow:var(--sh-1)}
-  .metagrid .cell{padding:14px 18px;border-right:1px solid var(--hairline)}
-  .metagrid .cell:last-child{border-right:0}
-  .metagrid .cell .k{font-family:var(--mono);font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
-  .metagrid .cell .v{font-family:var(--serif);font-size:22px;font-weight:600;margin-top:6px;line-height:1}
-  .metagrid .cell .v.mono{font-family:var(--mono);font-size:16px}
-  .defaultrow{display:flex;align-items:center;gap:12px;padding:14px 18px;margin-top:14px;
-    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
-  .defaultrow .lbl{font-weight:600;font-size:13.5px}
-  .defaultrow .desc{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:2px}
-  .defaultrow .sw{margin-left:auto}
-  /* 媒体ロスター行 */
-  .table .src{display:flex;align-items:center;gap:12px}
-  .table .src img{width:34px;height:34px;border-radius:var(--r-sm);object-fit:cover;background:var(--bg-sunk);flex:none}
-  .table .src .nm{font-weight:600;color:var(--ink);line-height:1.25}
-  .table .src .ty{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px}
-  .table td.dom{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
-  .table td.swcell{text-align:right;width:70px}
-  .table td.swcell .sw{display:inline-block;vertical-align:middle}
-  .rostercount{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto}
-  .grow-note{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:14px;
-    padding:12px 16px;background:var(--surface-2);border:1px solid var(--hairline);border-radius:var(--r-sm);line-height:1.6}
-  .grow-note b{color:var(--ink)}
+  /* このページ固有の小物 */
+  .metabar{display:flex;flex-wrap:wrap;align-items:center;gap:22px;background:var(--surface);
+    border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:15px 20px;margin-bottom:20px}
+  .metabar .m{display:flex;flex-direction:column;gap:3px}
+  .metabar .m .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
+  .metabar .m .v{font-family:var(--serif);font-size:19px;font-weight:600;line-height:1}
+  .metabar .m .v small{font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:400}
+  .metabar .sep{width:1px;align-self:stretch;background:var(--hairline)}
+  .metabar .def{display:flex;align-items:center;gap:10px;margin-left:auto}
+  .metabar .def .lab{font-size:12.5px;font-weight:600}
+  .metabar .def .sub{font-family:var(--mono);font-size:10px;color:var(--muted)}
+
+  .rule-card .rc-main{flex:1;min-width:0}
+  .rule-card .rc-count{font-family:var(--mono);font-size:10.5px;color:var(--muted);
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 11px;white-space:nowrap}
+  .cap{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7;margin-top:4px}
+
+  .ovhead{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--hairline)}
+  .ovhead .cnt{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .ovhead .cnt b{color:var(--ink)}
+
+  .table td.selcol,.table th.selcol{width:40px;padding-right:0}
+  .table .oflex{display:flex;align-items:center;gap:12px}
+  .table .ologo{width:34px;height:34px;border-radius:8px;object-fit:cover;background:var(--bg-sunk);flex:none;border:1px solid var(--hairline)}
+  .table .oname{font-weight:600;color:var(--ink);line-height:1.3}
+  .table .otype{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px}
+  .table td.swcol{text-align:right;width:80px}
+  .table td.swcol .sw{display:inline-flex}
+  .backline{margin-top:22px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .backline a{color:var(--ember);font-weight:600}
 </style>
 </head>
 <body>
@@ -79,133 +84,277 @@
       <div class="phead">
         <div class="t">
           <h1>INTL — 国際</h1>
-          <p>このリージョンが参照する媒体（region_outlets）。国別ロスターはここで管理する。</p>
+          <p>この国で配信するときに使う媒体。国が増えても、媒体が増えても回るよう、ルールで自動割り当てし、必要な分だけ手動で上書きする。</p>
         </div>
         <div class="actions">
-          <a class="btn" href="regions.html">← リージョン一覧</a>
           <button class="btn btn--primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>保存</button>
         </div>
       </div>
 
-      <!-- メタ情報 -->
-      <div class="metagrid">
-        <div class="cell"><div class="k">コード</div><div class="v mono">INTL</div></div>
-        <div class="cell"><div class="k">既定ロケール</div><div class="v mono">en</div></div>
-        <div class="cell"><div class="k">有効な媒体</div><div class="v">18 <span class="muted" style="font-family:var(--mono);font-size:13px;font-weight:400">/ 24</span></div></div>
-        <div class="cell"><div class="k">公開コンテンツ</div><div class="v">1,240</div></div>
+      <!-- ── メタバー ── -->
+      <div class="metabar">
+        <div class="m"><span class="k">コード</span><span class="v">INTL</span></div>
+        <div class="sep"></div>
+        <div class="m"><span class="k">既定ロケール</span><span class="v">en</span></div>
+        <div class="sep"></div>
+        <div class="m"><span class="k">有効な媒体</span><span class="v">18 <small>/ 24</small></span></div>
+        <div class="sep"></div>
+        <div class="m"><span class="k">公開コンテンツ</span><span class="v">1,240</span></div>
+        <div class="def">
+          <div style="text-align:right">
+            <div class="lab">既定リージョン</div>
+            <div class="sub">未指定の読者に最初に見せる</div>
+          </div>
+          <button class="sw on" data-sw aria-label="既定リージョン"></button>
+        </div>
       </div>
 
-      <div class="defaultrow">
-        <div>
-          <div class="lbl">既定リージョン</div>
-          <div class="desc">is_default — ロケール未指定のアクセスはこのリージョンにフォールバックする</div>
+      <!-- ═══ SECTION 1 — 自動割り当てルール ═══ -->
+      <div class="panel">
+        <div class="panel-h"><h2>自動割り当てルール</h2><span class="r">大半はここで自動化</span></div>
+        <div class="panel-b">
+          <div class="rule-card">
+            <button class="sw on" data-sw aria-label="ルール1"></button>
+            <div class="rc-main">
+              <div class="tt">言語が一致する媒体を自動で含める（en）</div>
+              <div class="d">locale == en の媒体をこの国の一覧に自動追加</div>
+            </div>
+            <span class="rc-count">対象 16媒体</span>
+          </div>
+          <div class="rule-card">
+            <button class="sw on" data-sw aria-label="ルール2"></button>
+            <div class="rc-main">
+              <div class="tt">通信社・シンクタンク・政府系は全リージョン共通</div>
+              <div class="d">種別が通信社 / シンクタンク / 政府系の媒体はどの国でも自動で有効</div>
+            </div>
+            <span class="rc-count">対象 6媒体</span>
+          </div>
+          <div class="rule-card">
+            <button class="sw off" data-sw aria-label="ルール3"></button>
+            <div class="rc-main">
+              <div class="tt">オピニオン系は手動でのみ追加</div>
+              <div class="d">陣営色の強い媒体は自動では入れず、下の一覧で個別に選ぶ</div>
+            </div>
+            <span class="rc-count">対象 2媒体</span>
+          </div>
+          <div class="cap">ルールで大半を自動化し、UI は媒体が増えても縦に伸びるだけ。個別調整は下で。</div>
         </div>
-        <button class="sw on" aria-label="既定リージョン"></button>
       </div>
 
-      <!-- 参照媒体（region_outlets） -->
-      <div class="panel" style="margin-top:18px">
-        <div class="panel-h">
-          <h2>このリージョンで参照する媒体</h2>
-          <span class="rostercount">有効 <b id="onCount">18</b> / 全 24</span>
-        </div>
-        <div class="panel-b" style="padding-bottom:0">
-          <div class="searchbox">
+      <!-- ═══ SECTION 2 — 個別の上書き ═══ -->
+      <div class="panel" style="margin-top:20px">
+        <div class="ovhead">
+          <div class="searchbox" style="max-width:280px">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg>
             <input placeholder="媒体を検索…">
           </div>
+          <select class="selectmini">
+            <option>種別：すべて</option>
+            <option>通信社</option>
+            <option>経済メディア</option>
+            <option>シンクタンク</option>
+            <option>分析メディア</option>
+            <option>全国紙</option>
+            <option>政府系</option>
+            <option>NPO</option>
+            <option>業界団体</option>
+            <option>地域メディア</option>
+            <option>業界メディア</option>
+            <option>オピニオン</option>
+          </select>
+          <span class="cnt">有効 <b id="onCount">18</b> / 全 24</span>
         </div>
-        <div class="panel-b flush scroll-x" style="margin-top:14px">
-          <table class="table" id="rosterTable">
-            <thead><tr><th>媒体</th><th>ドメイン</th><th style="text-align:right">このリージョンで参照</th></tr></thead>
+        <div class="panel-b flush scroll-x">
+          <table class="table">
+            <thead>
+              <tr>
+                <th class="selcol"><span class="ck" data-selall aria-label="すべて選択"></span></th>
+                <th>媒体</th>
+                <th>割り当て</th>
+                <th style="text-align:right">この国で使う</th>
+              </tr>
+            </thead>
             <tbody>
               <tr>
-                <td><div class="src"><img src="../../assets/src-wire.jpg" alt=""><div><div class="nm">全国ニュース</div><div class="ty">通信社</div></div></div></td>
-                <td class="dom">wire.example</td>
-                <td class="swcell"><button class="sw on" aria-label="全国ニュース"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-wire.jpg" alt=""><div><div class="oname">全国ニュース</div><div class="otype">通信社</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-money.jpg" alt=""><div><div class="nm">マネー速報</div><div class="ty">経済メディア</div></div></div></td>
-                <td class="dom">money.example</td>
-                <td class="swcell"><button class="sw on" aria-label="マネー速報"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-money.jpg" alt=""><div><div class="oname">マネー速報</div><div class="otype">経済メディア</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-econ.jpg" alt=""><div><div class="nm">経済研究所</div><div class="ty">シンクタンク</div></div></div></td>
-                <td class="dom">econ-institute.example</td>
-                <td class="swcell"><button class="sw on" aria-label="経済研究所"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-econ.jpg" alt=""><div><div class="oname">経済研究所</div><div class="otype">シンクタンク</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-analysis.jpg" alt=""><div><div class="nm">専門メディア</div><div class="ty">分析メディア</div></div></div></td>
-                <td class="dom">analysis.example</td>
-                <td class="swcell"><button class="sw on" aria-label="専門メディア"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-analysis.jpg" alt=""><div><div class="oname">専門メディア</div><div class="otype">分析メディア</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-living.jpg" alt=""><div><div class="nm">くらし新報</div><div class="ty">全国紙</div></div></div></td>
-                <td class="dom">living-news.example</td>
-                <td class="swcell"><button class="sw on" aria-label="くらし新報"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-living.jpg" alt=""><div><div class="oname">くらし新報</div><div class="otype">全国紙</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-gov.jpg" alt=""><div><div class="nm">財政当局より</div><div class="ty">政府系</div></div></div></td>
-                <td class="dom">fiscal.gov.example</td>
-                <td class="swcell"><button class="sw on" aria-label="財政当局より"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-gov.jpg" alt=""><div><div class="oname">財政当局より</div><div class="otype">政府系</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-consumer.jpg" alt=""><div><div class="nm">消費者団体</div><div class="ty">NPO</div></div></div></td>
-                <td class="dom">consumer-union.example</td>
-                <td class="swcell"><button class="sw on" aria-label="消費者団体"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-consumer.jpg" alt=""><div><div class="oname">消費者団体</div><div class="otype">NPO</div></div></div></td>
+                <td><span class="by by--human">手動</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-tourism.jpg" alt=""><div><div class="nm">観光協会</div><div class="ty">業界団体</div></div></div></td>
-                <td class="dom">tourism-assoc.example</td>
-                <td class="swcell"><button class="sw off" aria-label="観光協会"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-tourism.jpg" alt=""><div><div class="oname">観光協会</div><div class="otype">業界団体</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-region.jpg" alt=""><div><div class="nm">地域経済誌</div><div class="ty">地域メディア</div></div></div></td>
-                <td class="dom">region-econ.example</td>
-                <td class="swcell"><button class="sw off" aria-label="地域経済誌"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-region.jpg" alt=""><div><div class="oname">地域経済誌</div><div class="otype">地域メディア</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-industry.jpg" alt=""><div><div class="nm">業界紙</div><div class="ty">業界メディア</div></div></div></td>
-                <td class="dom">industry-daily.example</td>
-                <td class="swcell"><button class="sw on" aria-label="業界紙"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-industry.jpg" alt=""><div><div class="oname">業界紙</div><div class="otype">業界メディア</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-caution.jpg" alt=""><div><div class="nm">慎重派コラム</div><div class="ty">オピニオン</div></div></div></td>
-                <td class="dom">caution-column.example</td>
-                <td class="swcell"><button class="sw on" aria-label="慎重派コラム"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-caution.jpg" alt=""><div><div class="oname">慎重派コラム</div><div class="otype">オピニオン</div></div></div></td>
+                <td><span class="by by--human">手動</span></td>
+                <td class="swcol"><button class="sw off" data-sw data-eff aria-label="使用"></button></td>
               </tr>
               <tr>
-                <td><div class="src"><img src="../../assets/src-positive.jpg" alt=""><div><div class="nm">前向き派コラム</div><div class="ty">オピニオン</div></div></div></td>
-                <td class="dom">positive-column.example</td>
-                <td class="swcell"><button class="sw on" aria-label="前向き派コラム"></button></td>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-positive.jpg" alt=""><div><div class="oname">前向き派コラム</div><div class="otype">オピニオン</div></div></div></td>
+                <td><span class="by by--human">手動</span></td>
+                <td class="swcol"><button class="sw off" data-sw data-eff aria-label="使用"></button></td>
+              </tr>
+              <tr>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-wire.jpg" alt=""><div><div class="oname">海外通信社</div><div class="otype">通信社</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
+              </tr>
+              <tr>
+                <td class="selcol"><span class="ck" data-row aria-label="選択"></span></td>
+                <td><div class="oflex"><img class="ologo" src="../../assets/src-econ.jpg" alt=""><div><div class="oname">政策シンクタンク</div><div class="otype">シンクタンク</div></div></div></td>
+                <td><span class="by by--auto">ルール</span></td>
+                <td class="swcol"><button class="sw on" data-sw data-eff aria-label="使用"></button></td>
               </tr>
             </tbody>
           </table>
         </div>
+
+        <!-- 一括操作バー（行選択時に表示） -->
+        <div class="bulkbar" id="bulkbar" style="display:none">
+          <span class="n"><b id="selCount">0</b>件を選択</span>
+          <span class="sp"></span>
+          <button class="btn" data-bulk="on">有効化</button>
+          <button class="btn" data-bulk="off">無効化</button>
+          <button class="btn btn--primary" data-bulk="rule">ルールに従う</button>
+        </div>
       </div>
 
-      <div class="grow-note">
-        <b>新しいリージョンの追加は、この詳細ページをもう1枚作るだけ。</b>
-        リージョン数が増えても媒体×リージョンの巨大マトリクスにはならず、1画面で1リージョンだけを管理するのでUIは横に広がらない。国別ロスターの拡張はスケールする。
-      </div>
+      <div class="backline">← <a href="regions.html">リージョン一覧に戻る</a></div>
     </div>
   </main>
 </div>
 
 <script>
-  // .sw トグルを on/off で反転し、有効数カウントを更新する（モック挙動）
-  document.querySelectorAll('#rosterTable .sw, .defaultrow .sw').forEach(function(sw){
+(function(){
+  var HIDDEN_ON = 6;           // この表に出していない有効媒体（差分の帳尻合わせ）
+  var onCountEl = document.getElementById('onCount');
+  var selCountEl = document.getElementById('selCount');
+  var bulkbar = document.getElementById('bulkbar');
+  var selAll = document.querySelector('[data-selall]');
+
+  function effSwitches(){ return Array.prototype.slice.call(document.querySelectorAll('[data-eff]')); }
+  function rowChecks(){ return Array.prototype.slice.call(document.querySelectorAll('[data-row]')); }
+
+  function updateOnCount(){
+    var n = HIDDEN_ON + effSwitches().filter(function(s){return s.classList.contains('on');}).length;
+    onCountEl.textContent = n;
+  }
+  function updateBulk(){
+    var checked = rowChecks().filter(function(c){return c.classList.contains('on');});
+    selCountEl.textContent = checked.length;
+    bulkbar.style.display = checked.length ? 'flex' : 'none';
+    var all = rowChecks();
+    selAll.classList.toggle('on', checked.length === all.length && all.length > 0);
+  }
+  function flip(sw, state){
+    if(state === 'on'){ sw.classList.add('on'); sw.classList.remove('off'); }
+    else if(state === 'off'){ sw.classList.add('off'); sw.classList.remove('on'); }
+    else { sw.classList.toggle('on'); sw.classList.toggle('off'); }
+  }
+
+  // 全 .sw トグル
+  document.querySelectorAll('[data-sw]').forEach(function(sw){
     sw.addEventListener('click', function(){
-      sw.classList.toggle('on');
-      sw.classList.toggle('off');
-      updateCount();
+      flip(sw);
+      updateOnCount();
     });
   });
-  function updateCount(){
-    var on = document.querySelectorAll('#rosterTable .sw.on').length;
-    var el = document.getElementById('onCount');
-    if(el) el.textContent = on;
-  }
+
+  // 行チェックボックス
+  rowChecks().forEach(function(c){
+    c.addEventListener('click', function(){
+      c.classList.toggle('on');
+      updateBulk();
+    });
+  });
+
+  // ヘッダの全選択
+  selAll.addEventListener('click', function(){
+    var turnOn = !selAll.classList.contains('on');
+    selAll.classList.toggle('on', turnOn);
+    rowChecks().forEach(function(c){ c.classList.toggle('on', turnOn); });
+    updateBulk();
+  });
+
+  // 一括操作
+  document.querySelectorAll('[data-bulk]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var mode = btn.getAttribute('data-bulk');
+      var switches = effSwitches();
+      rowChecks().forEach(function(c, i){
+        if(!c.classList.contains('on')) return;
+        var sw = switches[i];
+        if(mode === 'on') flip(sw, 'on');
+        else if(mode === 'off') flip(sw, 'off');
+        else { // ルールに従う：ルール割り当ての行は on、手動行はそのまま
+          var tag = c.closest('tr').querySelector('.by');
+          if(tag && tag.classList.contains('by--auto')) flip(sw, 'on');
+        }
+      });
+      rowChecks().forEach(function(c){ c.classList.remove('on'); });
+      selAll.classList.remove('on');
+      updateOnCount();
+      updateBulk();
+    });
+  });
+
+  updateOnCount();
+  updateBulk();
+})();
 </script>
 </body>
 </html>

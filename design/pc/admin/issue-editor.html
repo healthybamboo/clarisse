@@ -148,7 +148,7 @@
             <hr class="hr">
             <div class="field"><label>公開日時</label><input class="input" value="2026-07-03 09:12"></div>
             <div class="field"><label>注目ノード</label><input class="input" value="円、1ドル160円突破" disabled><div class="hint">role = focus のノードはちょうど1つ。因果マップタブで指定する。</div></div>
-            <div class="prov"><span class="by by--auto">AI生成</span> extraction_run <b>#418</b><br>自動レビュー合計 <b>91</b> → しきい値超えで自動公開<br>編集すると再レビューされる</div>
+            <div class="prov"><span class="by by--auto">AI生成</span> 生成ジョブ <b>#418</b><br>自動レビュー合計 <b>91</b> → しきい値超えで自動公開<br>編集すると再レビューされる</div>
           </div></div>
         </div>
       </section>
@@ -201,7 +201,7 @@
                 <div class="edgeitem"><span class="tag tag--focus">注目</span> 円、1ドル160円突破 <span class="w">w 0.90</span></div>
                 <div class="hint" style="margin-top:8px">＋ エッジを追加 · weight で枝の太さが決まる (--w)</div>
               </div>
-              <div class="prov">実行 <b>#418</b> 由来 · モデル確信度 0.78<br>source_documents: 3 · あなたがレビュー済</div>
+              <div class="prov"><span class="by by--auto">AI生成</span> 生成ジョブ <b>#418</b> · 確からしさ 0.78<br>参照したソース 3件</div>
             </div>
             <div class="reviewbar">
               <button class="btn btn--danger btn--sm">却下</button>
@@ -219,7 +219,7 @@
           <span class="fchip on">注目 · 円160円突破</span><span class="fchip">輸入物価高</span><span class="fchip">輸出に追い風</span>
           <span style="width:14px"></span>
           <span class="mono muted" style="font-size:11px">リージョン:</span>
-          <span class="fchip on">INTL</span><span class="fchip">US</span><span class="fchip">JP</span>
+          <select class="selectmini"><option>INTL — 国際</option><option>US — アメリカ</option><option>JP — 日本</option><option>GB — イギリス</option><option>DE — ドイツ</option><option>FR — フランス</option><option>… 全8リージョン</option></select>
         </div>
         <div class="op-cols">
           <div class="panel"><div class="panel-h"><h2>軸と陣営</h2><span class="pill pill--approved"><span class="dot"></span>承認済</span></div><div class="panel-b">
@@ -254,13 +254,13 @@
 
       <!-- ── ARTICLES ── -->
       <section class="tabpane" data-p="articles">
-        <div class="panel"><div class="panel-h"><h2>内部リーダービュー（記事）</h2><button class="btn btn--sm">+ 記事を追加</button></div><div class="panel-b flush scroll-x">
+        <div class="panel"><div class="panel-h"><h2>記事（AIと一緒に編集）</h2><a class="btn btn--sm" href="article-editor.html">+ 記事を追加</a></div><div class="panel-b flush scroll-x">
           <table class="table">
             <thead><tr><th>タイトル</th><th>媒体</th><th>ノード / 陣営</th><th>バッジ</th><th>状態</th><th></th></tr></thead>
             <tbody>
-              <tr><td class="ttl">家計は限界に　円安が食卓を直撃</td><td class="muted">くらし新報</td><td class="muted">注目 · 是正派</td><td><span class="pill pill--soft">懸念</span></td><td><span class="pill pill--published"><span class="dot"></span>公開</span></td><td><a class="btn btn--sm rowact" href="../pages/article.html" target="_blank">開く</a></td></tr>
-              <tr><td class="ttl">製造業には円安が好機</td><td class="muted">業界紙</td><td class="muted">輸出 · 容認</td><td><span class="pill pill--soft">前向き</span></td><td><span class="pill pill--draft"><span class="dot"></span>下書き</span></td><td><a class="btn btn--sm rowact">開く</a></td></tr>
-              <tr><td class="ttl">構造要因を冷静に読む</td><td class="muted">経済研究所</td><td class="muted">注目 · 中立</td><td><span class="pill pill--soft">分析</span></td><td><span class="pill pill--published"><span class="dot"></span>公開</span></td><td><a class="btn btn--sm rowact">開く</a></td></tr>
+              <tr><td class="ttl">家計は限界に　円安が食卓を直撃</td><td class="muted">くらし新報</td><td class="muted">注目 · 是正派</td><td><span class="pill pill--soft">懸念</span></td><td><span class="pill pill--published"><span class="dot"></span>公開</span></td><td><a class="btn btn--sm rowact" href="article-editor.html">開く</a></td></tr>
+              <tr><td class="ttl">製造業には円安が好機</td><td class="muted">業界紙</td><td class="muted">輸出 · 容認</td><td><span class="pill pill--soft">前向き</span></td><td><span class="pill pill--draft"><span class="dot"></span>下書き</span></td><td><a class="btn btn--sm rowact" href="article-editor.html">開く</a></td></tr>
+              <tr><td class="ttl">構造要因を冷静に読む</td><td class="muted">経済研究所</td><td class="muted">注目 · 中立</td><td><span class="pill pill--soft">分析</span></td><td><span class="pill pill--published"><span class="dot"></span>公開</span></td><td><a class="btn btn--sm rowact" href="article-editor.html">開く</a></td></tr>
             </tbody>
           </table>
         </div></div>
@@ -326,6 +326,30 @@
     document.querySelectorAll('.ncard,.focusband').forEach(function(n){n.classList.remove('sel');});
     el.classList.add('sel');
   };
+
+  // ── 全ての編集フォームに ✨AI ボタンを自動付与（クリックでAIアシスト） ──
+  (function(){
+    var ACTIONS=[['この内容で下書き',0],['要約する・短くする',0],['言い換える・別案',0],['表記ゆれ・誤字をチェック',0],['出典を確認',1],['関連ソースを取得',1]];
+    function closePop(){var p=document.querySelector('.aipop');if(p)p.remove();}
+    document.addEventListener('click',function(e){ if(!e.target.closest('.aipop')&&!e.target.closest('.aibtn')) closePop(); });
+    function openPop(btn){
+      closePop();
+      var p=document.createElement('div'); p.className='aipop';
+      p.innerHTML='<div class="h">AI アシスト</div>'+ACTIONS.map(function(a){return '<button>'+a[0]+(a[1]?'<span class="mcp">MCP</span>':'')+'</button>';}).join('');
+      document.body.appendChild(p);
+      var r=btn.getBoundingClientRect();
+      p.style.top=(window.scrollY+r.bottom+6)+'px';
+      p.style.left=Math.max(8,Math.min(window.scrollX+r.right-p.offsetWidth, window.scrollX+window.innerWidth-p.offsetWidth-12))+'px';
+      p.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ p.innerHTML='<div class="busy"><span class="sp"></span>AI が生成中…</div>'; setTimeout(closePop,900); }); });
+    }
+    document.querySelectorAll('.field > label').forEach(function(l){
+      if(l.querySelector('.aibtn')) return;
+      var b=document.createElement('button'); b.type='button'; b.className='aibtn';
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.6 4.4L18 8l-4.4 1.6L12 14l-1.6-4.4L6 8l4.4-1.6z"/></svg>AI';
+      l.appendChild(b);
+      b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openPop(b);});
+    });
+  })();
 </script>
 </body>
 </html>

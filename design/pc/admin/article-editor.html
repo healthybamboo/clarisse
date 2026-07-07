@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse 管理画面 — 記事エディタ</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="admin.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<style>
+  /* Article editor 専用 */
+  .artwrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+  @media(max-width:1180px){.artwrap{grid-template-columns:1fr}}
+
+  /* 本文エディタのミニツールバー */
+  .rtbar{display:flex;align-items:center;gap:3px;border:1px solid var(--line);border-bottom:0;
+    border-radius:var(--r-sm) var(--r-sm) 0 0;background:var(--surface-2);padding:5px 7px}
+  .rtbar button{font-family:var(--mono);font-size:12px;color:var(--muted);background:none;border:0;
+    border-radius:6px;padding:5px 9px;cursor:pointer;min-width:30px}
+  .rtbar button:hover{background:var(--surface);color:var(--ink)}
+  .rtbar .div{width:1px;height:16px;background:var(--line);margin:0 4px}
+  .rtbody{border-radius:0 0 var(--r-sm) var(--r-sm);min-height:260px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══ Sidebar（新IA・全画面共通） ═══ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#E7E4DA" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#E7E4DA" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span class="wm">Clarisse</span><span class="env">CONSOLE</span>
+    </div>
+    <nav class="nav">
+      <div class="grp">運用</div>
+      <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>ダッシュボード</a>
+      <a class="on" href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>コンテンツ<span class="count">1,240</span></a>
+      <a href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4" stroke-linecap="round"/><circle cx="12" cy="16.6" r=".6" fill="currentColor" stroke="none"/></svg>要確認<span class="count">18</span></a>
+      <div class="grp">自動化</div>
+      <a href="auto-review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>自動レビュー</a>
+      <div class="grp">カタログ</div>
+      <a href="regions.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン</a>
+      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体</a>
+      <div class="grp">その他</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/></svg>アナリティクス<span class="soon-tag">準備中</span></a>
+    </nav>
+    <div class="foot"><div class="av">C</div><div class="who"><b>編集者</b><span>solo · admin</span></div></div>
+  </aside>
+
+  <!-- ═══ Main ═══ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><a href="issues.html">コンテンツ</a> › <a href="issue-editor.html">円、1ドル160円突破</a> › <b>記事</b></div>
+      <div class="grow"></div>
+      <span class="pill pill--published"><span class="dot"></span>公開</span>
+      <div class="region"><span class="flag"></span>INTL <span class="muted">▾</span></div>
+    </div>
+
+    <div class="page">
+      <div class="phead">
+        <div class="t">
+          <h1>家計は限界に　円安が食卓を直撃</h1>
+          <p class="mono" style="font-family:var(--mono);font-size:11px">媒体: くらし新報 · 陣営: 是正派 · <span class="by by--auto">AI下書き</span></p>
+        </div>
+        <div class="actions">
+          <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14" stroke-linecap="round"/></svg>下書き保存</button>
+          <a class="btn" href="../pages/article.html" target="_blank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>プレビュー</a>
+          <div class="pubtoggle" title="公開状態"><button class="on-pub">公開</button><button>非公開</button></div>
+        </div>
+      </div>
+
+      <div class="artwrap">
+        <!-- ── LEFT: 記事フォーム ── -->
+        <div class="panel"><div class="panel-b">
+
+          <div class="field">
+            <label>見出し (i18n)</label>
+            <div class="i18n">
+              <div class="lc"><input class="input" value="Households at the breaking point as weak yen hits the table"><span class="lg">EN</span></div>
+              <div class="lc"><input class="input" value="家計は限界に　円安が食卓を直撃"><span class="lg">JA</span></div>
+            </div>
+          </div>
+
+          <div class="frow">
+            <div class="field"><label>媒体</label>
+              <select class="select"><option>くらし新報</option><option>財政当局より</option><option>全国ニュース</option><option>マネー速報</option><option>業界紙</option></select>
+            </div>
+            <div class="field"><label>陣営</label>
+              <select class="select"><option>是正派</option><option>中立</option><option>容認派</option></select>
+            </div>
+            <div class="field"><label>バッジ</label>
+              <input class="input" value="懸念" placeholder="例: 懸念">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>リード画像</label>
+            <input class="input" value="assets/grocery.jpg">
+            <div class="hint">画像は CDN に保存し、URL だけを持つ。</div>
+          </div>
+
+          <div class="field">
+            <label>Clarisse の立場の要約</label>
+            <textarea class="textarea">この記事は「是正派」の視点で、円安が生活必需品の価格に与える打撃を強調する。輸入物価の上昇が家計に直結する構図を、注目ノード「円、1ドル160円突破」から未来ノード「輸入物価高で家計を圧迫」へのつながりとして提示する。</textarea>
+          </div>
+
+          <div class="field">
+            <label>本文</label>
+            <div class="rtbar" aria-hidden="true">
+              <button title="太字"><b>B</b></button>
+              <button title="斜体"><i>I</i></button>
+              <button title="引用符">&ldquo;</button>
+              <span class="div"></span>
+              <button title="見出し">H2</button>
+              <button title="引用">引用</button>
+              <button title="リンク">リンク</button>
+            </div>
+            <textarea class="textarea rtbody">スーパーの棚に並ぶ食用油や小麦製品の値札が、この半年で目に見えて変わった。1ドル160円を突破した歴史的な円安が、輸入に頼る食卓を直撃している。
+
+「同じ買い物かごなのに、支払いが月に数千円増えた」。都内で暮らす共働き世帯からは、そんな声が相次ぐ。輸入小麦や飼料、包装資材まで、円建てのコストは軒並み押し上げられ、加工食品や外食の値上げとして家計に跳ね返る。
+
+日米の金利差を背景にした円売りは、当面おさまる気配が薄い。賃上げが物価高に追いつかなければ、実質的な購買力はさらに削られる。円安の恩恵を語る声もあるが、日々の食卓に立つ人々にとって、いまの相場はすでに限界に近い。</textarea>
+          </div>
+
+          <div class="frow">
+            <div class="field"><label>原文URL</label>
+              <input class="input" value="https://kurashi-shimpo.example/yen-160-households">
+            </div>
+            <div class="field"><label>読了時間</label>
+              <input class="input" value="4分">
+            </div>
+          </div>
+
+        </div></div>
+
+        <!-- ── RIGHT: AI コパイロット ── -->
+        <aside class="copilot">
+          <div class="ch">
+            <span class="dot"></span>
+            <h3>AI と一緒に編集</h3>
+            <span class="mcp">MCP 接続</span>
+          </div>
+
+          <div class="msgs" id="msgs">
+            <div class="cmsg ai">
+              <div class="who">AI</div>
+              記事の下書きを用意しました。見出し・要約・本文を一緒に磨けます。左の各項目の「AI」ボタンからも呼び出せます。
+            </div>
+            <div class="cmsg me">
+              <div class="who">編集者</div>
+              見出しをもう少し具体的に
+            </div>
+            <div class="cmsg ai">
+              <div class="who">AI</div>
+              では3案です。
+              <div style="margin:8px 0 0;padding-left:2px;line-height:1.9">
+                1. 家計は限界に　円安が食卓を直撃<br>
+                2. 食用油も小麦も　160円台の円安が食卓を襲う<br>
+                3. 「買い物かごが重い」　円安が家計を圧迫
+              </div>
+              <div class="act">
+                <button onclick="cpReply('1案目を見出しに反映しました。')">この案を採用</button>
+                <button onclick="cpReply('別の切り口で3案を出し直します。')">別案</button>
+              </div>
+            </div>
+            <div class="cmsg ai">
+              <div class="who">AI · MCP</div>
+              出典を MCP で確認: 4件中4件OK / 1件は要注意（飼料価格の一次ソースが古い可能性）。差し替え候補も提示できます。
+            </div>
+          </div>
+
+          <div class="quickacts" id="quickacts">
+            <span class="qa">見出しを提案</span>
+            <span class="qa">本文を要約</span>
+            <span class="qa">別の立場で書き換え</span>
+            <span class="qa">表記をチェック</span>
+            <span class="qa">出典を確認(MCP)</span>
+            <span class="qa">関連記事を探す(MCP)</span>
+          </div>
+
+          <div class="compose">
+            <input id="cpInput" placeholder="AI に指示… (例: この段落を短く)">
+            <button class="send" id="cpSend" aria-label="送信">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h13M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  /* ─────────────────────────────────────────────
+     (1) 各フィールドのラベルへ AI ボタンを自動注入
+     ───────────────────────────────────────────── */
+  var AIBTN = '<button type="button" class="aibtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.6 4.4L18 8l-4.4 1.6L12 14l-1.6-4.4L6 8l4.4-1.6z"/></svg>AI</button>';
+
+  document.querySelectorAll('.field > label').forEach(function(label){
+    label.insertAdjacentHTML('beforeend', AIBTN);
+  });
+
+  var openPop = null;
+  function closePop(){ if(openPop){ openPop.remove(); openPop = null; } }
+
+  document.querySelectorAll('.aibtn').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      var wasThis = openPop && openPop._owner === btn;
+      closePop();
+      if(wasThis) return;
+
+      var pop = document.createElement('div');
+      pop.className = 'aipop';
+      pop._owner = btn;
+      pop.innerHTML =
+        '<div class="h">AI アシスト</div>' +
+        '<button data-a="draft">この内容で下書き</button>' +
+        '<button data-a="sum">要約する</button>' +
+        '<button data-a="rew">言い換える</button>' +
+        '<button data-a="chk">表記をチェック</button>' +
+        '<button data-a="src">出典を確認<span class="mcp">MCP</span></button>' +
+        '<button data-a="rel">関連ソースを取得<span class="mcp">MCP</span></button>';
+
+      // ボタンの直下に配置
+      var field = btn.closest('.field');
+      field.style.position = field.style.position || 'relative';
+      pop.style.top = (btn.offsetTop + btn.offsetHeight + 6) + 'px';
+      pop.style.right = '0px';
+      field.appendChild(pop);
+      openPop = pop;
+
+      pop.querySelectorAll('button').forEach(function(opt){
+        opt.addEventListener('click', function(ev){
+          ev.stopPropagation();
+          pop.innerHTML = '<div class="busy"><span class="sp"></span>AI が生成中…</div>';
+          setTimeout(closePop, 900);
+        });
+      });
+    });
+  });
+
+  // 外側クリックで閉じる
+  document.addEventListener('click', function(e){
+    if(openPop && !openPop.contains(e.target)) closePop();
+  });
+
+  /* ─────────────────────────────────────────────
+     (2) コパイロット：クイックアクション & 送信で
+         モックの往復メッセージを追加
+     ───────────────────────────────────────────── */
+  var msgs = document.getElementById('msgs');
+
+  function scrollMsgs(){ msgs.scrollTop = msgs.scrollHeight; }
+
+  function pushMe(text){
+    var el = document.createElement('div');
+    el.className = 'cmsg me';
+    el.innerHTML = '<div class="who">編集者</div>' + text.replace(/</g,'&lt;');
+    msgs.appendChild(el);
+    scrollMsgs();
+  }
+  function pushAi(text){
+    var el = document.createElement('div');
+    el.className = 'cmsg ai';
+    el.innerHTML = '<div class="who">AI</div>' + text;
+    msgs.appendChild(el);
+    scrollMsgs();
+  }
+  // ボタン onclick から使う AI 単発返信
+  window.cpReply = function(text){ pushAi(text); };
+
+  function exchange(userText){
+    if(!userText) return;
+    pushMe(userText);
+    setTimeout(function(){
+      pushAi('了解。「' + userText.replace(/</g,'&lt;') + '」を反映しました。');
+    }, 700);
+  }
+
+  document.querySelectorAll('#quickacts .qa').forEach(function(qa){
+    qa.addEventListener('click', function(){ exchange(qa.textContent.trim()); });
+  });
+
+  var input = document.getElementById('cpInput');
+  var send = document.getElementById('cpSend');
+  function submitCompose(){
+    var v = input.value.trim();
+    if(!v) return;
+    input.value = '';
+    exchange(v);
+  }
+  send.addEventListener('click', submitCompose);
+  input.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); submitCompose(); } });
+</script>
+</body>
+</html>
