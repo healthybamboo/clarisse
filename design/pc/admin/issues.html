@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse Admin — Issues</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="admin.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══ Sidebar ═══ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#E7E4DA" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#E7E4DA" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span class="wm">Clarisse</span>
+      <span class="env">CONSOLE</span>
+    </div>
+    <nav class="nav">
+      <div class="grp">Content</div>
+      <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+      <a class="on" href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6.4l8 1.2M17 9.6 12.8 16M11 16.4 6.8 8" stroke-linecap="round"/></svg>Issues<span class="count">48</span></a>
+      <a href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg>Review queue<span class="count">12</span></a>
+      <div class="grp">Distribution</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" stroke-linejoin="round"/></svg>Curation<span class="soon-tag">SOON</span></a>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>Ads<span class="soon-tag">SOON</span></a>
+      <a href="publish.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V4m0 0L8 8m4-4 4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke-linecap="round"/></svg>Publish to D1</a>
+      <div class="grp">Catalog</div>
+      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>Outlets &amp; catalog</a>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>Regions<span class="soon-tag">SOON</span></a>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9l7-6 9 6-7 6z" stroke-linejoin="round"/><path d="M4 9v7l7 5 9-6V9" stroke-linejoin="round"/></svg>Vocab &amp; assets<span class="soon-tag">SOON</span></a>
+      <div class="grp">Insight</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/></svg>Analytics<span class="soon-tag">SOON</span></a>
+    </nav>
+    <div class="foot">
+      <div class="av">C</div>
+      <div class="who"><b>Editor</b><span>solo · admin</span></div>
+    </div>
+  </aside>
+
+  <!-- ═══ Main ═══ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><b>Issues</b></div>
+      <div class="grow"></div>
+      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="Search issues, outlets, framings…"></div>
+      <div class="region"><span class="flag"></span>INTL <span class="muted">▾</span></div>
+      <div class="pubchip"><span class="d"></span><b>3</b> changes pending → D1</div>
+    </div>
+
+    <div class="page">
+      <div class="phead">
+        <div class="t"><h1>Issues</h1><p>Every tracked news event = one causal map. Batch side is the source of truth.</p></div>
+        <div class="actions">
+          <a class="btn btn--primary" href="issue-editor.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>New issue</a>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filters">
+        <span class="fchip on" data-f>All <span class="mono muted">48</span></span>
+        <span class="fchip" data-f>Draft</span>
+        <span class="fchip" data-f>In review</span>
+        <span class="fchip" data-f>Published</span>
+        <span class="fchip" data-f>Archived</span>
+        <span style="width:1px;height:18px;background:var(--line);margin:0 2px"></span>
+        <span class="fchip" data-f>Business</span>
+        <span class="fchip" data-f>World</span>
+        <span class="fchip" data-f>Tech</span>
+        <span class="fchip" data-f><span class="pill pill--breaking" style="padding:1px 7px;font-size:8.5px"><span class="dot"></span>Breaking</span></span>
+      </div>
+
+      <!-- Table -->
+      <div class="panel">
+        <div class="panel-b flush scroll-x">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Issue</th>
+                <th>Category</th>
+                <th>Region</th>
+                <th>Status</th>
+                <th style="text-align:right">Nodes</th>
+                <th style="text-align:right">Framings</th>
+                <th style="text-align:right">Updated</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Yen breaks 160 to the dollar</a><div class="sub">yen-breaks-160 · 3 causes · 4 futures</div></td>
+                <td class="muted">Business</td>
+                <td class="mono muted">INTL +2</td>
+                <td><span class="pill pill--published"><span class="dot"></span>published</span></td>
+                <td class="num">7</td>
+                <td class="num">18</td>
+                <td class="num">18m</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Oil jumps past $95</a><div class="sub">oil-past-95 · 3 causes · 4 futures</div></td>
+                <td class="muted">Business</td>
+                <td class="mono muted">INTL / US</td>
+                <td><span class="pill pill--published"><span class="dot"></span>published</span> <span class="pill pill--breaking"><span class="dot"></span>breaking</span></td>
+                <td class="num">7</td>
+                <td class="num">21</td>
+                <td class="num">42m</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Undersea cable cuts slow the internet</a><div class="sub">undersea-cable-cuts · 2 causes · 3 futures</div></td>
+                <td class="muted">World</td>
+                <td class="mono muted">INTL +3</td>
+                <td><span class="pill pill--draft"><span class="dot"></span>draft</span></td>
+                <td class="num">5</td>
+                <td class="num">6</td>
+                <td class="num">1h</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Sweeping AI rules advance</a><div class="sub">ai-rules-advance · 3 causes · 3 futures</div></td>
+                <td class="muted">Tech</td>
+                <td class="mono muted">INTL / EU</td>
+                <td><span class="pill pill--pending"><span class="dot"></span>in review</span></td>
+                <td class="num">6</td>
+                <td class="num">14</td>
+                <td class="num">2h</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Ceasefire talks stall</a><div class="sub">ceasefire-talks-stall · 4 causes · 3 futures</div></td>
+                <td class="muted">World</td>
+                <td class="mono muted">INTL +2</td>
+                <td><span class="pill pill--published"><span class="dot"></span>published</span></td>
+                <td class="num">7</td>
+                <td class="num">16</td>
+                <td class="num">3h</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">EU election reshapes the map</a><div class="sub">eu-election-reshapes · 3 causes · 4 futures</div></td>
+                <td class="muted">World</td>
+                <td class="mono muted">INTL / EU</td>
+                <td><span class="pill pill--published"><span class="dot"></span>published</span></td>
+                <td class="num">7</td>
+                <td class="num">23</td>
+                <td class="num">5h</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Record rain hits the capital</a><div class="sub">record-rain-capital · 2 causes · 3 futures</div></td>
+                <td class="muted">World</td>
+                <td class="mono muted">JP</td>
+                <td><span class="pill pill--pending"><span class="dot"></span>in review</span> <span class="pill pill--breaking"><span class="dot"></span>breaking</span></td>
+                <td class="num">5</td>
+                <td class="num">9</td>
+                <td class="num">6h</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Emerging-market currencies under pressure</a><div class="sub">em-currencies-pressure · 3 causes · 4 futures</div></td>
+                <td class="muted">Business</td>
+                <td class="mono muted">INTL +4</td>
+                <td><span class="pill pill--draft"><span class="dot"></span>draft</span></td>
+                <td class="num">7</td>
+                <td class="num">4</td>
+                <td class="num">9h</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Chip giant pulls forward production</a><div class="sub">chip-giant-pull-forward · 2 causes · 3 futures</div></td>
+                <td class="muted">Tech</td>
+                <td class="mono muted">INTL / US / JP</td>
+                <td><span class="pill pill--published"><span class="dot"></span>published</span></td>
+                <td class="num">5</td>
+                <td class="num">12</td>
+                <td class="num">14h</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Another season of price hikes</a><div class="sub">another-price-hikes · 3 causes · 3 futures</div></td>
+                <td class="muted">Business</td>
+                <td class="mono muted">JP</td>
+                <td><span class="pill pill--published"><span class="dot"></span>published</span></td>
+                <td class="num">6</td>
+                <td class="num">11</td>
+                <td class="num">1d</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Central bank holds rates steady</a><div class="sub">central-bank-holds · 2 causes · 3 futures</div></td>
+                <td class="muted">Business</td>
+                <td class="mono muted">INTL / US</td>
+                <td><span class="pill pill--pending"><span class="dot"></span>in review</span></td>
+                <td class="num">5</td>
+                <td class="num">7</td>
+                <td class="num">1d</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Data-center boom strains the grid</a><div class="sub">datacenter-grid-strain · 3 causes · 4 futures</div></td>
+                <td class="muted">Tech</td>
+                <td class="mono muted">INTL +2</td>
+                <td><span class="pill pill--draft"><span class="dot"></span>draft</span></td>
+                <td class="num">7</td>
+                <td class="num">3</td>
+                <td class="num">2d</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+              <tr>
+                <td><a class="ttl" href="issue-editor.html">Winter energy squeeze eases</a><div class="sub">winter-energy-eases · 2 causes · 2 futures</div></td>
+                <td class="muted">World</td>
+                <td class="mono muted">INTL / EU</td>
+                <td><span class="pill pill--archived"><span class="dot"></span>archived</span></td>
+                <td class="num">4</td>
+                <td class="num">15</td>
+                <td class="num">6d</td>
+                <td><a class="btn btn--sm rowact" href="issue-editor.html">Edit</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Tiny filter-chip toggle (mock only) — status chips are single-select, others toggle.
+  document.querySelectorAll('.filters .fchip').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      var status = ['All','Draft','In review','Published','Archived'];
+      var label = chip.textContent.trim();
+      if (status.indexOf(label) > -1) {
+        chip.parentNode.querySelectorAll('.fchip').forEach(function(c){
+          if (status.indexOf(c.textContent.trim()) > -1) c.classList.remove('on');
+        });
+        chip.classList.add('on');
+      } else {
+        chip.classList.toggle('on');
+      }
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse Admin — Review queue</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="admin.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<style>
+  /* Review queue 専用 */
+  .rvwrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
+  @media(max-width:1180px){.rvwrap{grid-template-columns:1fr}}
+
+  /* 左：レビュー待ちアイテムのリスト（issue-editor の .ncard を踏襲） */
+  .qlist{display:flex;flex-direction:column;gap:8px}
+  .qcard{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--r-md);padding:11px 13px;box-shadow:var(--sh-1);cursor:pointer;transition:border-color .12s,box-shadow .14s}
+  .qcard:hover{box-shadow:var(--sh-2)}
+  .qcard.sel{border-color:var(--ember);box-shadow:0 0 0 2px var(--ember-tint)}
+  .qcard .qb{flex:1;min-width:0}
+  .qcard .qb .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .qcard .qb .tt{font-size:13.5px;font-weight:600;color:var(--ink)}
+  .qcard .qb .meta{font-family:var(--mono);font-size:9.5px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:9px}
+  .qcard .qb .meta .sep{color:var(--faint)}
+  .qcard .conf{font-family:var(--mono);font-size:13px;font-weight:600;flex:none;width:44px;text-align:right;color:var(--muted)}
+  .qcard.cause .conf{color:var(--cause)} .qcard.future .conf{color:var(--future)}
+  .qcard.disputed .conf{color:var(--contested)}
+  .qcard .st{flex:none}
+
+  /* 右：レビュー詳細（issue-editor の .inspector を踏襲） */
+  .inspector{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
+  .insp-h{padding:13px 16px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;gap:9px}
+  .insp-h .tag,.insp-h .pill{flex:none}
+  .insp-h h3{font-size:14px;font-weight:700;margin:0;line-height:1.3}
+  .insp-b{padding:16px}
+  .prov{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;
+    font-family:var(--mono);font-size:10.5px;color:var(--muted);line-height:1.7;margin-bottom:16px}
+  .prov b{color:var(--ink)}
+  .excerpt{border-left:3px solid var(--line);background:var(--surface-2);border-radius:0 var(--r-sm) var(--r-sm) 0;
+    padding:11px 14px;margin-bottom:16px}
+  .excerpt p{margin:0;font-size:12.5px;line-height:1.7;color:var(--muted);font-style:italic}
+  .excerpt cite{display:block;font-family:var(--mono);font-size:9.5px;color:var(--faint);font-style:normal;margin-top:8px}
+  .reviewbar{display:flex;gap:8px;padding:14px 16px;border-top:1px solid var(--hairline);background:var(--surface-2)}
+  .reviewbar .btn{flex:1;justify-content:center}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══ Sidebar ═══ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#E7E4DA" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#E7E4DA" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span class="wm">Clarisse</span>
+      <span class="env">CONSOLE</span>
+    </div>
+    <nav class="nav">
+      <div class="grp">Content</div>
+      <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+      <a href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6.4l8 1.2M17 9.6 12.8 16M11 16.4 6.8 8" stroke-linecap="round"/></svg>Issues<span class="count">48</span></a>
+      <a class="on" href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg>Review queue<span class="count">12</span></a>
+      <div class="grp">Distribution</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" stroke-linejoin="round"/></svg>Curation<span class="soon-tag">SOON</span></a>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>Ads<span class="soon-tag">SOON</span></a>
+      <a href="publish.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V4m0 0L8 8m4-4 4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke-linecap="round"/></svg>Publish to D1</a>
+      <div class="grp">Catalog</div>
+      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>Outlets &amp; catalog</a>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>Regions<span class="soon-tag">SOON</span></a>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9l7-6 9 6-7 6z" stroke-linejoin="round"/><path d="M4 9v7l7 5 9-6V9" stroke-linejoin="round"/></svg>Vocab &amp; assets<span class="soon-tag">SOON</span></a>
+      <div class="grp">Insight</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/></svg>Analytics<span class="soon-tag">SOON</span></a>
+    </nav>
+    <div class="foot"><div class="av">C</div><div class="who"><b>Editor</b><span>solo · admin</span></div></div>
+  </aside>
+
+  <!-- ═══ Main ═══ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><b>Review queue</b></div>
+      <div class="grow"></div>
+      <div class="region"><span class="flag"></span>INTL <span class="muted">▾</span></div>
+      <div class="pubchip"><span class="d"></span><b>12</b> items awaiting review</div>
+    </div>
+
+    <div class="page">
+      <div class="phead">
+        <div class="t"><h1>Review queue</h1><p>Approve, edit or reject generated causal + opinion content before it can be published.</p></div>
+        <div class="actions">
+          <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4" stroke-linecap="round"/></svg>Filter</button>
+          <button class="btn btn--primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg>Bulk approve</button>
+        </div>
+      </div>
+
+      <div class="rvwrap">
+        <!-- ── LEFT: the queue ── -->
+        <div>
+          <div class="filters">
+            <span class="fchip on">All <span class="mono">12</span></span>
+            <span class="fchip">Nodes <span class="mono">5</span></span>
+            <span class="fchip">Opinion maps <span class="mono">3</span></span>
+            <span class="fchip">Framings <span class="mono">4</span></span>
+            <span style="width:14px"></span>
+            <span class="mono muted" style="font-size:11px">From run:</span>
+            <span class="fchip on">run #418</span>
+            <span class="fchip">all runs</span>
+          </div>
+
+          <div class="qlist">
+            <!-- causal nodes -->
+            <div class="qcard cause sel" onclick="selItem(this)">
+              <div class="qb">
+                <div class="r1"><span class="tag tag--cause">cause · fact</span><span class="tt">A wide U.S.–Japan rate gap</span></div>
+                <div class="meta"><span>Yen breaks 160…</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>3 src docs</span></div>
+              </div>
+              <span class="conf">78%</span>
+              <span class="pill pill--pending st"><span class="dot"></span>pending</span>
+            </div>
+
+            <div class="qcard future" onclick="selItem(this)">
+              <div class="qb">
+                <div class="r1"><span class="tag tag--future">future · forecast</span><span class="tt">Costlier imports squeeze households</span></div>
+                <div class="meta"><span>Yen breaks 160…</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>2 src docs</span></div>
+              </div>
+              <span class="conf">72%</span>
+              <span class="pill pill--pending st"><span class="dot"></span>pending</span>
+            </div>
+
+            <div class="qcard disputed" onclick="selItem(this)">
+              <div class="qb">
+                <div class="r1"><span class="tag tag--disputed">disputed</span><span class="tt">Speculative selling of the yen</span></div>
+                <div class="meta"><span>Yen breaks 160…</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>1 src doc</span></div>
+              </div>
+              <span class="conf">30%</span>
+              <span class="pill pill--pending st"><span class="dot"></span>pending</span>
+            </div>
+
+            <div class="qcard future" onclick="selItem(this)">
+              <div class="qb">
+                <div class="r1"><span class="tag tag--future">future · forecast</span><span class="tt">A tailwind for exports and tourism</span></div>
+                <div class="meta"><span>Yen breaks 160…</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>2 src docs</span></div>
+              </div>
+              <span class="conf">55%</span>
+              <span class="pill pill--edited st"><span class="dot"></span>edited</span>
+            </div>
+
+            <div class="qcard cause" onclick="selItem(this)">
+              <div class="qb">
+                <div class="r1"><span class="tag tag--cause">cause · context</span><span class="tt">The BOJ is cautious on hikes</span></div>
+                <div class="meta"><span>Yen breaks 160…</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>2 src docs</span></div>
+              </div>
+              <span class="conf">70%</span>
+              <span class="pill pill--pending st"><span class="dot"></span>pending</span>
+            </div>
+
+            <!-- opinion maps -->
+            <div class="qcard" onclick="selItem(this)">
+              <div class="qb">
+                <div class="r1"><span class="pill pill--soft">opinion map</span><span class="tt">How to judge the weak yen</span></div>
+                <div class="meta"><span>Yen breaks 160… · focus node</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>24 outlets</span></div>
+              </div>
+              <span class="conf">—</span>
+              <span class="pill pill--pending st"><span class="dot"></span>pending</span>
+            </div>
+
+            <div class="qcard" onclick="selItem(this)">
+              <div class="qb">
+                <div class="r1"><span class="pill pill--soft">opinion map</span><span class="tt">Who should absorb the cost</span></div>
+                <div class="meta"><span>Yen breaks 160… · Costlier imports</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>11 outlets</span></div>
+              </div>
+              <span class="conf">—</span>
+              <span class="pill pill--pending st"><span class="dot"></span>pending</span>
+            </div>
+
+            <!-- framings -->
+            <div class="qcard" onclick="selItem(this)">
+              <div class="qb">
+                <div class="r1"><span class="pill pill--soft">framing</span><span class="tt">“Households near the limit…”</span></div>
+                <div class="meta"><span>Everyday Living · Fix camp</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>1 src doc</span></div>
+              </div>
+              <span class="conf">—</span>
+              <span class="pill pill--pending st"><span class="dot"></span>pending</span>
+            </div>
+
+            <div class="qcard" onclick="selItem(this)">
+              <div class="qb">
+                <div class="r1"><span class="pill pill--soft">framing</span><span class="tt">“A tailwind for exporters…”</span></div>
+                <div class="meta"><span>Market Wire · Accept camp</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>1 src doc</span></div>
+              </div>
+              <span class="conf">—</span>
+              <span class="pill pill--rejected st"><span class="dot"></span>rejected</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── RIGHT: review detail / provenance ── -->
+        <div class="inspector">
+          <div class="insp-h"><span class="tag tag--cause">cause · fact</span><h3>A wide U.S.–Japan rate gap</h3></div>
+          <div class="insp-b">
+            <div class="prov">
+              generated by <b>extraction_run #418</b> · gpt-class<br>
+              model confidence <b>0.78</b> · review_status <b>pending</b><br>
+              source_documents: <b>3</b> · issue <b>Yen breaks 160…</b><br>
+              ingested today 06:52 · batch DB only (not in D1)
+            </div>
+
+            <div class="field"><label>Title (i18n)</label>
+              <div class="i18n"><div class="lc"><input class="input" value="A wide U.S.–Japan rate gap"><span class="lg">EN</span></div><div class="lc"><input class="input" value="日米の大きな金利差"><span class="lg">JA</span></div></div></div>
+
+            <div class="field"><label>Description (i18n)</label>
+              <div class="i18n"><div class="lc"><textarea class="textarea" style="min-height:56px">U.S. rates high, Japan's low. The wider the gap, the more the yen gets sold.</textarea><span class="lg">EN</span></div><div class="lc"><textarea class="textarea" style="min-height:56px">米国が高金利・日本が低金利。差が開くほど円は売られやすい。</textarea><span class="lg">JA</span></div></div></div>
+
+            <div class="field"><label>Confidence — is this factor real?</label>
+              <div class="range"><div class="bar"><i style="width:78%"></i><b style="left:78%"></b></div><span class="val">78</span></div></div>
+
+            <div class="field"><label>Source excerpt — where the extraction came from</label>
+              <div class="excerpt">
+                <p>“The yen's slide reflects an unusually wide gap between U.S. and Japanese interest rates, which keeps money flowing out of the currency as investors chase higher returns abroad.”</p>
+                <cite>source_documents #7712 · National Wire · 2026-07-03</cite>
+              </div>
+            </div>
+          </div>
+          <div class="reviewbar">
+            <button class="btn btn--danger btn--sm">Reject</button>
+            <button class="btn btn--sm">Edit</button>
+            <button class="btn btn--primary btn--sm">Approve</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Item selection (mock) — mirrors issue-editor's selNode
+  window.selItem=function(el){
+    document.querySelectorAll('.qcard').forEach(function(n){n.classList.remove('sel');});
+    el.classList.add('sel');
+  };
+</script>
+</body>
+</html>
