@@ -7,11 +7,23 @@
 <link rel="stylesheet" href="../../theme.css">
 <link rel="stylesheet" href="admin.css">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<style>
+  /* 7日スループット（簡易バー） */
+  .spark{display:flex;align-items:flex-end;gap:10px;height:120px;padding:6px 2px 0}
+  .spark .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .spark .col .b{width:100%;max-width:34px;border-radius:5px 5px 0 0;background:var(--future);position:relative}
+  .spark .col .b .auto{position:absolute;left:0;right:0;bottom:0;background:var(--positive)}
+  .spark .col .d{font-family:var(--mono);font-size:9px;color:var(--faint)}
+  .spark .col .v{font-family:var(--mono);font-size:9.5px;color:var(--muted)}
+  .ruleline{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--hairline);font-size:12.5px}
+  .ruleline:last-child{border-bottom:0}
+  .ruleline .op{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto}
+</style>
 </head>
 <body>
 <div class="app">
 
-  <!-- ═══ Sidebar ═══ -->
+  <!-- ═══ Sidebar（新IA・全画面共通） ═══ -->
   <aside class="sidebar">
     <div class="brand">
       <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
@@ -20,29 +32,23 @@
         <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#E7E4DA" stroke-width="13" stroke-linecap="round"/>
         <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#E7E4DA" stroke-width="3" stroke-linecap="round"/>
       </svg>
-      <span class="wm">Clarisse</span>
-      <span class="env">CONSOLE</span>
+      <span class="wm">Clarisse</span><span class="env">CONSOLE</span>
     </div>
     <nav class="nav">
-      <div class="grp">コンテンツ</div>
+      <div class="grp">運用</div>
       <a class="on" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>ダッシュボード</a>
-      <a href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6.4l8 1.2M17 9.6 12.8 16M11 16.4 6.8 8" stroke-linecap="round"/></svg>イシュー<span class="count">48</span></a>
-      <a href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg>レビュー待ち<span class="count">12</span></a>
-      <div class="grp">配信</div>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" stroke-linejoin="round"/></svg>キュレーション<span class="soon-tag">準備中</span></a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
-      <a href="publish.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V4m0 0L8 8m4-4 4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke-linecap="round"/></svg>D1へ公開</a>
+      <a href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>コンテンツ<span class="count">1,240</span></a>
+      <a href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4" stroke-linecap="round"/><circle cx="12" cy="16.6" r=".6" fill="currentColor" stroke="none"/></svg>要確認<span class="count">18</span></a>
+      <div class="grp">自動化</div>
+      <a href="auto-review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>自動レビュー</a>
       <div class="grp">カタログ</div>
-      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体・カタログ</a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン<span class="soon-tag">準備中</span></a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9l7-6 9 6-7 6z" stroke-linejoin="round"/><path d="M4 9v7l7 5 9-6V9" stroke-linejoin="round"/></svg>語彙・アセット<span class="soon-tag">準備中</span></a>
-      <div class="grp">分析</div>
+      <a href="regions.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン</a>
+      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体</a>
+      <div class="grp">その他</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
       <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/></svg>アナリティクス<span class="soon-tag">準備中</span></a>
     </nav>
-    <div class="foot">
-      <div class="av">C</div>
-      <div class="who"><b>編集者</b><span>solo · admin</span></div>
-    </div>
+    <div class="foot"><div class="av">C</div><div class="who"><b>編集者</b><span>solo · admin</span></div></div>
   </aside>
 
   <!-- ═══ Main ═══ -->
@@ -50,99 +56,108 @@
     <div class="topbar">
       <div class="crumbs"><b>ダッシュボード</b></div>
       <div class="grow"></div>
-      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="イシュー・媒体・framing を検索…"></div>
+      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="コンテンツ・媒体を検索…"></div>
       <div class="region"><span class="flag"></span>INTL <span class="muted">▾</span></div>
-      <div class="pubchip"><span class="d"></span>D1へ未反映 <b>3</b>件</div>
     </div>
 
     <div class="page">
       <div class="phead">
-        <div class="t"><h1>ダッシュボード</h1><p>因果マップ・意見マップの編集パイプライン。バッチ側が真実の源で、D1 が読者アプリに配信する。</p></div>
+        <div class="t"><h1>ダッシュボード</h1><p>AIが毎日コンテンツを生成し、自動レビューが採点して自動公開する。人は要確認の例外と設定だけを見る。</p></div>
         <div class="actions">
-          <a class="btn" href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg>レビュー待ち</a>
-          <a class="btn btn--primary" href="issue-editor.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>新規イシュー</a>
+          <a class="btn" href="auto-review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>自動レビュー設定</a>
+          <a class="btn btn--primary" href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 16H3z" stroke-linejoin="round"/></svg>要確認 18件</a>
         </div>
       </div>
 
-      <!-- Stats -->
       <div class="stats">
-        <div class="stat"><div class="k">レビュー待ち</div><div class="v">12</div><div class="s">ノード 5 · 意見 3 · framing 4</div></div>
-        <div class="stat"><div class="k">公開済イシュー</div><div class="v">48</div><div class="s"><span class="up">▲ 3</span> 直近24時間</div></div>
-        <div class="stat"><div class="k">Framing (INTL)</div><div class="v">312</div><div class="s">22 媒体分</div></div>
-        <div class="stat"><div class="k">D1へ未反映</div><div class="v" style="color:var(--contested)">3</div><div class="s">前回公開 2時間前</div></div>
+        <div class="stat"><div class="k">本日の生成</div><div class="v">312</div><div class="s"><span class="by by--auto">AI</span> 直近1時間 +26</div></div>
+        <div class="stat"><div class="k">自動公開率</div><div class="v" style="color:var(--positive)">78%</div><div class="s">243 / 312 が自動で公開</div></div>
+        <div class="stat"><div class="k">要確認（保留）</div><div class="v" style="color:var(--contested)">18</div><div class="s">スコアがしきい値未満</div></div>
+        <div class="stat"><div class="k">平均スコア</div><div class="v">86</div><div class="s">自動レビュー合計 / 100</div></div>
       </div>
 
       <div class="grid-2-1" style="margin-top:18px">
-        <!-- Left column -->
         <div>
+          <!-- スループット -->
           <div class="panel">
-            <div class="panel-h"><h2>レビュー待ち</h2><span class="pill pill--pending"><span class="dot"></span>12 待ち</span><a class="r" href="review.html">すべて開く →</a></div>
+            <div class="panel-h"><h2>生成スループット（直近7日）</h2><span class="r">緑=自動公開 / 青=要確認・非公開</span></div>
+            <div class="panel-b">
+              <div class="spark">
+                <div class="col"><div class="b" style="height:46%"><div class="auto" style="height:70%"></div></div><div class="v">128</div><div class="d">月</div></div>
+                <div class="col"><div class="b" style="height:53%"><div class="auto" style="height:72%"></div></div><div class="v">154</div><div class="d">火</div></div>
+                <div class="col"><div class="b" style="height:61%"><div class="auto" style="height:74%"></div></div><div class="v">186</div><div class="d">水</div></div>
+                <div class="col"><div class="b" style="height:66%"><div class="auto" style="height:75%"></div></div><div class="v">214</div><div class="d">木</div></div>
+                <div class="col"><div class="b" style="height:78%"><div class="auto" style="height:77%"></div></div><div class="v">256</div><div class="d">金</div></div>
+                <div class="col"><div class="b" style="height:88%"><div class="auto" style="height:78%"></div></div><div class="v">290</div><div class="d">土</div></div>
+                <div class="col"><div class="b" style="height:96%"><div class="auto" style="height:78%"></div></div><div class="v">312</div><div class="d">日</div></div>
+              </div>
+              <div class="legend-inline"><span class="lg"><i style="background:var(--positive)"></i>自動公開</span><span class="lg"><i style="background:var(--future)"></i>要確認・非公開</span><span style="margin-left:auto">量は増え続ける前提。人手が線形に増えない設計。</span></div>
+            </div>
+          </div>
+
+          <!-- レビューエージェント -->
+          <div class="panel" style="margin-top:18px">
+            <div class="panel-h"><h2>レビューエージェントの稼働</h2><a class="r" href="auto-review.html">設定 →</a></div>
             <div class="panel-b flush scroll-x">
               <table class="table">
-                <thead><tr><th>種別</th><th>項目</th><th>イシュー</th><th>確度</th><th>実行</th><th></th></tr></thead>
+                <thead><tr><th>エージェント</th><th>役割</th><th>合格率</th><th>平均</th><th>状態</th></tr></thead>
                 <tbody>
-                  <tr><td><span class="tag tag--cause">原因ノード</span></td><td><div class="ttl">日米の大きな金利差</div><div class="sub">種別: 事実</div></td><td class="muted">円、1ドル160円突破…</td><td class="mono">78%</td><td class="mono muted">run #418</td><td><a class="btn btn--sm rowact" href="issue-editor.html">確認</a></td></tr>
-                  <tr><td><span class="tag tag--future">未来ノード</span></td><td><div class="ttl">輸入物価高で家計を圧迫</div><div class="sub">種別: 予測</div></td><td class="muted">円、1ドル160円突破…</td><td class="mono">72%</td><td class="mono muted">run #418</td><td><a class="btn btn--sm rowact" href="issue-editor.html">確認</a></td></tr>
-                  <tr><td><span class="pill pill--soft">意見マップ</span></td><td><div class="ttl">円安をどう評価するか</div><div class="sub">ノード · INTL</div></td><td class="muted">円、1ドル160円突破…</td><td class="mono">—</td><td class="mono muted">run #418</td><td><a class="btn btn--sm rowact" href="issue-editor.html">確認</a></td></tr>
-                  <tr><td><span class="pill pill--soft">framing</span></td><td><div class="ttl">「家計は限界に…」</div><div class="sub">くらし新報 · 是正派</div></td><td class="muted">円、1ドル160円突破…</td><td class="mono">—</td><td class="mono muted">run #418</td><td><a class="btn btn--sm rowact" href="issue-editor.html">確認</a></td></tr>
-                  <tr><td><span class="tag tag--disputed">諸説あり</span></td><td><div class="ttl">投機筋の円売り</div><div class="sub">種別: 諸説あり</div></td><td class="muted">円、1ドル160円突破…</td><td class="mono">30%</td><td class="mono muted">run #418</td><td><a class="btn btn--sm rowact" href="issue-editor.html">確認</a></td></tr>
+                  <tr><td class="ttl">スペルチェッカー</td><td class="muted">誤字・表記ゆれ</td><td class="mono">97%</td><td><span class="score score--hi"><span class="bar"><i style="width:94%"></i></span><span class="n">94</span></span></td><td><span class="pill pill--published"><span class="dot"></span>有効</span></td></tr>
+                  <tr><td class="ttl">ソース照合</td><td class="muted">出典URL・引用の裏取り</td><td class="mono">88%</td><td><span class="score score--hi"><span class="bar"><i style="width:87%"></i></span><span class="n">87</span></span></td><td><span class="pill pill--published"><span class="dot"></span>有効</span></td></tr>
+                  <tr><td class="ttl">因果妥当性</td><td class="muted">原因→結果の妥当さ</td><td class="mono">81%</td><td><span class="score score--mid"><span class="bar"><i style="width:79%"></i></span><span class="n">79</span></span></td><td><span class="pill pill--published"><span class="dot"></span>有効</span></td></tr>
+                  <tr><td class="ttl">スタンス確度</td><td class="muted">陣営分類の確からしさ</td><td class="mono">85%</td><td><span class="score score--hi"><span class="bar"><i style="width:85%"></i></span><span class="n">85</span></span></td><td><span class="pill pill--published"><span class="dot"></span>有効</span></td></tr>
+                  <tr><td class="ttl">重複・鮮度</td><td class="muted">既出/古い出来事の検出</td><td class="mono">92%</td><td><span class="score score--hi"><span class="bar"><i style="width:90%"></i></span><span class="n">90</span></span></td><td><span class="pill pill--soft"><span class="dot"></span>警告のみ</span></td></tr>
                 </tbody>
               </table>
             </div>
           </div>
 
+          <!-- 直近の自動公開 -->
           <div class="panel" style="margin-top:18px">
-            <div class="panel-h"><h2>最近更新したイシュー</h2><a class="r" href="issues.html">イシュー一覧 →</a></div>
+            <div class="panel-h"><h2>直近の自動公開</h2><a class="r" href="issues.html">コンテンツ一覧 →</a></div>
             <div class="panel-b flush scroll-x">
               <table class="table">
-                <thead><tr><th>イシュー</th><th>カテゴリ</th><th>状態</th><th>ノード</th><th>更新</th></tr></thead>
+                <thead><tr><th>イシュー</th><th>スコア</th><th>チェック</th><th>公開</th></tr></thead>
                 <tbody>
-                  <tr><td><a class="ttl" href="issue-editor.html">円、1ドル160円突破</a><div class="sub">原因 3 · 未来 4</div></td><td class="muted">経済</td><td><span class="pill pill--published"><span class="dot"></span>公開</span></td><td class="mono">7</td><td class="mono muted">18分前</td></tr>
-                  <tr><td><a class="ttl" href="issue-editor.html">海底ケーブル切断でネット遅延</a><div class="sub">原因 2 · 未来 3</div></td><td class="muted">海外</td><td><span class="pill pill--draft"><span class="dot"></span>下書き</span></td><td class="mono">5</td><td class="mono muted">1時間前</td></tr>
-                  <tr><td><a class="ttl" href="issue-editor.html">生成AI規制が前進</a><div class="sub">原因 3 · 未来 3</div></td><td class="muted">テクノロジー</td><td><span class="pill pill--pending"><span class="dot"></span>レビュー中</span></td><td class="mono">6</td><td class="mono muted">2時間前</td></tr>
-                  <tr><td><a class="ttl" href="issue-editor.html">原油、95ドル突破</a><div class="sub">原因 3 · 未来 4</div></td><td class="muted">経済</td><td><span class="pill pill--published"><span class="dot"></span>公開</span> <span class="pill pill--breaking"><span class="dot"></span>速報</span></td><td class="mono">7</td><td class="mono muted">3時間前</td></tr>
+                  <tr><td><a class="ttl" href="issue-editor.html">円、1ドル160円突破</a></td><td><span class="score score--hi"><span class="bar"><i style="width:91%"></i></span><span class="n">91</span></span></td><td><span class="check check--pass">全チェック合格</span></td><td class="mono muted"><span class="by by--auto">自動</span> 2分前</td></tr>
+                  <tr><td><a class="ttl" href="issue-editor.html">原油、95ドル突破</a></td><td><span class="score score--hi"><span class="bar"><i style="width:88%"></i></span><span class="n">88</span></span></td><td><span class="check check--pass">合格</span> <span class="check check--warn">鮮度 警告</span></td><td class="mono muted"><span class="by by--auto">自動</span> 6分前</td></tr>
+                  <tr><td><a class="ttl" href="issue-editor.html">半導体大手が量産前倒し</a></td><td><span class="score score--hi"><span class="bar"><i style="width:87%"></i></span><span class="n">87</span></span></td><td><span class="check check--pass">全チェック合格</span></td><td class="mono muted"><span class="by by--auto">自動</span> 11分前</td></tr>
+                  <tr><td><a class="ttl" href="issue-editor.html">新興国通貨に売り圧力</a></td><td><span class="score score--hi"><span class="bar"><i style="width:86%"></i></span><span class="n">86</span></span></td><td><span class="check check--pass">合格</span></td><td class="mono muted"><span class="by by--auto">自動</span> 15分前</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- Right column -->
+        <!-- 右カラム -->
         <div>
           <div class="panel">
-            <div class="panel-h"><h2>D1へ公開</h2></div>
+            <div class="panel-h"><h2>本日の内訳</h2></div>
             <div class="panel-b">
-              <div style="display:flex;align-items:center;gap:10px"><span class="pill pill--pending"><span class="dot"></span>変更行 3</span><span class="mono muted" style="font-size:11px">イシュー 1 · framing 2</span></div>
-              <p class="muted" style="font-size:12px;margin:12px 0 14px;line-height:1.6"><b>公開かつ承認済</b>の行だけをエッジ DB に投影。冪等な差分 upsert で、engagement は上書きしない。</p>
-              <a class="btn btn--primary" href="publish.html" style="width:100%;justify-content:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V4m0 0L8 8m4-4 4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke-linecap="round"/></svg>確認して公開</a>
-              <div class="mono muted" style="font-size:10px;margin-top:10px">前回公開: 本日 07:14 · 41 行 · INTL</div>
+              <div class="gauge"><i style="width:78%;background:var(--positive)"></i><i style="width:6%;background:var(--contested)"></i><i style="width:16%;background:var(--muted)"></i></div>
+              <div class="legend-inline"><span class="lg"><i style="background:var(--positive)"></i>自動公開 243</span><span class="lg"><i style="background:var(--contested)"></i>要確認 18</span><span class="lg"><i style="background:var(--muted)"></i>非公開 51</span></div>
             </div>
           </div>
 
           <div class="panel" style="margin-top:18px">
-            <div class="panel-h"><h2>本日の取り込み</h2></div>
+            <div class="panel-h"><h2>自動公開ルール</h2><a class="r" href="auto-review.html">編集 →</a></div>
             <div class="panel-b">
-              <div class="frow" style="gap:10px">
-                <div><div class="mono muted" style="font-size:10px">SOURCE DOCS</div><div style="font-family:var(--serif);font-size:24px;font-weight:600">64</div></div>
-                <div><div class="mono muted" style="font-size:10px">EXTRACTION RUNS</div><div style="font-family:var(--serif);font-size:24px;font-weight:600">6</div></div>
-              </div>
-              <div class="mono muted" style="font-size:10.5px;margin-top:12px;line-height:1.8">
-                run #418 · gpt-class · 7 ノード, 意見マップ 3<br>
-                run #417 · 5 ノード · <span style="color:var(--positive)">承認済</span><br>
-                run #416 · 4 framing · <span style="color:var(--ember)">2 却下</span>
-              </div>
+              <div class="ruleline"><span class="check check--pass">自動公開</span> 合計スコア <b>85 以上</b> <span class="op">→ 即公開</span></div>
+              <div class="ruleline"><span class="check check--warn">要確認</span> <b>70〜84</b> <span class="op">→ 人が確認</span></div>
+              <div class="ruleline"><span class="check check--fail">非公開</span> <b>70 未満</b> / 必須チェック不合格 <span class="op">→ 保留</span></div>
+              <div class="hint" style="margin-top:12px">しきい値と各エージェントの重みは「自動レビュー」で調整。人手レビューは例外対応のみ。</div>
             </div>
           </div>
 
           <div class="panel" style="margin-top:18px">
-            <div class="panel-h"><h2>アクティビティ</h2></div>
+            <div class="panel-h"><h2>要確認（例外）</h2><span class="pill pill--pending"><span class="dot"></span>18件</span></div>
             <div class="panel-b">
               <div class="mono" style="font-size:11px;line-height:2;color:var(--muted)">
-                <div><b style="color:var(--ink)">あなた</b> がノード 5 件を承認 · 20分前</div>
-                <div><b style="color:var(--ink)">パイプライン</b> が 64 件のドキュメントを取り込み · 1時間前</div>
-                <div><b style="color:var(--ink)">あなた</b> が INTL を公開（41 行）· 2時間前</div>
-                <div><b style="color:var(--ink)">あなた</b> が「円、1ドル160円突破…」を編集 · 2時間前</div>
+                <div><span class="check check--fail" style="font-size:8.5px">ソース</span> 停戦交渉が停滞 — 出典未確認</div>
+                <div><span class="check check--fail" style="font-size:8.5px">因果</span> 欧州選挙で政治地図が変化 — 妥当性低</div>
+                <div><span class="check check--warn" style="font-size:8.5px">重複</span> 首都圏で記録的大雨 — 既出の疑い</div>
               </div>
+              <a class="btn btn--sm" href="review.html" style="margin-top:12px;width:100%;justify-content:center">要確認をすべて見る</a>
             </div>
           </div>
         </div>

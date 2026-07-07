@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarisse 管理画面 — リージョン</title>
+<link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="admin.css">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══ Sidebar（新IA・全画面共通） ═══ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C8431F"/><stop offset="1" stop-color="#F2A35E"/></linearGradient></defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#E7E4DA" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#E7E4DA" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span class="wm">Clarisse</span><span class="env">CONSOLE</span>
+    </div>
+    <nav class="nav">
+      <div class="grp">運用</div>
+      <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>ダッシュボード</a>
+      <a href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>コンテンツ<span class="count">1,240</span></a>
+      <a href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4" stroke-linecap="round"/><circle cx="12" cy="16.6" r=".6" fill="currentColor" stroke="none"/></svg>要確認<span class="count">18</span></a>
+      <div class="grp">自動化</div>
+      <a href="auto-review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>自動レビュー</a>
+      <div class="grp">カタログ</div>
+      <a class="on" href="regions.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン</a>
+      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体</a>
+      <div class="grp">その他</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/></svg>アナリティクス<span class="soon-tag">準備中</span></a>
+    </nav>
+    <div class="foot"><div class="av">C</div><div class="who"><b>編集者</b><span>solo · admin</span></div></div>
+  </aside>
+
+  <!-- ═══ Main ═══ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><b>リージョン</b></div>
+      <div class="grow"></div>
+      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="リージョン・国コードを検索…"></div>
+      <div class="region"><span class="flag"></span>INTL <span class="muted">▾</span></div>
+    </div>
+
+    <div class="page">
+      <div class="phead">
+        <div class="t"><h1>リージョン</h1><p>配信ターゲット国。媒体ロスターは国別で、各リージョンの詳細で媒体を on/off する（列が増えても破綻しない設計）。</p></div>
+        <div class="actions">
+          <a class="btn btn--primary" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>リージョンを追加</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-b flush scroll-x">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>リージョン</th>
+                <th>既定ロケール</th>
+                <th>有効な媒体</th>
+                <th>公開コンテンツ</th>
+                <th>既定</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="ttl">INTL</span> <span class="sub" style="display:inline;margin-left:6px">国際</span></td>
+                <td><span class="mono">en</span></td>
+                <td class="mono">18 / 24</td>
+                <td class="mono">4,820</td>
+                <td><span class="pill pill--published"><span class="dot"></span>既定</span></td>
+                <td><a class="btn btn--sm" href="region.html">開く</a></td>
+              </tr>
+              <tr>
+                <td><span class="ttl">US</span> <span class="sub" style="display:inline;margin-left:6px">アメリカ</span></td>
+                <td><span class="mono">en</span></td>
+                <td class="mono">21 / 24</td>
+                <td class="mono">3,140</td>
+                <td></td>
+                <td><a class="btn btn--sm" href="region.html">開く</a></td>
+              </tr>
+              <tr>
+                <td><span class="ttl">JP</span> <span class="sub" style="display:inline;margin-left:6px">日本</span></td>
+                <td><span class="mono">ja</span></td>
+                <td class="mono">14 / 24</td>
+                <td class="mono">2,265</td>
+                <td></td>
+                <td><a class="btn btn--sm" href="region.html">開く</a></td>
+              </tr>
+              <tr>
+                <td><span class="ttl">GB</span> <span class="sub" style="display:inline;margin-left:6px">イギリス</span></td>
+                <td><span class="mono">en</span></td>
+                <td class="mono">16 / 24</td>
+                <td class="mono">1,908</td>
+                <td></td>
+                <td><a class="btn btn--sm" href="region.html">開く</a></td>
+              </tr>
+              <tr>
+                <td><span class="ttl">DE</span> <span class="sub" style="display:inline;margin-left:6px">ドイツ</span></td>
+                <td><span class="mono">de</span></td>
+                <td class="mono">12 / 24</td>
+                <td class="mono">1,472</td>
+                <td></td>
+                <td><a class="btn btn--sm" href="region.html">開く</a></td>
+              </tr>
+              <tr>
+                <td><span class="ttl">FR</span> <span class="sub" style="display:inline;margin-left:6px">フランス</span></td>
+                <td><span class="mono">fr</span></td>
+                <td class="mono">11 / 24</td>
+                <td class="mono">1,203</td>
+                <td></td>
+                <td><a class="btn btn--sm" href="region.html">開く</a></td>
+              </tr>
+              <tr>
+                <td><span class="ttl">AU</span> <span class="sub" style="display:inline;margin-left:6px">オーストラリア</span></td>
+                <td><span class="mono">en</span></td>
+                <td class="mono">9 / 24</td>
+                <td class="mono">742</td>
+                <td></td>
+                <td><a class="btn btn--sm" href="region.html">開く</a></td>
+              </tr>
+              <tr>
+                <td><span class="ttl">SG</span> <span class="sub" style="display:inline;margin-left:6px">シンガポール</span></td>
+                <td><span class="mono">en</span></td>
+                <td class="mono">7 / 24</td>
+                <td class="mono">418</td>
+                <td></td>
+                <td><a class="btn btn--sm" href="region.html">開く</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="hint" style="margin-top:14px;font-family:var(--mono);font-size:11px;color:var(--faint)">行を追加するだけでよく、UI は縦に伸びるだけ。媒体の割り当ては各リージョン詳細で行う。</div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

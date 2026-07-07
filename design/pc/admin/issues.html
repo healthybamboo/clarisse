@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clarisse 管理画面 — イシュー</title>
+<title>Clarisse 管理画面 — コンテンツ</title>
 <link rel="stylesheet" href="../../theme.css">
 <link rel="stylesheet" href="admin.css">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
@@ -11,7 +11,7 @@
 <body>
 <div class="app">
 
-  <!-- ═══ Sidebar ═══ -->
+  <!-- ═══ Sidebar（新IA・全画面共通） ═══ -->
   <aside class="sidebar">
     <div class="brand">
       <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
@@ -20,234 +20,319 @@
         <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#E7E4DA" stroke-width="13" stroke-linecap="round"/>
         <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#E7E4DA" stroke-width="3" stroke-linecap="round"/>
       </svg>
-      <span class="wm">Clarisse</span>
-      <span class="env">CONSOLE</span>
+      <span class="wm">Clarisse</span><span class="env">CONSOLE</span>
     </div>
     <nav class="nav">
-      <div class="grp">コンテンツ</div>
+      <div class="grp">運用</div>
       <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>ダッシュボード</a>
-      <a class="on" href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6.4l8 1.2M17 9.6 12.8 16M11 16.4 6.8 8" stroke-linecap="round"/></svg>イシュー<span class="count">48</span></a>
-      <a href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg>レビュー待ち<span class="count">12</span></a>
-      <div class="grp">配信</div>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" stroke-linejoin="round"/></svg>キュレーション<span class="soon-tag">準備中</span></a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
-      <a href="publish.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V4m0 0L8 8m4-4 4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke-linecap="round"/></svg>D1へ公開</a>
+      <a class="on" href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>コンテンツ<span class="count">1,240</span></a>
+      <a href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4" stroke-linecap="round"/><circle cx="12" cy="16.6" r=".6" fill="currentColor" stroke="none"/></svg>要確認<span class="count">18</span></a>
+      <div class="grp">自動化</div>
+      <a href="auto-review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>自動レビュー</a>
       <div class="grp">カタログ</div>
-      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体・カタログ</a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン<span class="soon-tag">準備中</span></a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9l7-6 9 6-7 6z" stroke-linejoin="round"/><path d="M4 9v7l7 5 9-6V9" stroke-linejoin="round"/></svg>語彙・アセット<span class="soon-tag">準備中</span></a>
-      <div class="grp">分析</div>
+      <a href="regions.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン</a>
+      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体</a>
+      <div class="grp">その他</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
       <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/></svg>アナリティクス<span class="soon-tag">準備中</span></a>
     </nav>
-    <div class="foot">
-      <div class="av">C</div>
-      <div class="who"><b>編集者</b><span>solo · admin</span></div>
-    </div>
+    <div class="foot"><div class="av">C</div><div class="who"><b>編集者</b><span>solo · admin</span></div></div>
   </aside>
 
   <!-- ═══ Main ═══ -->
   <main class="main">
     <div class="topbar">
-      <div class="crumbs"><b>イシュー</b></div>
+      <div class="crumbs"><b>コンテンツ</b></div>
       <div class="grow"></div>
-      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="イシュー・媒体・framing を検索…"></div>
+      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="コンテンツ・媒体を検索…"></div>
       <div class="region"><span class="flag"></span>INTL <span class="muted">▾</span></div>
-      <div class="pubchip"><span class="d"></span>D1へ未反映 <b>3</b>件</div>
     </div>
 
     <div class="page">
       <div class="phead">
-        <div class="t"><h1>イシュー</h1><p>追跡している各ニュースイベント = 1つの因果マップ。バッチ側が真実の源。</p></div>
+        <div class="t"><h1>コンテンツ</h1><p>AIが日々生成するイシューの公開管理。自動公開されたもの・保留・非公開を一覧で扱う。</p></div>
         <div class="actions">
-          <a class="btn btn--primary" href="issue-editor.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>新規イシュー</a>
+          <a class="btn btn--ghost" href="issue-editor.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>手動で追加</a>
         </div>
       </div>
 
-      <!-- Filters -->
+      <!-- ツールバー：検索・絞り込み -->
       <div class="filters">
-        <span class="fchip on" data-f>すべて <span class="mono muted">48</span></span>
-        <span class="fchip" data-f>下書き</span>
-        <span class="fchip" data-f>レビュー中</span>
-        <span class="fchip" data-f>公開</span>
-        <span class="fchip" data-f>アーカイブ</span>
-        <span style="width:1px;height:18px;background:var(--line);margin:0 2px"></span>
-        <span class="fchip" data-f>経済</span>
-        <span class="fchip" data-f>海外</span>
-        <span class="fchip" data-f>テクノロジー</span>
-        <span class="fchip" data-f><span class="pill pill--breaking" style="padding:1px 7px;font-size:8.5px"><span class="dot"></span>速報</span></span>
+        <div class="searchbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="タイトル・スラッグで検索…"></div>
+        <select class="selectmini"><option>カテゴリ：すべて</option><option>経済</option><option>海外</option><option>テクノロジー</option><option>国内</option><option>生活</option></select>
+        <select class="selectmini"><option>リージョン：すべて</option><option>INTL</option><option>JP</option><option>US</option><option>EU</option></select>
+        <select class="selectmini"><option>生成：すべて</option><option>AI</option><option>人手</option></select>
+        <select class="selectmini"><option>期間：すべて</option><option>今日</option><option>今週</option><option>今月</option></select>
       </div>
 
-      <!-- Table -->
+      <!-- 状態フィルタ chips + 並び替え -->
+      <div class="filters">
+        <span class="fchip on">すべて</span>
+        <span class="fchip">公開</span>
+        <span class="fchip">非公開</span>
+        <span class="fchip">要確認</span>
+        <span class="fchip">下書き</span>
+        <select class="selectmini" style="margin-left:auto"><option>新着順</option><option>スコア順</option></select>
+      </div>
+
+      <!-- 一覧 -->
       <div class="panel">
         <div class="panel-b flush scroll-x">
-          <table class="table">
+          <table class="table" id="issueTable">
             <thead>
               <tr>
+                <th style="width:38px"><span class="ck" data-all></span></th>
                 <th>イシュー</th>
                 <th>カテゴリ</th>
-                <th>リージョン</th>
+                <th>スコア</th>
+                <th>チェック</th>
                 <th>状態</th>
-                <th style="text-align:right">ノード</th>
-                <th style="text-align:right">framing</th>
-                <th style="text-align:right">更新</th>
-                <th></th>
+                <th>生成</th>
+                <th>更新</th>
+                <th style="width:64px"></th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><a class="ttl" href="issue-editor.html">円、1ドル160円突破</a><div class="sub">yen-breaks-160 · 原因3・未来4</div></td>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">円、1ドル160円突破</a><div class="sub">yen-160-breakthrough · 原因4・未来3</div></td>
                 <td class="muted">経済</td>
-                <td class="mono muted">INTL +2</td>
+                <td><span class="score score--hi"><span class="bar"><i style="width:91%"></i></span><span class="n">91</span></span></td>
+                <td><span class="check check--pass">全チェック合格</span></td>
                 <td><span class="pill pill--published"><span class="dot"></span>公開</span></td>
-                <td class="num">7</td>
-                <td class="num">18</td>
-                <td class="num">18分前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">2分前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
               </tr>
               <tr>
-                <td><a class="ttl" href="issue-editor.html">原油、95ドル突破</a><div class="sub">oil-past-95 · 原因3・未来4</div></td>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">原油、95ドル突破</a><div class="sub">oil-95-breaking · 原因3・未来2</div></td>
                 <td class="muted">経済</td>
-                <td class="mono muted">INTL / US</td>
+                <td><span class="score score--hi"><span class="bar"><i style="width:88%"></i></span><span class="n">88</span></span></td>
+                <td><span class="check check--pass">合格</span> <span class="check check--warn">鮮度 警告</span></td>
                 <td><span class="pill pill--published"><span class="dot"></span>公開</span> <span class="pill pill--breaking"><span class="dot"></span>速報</span></td>
-                <td class="num">7</td>
-                <td class="num">21</td>
-                <td class="num">42分前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">6分前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
               </tr>
               <tr>
-                <td><a class="ttl" href="issue-editor.html">海底ケーブル切断でネット遅延</a><div class="sub">undersea-cable-cuts · 原因2・未来3</div></td>
-                <td class="muted">海外</td>
-                <td class="mono muted">INTL +3</td>
-                <td><span class="pill pill--draft"><span class="dot"></span>下書き</span></td>
-                <td class="num">5</td>
-                <td class="num">6</td>
-                <td class="num">1時間前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
-              </tr>
-              <tr>
-                <td><a class="ttl" href="issue-editor.html">生成AI規制が前進</a><div class="sub">ai-rules-advance · 原因3・未来3</div></td>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">海底ケーブル切断でネット遅延</a><div class="sub">subsea-cable-cut · 原因3・未来4</div></td>
                 <td class="muted">テクノロジー</td>
-                <td class="mono muted">INTL / EU</td>
-                <td><span class="pill pill--pending"><span class="dot"></span>レビュー中</span></td>
-                <td class="num">6</td>
-                <td class="num">14</td>
-                <td class="num">2時間前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
-              </tr>
-              <tr>
-                <td><a class="ttl" href="issue-editor.html">停戦交渉が停滞</a><div class="sub">ceasefire-talks-stall · 原因4・未来3</div></td>
-                <td class="muted">海外</td>
-                <td class="mono muted">INTL +2</td>
+                <td><span class="score score--hi"><span class="bar"><i style="width:89%"></i></span><span class="n">89</span></span></td>
+                <td><span class="check check--pass">全チェック合格</span></td>
                 <td><span class="pill pill--published"><span class="dot"></span>公開</span></td>
-                <td class="num">7</td>
-                <td class="num">16</td>
-                <td class="num">3時間前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">11分前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
               </tr>
               <tr>
-                <td><a class="ttl" href="issue-editor.html">欧州選挙で政治地図が変化</a><div class="sub">eu-election-reshapes · 原因3・未来4</div></td>
-                <td class="muted">海外</td>
-                <td class="mono muted">INTL / EU</td>
-                <td><span class="pill pill--published"><span class="dot"></span>公開</span></td>
-                <td class="num">7</td>
-                <td class="num">23</td>
-                <td class="num">5時間前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
-              </tr>
-              <tr>
-                <td><a class="ttl" href="issue-editor.html">首都圏で記録的大雨</a><div class="sub">record-rain-capital · 原因2・未来3</div></td>
-                <td class="muted">海外</td>
-                <td class="mono muted">JP</td>
-                <td><span class="pill pill--pending"><span class="dot"></span>レビュー中</span> <span class="pill pill--breaking"><span class="dot"></span>速報</span></td>
-                <td class="num">5</td>
-                <td class="num">9</td>
-                <td class="num">6時間前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
-              </tr>
-              <tr>
-                <td><a class="ttl" href="issue-editor.html">新興国通貨に売り圧力</a><div class="sub">em-currencies-pressure · 原因3・未来4</div></td>
-                <td class="muted">経済</td>
-                <td class="mono muted">INTL +4</td>
-                <td><span class="pill pill--draft"><span class="dot"></span>下書き</span></td>
-                <td class="num">7</td>
-                <td class="num">4</td>
-                <td class="num">9時間前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
-              </tr>
-              <tr>
-                <td><a class="ttl" href="issue-editor.html">半導体大手が量産前倒し</a><div class="sub">chip-giant-pull-forward · 原因2・未来3</div></td>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">半導体大手が量産前倒し</a><div class="sub">chip-mass-production · 原因4・未来3</div></td>
                 <td class="muted">テクノロジー</td>
-                <td class="mono muted">INTL / US / JP</td>
+                <td><span class="score score--hi"><span class="bar"><i style="width:87%"></i></span><span class="n">87</span></span></td>
+                <td><span class="check check--pass">全チェック合格</span></td>
                 <td><span class="pill pill--published"><span class="dot"></span>公開</span></td>
-                <td class="num">5</td>
-                <td class="num">12</td>
-                <td class="num">14時間前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">18分前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
               </tr>
               <tr>
-                <td><a class="ttl" href="issue-editor.html">再びの値上げの春</a><div class="sub">another-price-hikes · 原因3・未来3</div></td>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">新興国通貨に売り圧力</a><div class="sub">em-currency-selloff · 原因3・未来3</div></td>
                 <td class="muted">経済</td>
-                <td class="mono muted">JP</td>
+                <td><span class="score score--hi"><span class="bar"><i style="width:86%"></i></span><span class="n">86</span></span></td>
+                <td><span class="check check--pass">合格</span></td>
                 <td><span class="pill pill--published"><span class="dot"></span>公開</span></td>
-                <td class="num">6</td>
-                <td class="num">11</td>
-                <td class="num">昨日</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">24分前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
               </tr>
               <tr>
-                <td><a class="ttl" href="issue-editor.html">中央銀行が金利を据え置き</a><div class="sub">central-bank-holds · 原因2・未来3</div></td>
-                <td class="muted">経済</td>
-                <td class="mono muted">INTL / US</td>
-                <td><span class="pill pill--pending"><span class="dot"></span>レビュー中</span></td>
-                <td class="num">5</td>
-                <td class="num">7</td>
-                <td class="num">昨日</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
-              </tr>
-              <tr>
-                <td><a class="ttl" href="issue-editor.html">データセンター急増で電力網が逼迫</a><div class="sub">datacenter-grid-strain · 原因3・未来4</div></td>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">大手SNSが未成年利用を制限</a><div class="sub">sns-minor-limit · 原因2・未来3</div></td>
                 <td class="muted">テクノロジー</td>
-                <td class="mono muted">INTL +2</td>
-                <td><span class="pill pill--draft"><span class="dot"></span>下書き</span></td>
-                <td class="num">7</td>
-                <td class="num">3</td>
-                <td class="num">2日前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
+                <td><span class="score score--hi"><span class="bar"><i style="width:90%"></i></span><span class="n">90</span></span></td>
+                <td><span class="check check--pass">全チェック合格</span></td>
+                <td><span class="pill pill--published"><span class="dot"></span>公開</span></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">31分前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
               </tr>
               <tr>
-                <td><a class="ttl" href="issue-editor.html">冬の電力需給逼迫が緩和</a><div class="sub">winter-energy-eases · 原因2・未来2</div></td>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">量子計算スタートアップに巨額調達</a><div class="sub">quantum-mega-round · 原因3・未来4</div></td>
+                <td class="muted">テクノロジー</td>
+                <td><span class="score score--hi"><span class="bar"><i style="width:85%"></i></span><span class="n">85</span></span></td>
+                <td><span class="check check--pass">合格</span></td>
+                <td><span class="pill pill--published"><span class="dot"></span>公開</span></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">42分前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
+              </tr>
+              <tr>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">インバウンド需要が急回復</a><div class="sub">inbound-recovery · 原因3・未来2</div></td>
+                <td class="muted">国内</td>
+                <td><span class="score score--hi"><span class="bar"><i style="width:87%"></i></span><span class="n">87</span></span></td>
+                <td><span class="check check--pass">全チェック合格</span></td>
+                <td><span class="pill pill--published"><span class="dot"></span>公開</span></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">55分前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
+              </tr>
+              <tr>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">米政権が対中関税を再強化</a><div class="sub">us-china-tariff · 原因4・未来4</div></td>
                 <td class="muted">海外</td>
-                <td class="mono muted">INTL / EU</td>
-                <td><span class="pill pill--archived"><span class="dot"></span>アーカイブ</span></td>
-                <td class="num">4</td>
-                <td class="num">15</td>
-                <td class="num">6日前</td>
-                <td><a class="btn btn--sm rowact" href="issue-editor.html">編集</a></td>
+                <td><span class="score score--hi"><span class="bar"><i style="width:86%"></i></span><span class="n">86</span></span></td>
+                <td><span class="check check--pass">合格</span></td>
+                <td><span class="pill pill--published"><span class="dot"></span>公開</span></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">1時間前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
+              </tr>
+              <tr>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">生成AI規制が前進</a><div class="sub">genai-regulation · 原因3・未来3</div></td>
+                <td class="muted">テクノロジー</td>
+                <td><span class="score score--mid"><span class="bar"><i style="width:78%"></i></span><span class="n">78</span></span></td>
+                <td><span class="check check--warn">ソース 警告</span></td>
+                <td><span class="pill pill--pending"><span class="dot"></span>要確認</span></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">1時間前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
+              </tr>
+              <tr>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">停戦交渉が停滞</a><div class="sub">ceasefire-stall · 原因4・未来3</div></td>
+                <td class="muted">海外</td>
+                <td><span class="score score--mid"><span class="bar"><i style="width:74%"></i></span><span class="n">74</span></span></td>
+                <td><span class="check check--fail">ソース 不合格</span></td>
+                <td><span class="pill pill--pending"><span class="dot"></span>要確認</span></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">2時間前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
+              </tr>
+              <tr>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">欧州選挙で政治地図が変化</a><div class="sub">eu-election-shift · 原因4・未来4</div></td>
+                <td class="muted">海外</td>
+                <td><span class="score score--mid"><span class="bar"><i style="width:72%"></i></span><span class="n">72</span></span></td>
+                <td><span class="check check--fail">因果 不合格</span></td>
+                <td><span class="pill pill--pending"><span class="dot"></span>要確認</span></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">3時間前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
+              </tr>
+              <tr>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">欧州エネルギー価格が再上昇</a><div class="sub">eu-energy-rise · 原因3・未来2</div></td>
+                <td class="muted">経済</td>
+                <td><span class="score score--lo"><span class="bar"><i style="width:64%"></i></span><span class="n">64</span></span></td>
+                <td><span class="check check--fail">因果 不合格</span></td>
+                <td><span class="pill pill--archived"><span class="dot"></span>非公開</span></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">昨日</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
+              </tr>
+              <tr>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">再びの値上げの春</a><div class="sub">price-hike-spring · 原因3・未来2</div></td>
+                <td class="muted">生活</td>
+                <td><span class="score score--lo"><span class="bar"><i style="width:61%"></i></span><span class="n">61</span></span></td>
+                <td><span class="check check--warn">重複 警告</span> <span class="check check--fail">鮮度 不合格</span></td>
+                <td><span class="pill pill--archived"><span class="dot"></span>非公開</span></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">昨日</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
+              </tr>
+              <tr>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">日銀の追加利上げで市場二分</a><div class="sub">boj-hike-split · 原因4・未来3</div></td>
+                <td class="muted">経済</td>
+                <td><span class="score score--hi"><span class="bar"><i style="width:88%"></i></span><span class="n">88</span></span></td>
+                <td><span class="check check--pass">全チェック合格</span></td>
+                <td><span class="pill pill--published"><span class="dot"></span>公開</span></td>
+                <td><span class="by by--auto">AI</span></td>
+                <td class="mono muted">昨日</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
+              </tr>
+              <tr>
+                <td><span class="ck" data-row></span></td>
+                <td><a class="ttl" href="issue-editor.html">首都圏で記録的大雨</a><div class="sub">capital-heavy-rain · 原因2・未来3</div></td>
+                <td class="muted">国内</td>
+                <td><span class="score score--mid"><span class="bar"><i style="width:70%"></i></span><span class="n">70</span></span></td>
+                <td><span class="check check--off">レビュー待ち</span></td>
+                <td><span class="pill pill--draft"><span class="dot"></span>下書き</span></td>
+                <td><span class="by by--human">人</span></td>
+                <td class="mono muted">2日前</td>
+                <td><a class="rowact btn btn--sm" href="issue-editor.html">編集</a></td>
               </tr>
             </tbody>
           </table>
         </div>
+      </div>
+
+      <!-- ページネーション -->
+      <div class="pager">
+        <span class="muted" style="margin-right:auto">全 1,240 件</span>
+        <a>‹</a>
+        <a class="on">1</a>
+        <a>2</a>
+        <a>3</a>
+        <span class="muted">…</span>
+        <a>78</a>
+        <a>›</a>
+      </div>
+
+      <!-- 一括操作バー（行選択時に下部固定で表示） -->
+      <div class="bulkbar" id="bulkbar" style="display:none">
+        <span class="n"><span id="bulkCount">0</span>件を選択</span>
+        <span class="sp"></span>
+        <button class="btn btn--primary">公開</button>
+        <button class="btn">非公開</button>
+        <button class="btn">要確認へ送る</button>
+        <button class="btn btn--danger">削除</button>
       </div>
     </div>
   </main>
 </div>
 
 <script>
-  // Tiny filter-chip toggle (mock only) — status chips are single-select, others toggle.
-  document.querySelectorAll('.filters .fchip').forEach(function(chip){
-    chip.addEventListener('click', function(){
-      var status = ['All','Draft','In review','Published','Archived'];
-      var label = chip.textContent.trim();
-      if (status.indexOf(label) > -1) {
-        chip.parentNode.querySelectorAll('.fchip').forEach(function(c){
-          if (status.indexOf(c.textContent.trim()) > -1) c.classList.remove('on');
-        });
-        chip.classList.add('on');
-      } else {
-        chip.classList.toggle('on');
-      }
+(function(){
+  var table = document.getElementById('issueTable');
+  var bulkbar = document.getElementById('bulkbar');
+  var bulkCount = document.getElementById('bulkCount');
+  var allCk = table.querySelector('.ck[data-all]');
+  var rowCks = Array.prototype.slice.call(table.querySelectorAll('.ck[data-row]'));
+
+  function setRow(ck, on){
+    ck.classList.toggle('on', on);
+    var tr = ck.closest('tr');
+    if(tr) tr.style.background = on ? 'var(--ember-tint)' : '';
+  }
+
+  function update(){
+    var n = rowCks.filter(function(c){return c.classList.contains('on');}).length;
+    bulkCount.textContent = n;
+    bulkbar.style.display = n > 0 ? 'flex' : 'none';
+    allCk.classList.toggle('on', n > 0 && n === rowCks.length);
+  }
+
+  rowCks.forEach(function(ck){
+    ck.addEventListener('click', function(){
+      setRow(ck, !ck.classList.contains('on'));
+      update();
     });
   });
+
+  allCk.addEventListener('click', function(){
+    var turnOn = !(rowCks.length && rowCks.every(function(c){return c.classList.contains('on');}));
+    rowCks.forEach(function(ck){ setRow(ck, turnOn); });
+    update();
+  });
+})();
 </script>
 </body>
 </html>

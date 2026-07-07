@@ -3,52 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clarisse 管理画面 — レビュー待ち</title>
+<title>Clarisse 管理画面 — 要確認</title>
 <link rel="stylesheet" href="../../theme.css">
 <link rel="stylesheet" href="admin.css">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <style>
-  /* Review queue 専用 */
-  .rvwrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
-  @media(max-width:1180px){.rvwrap{grid-template-columns:1fr}}
+  /* 2ペイン：左＝例外リスト（可変）/ 右＝例外詳細（固定幅・sticky） */
+  .exwrap{display:grid;grid-template-columns:1fr 400px;gap:18px;align-items:start}
+  @media(max-width:1100px){.exwrap{grid-template-columns:1fr}}
 
-  /* 左：レビュー待ちアイテムのリスト（issue-editor の .ncard を踏襲） */
-  .qlist{display:flex;flex-direction:column;gap:8px}
-  .qcard{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);
-    border-radius:var(--r-md);padding:11px 13px;box-shadow:var(--sh-1);cursor:pointer;transition:border-color .12s,box-shadow .14s}
-  .qcard:hover{box-shadow:var(--sh-2)}
-  .qcard.sel{border-color:var(--ember);box-shadow:0 0 0 2px var(--ember-tint)}
-  .qcard .qb{flex:1;min-width:0}
-  .qcard .qb .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .qcard .qb .tt{font-size:13.5px;font-weight:600;color:var(--ink)}
-  .qcard .qb .meta{font-family:var(--mono);font-size:9.5px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:9px}
-  .qcard .qb .meta .sep{color:var(--faint)}
-  .qcard .conf{font-family:var(--mono);font-size:13px;font-weight:600;flex:none;width:44px;text-align:right;color:var(--muted)}
-  .qcard.cause .conf{color:var(--cause)} .qcard.future .conf{color:var(--future)}
-  .qcard.disputed .conf{color:var(--contested)}
-  .qcard .st{flex:none}
+  /* 自動公開バーの下＝これらは基準未達で保留された例外 */
+  .cutline{display:flex;align-items:center;gap:12px;margin:2px 0 14px;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .cutline::before,.cutline::after{content:"";height:1px;background:var(--hairline);flex:1}
+  .cutline b{color:var(--contested)}
 
-  /* 右：レビュー詳細（issue-editor の .inspector を踏襲） */
-  .inspector{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
-  .insp-h{padding:13px 16px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;gap:9px}
-  .insp-h .tag,.insp-h .pill{flex:none}
-  .insp-h h3{font-size:14px;font-weight:700;margin:0;line-height:1.3}
+  /* 例外カード（左） */
+  .exlist{display:flex;flex-direction:column}
+  .excard{display:block;text-align:left;width:100%;background:none;border:0;border-bottom:1px solid var(--hairline);
+    padding:14px 18px;cursor:pointer;transition:background .1s}
+  .excard:last-child{border-bottom:0}
+  .excard:hover{background:var(--surface-2)}
+  .excard.sel{background:linear-gradient(90deg,var(--ember-tint),transparent);box-shadow:inset 3px 0 0 var(--ember)}
+  .excard .top{display:flex;align-items:flex-start;gap:12px}
+  .excard .ttl{font-weight:600;font-size:14px;color:var(--ink);line-height:1.4;flex:1}
+  .excard .meta{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .excard .checks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+
+  /* 例外詳細（右・sticky・inspector を踏襲） */
+  .inspector{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);overflow:hidden}
+  .insp-h{padding:14px 16px;border-bottom:1px solid var(--hairline)}
+  .insp-h .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .insp-h h3{font-family:var(--serif);font-size:16px;font-weight:600;margin:8px 0 0;line-height:1.35}
   .insp-b{padding:16px}
-  .prov{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;
-    font-family:var(--mono);font-size:10.5px;color:var(--muted);line-height:1.7;margin-bottom:16px}
-  .prov b{color:var(--ink)}
-  .excerpt{border-left:3px solid var(--line);background:var(--surface-2);border-radius:0 var(--r-sm) var(--r-sm) 0;
-    padding:11px 14px;margin-bottom:16px}
-  .excerpt p{margin:0;font-size:12.5px;line-height:1.7;color:var(--muted);font-style:italic}
-  .excerpt cite{display:block;font-family:var(--mono);font-size:9.5px;color:var(--faint);font-style:normal;margin-top:8px}
+  .insp-b .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+
+  /* 各自動チェックの結果行 */
+  .checkrow{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid var(--hairline)}
+  .checkrow:last-of-type{border-bottom:0}
+  .checkrow .cr-main{flex:1;min-width:0}
+  .checkrow .cr-name{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .checkrow .cr-why{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.55}
+  .checkrow .cr-right{flex:none;display:flex;align-items:center;gap:8px}
+
+  /* 本文プレビュー */
+  .preview{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;margin-top:4px}
+  .preview .pv-t{font-family:var(--serif);font-size:14px;font-weight:600;line-height:1.4}
+  .preview .pv-x{font-size:12px;color:var(--muted);line-height:1.65;margin-top:7px}
+
   .reviewbar{display:flex;gap:8px;padding:14px 16px;border-top:1px solid var(--hairline);background:var(--surface-2)}
   .reviewbar .btn{flex:1;justify-content:center}
+  .insp-hint{font-family:var(--mono);font-size:10px;color:var(--faint);line-height:1.6;padding:0 16px 14px}
 </style>
 </head>
 <body>
 <div class="app">
 
-  <!-- ═══ Sidebar ═══ -->
+  <!-- ═══ Sidebar（index.html からコピー・active=要確認） ═══ -->
   <aside class="sidebar">
     <div class="brand">
       <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
@@ -57,23 +67,20 @@
         <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#E7E4DA" stroke-width="13" stroke-linecap="round"/>
         <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#E7E4DA" stroke-width="3" stroke-linecap="round"/>
       </svg>
-      <span class="wm">Clarisse</span>
-      <span class="env">CONSOLE</span>
+      <span class="wm">Clarisse</span><span class="env">CONSOLE</span>
     </div>
     <nav class="nav">
-      <div class="grp">コンテンツ</div>
+      <div class="grp">運用</div>
       <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>ダッシュボード</a>
-      <a href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6.4l8 1.2M17 9.6 12.8 16M11 16.4 6.8 8" stroke-linecap="round"/></svg>イシュー<span class="count">48</span></a>
-      <a class="on" href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg>レビュー待ち<span class="count">12</span></a>
-      <div class="grp">配信</div>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" stroke-linejoin="round"/></svg>キュレーション<span class="soon-tag">準備中</span></a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
-      <a href="publish.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V4m0 0L8 8m4-4 4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke-linecap="round"/></svg>D1へ公開</a>
+      <a href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>コンテンツ<span class="count">1,240</span></a>
+      <a class="on" href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4" stroke-linecap="round"/><circle cx="12" cy="16.6" r=".6" fill="currentColor" stroke="none"/></svg>要確認<span class="count">18</span></a>
+      <div class="grp">自動化</div>
+      <a href="auto-review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>自動レビュー</a>
       <div class="grp">カタログ</div>
-      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体・カタログ</a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン<span class="soon-tag">準備中</span></a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9l7-6 9 6-7 6z" stroke-linejoin="round"/><path d="M4 9v7l7 5 9-6V9" stroke-linejoin="round"/></svg>語彙・アセット<span class="soon-tag">準備中</span></a>
-      <div class="grp">分析</div>
+      <a href="regions.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン</a>
+      <a href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体</a>
+      <div class="grp">その他</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
       <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/></svg>アナリティクス<span class="soon-tag">準備中</span></a>
     </nav>
     <div class="foot"><div class="av">C</div><div class="who"><b>編集者</b><span>solo · admin</span></div></div>
@@ -82,166 +89,240 @@
   <!-- ═══ Main ═══ -->
   <main class="main">
     <div class="topbar">
-      <div class="crumbs"><b>レビュー待ち</b></div>
+      <div class="crumbs"><b>要確認</b></div>
       <div class="grow"></div>
       <div class="region"><span class="flag"></span>INTL <span class="muted">▾</span></div>
-      <div class="pubchip"><span class="d"></span><b>12</b> 件がレビュー待ち</div>
     </div>
 
     <div class="page">
       <div class="phead">
-        <div class="t"><h1>レビュー待ち</h1><p>生成された因果・意見コンテンツを、公開前に承認・編集・却下します。</p></div>
+        <div class="t">
+          <h1>要確認</h1>
+          <p>自動レビューが基準を満たさず保留した例外だけ。人はここだけを見て、公開・編集・破棄する。</p>
+        </div>
         <div class="actions">
-          <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4" stroke-linecap="round"/></svg>絞り込み</button>
-          <button class="btn btn--primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg>一括承認</button>
+          <a class="btn" href="auto-review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>しきい値を調整</a>
         </div>
       </div>
 
-      <div class="rvwrap">
-        <!-- ── LEFT: the queue ── -->
-        <div>
-          <div class="filters">
-            <span class="fchip on">すべて <span class="mono">12</span></span>
-            <span class="fchip">ノード <span class="mono">5</span></span>
-            <span class="fchip">意見マップ <span class="mono">3</span></span>
-            <span class="fchip">framing <span class="mono">4</span></span>
-            <span style="width:14px"></span>
-            <span class="mono muted" style="font-size:11px">実行:</span>
-            <span class="fchip on">run #418</span>
-            <span class="fchip">すべての実行</span>
+      <!-- どのチェックで引っかかったかで絞り込む -->
+      <div class="filters">
+        <button class="fchip on" data-f="all">すべて <span class="mono">18</span></button>
+        <button class="fchip" data-f="source">ソース不合格 <span class="mono">5</span></button>
+        <button class="fchip" data-f="cause">因果 妥当性低 <span class="mono">4</span></button>
+        <button class="fchip" data-f="stance">スタンス確度低 <span class="mono">3</span></button>
+        <button class="fchip" data-f="dup">重複の疑い <span class="mono">4</span></button>
+        <button class="fchip" data-f="low">低スコア <span class="mono">2</span></button>
+      </div>
+
+      <div class="exwrap">
+
+        <!-- LEFT：保留された例外リスト -->
+        <div class="panel">
+          <div class="panel-h">
+            <h2>保留された例外</h2>
+            <span class="r">自動公開の基準未満・18件</span>
           </div>
+          <div class="cutline"><b>▼ 自動公開ライン未満</b>（合計 85 未満／必須チェック不合格）</div>
+          <div class="exlist">
 
-          <div class="qlist">
-            <!-- causal nodes -->
-            <div class="qcard cause sel" onclick="selItem(this)">
-              <div class="qb">
-                <div class="r1"><span class="tag tag--cause">原因ノード · 事実</span><span class="tt">日米の大きな金利差</span></div>
-                <div class="meta"><span>円、1ドル160円突破…</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>source_documents 3件</span></div>
+            <button class="excard sel" data-i="0">
+              <div class="top">
+                <div class="ttl">停戦交渉が土壇場で停滞、双方が条件を再提示</div>
+                <span class="score score--lo"><span class="bar"><i style="width:61%"></i></span><span class="n">61</span></span>
               </div>
-              <span class="conf">78%</span>
-              <span class="pill pill--pending st"><span class="dot"></span>レビュー待ち</span>
-            </div>
+              <div class="meta">国際 · 生成 <span class="by by--auto">自動</span> · 8分前</div>
+              <div class="checks">
+                <span class="check check--fail">ソース不合格</span>
+                <span class="check check--warn">重複の疑い</span>
+              </div>
+            </button>
 
-            <div class="qcard future" onclick="selItem(this)">
-              <div class="qb">
-                <div class="r1"><span class="tag tag--future">未来ノード · 予測</span><span class="tt">輸入物価高で家計を圧迫</span></div>
-                <div class="meta"><span>円、1ドル160円突破…</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>source_documents 2件</span></div>
+            <button class="excard" data-i="1">
+              <div class="top">
+                <div class="ttl">欧州議会選挙の結果で連立の構図が塗り替わる</div>
+                <span class="score score--mid"><span class="bar"><i style="width:72%"></i></span><span class="n">72</span></span>
               </div>
-              <span class="conf">72%</span>
-              <span class="pill pill--pending st"><span class="dot"></span>レビュー待ち</span>
-            </div>
+              <div class="meta">政治 · 生成 <span class="by by--auto">自動</span> · 14分前</div>
+              <div class="checks">
+                <span class="check check--fail">因果 妥当性低</span>
+              </div>
+            </button>
 
-            <div class="qcard disputed" onclick="selItem(this)">
-              <div class="qb">
-                <div class="r1"><span class="tag tag--disputed">諸説あり</span><span class="tt">投機筋の円売り</span></div>
-                <div class="meta"><span>円、1ドル160円突破…</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>source_documents 1件</span></div>
+            <button class="excard" data-i="2">
+              <div class="top">
+                <div class="ttl">首都圏で記録的な大雨、交通網に広範な影響</div>
+                <span class="score score--mid"><span class="bar"><i style="width:74%"></i></span><span class="n">74</span></span>
               </div>
-              <span class="conf">30%</span>
-              <span class="pill pill--pending st"><span class="dot"></span>レビュー待ち</span>
-            </div>
+              <div class="meta">災害 · 生成 <span class="by by--auto">自動</span> · 22分前</div>
+              <div class="checks">
+                <span class="check check--warn">重複の疑い</span>
+              </div>
+            </button>
 
-            <div class="qcard future" onclick="selItem(this)">
-              <div class="qb">
-                <div class="r1"><span class="tag tag--future">未来ノード · 予測</span><span class="tt">輸出・観光に追い風</span></div>
-                <div class="meta"><span>円、1ドル160円突破…</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>source_documents 2件</span></div>
+            <button class="excard" data-i="3">
+              <div class="top">
+                <div class="ttl">中央銀行が利上げを示唆、市場は反応を織り込みへ</div>
+                <span class="score score--mid"><span class="bar"><i style="width:70%"></i></span><span class="n">70</span></span>
               </div>
-              <span class="conf">55%</span>
-              <span class="pill pill--edited st"><span class="dot"></span>編集済</span>
-            </div>
+              <div class="meta">経済 · 生成 <span class="by by--auto">自動</span> · 31分前</div>
+              <div class="checks">
+                <span class="check check--warn">スタンス確度低</span>
+                <span class="check check--warn">因果 妥当性低</span>
+              </div>
+            </button>
 
-            <div class="qcard cause" onclick="selItem(this)">
-              <div class="qb">
-                <div class="r1"><span class="tag tag--cause">原因ノード · 背景</span><span class="tt">日銀が利上げに慎重</span></div>
-                <div class="meta"><span>円、1ドル160円突破…</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>source_documents 2件</span></div>
+            <button class="excard" data-i="4">
+              <div class="top">
+                <div class="ttl">大手テック各社、規制案をめぐり見解が割れる</div>
+                <span class="score score--mid"><span class="bar"><i style="width:73%"></i></span><span class="n">73</span></span>
               </div>
-              <span class="conf">70%</span>
-              <span class="pill pill--pending st"><span class="dot"></span>レビュー待ち</span>
-            </div>
+              <div class="meta">テック · 生成 <span class="by by--auto">自動</span> · 39分前</div>
+              <div class="checks">
+                <span class="check check--fail">スタンス確度低</span>
+              </div>
+            </button>
 
-            <!-- opinion maps -->
-            <div class="qcard" onclick="selItem(this)">
-              <div class="qb">
-                <div class="r1"><span class="pill pill--soft">意見マップ</span><span class="tt">円安をどう評価するか</span></div>
-                <div class="meta"><span>円、1ドル160円突破… · 注目ノード</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>媒体 24件</span></div>
+            <button class="excard" data-i="5">
+              <div class="top">
+                <div class="ttl">新興国通貨に売り圧力、資本流出の懸念が拡大</div>
+                <span class="score score--lo"><span class="bar"><i style="width:64%"></i></span><span class="n">64</span></span>
               </div>
-              <span class="conf">—</span>
-              <span class="pill pill--pending st"><span class="dot"></span>レビュー待ち</span>
-            </div>
+              <div class="meta">経済 · 生成 <span class="by by--auto">自動</span> · 46分前</div>
+              <div class="checks">
+                <span class="check check--fail">ソース不合格</span>
+                <span class="check check--warn">低スコア</span>
+              </div>
+            </button>
 
-            <div class="qcard" onclick="selItem(this)">
-              <div class="qb">
-                <div class="r1"><span class="pill pill--soft">意見マップ</span><span class="tt">コストを誰が負担すべきか</span></div>
-                <div class="meta"><span>円、1ドル160円突破… · 輸入物価高</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>媒体 11件</span></div>
+            <button class="excard" data-i="6">
+              <div class="top">
+                <div class="ttl">大規模データ漏えい、影響範囲は依然調査中</div>
+                <span class="score score--mid"><span class="bar"><i style="width:71%"></i></span><span class="n">71</span></span>
               </div>
-              <span class="conf">—</span>
-              <span class="pill pill--pending st"><span class="dot"></span>レビュー待ち</span>
-            </div>
+              <div class="meta">テック · 生成 <span class="by by--auto">自動</span> · 55分前</div>
+              <div class="checks">
+                <span class="check check--fail">ソース不合格</span>
+              </div>
+            </button>
 
-            <!-- framings -->
-            <div class="qcard" onclick="selItem(this)">
-              <div class="qb">
-                <div class="r1"><span class="pill pill--soft">framing</span><span class="tt">「家計は限界に…」</span></div>
-                <div class="meta"><span>くらし新報 · 是正派</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>source_documents 1件</span></div>
+            <button class="excard" data-i="7">
+              <div class="top">
+                <div class="ttl">国境地帯で衝突が再燃、停戦の枠組みに揺らぎ</div>
+                <span class="score score--lo"><span class="bar"><i style="width:66%"></i></span><span class="n">66</span></span>
               </div>
-              <span class="conf">—</span>
-              <span class="pill pill--pending st"><span class="dot"></span>レビュー待ち</span>
-            </div>
+              <div class="meta">国際 · 生成 <span class="by by--auto">自動</span> · 1時間前</div>
+              <div class="checks">
+                <span class="check check--warn">重複の疑い</span>
+                <span class="check check--warn">因果 妥当性低</span>
+              </div>
+            </button>
 
-            <div class="qcard" onclick="selItem(this)">
-              <div class="qb">
-                <div class="r1"><span class="pill pill--soft">framing</span><span class="tt">「輸出企業には追い風…」</span></div>
-                <div class="meta"><span>マネー速報 · 容認派</span><span class="sep">·</span><span>run #418</span><span class="sep">·</span><span>source_documents 1件</span></div>
-              </div>
-              <span class="conf">—</span>
-              <span class="pill pill--rejected st"><span class="dot"></span>却下</span>
-            </div>
           </div>
         </div>
 
-        <!-- ── RIGHT: review detail / provenance ── -->
-        <div class="inspector">
-          <div class="insp-h"><span class="tag tag--cause">原因ノード · 事実</span><h3>日米の大きな金利差</h3></div>
+        <!-- RIGHT：例外詳細（sticky） -->
+        <div class="inspector" id="detail">
+          <div class="insp-h">
+            <div class="k"><span class="check check--fail" style="font-size:8.5px">要確認</span> 例外の詳細</div>
+            <h3 id="d-title">停戦交渉が土壇場で停滞、双方が条件を再提示</h3>
+          </div>
           <div class="insp-b">
-            <div class="prov">
-              <b>extraction_run #418</b> による生成 · gpt-class<br>
-              モデル確信度 <b>0.78</b> · review_status <b>レビュー待ち</b><br>
-              source_documents: <b>3</b> · イシュー <b>円、1ドル160円突破…</b><br>
-              本日 06:52 取り込み · バッチ DB のみ（D1 未反映）
-            </div>
+            <p class="lbl">自動チェックの結果</p>
 
-            <div class="field"><label>タイトル (i18n)</label>
-              <div class="i18n"><div class="lc"><input class="input" value="A wide U.S.–Japan rate gap"><span class="lg">EN</span></div><div class="lc"><input class="input" value="日米の大きな金利差"><span class="lg">JA</span></div></div></div>
+            <div id="d-checks">
+              <div class="checkrow">
+                <div class="cr-main">
+                  <div class="cr-name">スペルチェッカー</div>
+                  <div class="cr-why">誤字・表記ゆれなし。合格。</div>
+                </div>
+                <div class="cr-right"><span class="score score--hi"><span class="n">94</span></span><span class="check check--pass">✓</span></div>
+              </div>
 
-            <div class="field"><label>説明 (i18n)</label>
-              <div class="i18n"><div class="lc"><textarea class="textarea" style="min-height:56px">U.S. rates high, Japan's low. The wider the gap, the more the yen gets sold.</textarea><span class="lg">EN</span></div><div class="lc"><textarea class="textarea" style="min-height:56px">米国が高金利・日本が低金利。差が開くほど円は売られやすい。</textarea><span class="lg">JA</span></div></div></div>
+              <div class="checkrow">
+                <div class="cr-main">
+                  <div class="cr-name">ソース照合</div>
+                  <div class="cr-why">「引用元URLが解決できない。裏取りに使えるソースが確認できませんでした。」</div>
+                </div>
+                <div class="cr-right"><span class="check check--fail">✗</span></div>
+              </div>
 
-            <div class="field"><label>確からしさ（この要因は本当か）</label>
-              <div class="range"><div class="bar"><i style="width:78%"></i><b style="left:78%"></b></div><span class="val">78</span></div></div>
+              <div class="checkrow">
+                <div class="cr-main">
+                  <div class="cr-name">因果妥当性</div>
+                  <div class="cr-why">原因→結果の筋は概ね妥当だが、根拠の一部が弱い。</div>
+                </div>
+                <div class="cr-right"><span class="score score--mid"><span class="n">72</span></span><span class="check check--warn">△</span></div>
+              </div>
 
-            <div class="field"><label>ソース抜粋 — 抽出元の記述</label>
-              <div class="excerpt">
-                <p>「円安の進行は、日米の金利差が異例なほど開いていることを映している。投資家がより高い利回りを海外に求めるため、円から資金が流出し続けている。」</p>
-                <cite>source_documents #7712 · 全国ニュース · 2026-07-03</cite>
+              <div class="checkrow">
+                <div class="cr-main">
+                  <div class="cr-name">スタンス確度</div>
+                  <div class="cr-why">陣営分類は確からしい。合格。</div>
+                </div>
+                <div class="cr-right"><span class="score score--hi"><span class="n">88</span></span><span class="check check--pass">✓</span></div>
+              </div>
+
+              <div class="checkrow">
+                <div class="cr-main">
+                  <div class="cr-name">重複・鮮度</div>
+                  <div class="cr-why">「直近48時間に類似イシューあり。既出の可能性。」</div>
+                </div>
+                <div class="cr-right"><span class="check check--warn">△</span></div>
               </div>
             </div>
+
+            <p class="lbl" style="margin-top:20px">本文プレビュー</p>
+            <div class="preview">
+              <div class="pv-t" id="d-pv-t">停戦交渉が土壇場で停滞、双方が条件を再提示</div>
+              <div class="pv-x" id="d-pv-x">両者は主要な論点で歩み寄りを見せていたが、最終局面で新たな条件が持ち出され、協議は停滞した。仲介国は継続を呼びかけている……</div>
+            </div>
           </div>
+
           <div class="reviewbar">
-            <button class="btn btn--danger btn--sm">却下</button>
-            <button class="btn btn--sm">編集</button>
-            <button class="btn btn--primary btn--sm">承認</button>
+            <a class="btn btn--primary" href="issues.html">公開する</a>
+            <a class="btn" href="issue-editor.html">編集</a>
+            <a class="btn btn--danger" href="review.html">破棄</a>
           </div>
+          <div class="insp-hint">しきい値と各エージェントの重みを「自動レビュー」で調整すると、ここに落ちてくる例外を減らせます。</div>
         </div>
+
       </div>
     </div>
   </main>
 </div>
 
 <script>
-  // Item selection (mock) — mirrors issue-editor's selNode
-  window.selItem=function(el){
-    document.querySelectorAll('.qcard').forEach(function(n){n.classList.remove('sel');});
-    el.classList.add('sel');
-  };
+  // 左リストの選択切替 → 右詳細のタイトル／プレビューを差し替え（モック）
+  var DATA = [
+    {t:"停戦交渉が土壇場で停滞、双方が条件を再提示", x:"両者は主要な論点で歩み寄りを見せていたが、最終局面で新たな条件が持ち出され、協議は停滞した。仲介国は継続を呼びかけている……"},
+    {t:"欧州議会選挙の結果で連立の構図が塗り替わる", x:"選挙結果を受け、既存の連立枠組みに見直しの動きが広がる。各党は主導権をめぐり駆け引きを続けている……"},
+    {t:"首都圏で記録的な大雨、交通網に広範な影響", x:"線状降水帯の発生により各地で冠水が相次ぎ、鉄道と道路に大規模な乱れが生じた。気象当局は警戒を続ける……"},
+    {t:"中央銀行が利上げを示唆、市場は反応を織り込みへ", x:"声明はインフレ抑制への強い姿勢を示した。市場は次回会合での追加利上げを一部織り込み始めている……"},
+    {t:"大手テック各社、規制案をめぐり見解が割れる", x:"新たな規制案に対し、企業側の反応は賛否に分かれた。事業モデルへの影響度が立場の違いを生んでいる……"},
+    {t:"新興国通貨に売り圧力、資本流出の懸念が拡大", x:"主要通貨に対する下落が続き、投資家のリスク回避姿勢が強まっている。当局は市場介入の可能性に言及した……"},
+    {t:"大規模データ漏えい、影響範囲は依然調査中", x:"漏えいの規模と経路については調査が続いており、影響を受けた利用者数は確定していない……"},
+    {t:"国境地帯で衝突が再燃、停戦の枠組みに揺らぎ", x:"局地的な交戦が報告され、これまでの停戦の枠組みに疑問符が付いた。関係国は自制を求めている……"}
+  ];
+  var cards = document.querySelectorAll('.excard');
+  cards.forEach(function(c){
+    c.addEventListener('click', function(){
+      cards.forEach(function(x){x.classList.remove('sel')});
+      c.classList.add('sel');
+      var d = DATA[+c.dataset.i] || DATA[0];
+      document.getElementById('d-title').textContent = d.t;
+      document.getElementById('d-pv-t').textContent = d.t;
+      document.getElementById('d-pv-x').textContent = d.x;
+    });
+  });
+  // フィルタチップ（見た目のみ）
+  var chips = document.querySelectorAll('.fchip');
+  chips.forEach(function(ch){
+    ch.addEventListener('click', function(){
+      chips.forEach(function(x){x.classList.remove('on')});
+      ch.classList.add('on');
+    });
+  });
 </script>
 </body>
 </html>

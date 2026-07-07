@@ -3,15 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clarisse 管理画面 — 媒体・カタログ</title>
+<title>Clarisse 管理画面 — 媒体</title>
 <link rel="stylesheet" href="../../theme.css">
 <link rel="stylesheet" href="admin.css">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<style>
+  /* 媒体マスタ行の小物 */
+  .rgn{display:inline-flex;align-items:center;gap:9px}
+  .rgn .n{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink)}
+  .rgn a{font-family:var(--mono);font-size:10px;color:var(--future);white-space:nowrap}
+  .rgn a:hover{text-decoration:underline}
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .cap{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7;
+    display:flex;align-items:flex-start;gap:8px;margin-top:14px;padding:0 2px}
+  .cap svg{width:14px;height:14px;flex:none;opacity:.7;margin-top:2px}
+  .cap a{color:var(--future);font-weight:600}
+  .cap a:hover{text-decoration:underline}
+</style>
 </head>
 <body>
 <div class="app">
 
-  <!-- ═══ Sidebar ═══ -->
+  <!-- ═══ Sidebar（新IA・全画面共通） ═══ -->
   <aside class="sidebar">
     <div class="brand">
       <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
@@ -20,183 +33,63 @@
         <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#E7E4DA" stroke-width="13" stroke-linecap="round"/>
         <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#E7E4DA" stroke-width="3" stroke-linecap="round"/>
       </svg>
-      <span class="wm">Clarisse</span>
-      <span class="env">CONSOLE</span>
+      <span class="wm">Clarisse</span><span class="env">CONSOLE</span>
     </div>
     <nav class="nav">
-      <div class="grp">コンテンツ</div>
+      <div class="grp">運用</div>
       <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>ダッシュボード</a>
-      <a href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6.4l8 1.2M17 9.6 12.8 16M11 16.4 6.8 8" stroke-linecap="round"/></svg>イシュー<span class="count">48</span></a>
-      <a href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg>レビュー待ち<span class="count">12</span></a>
-      <div class="grp">配信</div>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" stroke-linejoin="round"/></svg>キュレーション<span class="soon-tag">準備中</span></a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
-      <a href="publish.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V4m0 0L8 8m4-4 4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke-linecap="round"/></svg>D1へ公開</a>
+      <a href="issues.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>コンテンツ<span class="count">1,240</span></a>
+      <a href="review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4" stroke-linecap="round"/><circle cx="12" cy="16.6" r=".6" fill="currentColor" stroke="none"/></svg>要確認<span class="count">18</span></a>
+      <div class="grp">自動化</div>
+      <a href="auto-review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>自動レビュー</a>
       <div class="grp">カタログ</div>
-      <a class="on" href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体・カタログ</a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン<span class="soon-tag">準備中</span></a>
-      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9l7-6 9 6-7 6z" stroke-linejoin="round"/><path d="M4 9v7l7 5 9-6V9" stroke-linejoin="round"/></svg>語彙・アセット<span class="soon-tag">準備中</span></a>
-      <div class="grp">分析</div>
+      <a href="regions.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18" stroke-linecap="round"/></svg>リージョン</a>
+      <a class="on" href="outlets.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7" stroke-linecap="round"/></svg>媒体</a>
+      <div class="grp">その他</div>
+      <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6" stroke-linecap="round"/></svg>広告<span class="soon-tag">準備中</span></a>
       <a class="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/></svg>アナリティクス<span class="soon-tag">準備中</span></a>
     </nav>
-    <div class="foot">
-      <div class="av">C</div>
-      <div class="who"><b>編集者</b><span>solo · admin</span></div>
-    </div>
+    <div class="foot"><div class="av">C</div><div class="who"><b>編集者</b><span>solo · admin</span></div></div>
   </aside>
 
   <!-- ═══ Main ═══ -->
   <main class="main">
     <div class="topbar">
-      <div class="crumbs"><b>媒体・カタログ</b></div>
+      <div class="crumbs"><b>媒体</b></div>
       <div class="grow"></div>
-      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="イシュー・媒体・framing を検索…"></div>
+      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="コンテンツ・媒体を検索…"></div>
       <div class="region"><span class="flag"></span>INTL <span class="muted">▾</span></div>
-      <div class="pubchip"><span class="d"></span>D1へ未反映 <b>3</b>件</div>
     </div>
 
     <div class="page">
       <div class="phead">
-        <div class="t">
-          <h1>媒体・国別カタログ</h1>
-          <p>媒体ロスターは配信国ごと、因果の骨格はグローバル。各リージョンが参照する媒体を切り替える。</p>
-        </div>
+        <div class="t"><h1>媒体</h1><p>媒体マスタ。国別の on/off は各リージョンの詳細で管理する。</p></div>
         <div class="actions">
           <a class="btn btn--primary" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>媒体を追加</a>
         </div>
       </div>
 
-      <!-- ═══ SECTION 1 — Country catalog matrix (region_outlets) ═══ -->
-      <div class="panel">
-        <div class="panel-h">
-          <h2>国別カタログ — region_outlets</h2>
-          <span class="pill pill--soft">4 リージョン · 12 媒体</span>
-          <span class="r">many-to-many · is_active</span>
-        </div>
-        <div class="panel-b" style="padding:12px 18px 4px">
-          <p class="mono muted" style="font-size:11px;line-height:1.7;margin:0 0 4px">
-            各セルは <b>region_outlets.is_active</b> — 論理的なオン/オフで、削除では<b>ない</b>。オフにした媒体もカタログに残り、過去の framings も保持されるが、読者アプリの意見パネル・スペクトラム・「各媒体の見方」は、対象リージョンで<b>オン</b>の媒体だけを読む。
-          </p>
-        </div>
-        <div class="panel-b flush scroll-x">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>媒体</th>
-                <th style="text-align:center">INTL</th>
-                <th style="text-align:center">US</th>
-                <th style="text-align:center">JP</th>
-                <th style="text-align:center">GB</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- Wire service — active everywhere -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-wire.jpg" alt=""><div><div class="ttl">全国ニュース</div><div class="sub">通信社</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="GB"></button></td>
-              </tr>
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-money.jpg" alt=""><div><div class="ttl">マネー速報</div><div class="sub">経済メディア</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="GB"></button></td>
-              </tr>
-              <!-- Think tank — active across all -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-econ.jpg" alt=""><div><div class="ttl">経済研究所</div><div class="sub">シンクタンク</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="GB"></button></td>
-              </tr>
-              <!-- Analysis media — global, JP off -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-analysis.jpg" alt=""><div><div class="ttl">専門メディア</div><div class="sub">分析メディア</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="GB"></button></td>
-              </tr>
-              <!-- Everyday Living — mostly JP + INTL -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-living.jpg" alt=""><div><div class="ttl">くらし新報</div><div class="sub">全国紙</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="GB"></button></td>
-              </tr>
-              <!-- Fiscal Authority — government, JP + INTL -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-gov.jpg" alt=""><div><div class="ttl">財政当局より</div><div class="sub">政府系</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="GB"></button></td>
-              </tr>
-              <!-- Consumer Group — nonprofit, JP + INTL -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-consumer.jpg" alt=""><div><div class="ttl">消費者団体</div><div class="sub">NPO</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="GB"></button></td>
-              </tr>
-              <!-- Tourism Board — trade body, JP + INTL -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-tourism.jpg" alt=""><div><div class="ttl">観光協会</div><div class="sub">業界団体</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="GB"></button></td>
-              </tr>
-              <!-- Regional Business — local/business, JP + INTL -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-region.jpg" alt=""><div><div class="ttl">地域経済誌</div><div class="sub">地域メディア</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="GB"></button></td>
-              </tr>
-              <!-- Trade Press — industry media, US + GB + INTL, JP off -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-industry.jpg" alt=""><div><div class="ttl">業界紙</div><div class="sub">業界メディア</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="GB"></button></td>
-              </tr>
-              <!-- Cautious Column — opinion, US-only pull, off for JP -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-caution.jpg" alt=""><div><div class="ttl">慎重派コラム</div><div class="sub">オピニオン</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="GB"></button></td>
-              </tr>
-              <!-- Upbeat Column — opinion, US-only pull, off for JP -->
-              <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-positive.jpg" alt=""><div><div class="ttl">前向き派コラム</div><div class="sub">オピニオン</div></div></div></td>
-                <td style="text-align:center"><button class="sw on" aria-label="INTL"></button></td>
-                <td style="text-align:center"><button class="sw on" aria-label="US"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="JP"></button></td>
-                <td style="text-align:center"><button class="sw off" aria-label="GB"></button></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <!-- ツールバー：検索 + 種別フィルタ -->
+      <div class="toolbar">
+        <div class="searchbox"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="媒体名・ドメインで検索…"></div>
+        <select class="selectmini">
+          <option>種別：すべて</option>
+          <option>通信社</option>
+          <option>経済メディア</option>
+          <option>シンクタンク</option>
+          <option>分析メディア</option>
+          <option>全国紙</option>
+          <option>政府系</option>
+          <option>NPO</option>
+          <option>業界団体</option>
+          <option>地域メディア</option>
+          <option>業界メディア</option>
+          <option>オピニオン</option>
+        </select>
       </div>
 
-      <!-- ═══ SECTION 2 — All outlets master table ═══ -->
-      <div class="panel" style="margin-top:22px">
-        <div class="panel-h">
-          <h2>媒体一覧</h2>
-          <span class="pill pill--soft">12 媒体</span>
-          <span class="r">master · outlet_type × domain</span>
-        </div>
+      <!-- 媒体マスタ（マトリクスなし） -->
+      <div class="panel">
         <div class="panel-b flush scroll-x">
           <table class="table">
             <thead>
@@ -204,7 +97,7 @@
                 <th>媒体</th>
                 <th>種別</th>
                 <th>ドメイン</th>
-                <th style="text-align:right">有効リージョン</th>
+                <th>有効リージョン</th>
                 <th></th>
               </tr>
             </thead>
@@ -212,104 +105,112 @@
               <tr>
                 <td><div class="rowflex"><img class="thumb" src="../../assets/src-wire.jpg" alt=""><div><div class="ttl">全国ニュース</div><div class="sub">national-wire</div></div></div></td>
                 <td><span class="pill pill--soft">通信社</span></td>
-                <td class="mono muted">nationalwire.example</td>
-                <td class="mono num">4</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">national-wire.example</td>
+                <td><span class="rgn"><span class="n">9</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-money.jpg" alt=""><div><div class="ttl">マネー速報</div><div class="sub">market-wire</div></div></div></td>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-money.jpg" alt=""><div><div class="ttl">マネー速報</div><div class="sub">money-flash</div></div></div></td>
                 <td><span class="pill pill--soft">経済メディア</span></td>
-                <td class="mono muted">marketwire.example</td>
-                <td class="mono num">4</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">money-flash.example</td>
+                <td><span class="rgn"><span class="n">7</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-econ.jpg" alt=""><div><div class="ttl">経済研究所</div><div class="sub">economics-lab</div></div></div></td>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-econ.jpg" alt=""><div><div class="ttl">経済研究所</div><div class="sub">econ-institute</div></div></div></td>
                 <td><span class="pill pill--soft">シンクタンク</span></td>
-                <td class="mono muted">econlab.example</td>
-                <td class="mono num">4</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">econ-institute.example</td>
+                <td><span class="rgn"><span class="n">5</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-analysis.jpg" alt=""><div><div class="ttl">専門メディア</div><div class="sub">specialist-media</div></div></div></td>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-analysis.jpg" alt=""><div><div class="ttl">専門メディア</div><div class="sub">analysis-desk</div></div></div></td>
                 <td><span class="pill pill--soft">分析メディア</span></td>
-                <td class="mono muted">specialist.example</td>
-                <td class="mono num">3</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">analysis-desk.example</td>
+                <td><span class="rgn"><span class="n">6</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-living.jpg" alt=""><div><div class="ttl">くらし新報</div><div class="sub">everyday-living</div></div></div></td>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-living.jpg" alt=""><div><div class="ttl">くらし新報</div><div class="sub">kurashi-news</div></div></div></td>
                 <td><span class="pill pill--soft">全国紙</span></td>
-                <td class="mono muted">everydayliving.example</td>
-                <td class="mono num">2</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">kurashi-news.example</td>
+                <td><span class="rgn"><span class="n">8</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
                 <td><div class="rowflex"><img class="thumb" src="../../assets/src-gov.jpg" alt=""><div><div class="ttl">財政当局より</div><div class="sub">fiscal-authority</div></div></div></td>
                 <td><span class="pill pill--soft">政府系</span></td>
-                <td class="mono muted">fiscal.example.gov</td>
-                <td class="mono num">2</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">fiscal-authority.example</td>
+                <td><span class="rgn"><span class="n">4</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-consumer.jpg" alt=""><div><div class="ttl">消費者団体</div><div class="sub">consumer-group</div></div></div></td>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-consumer.jpg" alt=""><div><div class="ttl">消費者団体</div><div class="sub">consumer-union</div></div></div></td>
                 <td><span class="pill pill--soft">NPO</span></td>
-                <td class="mono muted">consumergroup.example</td>
-                <td class="mono num">2</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">consumer-union.example</td>
+                <td><span class="rgn"><span class="n">3</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
                 <td><div class="rowflex"><img class="thumb" src="../../assets/src-tourism.jpg" alt=""><div><div class="ttl">観光協会</div><div class="sub">tourism-board</div></div></div></td>
                 <td><span class="pill pill--soft">業界団体</span></td>
-                <td class="mono muted">tourismboard.example</td>
-                <td class="mono num">2</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">tourism-board.example</td>
+                <td><span class="rgn"><span class="n">6</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-region.jpg" alt=""><div><div class="ttl">地域経済誌</div><div class="sub">regional-business</div></div></div></td>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-region.jpg" alt=""><div><div class="ttl">地域経済誌</div><div class="sub">regional-econ</div></div></div></td>
                 <td><span class="pill pill--soft">地域メディア</span></td>
-                <td class="mono muted">regionalbiz.example</td>
-                <td class="mono num">2</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">regional-econ.example</td>
+                <td><span class="rgn"><span class="n">2</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-industry.jpg" alt=""><div><div class="ttl">業界紙</div><div class="sub">trade-press</div></div></div></td>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-industry.jpg" alt=""><div><div class="ttl">業界紙</div><div class="sub">industry-times</div></div></div></td>
                 <td><span class="pill pill--soft">業界メディア</span></td>
-                <td class="mono muted">tradepress.example</td>
-                <td class="mono num">3</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">industry-times.example</td>
+                <td><span class="rgn"><span class="n">5</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-caution.jpg" alt=""><div><div class="ttl">慎重派コラム</div><div class="sub">cautious-column</div></div></div></td>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-caution.jpg" alt=""><div><div class="ttl">慎重派コラム</div><div class="sub">caution-column</div></div></div></td>
                 <td><span class="pill pill--soft">オピニオン</span></td>
-                <td class="mono muted">cautiouscolumn.example</td>
-                <td class="mono num">2</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">caution-column.example</td>
+                <td><span class="rgn"><span class="n">7</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
               <tr>
-                <td><div class="rowflex"><img class="thumb" src="../../assets/src-positive.jpg" alt=""><div><div class="ttl">前向き派コラム</div><div class="sub">upbeat-column</div></div></div></td>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-positive.jpg" alt=""><div><div class="ttl">前向き派コラム</div><div class="sub">positive-column</div></div></div></td>
                 <td><span class="pill pill--soft">オピニオン</span></td>
-                <td class="mono muted">upbeatcolumn.example</td>
-                <td class="mono num">2</td>
-                <td><a class="btn btn--sm rowact" href="#">編集</a></td>
+                <td class="mono muted">positive-column.example</td>
+                <td><span class="rgn"><span class="n">7</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
+              </tr>
+              <tr>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-wire.jpg" alt=""><div><div class="ttl">国際通信</div><div class="sub">global-wire</div></div></div></td>
+                <td><span class="pill pill--soft">通信社</span></td>
+                <td class="mono muted">global-wire.example</td>
+                <td><span class="rgn"><span class="n">9</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
+              </tr>
+              <tr>
+                <td><div class="rowflex"><img class="thumb" src="../../assets/src-analysis.jpg" alt=""><div><div class="ttl">市場分析ノート</div><div class="sub">market-notes</div></div></div></td>
+                <td><span class="pill pill--soft">分析メディア</span></td>
+                <td class="mono muted">market-notes.example</td>
+                <td><span class="rgn"><span class="n">4</span><a href="regions.html">→ リージョン</a></span></td>
+                <td><a class="btn btn--sm" href="#">編集</a></td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
 
+      <div class="cap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg>
+        <span>ここは媒体そのものの台帳。どのリージョンで配信するかの割り当ては<a href="regions.html">各リージョンの詳細</a>で行う。媒体が増えても一覧が肥大しないよう、この画面はシンプルに保つ。</span>
+      </div>
     </div>
   </main>
 </div>
-
-<script>
-  // Soft on/off toggle for region_outlets cells (mock).
-  document.querySelectorAll('.sw').forEach(function (sw) {
-    sw.addEventListener('click', function () {
-      sw.classList.toggle('on');
-      sw.classList.toggle('off');
-    });
-  });
-</script>
 </body>
 </html>
