@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "specs/**"
+      - "design/**"
       - "scripts/build-pages.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -32,13 +32,7 @@ jobs:
         with:
           node-version: 22
 
-      # specs 用に node 環境をリポジトリへ用意したくないので、
-      # ビルドに必要な依存は Actions 上で都度インストールする。
-      - name: Install build dependencies
-        run: |
-          npm init -y
-          npm install --no-save react@18 react-dom@18 esbuild@0.24
-
+      # design/ を dist/ へ複製するだけの純粋な静的ビルド（依存なし）。
       - name: Build static site
         run: node scripts/build-pages.mjs
 
