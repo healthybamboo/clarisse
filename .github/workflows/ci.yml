@@ -1,0 +1,43 @@
+name: CI (lint + typecheck + test)
+
+# 品質ゲート: Biome lint / 型チェック / ユニットテスト。赤ならマージ不可の想定。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint (Biome)
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test
+
+  # 使い捨て PR e2e は main に残さない。マージ前に削除する運用の backstop。
+  pr-e2e-clean:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure e2e/pr has no leftover disposable specs
+        run: |
+          if ls e2e/pr/*.spec.ts >/dev/null 2>&1; then
+            echo "::error::e2e/pr/ に使い捨て PR spec が残っています。マージ前に削除してください。"
+            exit 1
+          fi
+          echo "e2e/pr clean."

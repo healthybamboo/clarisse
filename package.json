@@ -1,0 +1,33 @@
+{
+  "name": "clarisse",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm db:up && pnpm db:init && concurrently -k -n web,admin -c cyan,magenta \"pnpm --filter clarisse-web dev\" \"pnpm --filter clarisse-admin dev\"",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && pnpm db:up",
+    "db:init": "pnpm --filter clarisse-web d1:migrate",
+    "build": "pnpm --filter clarisse-web build",
+    "test": "pnpm -r --filter=!clarisse-e2e test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
+    "format": "biome format --write",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "e2e": "pnpm --filter clarisse-e2e test",
+    "e2e:pr": "bash e2e/scripts/prVerify.sh",
+    "agents": "apm compile --target claude,agents",
+    "deploy:staging": "pnpm --filter clarisse-web deploy:staging",
+    "deploy:production": "pnpm --filter clarisse-web deploy:production"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.2",
+    "concurrently": "^9.1.0"
+  }
+}

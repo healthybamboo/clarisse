@@ -1,0 +1,64 @@
+name: E2E (PR checks)
+
+# PR の CI でのみ実行。e2e/pr/ の“使い捨て”スペック（その PR 固有の動作確認）を
+# 動画つきで回し、録画をアーティファクト化する。レビュアーは動画を見るだけで動作確認できる。
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-pr:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: clarisse
+          MARIADB_DATABASE: clarisse_admin
+          MARIADB_USER: clarisse
+          MARIADB_PASSWORD: clarisse
+        ports:
+          - "3307:3306"
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=12
+    env:
+      MARIADB_HOST: 127.0.0.1
+      MARIADB_PORT: "3307"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # MariaDB schema は admin 起動時に Drizzle migration が自動適用する（init.sql は廃止）。
+      - name: Migrate local D1
+        run: pnpm --filter clarisse-web d1:migrate
+
+      - name: Install Playwright (chromium)
+        run: pnpm --filter clarisse-e2e exec playwright install --with-deps chromium
+
+      # この PR が e2e/pr/ に使い捨てスペックを置いていれば実行。無ければ何もしない（サーバも起動しない）。
+      - name: Run disposable PR e2e (with video)
+        run: |
+          if ls e2e/pr/*.spec.ts >/dev/null 2>&1; then
+            pnpm --filter clarisse-e2e test:pr
+          else
+            echo "この PR に使い捨て e2e (e2e/pr/*.spec.ts) はありません — スキップ。"
+          fi
+
+      # 録画/トレースをアーティファクト化 → レビュアーは手で動作確認せず動画を見るだけ。
+      - name: Upload PR e2e recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-e2e-recording
+          path: e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
