@@ -152,6 +152,12 @@ worker-configuration.d.ts
 # compiled AGENTS.md / CLAUDE.md ARE committed so clones need no build step.
 apm_modules/
 
+# Playwright local artifacts (録画/トレース/レポート。CI はアーティファクトに上げる。コミットしない)
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
 # infra secrets / local inventories (never commit real values)
 infra/k3s/secrets.yaml
 infra/ansible/inventory.ini
