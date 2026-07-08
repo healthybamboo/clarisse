@@ -1,0 +1,15 @@
+---
+// 汎用ステータスバッジ（ドット + ラベル）。
+import styles from "./StatusBadge.module.css";
+
+interface Props {
+  ok: boolean;
+  label: string;
+}
+const { ok, label } = Astro.props;
+---
+
+<span class={`${styles.status} ${ok ? styles.ok : styles.bad}`}>
+  <span class={styles.dot}></span>
+  {label}
+</span>

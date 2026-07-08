@@ -1,0 +1,41 @@
+.brand {
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: 26px;
+  margin: 6px 0 20px;
+  font-weight: 600;
+}
+
+.meta {
+  margin: 14px 0 28px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.err {
+  border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line));
+  border-radius: 12px;
+  padding: 18px;
+  color: #f0b7a0;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+}
+
+.footer {
+  margin-top: 40px;
+  color: #6f6a61;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}

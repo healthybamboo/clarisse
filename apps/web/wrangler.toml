@@ -1,0 +1,60 @@
+# Clarisse リーダー（Astro SSR on Cloudflare Workers）
+# - astro build が ./dist/_worker.js と静的アセットを出力する
+# - D1 バインディング DB は Astro.locals.runtime.env.DB から参照
+#
+# 事前準備（Cloudflare 側・ローカル or CI）:
+#   npx wrangler d1 create clarisse         # 本番用 D1 → database_id を下に貼る
+#   npx wrangler d1 create clarisse-stg      # ステージング用 D1 → 同上
+#   npx wrangler d1 execute clarisse     --file db/schema.sql --remote
+#   npx wrangler d1 execute clarisse-stg --file db/schema.sql --remote
+#   npx wrangler secret put BASIC_AUTH --env production   # 値は "user:pass"（任意）
+#   npx wrangler secret put BASIC_AUTH --env staging
+#
+# ローカル:
+#   pnpm --filter clarisse-web d1:migrate   # ローカル D1 に migration 適用（@clarisse/db）
+#   npm run dev         # astro dev（platformProxy 経由でローカル D1 を使用）
+#   npm run build && npm run preview   # 本番同等（wrangler dev）で確認
+# スキーマは @clarisse/db（Drizzle）が唯一の正。migrations_dir がその生成物を指す。
+
+name = "clarisse"
+main = "./dist/_worker.js/index.js"
+compatibility_date = "2025-05-05"
+compatibility_flags = ["nodejs_compat"]
+
+# 静的アセット（Astro のクライアント出力）。dist 内の _worker.js / _routes.json は自動除外される。
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+# デフォルト環境（= ローカル dev / wrangler dev 用）の D1。
+# migrations_dir は @clarisse/db（Drizzle 生成）を指す。
+[[d1_databases]]
+binding = "DB"
+database_name = "clarisse"
+database_id = "REPLACE_WITH_PRODUCTION_D1_ID"
+migrations_dir = "../../packages/db/migrations/d1"
+
+# ── 本番: clarisse.news ──
+[env.production]
+name = "clarisse"
+routes = [
+  { pattern = "clarisse.news/*", zone_name = "clarisse.news" },
+  { pattern = "www.clarisse.news/*", zone_name = "clarisse.news" },
+]
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "clarisse"
+database_id = "REPLACE_WITH_PRODUCTION_D1_ID"
+migrations_dir = "../../packages/db/migrations/d1"
+
+# ── ステージング: stg.clarisse.news ──
+[env.staging]
+name = "clarisse-stg"
+routes = [
+  { pattern = "stg.clarisse.news/*", zone_name = "clarisse.news" },
+]
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "clarisse-stg"
+database_id = "REPLACE_WITH_STAGING_D1_ID"
+migrations_dir = "../../packages/db/migrations/d1"
