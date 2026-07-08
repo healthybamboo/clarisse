@@ -1,0 +1,16 @@
+# コピーして group_vars/all.yml を作り実値を入れる（gitignore 済み）。
+# 機密は ansible-vault で暗号化推奨: ansible-vault encrypt group_vars/all.yml
+---
+# MariaDB（source-of-truth）
+mariadb_root_password: "change-me-root"
+mariadb_database: "clarisse_admin"
+mariadb_user: "clarisse"
+mariadb_password: "change-me"
+
+# admin が本番 D1 へ publish するための Cloudflare 認証
+cloudflare_api_token: "cf-api-token-with-d1-edit"
+cloudflare_account_id: "cf-account-id"
+
+# イメージ設定
+clarisse_image_tag: "clarisse-admin:latest"
+clarisse_image_platform: "linux/arm64" # ラズパイなら arm64

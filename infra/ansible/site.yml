@@ -1,0 +1,17 @@
+# Clarisse admin を自宅 k3s に用意する一連。
+#   ansible-playbook site.yml                 # k3s 導入 + admin デプロイ
+#   ansible-playbook site.yml --tags deploy   # デプロイのみ
+---
+- name: Provision k3s node
+  hosts: k3s
+  become: true
+  roles:
+    - role: k3s
+      tags: ["k3s", "provision"]
+
+- name: Deploy Clarisse admin (MariaDB + admin service)
+  hosts: k3s
+  become: true
+  roles:
+    - role: clarisse_admin
+      tags: ["deploy"]

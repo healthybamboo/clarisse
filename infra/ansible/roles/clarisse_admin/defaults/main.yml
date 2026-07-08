@@ -1,0 +1,7 @@
+---
+# 制御ノード上のリポジトリルート（この playbook から見た相対）
+clarisse_repo_root: "{{ playbook_dir }}/../.."
+clarisse_image_tag: "clarisse-admin:latest"
+clarisse_image_platform: "linux/arm64"
+clarisse_image_tar: "/tmp/clarisse-admin-image.tar"
+clarisse_remote_dir: "/opt/clarisse/k3s"
