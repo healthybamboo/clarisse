@@ -7,4 +7,3 @@ resources:
   - admin.yaml
   # secrets は環境依存のためここには含めない。
   # 手動: cp secrets.example.yaml secrets.yaml && 値を入れて kubectl apply -f secrets.yaml
-  # もしくは infra/ansible が Vault から生成・適用する。

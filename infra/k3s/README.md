@@ -49,7 +49,6 @@ kubectl apply -k infra/k3s
 
 ## 更新フロー
 `apps/admin` を更新 → イメージ再ビルド＆import → `kubectl -n clarisse rollout restart deploy/clarisse-admin`。
-（`infra/ansible` に一連を playbook 化してある。）
 
 ## バックアップ
 MariaDB は `mariadb` StatefulSet の PVC（`data-mariadb-0`）に永続化。`mariadb-dump` を cron/Job で

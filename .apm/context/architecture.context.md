@@ -16,7 +16,6 @@ apps/admin       admin  (Hono Node + MariaDB)
 packages/domain  @clarisse/domain — 純粋なドメイン層（I/O なし）
 packages/db      @clarisse/db     — 永続化（Drizzle スキーマ/migration/マッパ/reader read/publish 組立）
 infra/k3s        admin の k3s manifests + Dockerfile
-infra/ansible    k3s 導入 & デプロイ playbook
 ```
 
 ## 技術スタックの制約（ユーザー確定事項）
@@ -28,6 +27,6 @@ infra/ansible    k3s 導入 & デプロイ playbook
 ## デプロイ
 - reader: GitHub Actions。`vX.X.X` タグ→本番 clarisse.news／`main` push(`apps/web/**`)→stg.clarisse.news。
 - admin: イメージを **GHCR（ghcr.io）へ push**（**arm64 必須** — ラズパイ向け）。自宅 k3s の
-  **self-hosted runner** がそのイメージを pull してデプロイする（`infra/k3s` / `infra/ansible`）。
+  **self-hosted runner** がそのイメージを pull してデプロイする（`infra/k3s`）。
   admin は `D1_TARGET=remote` で本番 D1 へ publish。
 - GitHub Pages: `design/` のデザインモックのみ（参照用・非アプリ）。

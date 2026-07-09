@@ -13,7 +13,6 @@ packages/
   db/            @clarisse/db     — 永続化層（Drizzle スキーマ / migration / マッパ / reader read / publish 組立）
 infra/           インフラ as code
   k3s/           admin を自宅 k3s に載せる manifests + Dockerfile
-  ansible/       k3s 導入 & admin デプロイの playbook
 docker-compose.yml  ローカル開発用 MariaDB（開発オーケストレーション）
 design/          デザインモック（デプロイ対象外・参照用）
 
@@ -69,8 +68,7 @@ GitHub Actions。詳細は `apps/web/wrangler.toml` の手順コメント参照�
 
 ## admin のデプロイ（自宅 k3s）
 admin は Cloudflare には載せず、自宅 k3s で運用（MariaDB も同じ namespace）。
-- 手動: `infra/k3s/README.md`（イメージ build→import→`kubectl apply -k infra/k3s`）
-- 自動: `infra/ansible/README.md`（`ansible-playbook site.yml` で k3s 導入＋デプロイ）
+- 手順: `infra/k3s/README.md`（イメージ build→import→`kubectl apply -k infra/k3s`）
 
 publish はローカルも本番も `wrangler d1 execute`。k3s の admin は `D1_TARGET=remote` で
 本番 D1 へ書く（要 `apps/admin/wrangler.toml` の `database_id` と Cloudflare トークン）。
