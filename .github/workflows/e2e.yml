@@ -1,16 +1,18 @@
-name: E2E (PR checks)
+name: E2E (main regression)
 
-# PR の CI でのみ実行。e2e/pr/ の“使い捨て”スペック（その PR 固有の動作確認）を
-# 動画つきで回し、録画をアーティファクト化する。レビュアーは動画を見るだけで動作確認できる。
+# 永続化向けの“ガチ”E2E（回帰）。main にマージされたときに 1 回だけ回す。
+# e2e/{web,admin}/ の本流スペック（リポジトリに残す回帰）を実行して環境を担保する。
+# PR ごとの使い捨て e2e は別ワークフロー（e2e-pr.yml）。
 on:
-  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  e2e-pr:
+  e2e:
     runs-on: ubuntu-latest
     services:
       mariadb:
@@ -37,28 +39,21 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # MariaDB schema は admin 起動時に Drizzle migration が自動適用する（init.sql は廃止）。
+      # ローカル D1（reader）を用意（疎通確認のためのバインディング）。
       - name: Migrate local D1
         run: pnpm --filter clarisse-web d1:migrate
 
       - name: Install Playwright (chromium)
         run: pnpm --filter clarisse-e2e exec playwright install --with-deps chromium
 
-      # この PR が e2e/pr/ に使い捨てスペックを置いていれば実行。無ければ何もしない（サーバも起動しない）。
-      - name: Run disposable PR e2e (with video)
-        run: |
-          if ls e2e/pr/*.spec.ts >/dev/null 2>&1; then
-            pnpm --filter clarisse-e2e test:pr
-          else
-            echo "この PR に使い捨て e2e (e2e/pr/*.spec.ts) はありません — スキップ。"
-          fi
+      - name: Run regression e2e (web + admin)
+        run: pnpm --filter clarisse-e2e test
 
-      # 録画/トレースをアーティファクト化 → レビュアーは手で動作確認せず動画を見るだけ。
-      - name: Upload PR e2e recording
+      - name: Upload e2e results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pr-e2e-recording
+          name: e2e-regression-results
           path: e2e/test-results/
           if-no-files-found: ignore
           retention-days: 14

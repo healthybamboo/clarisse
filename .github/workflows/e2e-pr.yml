@@ -1,0 +1,83 @@
+name: E2E (per-PR, disposable)
+
+# その PR 固有の“使い捨て”e2e を動画つきで回し、録画をアーティファクト化する。
+# レビュアーは動画を見るだけで動作確認できる（証票）。使い捨てだが削除は不要——
+# この PR に対応する spec (e2e/pr/pr-<PR番号>.spec.ts) があれば実行、無ければ何もしない。
+# （前提: PR 番号が発行されて初めて e2e/pr/pr-<番号>.spec.ts を作れる）
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # この PR に対応する使い捨て spec が存在するかだけを判定する（軽量・サーバは起動しない）。
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+      spec: ${{ steps.check.outputs.spec }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: |
+          SPEC="e2e/pr/pr-${{ github.event.pull_request.number }}.spec.ts"
+          echo "spec=$SPEC" >> "$GITHUB_OUTPUT"
+          if [ -f "$SPEC" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "この PR の使い捨て e2e: $SPEC を実行します。"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "この PR に対応する使い捨て e2e ($SPEC) はありません — スキップ。"
+          fi
+
+  e2e-pr:
+    needs: detect
+    if: needs.detect.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: clarisse
+          MARIADB_DATABASE: clarisse_admin
+          MARIADB_USER: clarisse
+          MARIADB_PASSWORD: clarisse
+        ports:
+          - "3307:3306"
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=12
+    env:
+      MARIADB_HOST: 127.0.0.1
+      MARIADB_PORT: "3307"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Migrate local D1
+        run: pnpm --filter clarisse-web d1:migrate
+
+      - name: Install Playwright (chromium)
+        run: pnpm --filter clarisse-e2e exec playwright install --with-deps chromium
+
+      # この PR の spec だけを回す（他 PR の使い捨て spec が残っていても対象にしない）。
+      - name: Run this PR's disposable e2e (with video)
+        run: >-
+          pnpm --filter clarisse-e2e exec playwright test --project=pr
+          "pr-${{ github.event.pull_request.number }}.spec.ts"
+
+      - name: Upload PR e2e recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-e2e-recording
+          path: e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -42,10 +42,13 @@ jobs:
       - name: Build (Astro SSR)
         run: pnpm --filter clarisse-web build
 
+      # 認証情報は GitHub Environment（staging）にスコープした値を使う:
+      #   - vars.CLOUDFLARE_ACCOUNT_ID … 機密でない ID は Variables（環境ごとに分離）
+      #   - secrets.CLOUDFLARE_API_TOKEN … トークンは Secrets（環境ごとに分離）
       - name: Deploy (staging)
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/web
           command: deploy --env staging
