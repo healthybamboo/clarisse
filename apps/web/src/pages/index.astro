@@ -1,13 +1,13 @@
 ---
-// Clarisse reader トップ。ページは薄く: データ取得は lib、描画は features/components。
+// Clarisse reader トップ。ページは薄く: データ取得は loader、描画は components。
+// 本 PR は環境セットアップにスコープを絞るため、Cloudflare D1 への疎通確認だけを可視化する。
 import StatusBadge from "../components/StatusBadge.astro";
-import IssueList from "../features/issues/IssueList.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadHomeData } from "../server/loaders/home.loader";
 import styles from "./index.module.css";
 
 const { env } = Astro.locals.runtime;
-const { dbOk, error, issues } = await loadHomeData(env.DB);
+const { dbOk, error } = await loadHomeData(env.DB);
 ---
 
 <BaseLayout
@@ -20,8 +20,8 @@ const { dbOk, error, issues } = await loadHomeData(env.DB);
   <StatusBadge ok={dbOk} label={`D1 · ${dbOk ? "connected" : "unreachable"}`} />
 
   <p class={styles.meta}>
-    Server-rendered by a Cloudflare Worker (Astro SSR). Rows below are read live
-    from D1 at request time — no client JS.
+    Server-rendered by a Cloudflare Worker (Astro SSR). Connectivity to Cloudflare
+    D1 is verified live at request time — no client JS.
   </p>
 
   {
@@ -32,8 +32,6 @@ const { dbOk, error, issues } = await loadHomeData(env.DB);
       </div>
     )
   }
-
-  {dbOk && <IssueList issues={issues} />}
 
   <footer class={styles.footer}>
     Fahrenheit 451° — the temperature at which paper burns, and curiosity ignites.

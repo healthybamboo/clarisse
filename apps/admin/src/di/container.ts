@@ -2,10 +2,8 @@
 // ここだけが具象（アダプタ）と env を知る。ユースケース/マッパーは @injectable なので自動解決される。
 import { type DependencyContainer, container as rootContainer } from "tsyringe";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
-import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
 import { createMariaDb } from "../infrastructure/mariadb/db.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
-import { MariaDbIssueRepository } from "../infrastructure/mariadb/issueRepository.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
 import { Tokens } from "./tokens.ts";
 
@@ -20,15 +18,9 @@ export function buildContainer(): DependencyContainer {
   // 値・ファクトリ由来（env に依存する具象）
   const pool = createPool(cfg.mariadb);
   c.register(Tokens.mariaDb, { useValue: createMariaDb(pool) });
-  c.register(Tokens.d1Config, { useValue: cfg.d1 });
-  c.register(Tokens.viewConfig, {
-    useValue: { readerUrl: cfg.readerUrl, d1Target: cfg.d1.target },
-  });
   c.register(Tokens.serverPort, { useValue: cfg.port });
 
   // ポート → アダプタ
-  c.register(Tokens.issueRepository, { useClass: MariaDbIssueRepository });
-  c.register(Tokens.issuePublisher, { useClass: D1IssuePublisher });
   c.register(Tokens.healthProbe, { useClass: MariaDbHealthProbe });
 
   return c;

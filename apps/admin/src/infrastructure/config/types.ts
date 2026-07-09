@@ -17,31 +17,12 @@ export interface MariaDbConfig {
 }
 
 /**
- * D1 publish の送出設定。
- * @property target 送出先（local=共有ローカル D1 / remote=本番・ステージング D1）。
- * @property wranglerEnv remote 時の wrangler 環境名。
- * @property database 対象 D1 のデータベース名。
- * @property adminDir admin パッケージ（自前 wrangler.toml）の絶対パス。remote 時の cwd。
- * @property webDir reader(apps/web) の絶対パス。local 時の共有 D1 state のため cwd。
- */
-export interface D1Config {
-  target: "local" | "remote";
-  wranglerEnv: string;
-  database: string;
-  adminDir: string;
-  webDir: string;
-}
-
-/**
  * admin 全体の設定。
+ * 本 PR は環境セットアップにスコープを絞るため、D1 publish 等ドメイン配信の設定はまだ持たない。
  * @property port HTTP サーバのポート。
- * @property readerUrl reader のリンク先 URL。
  * @property mariadb MariaDB 接続設定。
- * @property d1 D1 送出設定。
  */
 export interface AdminConfig {
   port: number;
-  readerUrl: string;
   mariadb: MariaDbConfig;
-  d1: D1Config;
 }
