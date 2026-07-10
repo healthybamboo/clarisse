@@ -1,0 +1,15 @@
+# build output
+dist/
+.astro/
+
+# deps
+node_modules/
+
+# wrangler local state / generated types
+.wrangler/
+.dev.vars
+worker-configuration.d.ts
+
+# misc
+.DS_Store
+npm-debug.log*

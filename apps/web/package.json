@@ -1,0 +1,30 @@
+{
+  "name": "clarisse-web",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node ./scripts/postbuild.mjs",
+    "preview": "wrangler dev",
+    "deploy:staging": "wrangler deploy --env staging",
+    "deploy:production": "wrangler deploy --env production",
+    "d1:migrate": "wrangler d1 migrations apply clarisse --local",
+    "d1:migrate:remote": "wrangler d1 migrations apply clarisse --remote --env production",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^12.6.0",
+    "@clarisse/db": "workspace:*",
+    "@clarisse/domain": "workspace:*",
+    "@clarisse/i18n": "workspace:*",
+    "astro": "^5.13.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250909.0",
+    "vitest": "^2.1.8",
+    "wrangler": "^4.30.0"
+  }
+}

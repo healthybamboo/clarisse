@@ -1,0 +1,73 @@
+name: Deploy staging (Astro SSR on Cloudflare)
+
+# main にマージ（push）されると staging（stg.clarisse.news）へ反映。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cf-staging
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://stg.clarisse.news
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (Astro SSR)
+        run: pnpm --filter clarisse-web build
+
+      # D1 の database_id も Environment スコープの Variables から解決する（環境ごとに分離）。
+      # wrangler.toml はリテラル ID を持たず __CF_D1_DATABASE_ID__ を注入する。
+      - name: Inject environment-scoped D1 database id
+        run: |
+          test -n "${{ vars.CLOUDFLARE_D1_DATABASE_ID }}" \
+            || { echo "vars.CLOUDFLARE_D1_DATABASE_ID (staging) is not set"; exit 1; }
+          sed -i "s|__CF_D1_DATABASE_ID__|${{ vars.CLOUDFLARE_D1_DATABASE_ID }}|g" apps/web/wrangler.toml
+
+      # 配信先 D1（staging）に Drizzle 生成の migration を適用してから deploy する。
+      # migration が無ければ no-op。トークン/アカウント ID は Environment スコープ。
+      - name: Apply D1 migrations (staging, remote)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/web
+          command: d1 migrations apply clarisse-stg --remote --env staging
+
+      # 認証情報は GitHub Environment（staging）にスコープした値を使う:
+      #   - vars.CLOUDFLARE_ACCOUNT_ID … 機密でない ID は Variables（環境ごとに分離）
+      #   - vars.CLOUDFLARE_D1_DATABASE_ID … D1 の ID も Variables（環境ごとに分離）
+      #   - secrets.CLOUDFLARE_API_TOKEN … トークンは Secrets（環境ごとに分離）
+      - name: Deploy (staging)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/web
+          command: deploy --env staging

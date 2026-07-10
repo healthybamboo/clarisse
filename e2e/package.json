@@ -1,0 +1,14 @@
+{
+  "name": "clarisse-e2e",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test --project=web --project=admin",
+    "test:pr": "playwright test --project=pr --pass-with-no-tests",
+    "install:browsers": "playwright install --with-deps chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

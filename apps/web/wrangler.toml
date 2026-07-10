@@ -1,0 +1,70 @@
+# Clarisse リーダー（Astro SSR on Cloudflare Workers）
+# - astro build が ./dist/_worker.js と静的アセットを出力する
+# - D1 バインディング DB は Astro.locals.runtime.env.DB から参照
+#
+# 事前準備（Cloudflare 側・ローカル or CI）:
+#   npx wrangler d1 create clarisse         # 本番用 D1
+#   npx wrangler d1 create clarisse-stg      # ステージング用 D1
+#   # 作成された database_id はリポジトリに固定せず、GitHub Environment(production/staging) の
+#   # Variables に CLOUDFLARE_D1_DATABASE_ID として登録する（CI が deploy 時に注入）。
+#   npx wrangler d1 execute clarisse     --file db/schema.sql --remote
+#   npx wrangler d1 execute clarisse-stg --file db/schema.sql --remote
+#   # リーダーの Basic 認証は environment スコープの secret で prod/staging を分離する:
+#   npx wrangler secret put BASIC_AUTH --env production   # 値は "user:pass"（任意）
+#   npx wrangler secret put BASIC_AUTH --env staging      # src/middleware.ts が解決する
+#
+# ローカル:
+#   pnpm --filter clarisse-web d1:migrate   # ローカル D1 に migration 適用（@clarisse/db）
+#   npm run dev         # astro dev（platformProxy 経由でローカル D1 を使用）
+#   npm run build && npm run preview   # 本番同等（wrangler dev）で確認
+# スキーマは @clarisse/db（Drizzle）が唯一の正。migrations_dir がその生成物を指す。
+
+name = "clarisse"
+main = "./dist/_worker.js/index.js"
+compatibility_date = "2025-05-05"
+compatibility_flags = ["nodejs_compat"]
+
+# 静的アセット（Astro のクライアント出力）。dist 内の _worker.js / _routes.json は自動除外される。
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+# デフォルト環境（= ローカル dev / wrangler dev / `d1:migrate --local` 用）の D1。
+# ローカルは --local の SQLite を使うため database_id は実 ID を持たせない
+# （本番 ID をここに書かない ＝ 既定操作が誤って prod を指さないよう prod と分離する）。
+# migrations_dir は @clarisse/db（Drizzle 生成）を指す。
+[[d1_databases]]
+binding = "DB"
+database_name = "clarisse"
+database_id = "local"
+migrations_dir = "../../packages/db/migrations/d1"
+
+# ── 本番: clarisse.news ──
+# database_id は CI が GitHub Environment(production) スコープの
+# vars.CLOUDFLARE_D1_DATABASE_ID を __CF_D1_DATABASE_ID__ に注入して解決する
+# （deploy-production.yml の inject ステップ）。実 ID をリポジトリに固定しない。
+[env.production]
+name = "clarisse"
+routes = [
+  { pattern = "clarisse.news/*", zone_name = "clarisse.news" },
+  { pattern = "www.clarisse.news/*", zone_name = "clarisse.news" },
+]
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "clarisse"
+database_id = "__CF_D1_DATABASE_ID__"
+migrations_dir = "../../packages/db/migrations/d1"
+
+# ── ステージング: stg.clarisse.news ──
+# database_id は CI が GitHub Environment(staging) スコープの
+# vars.CLOUDFLARE_D1_DATABASE_ID を __CF_D1_DATABASE_ID__ に注入して解決する。
+[env.staging]
+name = "clarisse-stg"
+routes = [
+  { pattern = "stg.clarisse.news/*", zone_name = "clarisse.news" },
+]
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "clarisse-stg"
+database_id = "__CF_D1_DATABASE_ID__"
+migrations_dir = "../../packages/db/migrations/d1"

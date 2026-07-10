@@ -1,0 +1,26 @@
+# ローカル開発用の依存サービス。
+# admin（source-of-truth）の MariaDB。ホスト側 3307 で公開（既存の 3306 と衝突回避）。
+# スキーマは admin 起動時に Drizzle migration を自動適用する（init.sql は廃止）。
+services:
+  mariadb:
+    image: mariadb:11
+    container_name: clarisse-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: clarisse
+      MARIADB_DATABASE: clarisse_admin
+      MARIADB_USER: clarisse
+      MARIADB_PASSWORD: clarisse
+    ports:
+      - "3307:3306"
+    volumes:
+      - clarisse_mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  clarisse_mariadb:

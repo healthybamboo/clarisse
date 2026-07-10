@@ -1,0 +1,14 @@
+/// <reference types="astro/client" />
+
+// Cloudflare の runtime バインディング（wrangler.toml と対応）。
+interface Env {
+  DB: D1Database;
+  // 初期セットアップ時のみの簡易 Basic 認証（"user:pass"）。未設定なら素通し。
+  BASIC_AUTH?: string;
+}
+
+type Runtime = import("@astrojs/cloudflare").Runtime<Env>;
+
+declare namespace App {
+  interface Locals extends Runtime {}
+}

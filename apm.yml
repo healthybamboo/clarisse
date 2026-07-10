@@ -1,0 +1,32 @@
+name: clarisse
+version: 1.0.0
+description: Agent context for the Clarisse monorepo (managed by APM)
+author: healthybamboo
+
+# Default target for a bare `apm compile`. The canonical regen also emits the portable
+# AGENTS.md — use `apm compile --target claude,agents` (wrapped as the `compile` script
+# below and as `pnpm agents`). Source of truth for all outputs = .apm/ primitives.
+targets:
+- claude
+
+dependencies:
+  apm: []
+  mcp: []
+
+includes: auto
+
+# Regenerate CLAUDE.md + AGENTS.md from .apm/ :  apm run compile   (or: pnpm agents)
+scripts:
+  compile: "apm compile --target claude,agents"
+
+# Keep primitive discovery scoped to .apm/ (skip build output, deps, mocks).
+compilation:
+  exclude:
+  - "node_modules/**"
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/.astro/**"
+  - "**/.wrangler/**"
+  - "apm_modules/**"
+  - "design/**"
+  - "specs/**"

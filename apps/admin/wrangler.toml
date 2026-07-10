@@ -1,0 +1,17 @@
+# admin は Worker ではないが、`wrangler d1 execute --remote` で D1 に publish する際の
+# 接続設定としてこの config を使う（apps/web の wrangler.toml と同じ D1 を指す）。
+# database_id は apps/web/wrangler.toml と同じ値を入れる。
+name = "clarisse-admin-d1"
+compatibility_date = "2025-05-05"
+
+[env.production]
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "clarisse"
+database_id = "REPLACE_WITH_PRODUCTION_D1_ID"
+
+[env.staging]
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "clarisse-stg"
+database_id = "REPLACE_WITH_STAGING_D1_ID"

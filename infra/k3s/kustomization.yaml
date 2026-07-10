@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: clarisse
+resources:
+  - namespace.yaml
+  - mariadb.yaml
+  - admin.yaml
+  # secrets は環境依存のためここには含めない。
+  # 手動: cp secrets.example.yaml secrets.yaml && 値を入れて kubectl apply -f secrets.yaml

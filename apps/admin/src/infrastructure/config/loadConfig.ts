@@ -1,0 +1,63 @@
+// 環境変数は「外から来て型が保証できない」境界なので zod で検証してから値を組み立てる。
+import { z } from "zod";
+import type { AdminConfig } from "./types.ts";
+
+const EnvSchema = z
+  .object({
+    PORT: z.coerce.number().int().positive().default(8787),
+    MARIADB_HOST: z.string().default("127.0.0.1"),
+    MARIADB_PORT: z.coerce.number().int().positive().default(3307),
+    MARIADB_USER: z.string().default("clarisse"),
+    MARIADB_PASSWORD: z.string().default("clarisse"),
+    MARIADB_DATABASE: z.string().default("clarisse_admin"),
+    // D1 publish 用の Cloudflare 認証・対象は environment スコープの vars/secrets から解決する。
+    // 3 つは all-or-none（一部だけ設定 ＝ 誤設定として起動時に落とす）。
+    CLARISSE_PUBLISH_ENV: z.enum(["production", "staging"]).optional(),
+    CLOUDFLARE_ACCOUNT_ID: z.string().min(1).optional(),
+    CLOUDFLARE_API_TOKEN: z.string().min(1).optional(),
+  })
+  .superRefine((env, ctx) => {
+    const present = [
+      env.CLARISSE_PUBLISH_ENV,
+      env.CLOUDFLARE_ACCOUNT_ID,
+      env.CLOUDFLARE_API_TOKEN,
+    ].filter(Boolean).length;
+    if (present !== 0 && present !== 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "CLARISSE_PUBLISH_ENV / CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN must be set together (all or none).",
+      });
+    }
+  });
+
+/**
+ * process.env を検証して admin 設定へ組み立てる。
+ *
+ * Cloudflare publish 設定（`CLARISSE_PUBLISH_ENV` / `CLOUDFLARE_ACCOUNT_ID` /
+ * `CLOUDFLARE_API_TOKEN`）は 3 つ揃っていれば解決し、1 つも無ければ `cloudflare: null`
+ * （環境セットアップのみ）。一部だけの設定は誤設定として `ZodError` で落とす。
+ * @returns 解決済みの {@link AdminConfig}。
+ * @throws {z.ZodError} 環境変数が不正・publish 設定が部分的な場合（起動時に落とす）。
+ */
+export function loadConfig(): AdminConfig {
+  const env = EnvSchema.parse(process.env);
+  return {
+    port: env.PORT,
+    mariadb: {
+      host: env.MARIADB_HOST,
+      port: env.MARIADB_PORT,
+      user: env.MARIADB_USER,
+      password: env.MARIADB_PASSWORD,
+      database: env.MARIADB_DATABASE,
+    },
+    cloudflare:
+      env.CLARISSE_PUBLISH_ENV && env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN
+        ? {
+            env: env.CLARISSE_PUBLISH_ENV,
+            accountId: env.CLOUDFLARE_ACCOUNT_ID,
+            apiToken: env.CLOUDFLARE_API_TOKEN,
+          }
+        : null,
+  };
+}

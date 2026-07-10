@@ -1,0 +1,59 @@
+name: E2E (main regression)
+
+# 永続化向けの“ガチ”E2E（回帰）。main にマージされたときに 1 回だけ回す。
+# e2e/{web,admin}/ の本流スペック（リポジトリに残す回帰）を実行して環境を担保する。
+# PR ごとの使い捨て e2e は別ワークフロー（e2e-pr.yml）。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: clarisse
+          MARIADB_DATABASE: clarisse_admin
+          MARIADB_USER: clarisse
+          MARIADB_PASSWORD: clarisse
+        ports:
+          - "3307:3306"
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=12
+    env:
+      MARIADB_HOST: 127.0.0.1
+      MARIADB_PORT: "3307"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # ローカル D1（reader）を用意（疎通確認のためのバインディング）。
+      - name: Migrate local D1
+        run: pnpm --filter clarisse-web d1:migrate
+
+      - name: Install Playwright (chromium)
+        run: pnpm --filter clarisse-e2e exec playwright install --with-deps chromium
+
+      - name: Run regression e2e (web + admin)
+        run: pnpm --filter clarisse-e2e test
+
+      - name: Upload e2e results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-regression-results
+          path: e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
