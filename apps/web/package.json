@@ -11,6 +11,8 @@
     "deploy:production": "wrangler deploy --env production",
     "d1:migrate": "wrangler d1 migrations apply clarisse --local",
     "d1:migrate:remote": "wrangler d1 migrations apply clarisse --remote --env production",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
     "astro": "astro"
   },
   "dependencies": {
@@ -22,6 +24,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250909.0",
+    "vitest": "^2.1.8",
     "wrangler": "^4.30.0"
   }
 }

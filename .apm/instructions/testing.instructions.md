@@ -12,7 +12,10 @@ description: "Testing pyramid — Vitest units, DB integration tests, Playwright
   （`foo/bar.ts` → `foo/__tests__/bar.test.ts`。相対 import は 1 階層ぶん深くなる）。
 - 必ずカバー: ドメイン不変条件、i18n、[Mapper](./mappers.instructions.md)（往復）、SQL/クエリビルダ、
   ユースケース（ポートの in-memory fake を [DI](./dependency-injection.instructions.md) の子コンテナに登録）。
-- 純粋・高速・独立。テスト名は挙動を述べる（`it("packs i18n into {en,ja} JSON")`）。
+- 純粋・高速・独立。**テスト名（`it`/`test`）は日本語で挙動を述べ、必ず `正常系:` か `異常系:`
+  の prefix を付ける**（期待通りに成功する系は `正常系:`、拒否・例外・エラーを検証する系は `異常系:`）。
+  例: `it("正常系: i18n を {en,ja} の JSON に pack する")` / `it("異常系: 不正な locale を弾く")`。
+  `describe` はテスト対象のシンボル名でよい（prefix は不要）。
 
 ### 2. DB 結合テスト（Vitest）
 - Repository/アダプタを**実 DB**（ローカル MariaDB / ローカル D1）に対して検証する。
