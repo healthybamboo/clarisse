@@ -1,11 +1,11 @@
 // HealthProbe は運用系（アグリゲート契約ではない）ので、I/F と impl を infra に co-locate する。
 import { sql } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
-import { Tokens } from "../../di/tokens.ts";
+import { TOKENS } from "../../di/tokens.ts";
 import type { MariaDb } from "./db.ts";
 
 /**
- * 依存サービスの死活確認ポート。実装は同居の {@link MariaDbHealthProbe}。DI トークンは `Tokens.HEALTH_PROBE`。
+ * 依存サービスの死活確認ポート。実装は同居の {@link MariaDbHealthProbe}。DI トークンは `TOKENS.HEALTH_PROBE`。
  */
 export interface HealthProbe {
   /**
@@ -20,7 +20,7 @@ export interface HealthProbe {
  */
 @injectable()
 export class MariaDbHealthProbe implements HealthProbe {
-  constructor(@inject(Tokens.MARIA_DB) private readonly db: MariaDb) {}
+  constructor(@inject(TOKENS.MARIA_DB) private readonly db: MariaDb) {}
 
   /**
    * MariaDB へ `SELECT 1` を投げて到達を確認する。

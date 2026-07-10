@@ -3,15 +3,15 @@
 import "reflect-metadata";
 import { serve } from "@hono/node-server";
 import { buildContainer } from "./di/container.ts";
-import { Tokens } from "./di/tokens.ts";
+import { TOKENS } from "./di/tokens.ts";
 import { createServer } from "./interface/http/server.ts";
 
 const c = buildContainer();
 
 const app = createServer({
-  health: c.resolve(Tokens.HEALTH_PROBE),
+  health: c.resolve(TOKENS.HEALTH_PROBE),
 });
 
-serve({ fetch: app.fetch, port: c.resolve(Tokens.SERVER_PORT) }, (info) => {
+serve({ fetch: app.fetch, port: c.resolve(TOKENS.SERVER_PORT) }, (info) => {
   console.log(`[clarisse-admin] http://localhost:${info.port}`);
 });

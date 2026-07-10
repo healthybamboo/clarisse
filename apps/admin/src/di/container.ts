@@ -5,7 +5,7 @@ import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { createMariaDb } from "../infrastructure/mariadb/db.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
-import { Tokens } from "./tokens.ts";
+import { TOKENS } from "./tokens.ts";
 
 /**
  * 設定を読み込み、依存を登録した DI コンテナを構築する。
@@ -17,11 +17,11 @@ export function buildContainer(): DependencyContainer {
 
   // 値・ファクトリ由来（env に依存する具象）
   const pool = createPool(cfg.mariadb);
-  c.register(Tokens.MARIA_DB, { useValue: createMariaDb(pool) });
-  c.register(Tokens.SERVER_PORT, { useValue: cfg.port });
+  c.register(TOKENS.MARIA_DB, { useValue: createMariaDb(pool) });
+  c.register(TOKENS.SERVER_PORT, { useValue: cfg.port });
 
   // ポート → アダプタ
-  c.register(Tokens.HEALTH_PROBE, { useClass: MariaDbHealthProbe });
+  c.register(TOKENS.HEALTH_PROBE, { useClass: MariaDbHealthProbe });
 
   return c;
 }

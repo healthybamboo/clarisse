@@ -15,9 +15,9 @@ admin は **tsyringe** で DI する。具象ではなく**インタフェース
   `@inject(TOKEN)` でトークンを明示**する（メタデータ自動解決に依存しない）。
 - インタフェース（契約）には対応する **injection token** を定義する（`InjectionToken<T>`）。
   **トークンは 1 つのレジストリオブジェクトに全集約**する（個別 `export const` を並べない）:
-  composition root 直下の `src/di/tokens.ts` に置いた `Tokens` レジストリ 1 つに集約し、
-  使う側は `@inject(Tokens.ISSUE_REPOSITORY)` の形。**キーは大文字定数（SCREAMING_SNAKE_CASE）**
-  にする（定数レジストリなので lowerCamel にしない）。`Tokens` はシンボル（＋型）だけを束ねる
+  composition root 直下の `src/di/tokens.ts` に置いた `TOKENS` レジストリ 1 つに集約し、
+  使う側は `@inject(TOKENS.ISSUE_REPOSITORY)` の形。**キーは大文字定数（SCREAMING_SNAKE_CASE）**
+  にする（定数レジストリなので lowerCamel にしない）。`TOKENS` はシンボル（＋型）だけを束ねる
   ので、use case が `di/tokens.ts` を import しても具象 infra には依存しない。
   （`ports/` のような専用ディレクトリは作らない。トークンが束ねる**契約の置き場所は契約の層で
   決める**: 集約契約（Repository/Publisher）は `@clarisse/domain`、infra 固有の運用契約は
@@ -31,7 +31,7 @@ admin は **tsyringe** で DI する。具象ではなく**インタフェース
 ### 形（例）
 ```ts
 // src/di/tokens.ts — 全トークンを 1 レジストリに集約
-export const Tokens = {
+export const TOKENS = {
   ISSUE_REPOSITORY: Symbol("IssueRepository") as InjectionToken<IssueRepository>,
   ISSUE_PUBLISHER: Symbol("IssuePublisher") as InjectionToken<IssuePublisher>,
 } as const;
@@ -40,13 +40,13 @@ export const Tokens = {
 @injectable()
 export class PublishIssues {
   constructor(
-    @inject(Tokens.ISSUE_REPOSITORY) private readonly repo: IssueRepository,
-    @inject(Tokens.ISSUE_PUBLISHER) private readonly publisher: IssuePublisher,
+    @inject(TOKENS.ISSUE_REPOSITORY) private readonly repo: IssueRepository,
+    @inject(TOKENS.ISSUE_PUBLISHER) private readonly publisher: IssuePublisher,
   ) {}
 }
 
 // src/di/container.ts（composition root）
-container.register(Tokens.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
+container.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
 ```
 
 ### 依存の向き
