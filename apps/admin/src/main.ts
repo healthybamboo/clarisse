@@ -9,9 +9,9 @@ import { createServer } from "./interface/http/server.ts";
 const c = buildContainer();
 
 const app = createServer({
-  health: c.resolve(Tokens.healthProbe),
+  health: c.resolve(Tokens.HEALTH_PROBE),
 });
 
-serve({ fetch: app.fetch, port: c.resolve(Tokens.serverPort) }, (info) => {
+serve({ fetch: app.fetch, port: c.resolve(Tokens.SERVER_PORT) }, (info) => {
   console.log(`[clarisse-admin] http://localhost:${info.port}`);
 });

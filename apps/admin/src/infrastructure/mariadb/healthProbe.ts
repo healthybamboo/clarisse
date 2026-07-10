@@ -5,7 +5,7 @@ import { Tokens } from "../../di/tokens.ts";
 import type { MariaDb } from "./db.ts";
 
 /**
- * 依存サービスの死活確認ポート。実装は同居の {@link MariaDbHealthProbe}。DI トークンは `Tokens.healthProbe`。
+ * 依存サービスの死活確認ポート。実装は同居の {@link MariaDbHealthProbe}。DI トークンは `Tokens.HEALTH_PROBE`。
  */
 export interface HealthProbe {
   /**
@@ -20,7 +20,7 @@ export interface HealthProbe {
  */
 @injectable()
 export class MariaDbHealthProbe implements HealthProbe {
-  constructor(@inject(Tokens.mariaDb) private readonly db: MariaDb) {}
+  constructor(@inject(Tokens.MARIA_DB) private readonly db: MariaDb) {}
 
   /**
    * MariaDB へ `SELECT 1` を投げて到達を確認する。

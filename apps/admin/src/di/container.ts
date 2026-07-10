@@ -17,11 +17,11 @@ export function buildContainer(): DependencyContainer {
 
   // 値・ファクトリ由来（env に依存する具象）
   const pool = createPool(cfg.mariadb);
-  c.register(Tokens.mariaDb, { useValue: createMariaDb(pool) });
-  c.register(Tokens.serverPort, { useValue: cfg.port });
+  c.register(Tokens.MARIA_DB, { useValue: createMariaDb(pool) });
+  c.register(Tokens.SERVER_PORT, { useValue: cfg.port });
 
   // ポート → アダプタ
-  c.register(Tokens.healthProbe, { useClass: MariaDbHealthProbe });
+  c.register(Tokens.HEALTH_PROBE, { useClass: MariaDbHealthProbe });
 
   return c;
 }
