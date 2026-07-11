@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# 直近の `vX.Y.Z` タグを見て、release_type に応じてカウントアップしたバージョン文字列だけを
+# 標準出力に返す。タグが無ければ INITIAL_VERSION（既定 0.1.0）。
+#   usage: get_countup_version -t <major|minor|patch>
+set -euo pipefail
+
+INITIAL_VERSION="${INITIAL_VERSION:-0.1.0}"
+
+type=""
+while getopts "t:" opt; do
+  case ${opt} in
+    t) type=$OPTARG ;;
+    *)
+      echo "usage: $0 -t <major|minor|patch>" 1>&2
+      exit 1
+      ;;
+  esac
+done
+
+if [ -z "$type" ]; then
+  echo "Error: -t (major|minor|patch) is required." 1>&2
+  exit 1
+fi
+
+git fetch --prune --tags --quiet || true
+
+# `vX.Y.Z` だけを対象に、作成日時ではなく **バージョン順**で最大を取る
+# （作成日時順だと hotfix タグを後から打った際に誤採番するため）。
+current="$(
+  git tag -l 'v[0-9]*.[0-9]*.[0-9]*' \
+    | sed 's/^v//' \
+    | sort -t. -k1,1n -k2,2n -k3,3n \
+    | tail -n 1
+)"
+
+if [ -z "$current" ]; then
+  echo "$INITIAL_VERSION"
+  exit 0
+fi
+
+IFS='.' read -r major minor patch <<< "$current"
+case "$type" in
+  major)
+    major=$((major + 1))
+    minor=0
+    patch=0
+    ;;
+  minor)
+    minor=$((minor + 1))
+    patch=0
+    ;;
+  patch) patch=$((patch + 1)) ;;
+  *)
+    echo "Error: invalid release type: $type" 1>&2
+    exit 1
+    ;;
+esac
+
+echo "${major}.${minor}.${patch}"

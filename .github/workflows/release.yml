@@ -1,0 +1,106 @@
+name: Release
+
+# 手動実行（ポチっと）でバージョンを採番し、`v` 始まりのタグを main に打つ。
+# - release_version 未入力なら release_type（major/minor/patch）で直近タグからカウントアップ。
+# - ルート package.json の version を更新してコミット → タグ `vX.Y.Z` を push。
+#
+# 本番デプロイ（reader=deploy-production.yml / admin=deploy-admin.yml）は **タグ起点**で走るため、
+# タグ push は **GitHub App トークン**で行う。GITHUB_TOKEN による push はワークフローを起動しない
+# 仕様（再帰防止）で、本番デプロイが発火しないため。
+run-name: Release by @${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        type: choice
+        description: リリースの種類（release_version 未入力時に使用）
+        default: patch
+        options:
+          - major # 例: 1.0.0 -> 2.0.0
+          - minor # 例: 1.0.0 -> 1.1.0
+          - patch # 例: 1.0.0 -> 1.0.1
+      release_version:
+        description: "例『0.2.0』。入力した場合はカウントアップせずこの値を使用。"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Bump version & push tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Compute version
+        id: version
+        env:
+          RELEASE_TYPE: ${{ inputs.release_type }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: |
+          if [ -z "$RELEASE_VERSION" ]; then
+            v="$(./.github/shell/get_countup_version -t "$RELEASE_TYPE")"
+          else
+            v="$RELEASE_VERSION"
+          fi
+          # x.y.z 形式かを検証（不正な入力でタグを汚さない）。
+          if ! echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::invalid version '$v' (expected x.y.z)"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "次バージョン: $v (tag: v$v)"
+
+      - name: Guard against duplicate tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
+            echo "::error::tag v${VERSION} already exists"
+            exit 1
+          fi
+
+      - name: Set version in package.json
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./.github/shell/set_package_version -f package.json -v "$VERSION"
+
+      - name: Commit & push tag (via GitHub App)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${SLUG}[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- package.json; then
+            git add package.json
+            git commit -m "chore(release): v${VERSION}"
+            git push origin HEAD:main
+          fi
+          git tag -a "v${VERSION}" -m "Release v${VERSION}"
+          git push origin "v${VERSION}"
+
+      - name: Create GitHub Release (notes を自動生成)
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" \
+            --title "v${VERSION}" \
+            --generate-notes
