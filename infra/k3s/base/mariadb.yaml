@@ -1,10 +1,9 @@
-# admin の source-of-truth（MariaDB）を k3s 内で運用する。
-# パスワードは Secret（mariadb-secret）から。スキーマは admin 起動時に Drizzle migration が適用する。
+# admin の編集元（MariaDB）。namespace はオーバーレイが設定する。
+# パスワードは Secret（mariadb-secret）から。
 apiVersion: v1
 kind: Service
 metadata:
   name: mariadb
-  namespace: clarisse
 spec:
   clusterIP: None # headless（StatefulSet 用）
   selector:
@@ -17,7 +16,6 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: mariadb
-  namespace: clarisse
 spec:
   serviceName: mariadb
   replicas: 1

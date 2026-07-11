@@ -1,13 +1,12 @@
-# Clarisse admin（apps/admin）を k3s で配信。
-# - MariaDB 接続情報は mariadb-secret から。
+# Clarisse admin（apps/admin）。namespace / image tag / Ingress host はオーバーレイで設定/パッチする。
+# - MariaDB 接続は同一 namespace の Service（相対名 `mariadb`）＋ mariadb-secret。
 # - 現状 admin は環境セットアップ scope（/health のみ）で D1 publisher 未実装のため、
 #   Cloudflare 認証（admin-secret）と CLARISSE_PUBLISH_ENV は注入しない（起動に不要）。
-#   publisher 実装時に下部コメントの env / envFrom を有効化する（3つ揃えて注入）。
+#   publisher 実装時にオーバーレイで env/envFrom を追加する（3つ揃えて注入）。
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: clarisse-admin
-  namespace: clarisse
 spec:
   replicas: 1
   selector:
@@ -23,22 +22,22 @@ spec:
         - name: ghcr-pull
       containers:
         - name: admin
-          # GHCR の arm64 イメージ。CI(deploy-admin.yml) が set image で正確なタグに固定する。
+          # image 名はオーバーレイの images: が tag を固定する（CI の set image でも上書き）。
           image: ghcr.io/healthybamboo/clarisse-admin:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8787
-          # loadConfig が読む env のみ（PORT / MARIADB_*）。CF publish は publisher 実装時に追加。
+          # loadConfig が読む env のみ（PORT / MARIADB_*）。MARIADB_HOST は同一 namespace の相対名。
           env:
             - name: PORT
               value: "8787"
             - name: MARIADB_HOST
-              value: mariadb.clarisse.svc.cluster.local
+              value: mariadb
             - name: MARIADB_PORT
               value: "3306"
             # publisher 実装時に有効化（CLARISSE_PUBLISH_ENV + CLOUDFLARE_* を 3 つ揃える）:
             # - name: CLARISSE_PUBLISH_ENV
-            #   value: production
+            #   value: production   # staging overlay では staging
           envFrom:
             - secretRef:
                 name: mariadb-secret # MARIADB_USER / MARIADB_PASSWORD / MARIADB_DATABASE
@@ -59,7 +58,6 @@ apiVersion: v1
 kind: Service
 metadata:
   name: clarisse-admin
-  namespace: clarisse
 spec:
   selector:
     app: clarisse-admin
@@ -67,14 +65,12 @@ spec:
     - port: 80
       targetPort: 8787
 ---
-# k3s 既定の Traefik を利用。家庭内 DNS 等で admin.clarisse.local を k3s に向ける。
+# k3s 既定の Traefik を利用。host はオーバーレイがパッチする（prod: admin.clarisse.local /
+# staging: admin-stg.clarisse.local）。家庭内 DNS / hosts で k3s ノードへ向ける。
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: clarisse-admin
-  namespace: clarisse
-  # 外部公開時は Basic 認証等を Traefik middleware で付ける:
-  #   traefik.ingress.kubernetes.io/router.middlewares: clarisse-admin-auth@kubernetescrd
 spec:
   rules:
     - host: admin.clarisse.local

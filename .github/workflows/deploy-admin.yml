@@ -65,24 +65,41 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # self-hosted runner（arm64 ラズパイ・ラベル [self-hosted, k3s]）で k3s へロールアウトする。
-  # tag（vX.Y.Z）push で本番リリース、workflow_dispatch で手動デプロイ（main の :main イメージ）。
-  deploy:
+  # ステージング: main push で namespace clarisse-stg へロールアウト（web staging と同じ契機）。
+  # overlay が :main を固定するので rollout restart で最新 main イメージを再 pull する。
+  deploy-staging:
+    needs: build-push
+    runs-on: [self-hosted, k3s]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment:
+      name: staging
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply overlay and roll out (staging)
+        run: |
+          # 初回はマニフェスト適用で namespace/mariadb/admin を作成、以降は更新。
+          # 前提: clarisse-stg に secret（mariadb-secret / ghcr-pull）を作成済み（README 参照）。
+          kubectl apply -k infra/k3s/overlays/staging
+          kubectl -n clarisse-stg rollout restart deploy/clarisse-admin
+          kubectl -n clarisse-stg rollout status deploy/clarisse-admin --timeout=180s
+
+  # 本番: tag（vX.Y.Z）push で namespace clarisse へ。workflow_dispatch でも手動デプロイ可。
+  deploy-production:
     needs: build-push
     runs-on: [self-hosted, k3s]
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-    # GitHub Environment(production) にスコープした保護ルールを効かせる。
     environment:
       name: production
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Apply manifests and roll out
+      - name: Apply overlay and roll out (production)
         run: |
-          # 初回はマニフェスト適用で namespace/mariadb/admin を作成、以降は更新。
-          # 前提: secret（mariadb-secret / ghcr-pull）は事前に手動作成済み（infra/k3s/README.md）。
-          kubectl apply -k infra/k3s
+          # 前提: clarisse に secret（mariadb-secret / ghcr-pull）を作成済み（README 参照）。
+          kubectl apply -k infra/k3s/overlays/production
           # ビルドしたイメージタグに固定する（tag push: vX.Y.Z / dispatch: main）。
           kubectl -n clarisse set image deploy/clarisse-admin \
             admin="${IMAGE}:${GITHUB_REF_NAME}"

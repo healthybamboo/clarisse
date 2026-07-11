@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# 本番: namespace clarisse。tag(vX.Y.Z) デプロイ時に CI が set image で正確なタグへ固定する。
+namespace: clarisse
+resources:
+  - namespace.yaml
+  - ../../base
+images:
+  - name: ghcr.io/healthybamboo/clarisse-admin
+    newTag: latest
+patches:
+  - target:
+      kind: Ingress
+      name: clarisse-admin
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: admin.clarisse.local
