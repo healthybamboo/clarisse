@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# CI から呼ぶ: k3s 上に namespace と secret（mariadb-secret / ghcr-pull）を冪等 upsert する。
+# 値は GitHub の secret（env で注入）から来る。人手の kubectl create は不要。
+#   使い方: provision-secrets.sh <namespace>
+#   要 env: MARIADB_ROOT_PASSWORD, MARIADB_PASSWORD, GHCR_PULL_PAT, GHCR_USER
+#   任意 env: MARIADB_USER(=clarisse), MARIADB_DATABASE(=clarisse_admin)
+set -euo pipefail
+
+NS="${1:?usage: provision-secrets.sh <namespace>}"
+
+# k3s ノードには単体 kubectl が無いことがあるため k3s 同梱の kubectl にフォールバック。
+if command -v kubectl >/dev/null 2>&1; then
+  K=(kubectl)
+else
+  K=(k3s kubectl)
+fi
+
+# 必須シークレットの空チェック（空だと壊れた secret を作って pull/認証が失敗するため即落とす）。
+: "${GHCR_PULL_PAT:?GHCR_PULL_PAT is not set (register it as a GitHub secret)}"
+: "${GHCR_USER:?GHCR_USER is not set}"
+: "${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD is not set}"
+: "${MARIADB_PASSWORD:?MARIADB_PASSWORD is not set}"
+
+MARIADB_USER="${MARIADB_USER:-clarisse}"
+MARIADB_DATABASE="${MARIADB_DATABASE:-clarisse_admin}"
+
+# namespace（overlay でも作るが、secret を先に置くため冪等に用意する）。
+"${K[@]}" create namespace "$NS" --dry-run=client -o yaml | "${K[@]}" apply -f -
+
+# MariaDB 認証（mariadb と admin が envFrom で参照）。
+"${K[@]}" -n "$NS" create secret generic mariadb-secret \
+  --from-literal=MARIADB_ROOT_PASSWORD="$MARIADB_ROOT_PASSWORD" \
+  --from-literal=MARIADB_DATABASE="$MARIADB_DATABASE" \
+  --from-literal=MARIADB_USER="$MARIADB_USER" \
+  --from-literal=MARIADB_PASSWORD="$MARIADB_PASSWORD" \
+  --dry-run=client -o yaml | "${K[@]}" apply -f -
+
+# GHCR pull（private イメージ用）。docker-username は owner、password は read:packages の PAT。
+"${K[@]}" -n "$NS" create secret docker-registry ghcr-pull \
+  --docker-server=ghcr.io \
+  --docker-username="$GHCR_USER" \
+  --docker-password="$GHCR_PULL_PAT" \
+  --dry-run=client -o yaml | "${K[@]}" apply -f -
+
+echo "provisioned secrets in namespace '$NS' (mariadb-secret, ghcr-pull)"

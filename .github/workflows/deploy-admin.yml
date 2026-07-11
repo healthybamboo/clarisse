@@ -80,15 +80,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Provision namespace and secrets (staging)
+        env:
+          MARIADB_ROOT_PASSWORD: ${{ secrets.MARIADB_ROOT_PASSWORD }}
+          MARIADB_PASSWORD: ${{ secrets.MARIADB_PASSWORD }}
+          GHCR_PULL_PAT: ${{ secrets.GHCR_PULL_PAT }}
+          GHCR_USER: ${{ github.repository_owner }}
+        run: bash infra/k3s/provision-secrets.sh clarisse-stg
+
       - name: Apply overlay and roll out (staging)
         run: |
           # k3s ノードには単体 kubectl が無いことがあるため k3s 同梱の kubectl にフォールバック。
           if command -v kubectl >/dev/null 2>&1; then K="kubectl"; else K="k3s kubectl"; fi
-          # 初回はマニフェスト適用で namespace/mariadb/admin を作成、以降は更新。
-          # 前提: clarisse-stg に secret（mariadb-secret / ghcr-pull）を作成済み（README 参照）。
           $K apply -k infra/k3s/overlays/staging
           $K -n clarisse-stg rollout restart deploy/clarisse-admin
-          $K -n clarisse-stg rollout status deploy/clarisse-admin --timeout=180s
+          $K -n clarisse-stg rollout status deploy/clarisse-admin --timeout=300s
 
   # 本番: tag（vX.Y.Z）push で namespace clarisse へ。workflow_dispatch でも手動デプロイ可。
   deploy-production:
@@ -103,12 +109,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Provision namespace and secrets (production)
+        env:
+          MARIADB_ROOT_PASSWORD: ${{ secrets.MARIADB_ROOT_PASSWORD }}
+          MARIADB_PASSWORD: ${{ secrets.MARIADB_PASSWORD }}
+          GHCR_PULL_PAT: ${{ secrets.GHCR_PULL_PAT }}
+          GHCR_USER: ${{ github.repository_owner }}
+        run: bash infra/k3s/provision-secrets.sh clarisse
+
       - name: Apply overlay and roll out (production)
         run: |
           if command -v kubectl >/dev/null 2>&1; then K="kubectl"; else K="k3s kubectl"; fi
-          # 前提: clarisse に secret（mariadb-secret / ghcr-pull）を作成済み（README 参照）。
           $K apply -k infra/k3s/overlays/production
           # ビルドしたイメージタグに固定する（tag push: vX.Y.Z / dispatch: main）。
           $K -n clarisse set image deploy/clarisse-admin \
             admin="${IMAGE}:${GITHUB_REF_NAME}"
-          $K -n clarisse rollout status deploy/clarisse-admin --timeout=180s
+          $K -n clarisse rollout status deploy/clarisse-admin --timeout=300s

@@ -41,21 +41,27 @@ docker build -f infra/k3s/Dockerfile.admin -t clarisse-admin:latest .
 docker save clarisse-admin:latest | sudo k3s ctr images import -
 ```
 
-## 2) Secret を用意（初回のみ・手動・namespace ごと）
-CI（`kubectl apply -k`）は secret を含めないので、**両 namespace に**事前に作る:
+## 2) Secret は CI が自動作成（人手は PAT の登録だけ）
+deploy ジョブが apply 前に `infra/k3s/provision-secrets.sh <namespace>` を実行し、
+GitHub の secret から **`mariadb-secret` / `ghcr-pull` を冪等 upsert** する（手動 `kubectl create` 不要）。
+
+必要な GitHub secret:
+| secret | スコープ | 誰が入れる | 用途 |
+|---|---|---|---|
+| `GHCR_PULL_PAT` | **repo**（両環境で共用） | **あなた（1回）** | GHCR private イメージの pull（PAT・`read:packages`） |
+| `MARIADB_ROOT_PASSWORD` | environment(staging/production) | 自動生成済み | MariaDB root |
+| `MARIADB_PASSWORD` | environment(staging/production) | 自動生成済み | MariaDB アプリユーザ |
+
+あなたがやるのは PAT の登録だけ:
 ```bash
-cp infra/k3s/secrets.example.yaml infra/k3s/secrets.yaml   # MariaDB パスワード等を編集
-for ns in clarisse clarisse-stg; do
-  kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
-  kubectl -n "$ns" apply -f infra/k3s/secrets.yaml
-  kubectl -n "$ns" create secret docker-registry ghcr-pull \
-    --docker-server=ghcr.io --docker-username=<gh-user> \
-    --docker-password=<gh-pat-with-read:packages>
-done
+gh secret set GHCR_PULL_PAT --body '<read:packages 権限の PAT>'   # repo スコープ
 ```
+（`MARIADB_USER`=clarisse / `MARIADB_DATABASE`=clarisse_admin は既定値。変えたい場合のみ
+`provision-secrets.sh` に env で渡す。GHCR を public 化すれば `GHCR_PULL_PAT` すら不要。）
+
 > 現状 admin は `/health` のみ（D1 publisher 未実装）。起動に Cloudflare 認証は不要なので
 > `admin-secret` / `CLARISSE_PUBLISH_ENV` は注入しない（`base/admin.yaml` のコメント参照）。
-> publisher 実装時に admin-secret を作り、overlay で env/envFrom を有効化する（staging は publish 先を staging D1 に）。
+> publisher 実装時に admin-secret も同じ仕組みで provision し、overlay で env/envFrom を有効化する。
 
 ## 3) デプロイ
 - **CI（推奨）**: `deploy-admin.yml` の deploy ジョブ（runner `[self-hosted, k3s]`）が overlay を
