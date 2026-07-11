@@ -16,6 +16,12 @@ patches:
       - op: replace
         path: /spec/rules/0/host
         value: admin-stg.clarisse.local
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: admin-stg.clarisse.local
+      - op: replace
+        path: /spec/tls/0/secretName
+        value: admin-stg-tls
   # publisher 実装時: staging admin は staging D1（clarisse-stg）へ publish する。
   # - target:
   #     kind: Deployment

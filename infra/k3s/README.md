@@ -54,8 +54,31 @@ done
 - 確認: `admin.clarisse.local` / `admin-stg.clarisse.local` を家庭内 DNS / hosts で k3s ノードへ。または
   `kubectl -n clarisse-stg port-forward svc/clarisse-admin 8080:80` → http://localhost:8080/health
 
-## 更新フロー
-`apps/admin` を更新 → main push で staging に自動反映、tag で production に反映。
+## アクセス（hosts + HTTPS）
+`.local` の 2 ホストを k3s ノード（例 `192.168.0.99`）に向ける。各 PC の hosts に:
+```
+192.168.0.99  admin.clarisse.local
+192.168.0.99  admin-stg.clarisse.local
+```
+Ingress は websecure(443) で TLS 提供する（`https://admin.clarisse.local` / `https://admin-stg.clarisse.local`）。
+
+### ローカル証明書（警告を消す）
+`.local` は Let's Encrypt を使えないので、**mkcert** でローカル信頼の証明書を作り TLS secret にする。
+無ければ Traefik 既定の自己署名で https 提供される（ブラウザ警告あり・動作はする）。
+```bash
+mkcert -install                                   # ローカル CA を OS/ブラウザに登録（初回のみ）
+mkcert admin.clarisse.local                        # → admin.clarisse.local.pem / -key.pem
+mkcert admin-stg.clarisse.local
+kubectl -n clarisse     create secret tls admin-tls \
+  --cert=admin.clarisse.local.pem --key=admin.clarisse.local-key.pem
+kubectl -n clarisse-stg create secret tls admin-stg-tls \
+  --cert=admin-stg.clarisse.local.pem --key=admin-stg.clarisse.local-key.pem
+```
+
+## 更新フロー（web と同じ契機）
+- **main マージ** → web staging（Cloudflare）と admin staging（k3s `clarisse-stg`）へ自動デプロイ。
+- **tag `vX.Y.Z`** → web production（Cloudflare）と admin production（k3s `clarisse`）へデプロイ。
+- どちらも path で絞る（admin は `apps/admin/**` / `packages/**` 等の変更時のみ再デプロイ）。
 
 ## バックアップ
 MariaDB は `mariadb` StatefulSet の PVC（`data-mariadb-0`）に永続化。`mariadb-dump` を cron/Job で

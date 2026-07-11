@@ -65,13 +65,22 @@ spec:
     - port: 80
       targetPort: 8787
 ---
-# k3s 既定の Traefik を利用。host はオーバーレイがパッチする（prod: admin.clarisse.local /
-# staging: admin-stg.clarisse.local）。家庭内 DNS / hosts で k3s ノードへ向ける。
+# k3s 既定の Traefik を利用。host / TLS secret はオーバーレイがパッチする
+# （prod: admin.clarisse.local + admin-tls / staging: admin-stg.clarisse.local + admin-stg-tls）。
+# 家庭内 hosts で k3s ノード（例: 192.168.0.99）へ向け、https:// でアクセスする。
+# TLS secret（.local 用のローカル証明書）は README の mkcert 手順で作成する。無ければ
+# Traefik の既定自己署名証明書で https 提供される（ブラウザ警告あり）。
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: clarisse-admin
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
 spec:
+  tls:
+    - hosts:
+        - admin.clarisse.local
+      secretName: admin-tls
   rules:
     - host: admin.clarisse.local
       http:
