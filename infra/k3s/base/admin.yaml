@@ -1,0 +1,94 @@
+# Clarisse admin（apps/admin）。namespace / image tag / Ingress host はオーバーレイで設定/パッチする。
+# - MariaDB 接続は同一 namespace の Service（相対名 `mariadb`）＋ mariadb-secret。
+# - 現状 admin は環境セットアップ scope（/health のみ）で D1 publisher 未実装のため、
+#   Cloudflare 認証（admin-secret）と CLARISSE_PUBLISH_ENV は注入しない（起動に不要）。
+#   publisher 実装時にオーバーレイで env/envFrom を追加する（3つ揃えて注入）。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clarisse-admin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: clarisse-admin
+  template:
+    metadata:
+      labels:
+        app: clarisse-admin
+    spec:
+      # GHCR は private のため pull secret が要る（README 参照）。public 化するなら不要。
+      imagePullSecrets:
+        - name: ghcr-pull
+      containers:
+        - name: admin
+          # image 名はオーバーレイの images: が tag を固定する（CI の set image でも上書き）。
+          image: ghcr.io/healthybamboo/clarisse-admin:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8787
+          # loadConfig が読む env のみ（PORT / MARIADB_*）。MARIADB_HOST は同一 namespace の相対名。
+          env:
+            - name: PORT
+              value: "8787"
+            - name: MARIADB_HOST
+              value: mariadb
+            - name: MARIADB_PORT
+              value: "3306"
+            # publisher 実装時に有効化（CLARISSE_PUBLISH_ENV + CLOUDFLARE_* を 3 つ揃える）:
+            # - name: CLARISSE_PUBLISH_ENV
+            #   value: production   # staging overlay では staging
+          envFrom:
+            - secretRef:
+                name: mariadb-secret # MARIADB_USER / MARIADB_PASSWORD / MARIADB_DATABASE
+            # publisher 実装時に有効化（CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID）:
+            # - secretRef:
+            #     name: admin-secret
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8787
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: { cpu: "25m", memory: "128Mi" }
+            limits: { cpu: "500m", memory: "512Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clarisse-admin
+spec:
+  selector:
+    app: clarisse-admin
+  ports:
+    - port: 80
+      targetPort: 8787
+---
+# k3s 既定の Traefik を利用。host / TLS secret はオーバーレイがパッチする
+# （prod: admin.clarisse.local + admin-tls / staging: admin-stg.clarisse.local + admin-stg-tls）。
+# 家庭内 hosts で k3s ノード（例: 192.168.0.99）へ向け、https:// でアクセスする。
+# TLS secret（.local 用のローカル証明書）は README の mkcert 手順で作成する。無ければ
+# Traefik の既定自己署名証明書で https 提供される（ブラウザ警告あり）。
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: clarisse-admin
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  tls:
+    - hosts:
+        - admin.clarisse.local
+      secretName: admin-tls
+  rules:
+    - host: admin.clarisse.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: clarisse-admin
+                port:
+                  number: 80

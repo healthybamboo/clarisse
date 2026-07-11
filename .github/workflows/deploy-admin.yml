@@ -48,6 +48,7 @@ jobs:
           images: ${{ env.IMAGE }}
           tags: |
             type=ref,event=branch
+            type=ref,event=tag
             type=semver,pattern={{version}}
             type=sha,format=short
             type=raw,value=latest,enable={{is_default_branch}}
@@ -64,22 +65,42 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # 後日 k3s に self-hosted runner を登録すると有効化される（それまで待機/スキップ）。
-  # runner は arm64 のラズパイ上。GHCR から pull し、Deployment のイメージを更新して rollout。
-  deploy:
+  # ステージング: main push で namespace clarisse-stg へロールアウト（web staging と同じ契機）。
+  # overlay が :main を固定するので rollout restart で最新 main イメージを再 pull する。
+  deploy-staging:
     needs: build-push
     runs-on: [self-hosted, k3s]
-    if: startsWith(github.ref, 'refs/tags/v')
-    # タグ（vX.Y.Z）でのみ走る本番ロールアウト。GitHub Environment(production) に
-    # スコープした保護ルール／secrets を効かせ、prod を staging と分離する。
-    # admin runtime の D1 publish 認証（CLOUDFLARE_* / CLARISSE_PUBLISH_ENV）は
-    # k3s 側の environment スコープ secret から注入する（loadConfig が解決）。
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment:
+      name: staging
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply overlay and roll out (staging)
+        run: |
+          # 初回はマニフェスト適用で namespace/mariadb/admin を作成、以降は更新。
+          # 前提: clarisse-stg に secret（mariadb-secret / ghcr-pull）を作成済み（README 参照）。
+          kubectl apply -k infra/k3s/overlays/staging
+          kubectl -n clarisse-stg rollout restart deploy/clarisse-admin
+          kubectl -n clarisse-stg rollout status deploy/clarisse-admin --timeout=180s
+
+  # 本番: tag（vX.Y.Z）push で namespace clarisse へ。workflow_dispatch でも手動デプロイ可。
+  deploy-production:
+    needs: build-push
+    runs-on: [self-hosted, k3s]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     environment:
       name: production
     steps:
-      - name: Roll out new image
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply overlay and roll out (production)
         run: |
-          TAG="${GITHUB_REF_NAME}"
+          # 前提: clarisse に secret（mariadb-secret / ghcr-pull）を作成済み（README 参照）。
+          kubectl apply -k infra/k3s/overlays/production
+          # ビルドしたイメージタグに固定する（tag push: vX.Y.Z / dispatch: main）。
           kubectl -n clarisse set image deploy/clarisse-admin \
-            admin="${IMAGE}:${TAG}"
-          kubectl -n clarisse rollout status deploy/clarisse-admin --timeout=120s
+            admin="${IMAGE}:${GITHUB_REF_NAME}"
+          kubectl -n clarisse rollout status deploy/clarisse-admin --timeout=180s
