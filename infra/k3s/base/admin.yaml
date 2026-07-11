@@ -70,12 +70,24 @@ spec:
 # 家庭内 hosts で k3s ノード（例: 192.168.0.99）へ向け、https:// でアクセスする。
 # TLS secret（.local 用のローカル証明書）は README の mkcert 手順で作成する。無ければ
 # Traefik の既定自己署名証明書で https 提供される（ブラウザ警告あり）。
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: clarisse-admin
   annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    # web(80) も受けて https へリダイレクトする（ホスト名直打ち＝http でも繋がるように）。
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    # 参照名は <namespace>-<middleware>@kubernetescrd。namespace 部分はオーバーレイがパッチする。
+    traefik.ingress.kubernetes.io/router.middlewares: clarisse-redirect-https@kubernetescrd
 spec:
   tls:
     - hosts:

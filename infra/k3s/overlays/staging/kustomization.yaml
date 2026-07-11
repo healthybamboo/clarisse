@@ -22,6 +22,9 @@ patches:
       - op: replace
         path: /spec/tls/0/secretName
         value: admin-stg-tls
+      - op: replace
+        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.middlewares
+        value: clarisse-stg-redirect-https@kubernetescrd
   # publisher 実装時: staging admin は staging D1（clarisse-stg）へ publish する。
   # - target:
   #     kind: Deployment
