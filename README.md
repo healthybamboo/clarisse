@@ -9,10 +9,13 @@ apps/            デプロイ可能なサービス
   web/           reader — Astro SSR on Cloudflare Workers（D1 を読む）
   admin/         admin  — Hono on Node + MariaDB（編集して D1 へ publish）
 packages/
-  domain/        @clarisse/domain — 純粋なドメイン層（型 / VO / i18n、I/O なし）
+  domain/        @clarisse/domain — 純粋なドメイン層（型 / VO / 集約契約、I/O なし）
+  i18n/          @clarisse/i18n   — 国ごとの表示解決（I18nText / Locale / t）。domain が乗る土台
   db/            @clarisse/db     — 永続化層（Drizzle スキーマ / migration / マッパ / reader read / publish 組立）
+  ui/            @clarisse/ui     — web/admin 共通の表示部品（React・CSS。バンドラ非依存）
 infra/           インフラ as code
-  k3s/           admin を自宅 k3s に載せる manifests + Dockerfile
+  k3s/           admin を自宅 k3s に載せる manifests（base + overlays）+ Dockerfile
+  cloudflare/    D1 を REST API で初期化する冪等スクリプト（pnpm cf:init）
 docker-compose.yml  ローカル開発用 MariaDB（開発オーケストレーション）
 design/          デザインモック（デプロイ対象外・参照用）
 
@@ -20,6 +23,35 @@ db:  D1 の DDL は packages/db（Drizzle スキーマ＋migration が唯一の�
 ```
 
 コード規約は `.claude/skills/clarisse-engineering`（DDD・純粋 domain・migration＋型付き SQL・TSDoc・Vitest）。
+
+## 環境と URL
+
+| 環境 | reader（web） | admin |
+|---|---|---|
+| **production** | <https://clarisse.news>（<https://www.clarisse.news>） | <https://admin.clarisse.local> |
+| **staging** | <https://stg.clarisse.news> | <https://admin-stg.clarisse.local> |
+| **local** | <http://localhost:4321> | <http://localhost:8787> |
+
+- **reader** は Cloudflare Workers（公開）。**admin は自宅 k3s（LAN 内のみ）** で、外部公開しない。
+- admin の `.local` は k3s ノードを指す hosts 設定が必要（HTTPS / Traefik TLS。http は https へリダイレクト）:
+  ```
+  192.168.0.99  admin.clarisse.local
+  192.168.0.99  admin-stg.clarisse.local
+  ```
+  証明書は既定で Traefik の自己署名（ブラウザ警告あり）。警告を消すには mkcert で TLS secret を作る
+  （`infra/k3s/README.md`）。
+- 各環境のヘルスチェック: reader `/api/health`、admin `/health`。
+- デザインモック（参照用・GitHub Pages）: <https://healthybamboo.github.io/clarisse/>
+
+### デプロイ契機（web と admin で対称）
+
+| 契機 | reader（Cloudflare） | admin（自宅 k3s） |
+|---|---|---|
+| `main` にマージ | staging（`stg.clarisse.news`） | staging（namespace `clarisse-stg`） |
+| タグ `vX.Y.Z` を push | production（`clarisse.news`） | production（namespace `clarisse`） |
+
+いずれも GitHub Actions が実行する（admin は `[self-hosted, k3s]` の runner）。変更パスで絞るため、
+関係しないアプリは再デプロイされない。
 
 ## 共有パッケージ（`@clarisse/domain` / `@clarisse/db`）
 admin と web の接点は「D1 のスキーマ＝DBモデル」。HTTP 契約(OpenAPI)ではなく **DB 経由の依存**なので、
@@ -60,15 +92,26 @@ pnpm --filter clarisse-admin dev    # admin だけ
 ```
 
 ## デプロイ（reader → Cloudflare）
-GitHub Actions。詳細は `apps/web/wrangler.toml` の手順コメント参照。
-- `vX.X.X` タグ → 本番（clarisse.news）
-- `main` へ push（`apps/web/**`）→ ステージング（stg.clarisse.news）
+GitHub Actions が `wrangler deploy` する。ドメインは **Custom Domain**（wrangler が DNS と証明書を自動作成）。
 
-事前に Cloudflare 側で D1 作成・`database_id` 差し替え・`CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` の登録が必要。
+- **D1 の `database_id` はリポジトリに固定しない**。`wrangler.toml` はプレースホルダを持ち、CI が
+  GitHub Environment(staging/production) スコープの `vars.CLOUDFLARE_D1_DATABASE_ID` を注入する。
+- デプロイ前に **D1 の migration を remote 適用**してから `wrangler deploy` する。
+- D1 の作成は API で完結: `CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… pnpm cf:init`
+  （`infra/cloudflare/init.mjs`。冪等。作成した `database_id` を GitHub vars に入れるコマンドも出力する）。
+
+必要な GitHub の設定（environment ごと）: `vars.CLOUDFLARE_ACCOUNT_ID` / `vars.CLOUDFLARE_D1_DATABASE_ID` /
+`secrets.CLOUDFLARE_API_TOKEN`（Workers Scripts:Edit / Workers Routes:Edit / D1:Edit）。
 
 ## admin のデプロイ（自宅 k3s）
-admin は Cloudflare には載せず、自宅 k3s で運用（MariaDB も同じ namespace）。
-- 手順: `infra/k3s/README.md`（イメージ build→import→`kubectl apply -k infra/k3s`）
+admin は Cloudflare には載せず、自宅 k3s で運用（MariaDB も同じ namespace）。詳細は `infra/k3s/README.md`。
 
-publish はローカルも本番も `wrangler d1 execute`。k3s の admin は `D1_TARGET=remote` で
-本番 D1 へ書く（要 `apps/admin/wrangler.toml` の `database_id` と Cloudflare トークン）。
+- マニフェストは **kustomize overlay** で環境を分離（`infra/k3s/overlays/{production,staging}`）。
+- CI（self-hosted runner）が **secret も自動作成**する（`provision-secrets.sh` が GitHub secret から
+  `mariadb-secret` / `ghcr-pull` を冪等 upsert）。手で `kubectl create secret` する必要はない。
+- 人が登録するのは **`GHCR_PULL_PAT`（repo secret・`read:packages`）だけ**。MariaDB のパスワードは
+  environment secret として登録済み。
+- イメージは GHCR（`ghcr.io/healthybamboo/clarisse-admin`、arm64 を含む multi-arch）。
+
+> D1 への publish（admin → D1）は publisher 実装時に有効化する。現状 admin は編集元 MariaDB の
+> 死活表示（`/` と `/health`）のみで、起動に Cloudflare 認証は不要。
