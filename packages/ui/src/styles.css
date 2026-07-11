@@ -1,0 +1,2 @@
+/* コンポーネント CSS の集約バレル。新しい共通コンポーネントを足したらここに @import する。 */
+@import "./statusBadge/statusBadge.css";

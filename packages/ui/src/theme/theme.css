@@ -1,0 +1,16 @@
+/* 共通テーマ: 色トークン（:root）とベースリセット。web/admin 双方が読み込む土台。
+   アプリ固有のレイアウト（body の背景・中央寄せ等）は各アプリ側に置く。 */
+:root {
+  color-scheme: light dark;
+  --bg: #12100e;
+  --fg: #f5f1ea;
+  --muted: #a49e93;
+  --line: #2c2823;
+  --ember: #e0672f;
+  --ok: #6fbf73;
+  --bad: #e0672f;
+}
+
+* {
+  box-sizing: border-box;
+}

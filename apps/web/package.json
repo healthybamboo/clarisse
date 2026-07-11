@@ -17,13 +17,19 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.0",
+    "@astrojs/react": "^4.2.0",
     "@clarisse/db": "workspace:*",
     "@clarisse/domain": "workspace:*",
     "@clarisse/i18n": "workspace:*",
-    "astro": "^5.13.0"
+    "@clarisse/ui": "workspace:*",
+    "astro": "^5.13.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250909.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
     "vitest": "^2.1.8",
     "wrangler": "^4.30.0"
   }

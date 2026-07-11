@@ -1,3 +1,4 @@
+/* StatusBadge のスタイル。色は theme.css のトークン（--line/--ok/--bad）を参照する。 */
 .status {
   display: inline-flex;
   align-items: center;
@@ -9,18 +10,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-.dot {
+.status__dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
 }
 
-.ok .dot {
+.status--ok .status__dot {
   background: var(--ok);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent);
 }
 
-.bad .dot {
+.status--bad .status__dot {
   background: var(--bad);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 25%, transparent);
 }
