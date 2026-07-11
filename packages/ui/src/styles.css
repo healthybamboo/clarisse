@@ -1,2 +1,31 @@
-/* コンポーネント CSS の集約バレル。新しい共通コンポーネントを足したらここに @import する。 */
-@import "./statusBadge/statusBadge.css";
+/* 共通コンポーネントの CSS（集約）。色は theme.css のトークン（--line/--ok/--bad）を参照する。
+   `@import` は使わない: admin はバンドラを持たず（tsx 実行）この CSS を読んで HTML に
+   インラインするため、相対 @import が解決できない。新しい共通コンポーネントの CSS はここに追記する。 */
+
+/* StatusBadge */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.status__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.status--ok .status__dot {
+  background: var(--ok);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent);
+}
+
+.status--bad .status__dot {
+  background: var(--bad);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 25%, transparent);
+}
