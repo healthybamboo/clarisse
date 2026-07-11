@@ -53,6 +53,25 @@ db:  D1 の DDL は packages/db（Drizzle スキーマ＋migration が唯一の�
 いずれも GitHub Actions が実行する（admin は `[self-hosted, k3s]` の runner）。変更パスで絞るため、
 関係しないアプリは再デプロイされない。
 
+## リリース（本番へ出す）
+
+タグは手で打たない。**Actions → Release → Run workflow** で採番からタグ push までを自動化する
+（`.github/workflows/release.yml`）。
+
+1. `release_type`（`major` / `minor` / `patch`、既定 `patch`）を選ぶ。直近の `vX.Y.Z` タグから
+   カウントアップする。任意で `release_version`（例 `0.2.0`）を直接指定してもよい。
+2. ルート `package.json` の `version` を更新して `chore(release): vX.Y.Z` を main にコミット。
+3. **タグ `vX.Y.Z` を push** し、GitHub Release（notes 自動生成）を作成。
+4. タグを契機に **本番デプロイが走る**（reader → `clarisse.news` / admin → k3s `clarisse`）。
+
+バージョンの唯一の定義は**ルート `package.json` の `version`**（ワークスペース各パッケージは
+private で publish しないため、版数はルートだけで管理する）。
+
+> **なぜ GitHub App トークンなのか**: `GITHUB_TOKEN` で push したイベントは他ワークフローを
+> 起動しない（再帰防止の仕様）。それだとタグを打っても本番デプロイが発火しないため、Release は
+> **GitHub App トークン**でタグを push する。必要な設定は repo var `APP_ID` と secret
+> `APP_PRIVATE_KEY`、および App をこのリポジトリにインストールして `contents: write` を与えること。
+
 ## 共有パッケージ（`@clarisse/domain` / `@clarisse/db`）
 admin と web の接点は「D1 のスキーマ＝DBモデル」。HTTP 契約(OpenAPI)ではなく **DB 経由の依存**なので、
 モデルとスキーマを共有パッケージに集約してドリフトを防ぐ。依存規則により役割を分離:

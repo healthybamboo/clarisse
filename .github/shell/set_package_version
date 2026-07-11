@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# ルート package.json の version を書き換える（リリース版数の唯一の定義）。
+# ワークスペース各パッケージは private で publish しないため、版数はルートだけで管理する。
+#   usage: set_package_version [-f <package.json>] -v <x.y.z>
+set -euo pipefail
+
+file="package.json"
+version=""
+while getopts "f:v:" opt; do
+  case ${opt} in
+    f) file=$OPTARG ;;
+    v) version=$OPTARG ;;
+    *)
+      echo "usage: $0 [-f <package.json>] -v <x.y.z>" 1>&2
+      exit 1
+      ;;
+  esac
+done
+
+if [ -z "$version" ]; then
+  echo "Error: -v <x.y.z> is required." 1>&2
+  exit 1
+fi
+
+node -e '
+const fs = require("node:fs");
+const [file, version] = process.argv.slice(1);
+const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+pkg.version = version;
+fs.writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
+' "$file" "$version"
+
+echo "set ${file} version = ${version}"
