@@ -17,6 +17,19 @@ infra/k3s/
   Dockerfile.admin       apps/admin を焼くイメージ（build context = リポジトリルート）
 ```
 
+## 0) self-hosted runner の前提
+deploy ジョブは runner（`[self-hosted, k3s]`）上で `kubectl`/`k3s kubectl` を実行する。runner ユーザが
+k3s の kubeconfig を読める必要がある（既定の `/etc/rancher/k3s/k3s.yaml` は root:600）。
+永続的に読めるようにする（単一ノードの自宅用途なら 644 で可）:
+```bash
+# /etc/rancher/k3s/config.yaml に追記して k3s を再起動
+echo 'write-kubeconfig-mode: "0644"' | sudo tee -a /etc/rancher/k3s/config.yaml
+sudo systemctl restart k3s
+```
+ワークフローは `KUBECONFIG=/etc/rancher/k3s/k3s.yaml` を渡し、`kubectl` が無ければ `k3s kubectl`
+（k3s 同梱）にフォールバックするので、単体 kubectl の別途 install は不要。`k3s` が PATH に無い場合のみ
+`/usr/local/bin` を runner の PATH に追加する。
+
 ## 1) イメージ（GHCR・arm64）
 **GHCR** に push（GitHub Actions `deploy-admin.yml`、`linux/arm64` を含む multi-arch）→
 k3s（ラズパイ=arm64）が pull する。self-hosted runner（`[self-hosted, k3s]`・arm64）が
