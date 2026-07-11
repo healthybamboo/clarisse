@@ -45,9 +45,11 @@ migrations_dir = "../../packages/db/migrations/d1"
 # （deploy-production.yml の inject ステップ）。実 ID をリポジトリに固定しない。
 [env.production]
 name = "clarisse"
+# Custom Domain: wrangler が DNS レコードと証明書を自動作成する（route+DNS 手設定が不要）。
+# pattern はワイルドカード無しのホスト名。
 routes = [
-  { pattern = "clarisse.news/*", zone_name = "clarisse.news" },
-  { pattern = "www.clarisse.news/*", zone_name = "clarisse.news" },
+  { pattern = "clarisse.news", custom_domain = true },
+  { pattern = "www.clarisse.news", custom_domain = true },
 ]
 [[env.production.d1_databases]]
 binding = "DB"
@@ -60,8 +62,9 @@ migrations_dir = "../../packages/db/migrations/d1"
 # vars.CLOUDFLARE_D1_DATABASE_ID を __CF_D1_DATABASE_ID__ に注入して解決する。
 [env.staging]
 name = "clarisse-stg"
+# Custom Domain: wrangler が DNS レコードと証明書を自動作成する。
 routes = [
-  { pattern = "stg.clarisse.news/*", zone_name = "clarisse.news" },
+  { pattern = "stg.clarisse.news", custom_domain = true },
 ]
 [[env.staging.d1_databases]]
 binding = "DB"
