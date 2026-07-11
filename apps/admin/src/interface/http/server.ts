@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { HealthProbe } from "../../infrastructure/mariadb/healthProbe.ts";
 import { healthRoutes } from "./routes/health.ts";
+import { homeRoutes } from "./routes/home.ts";
 
 /**
  * サーバ組み立てに必要な依存（すべて composition root から注入）。
@@ -12,12 +13,13 @@ export interface ServerDeps {
 
 /**
  * ルートを配線した Hono アプリを組み立てる（自身は I/O しない）。
- * 本 PR は環境セットアップにスコープを絞るため、admin は死活確認（/health）のみを配線する。
+ * 現状は トップページ（`/`）と死活確認（`/health`）のみを配線する。
  * @param deps - 注入される依存。
  * @returns 起動可能な Hono アプリ。
  */
 export function createServer(deps: ServerDeps): Hono {
   const app = new Hono();
+  app.route("/", homeRoutes(deps.health));
   app.route("/", healthRoutes(deps.health));
   return app;
 }
