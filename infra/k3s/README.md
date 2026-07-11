@@ -33,19 +33,29 @@ docker build -f infra/k3s/Dockerfile.admin -t clarisse-admin:latest .
 docker save clarisse-admin:latest | sudo k3s ctr images import -   # image を clarisse-admin:latest に戻す
 ```
 
-## 2) Secret を用意
+## 2) Secret を用意（初回のみ・手動）
+CI（`kubectl apply -k`）は secret を含めないので、事前に作る:
 ```bash
+# MariaDB 認証（必須）
 cp infra/k3s/secrets.example.yaml infra/k3s/secrets.yaml
-# 値を編集（MariaDB パスワード / Cloudflare API トークン・アカウントID）
+# 値を編集（MariaDB パスワード等）。admin-secret（Cloudflare）は publisher 実装まで不要。
 kubectl apply -f infra/k3s/secrets.yaml
+# GHCR pull secret（private イメージ・必須）
+kubectl -n clarisse create secret docker-registry ghcr-pull \
+  --docker-server=ghcr.io --docker-username=<gh-user> \
+  --docker-password=<gh-pat-with-read:packages>
 ```
+> 現状 admin は `/health` のみ（D1 publisher 未実装）。起動に Cloudflare 認証は不要なので
+> `admin-secret` と `CLARISSE_PUBLISH_ENV` は注入しない（`admin.yaml` のコメント参照）。
+> publisher を実装したら admin-secret を作り、`admin.yaml` の env/envFrom を有効化する。
 
 ## 3) デプロイ
-```bash
-kubectl apply -k infra/k3s
-```
-- `admin.clarisse.local` を家庭内 DNS / hosts で k3s ノードに向ける。
-- 直接確認: `kubectl -n clarisse port-forward svc/clarisse-admin 8080:80` → http://localhost:8080/health
+- **CI（推奨）**: `deploy-admin.yml` の deploy ジョブ（self-hosted runner `[self-hosted, k3s]`）が
+  `kubectl apply -k infra/k3s` → `set image` → `rollout` を実行する。
+  - tag `vX.Y.Z` push で本番リリース、または Actions から **workflow_dispatch** で手動デプロイ（`:main`）。
+- **手動**: `kubectl apply -k infra/k3s`（初回に Deployment を作成。`:latest` を pull）。
+- 確認: `admin.clarisse.local` を家庭内 DNS / hosts で k3s ノードへ。または
+  `kubectl -n clarisse port-forward svc/clarisse-admin 8080:80` → http://localhost:8080/health
 
 ## 更新フロー
 `apps/admin` を更新 → イメージ再ビルド＆import → `kubectl -n clarisse rollout restart deploy/clarisse-admin`。

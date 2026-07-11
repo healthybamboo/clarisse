@@ -1,6 +1,8 @@
 # Clarisse admin（apps/admin）を k3s で配信。
-# - MariaDB 接続情報は mariadb-secret、Cloudflare 認証は admin-secret から。
-# - D1_TARGET=remote なので publish は本番 D1（clarisse）へ wrangler d1 execute --remote。
+# - MariaDB 接続情報は mariadb-secret から。
+# - 現状 admin は環境セットアップ scope（/health のみ）で D1 publisher 未実装のため、
+#   Cloudflare 認証（admin-secret）と CLARISSE_PUBLISH_ENV は注入しない（起動に不要）。
+#   publisher 実装時に下部コメントの env / envFrom を有効化する（3つ揃えて注入）。
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -21,11 +23,12 @@ spec:
         - name: ghcr-pull
       containers:
         - name: admin
-          # GHCR の arm64 イメージ。<owner> は GitHub のオーナー名に置換（例: healthybamboo）。
-          image: ghcr.io/<owner>/clarisse-admin:latest
+          # GHCR の arm64 イメージ。CI(deploy-admin.yml) が set image で正確なタグに固定する。
+          image: ghcr.io/healthybamboo/clarisse-admin:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8787
+          # loadConfig が読む env のみ（PORT / MARIADB_*）。CF publish は publisher 実装時に追加。
           env:
             - name: PORT
               value: "8787"
@@ -33,17 +36,15 @@ spec:
               value: mariadb.clarisse.svc.cluster.local
             - name: MARIADB_PORT
               value: "3306"
-            - name: D1_TARGET
-              value: remote
-            - name: WRANGLER_ENV
-              value: production
-            - name: READER_URL
-              value: https://clarisse.news
+            # publisher 実装時に有効化（CLARISSE_PUBLISH_ENV + CLOUDFLARE_* を 3 つ揃える）:
+            # - name: CLARISSE_PUBLISH_ENV
+            #   value: production
           envFrom:
             - secretRef:
                 name: mariadb-secret # MARIADB_USER / MARIADB_PASSWORD / MARIADB_DATABASE
-            - secretRef:
-                name: admin-secret # CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID
+            # publisher 実装時に有効化（CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID）:
+            # - secretRef:
+            #     name: admin-secret
           readinessProbe:
             httpGet:
               path: /health
