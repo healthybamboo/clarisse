@@ -1,6 +1,7 @@
 // @ts-check
 
 import cloudflare from "@astrojs/cloudflare";
+import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
 
 // SSR（output: "server"）で全ページをサーバ描画する。
@@ -10,6 +11,7 @@ import { defineConfig } from "astro/config";
 export default defineConfig({
   output: "server",
   site: "https://clarisse.news",
+  integrations: [react()],
   adapter: cloudflare({
     platformProxy: { enabled: true },
     imageService: "compile",

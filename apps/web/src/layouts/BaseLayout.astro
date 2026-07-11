@@ -1,6 +1,9 @@
 ---
 // アプリ共通の外枠（HTML shell + テーマトークン + ベースレイアウト）。
-// テーマトークン（:root）とベースリセットはグローバル CSS に分離（各 module から参照）。
+// 共通テーマ（トークン/リセット）と共通コンポーネント CSS は @clarisse/ui から、
+// reader 固有のレイアウト（body 背景・中央寄せ等）は local global.css から読む。
+import "@clarisse/ui/theme.css";
+import "@clarisse/ui/styles.css";
 import "../styles/global.css";
 
 interface Props {
