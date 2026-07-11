@@ -73,17 +73,22 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment:
       name: staging
+    env:
+      # k3s ノードの kubeconfig（runner ユーザが読める権限にしておく。README 参照）。
+      KUBECONFIG: /etc/rancher/k3s/k3s.yaml
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Apply overlay and roll out (staging)
         run: |
+          # k3s ノードには単体 kubectl が無いことがあるため k3s 同梱の kubectl にフォールバック。
+          if command -v kubectl >/dev/null 2>&1; then K="kubectl"; else K="k3s kubectl"; fi
           # 初回はマニフェスト適用で namespace/mariadb/admin を作成、以降は更新。
           # 前提: clarisse-stg に secret（mariadb-secret / ghcr-pull）を作成済み（README 参照）。
-          kubectl apply -k infra/k3s/overlays/staging
-          kubectl -n clarisse-stg rollout restart deploy/clarisse-admin
-          kubectl -n clarisse-stg rollout status deploy/clarisse-admin --timeout=180s
+          $K apply -k infra/k3s/overlays/staging
+          $K -n clarisse-stg rollout restart deploy/clarisse-admin
+          $K -n clarisse-stg rollout status deploy/clarisse-admin --timeout=180s
 
   # 本番: tag（vX.Y.Z）push で namespace clarisse へ。workflow_dispatch でも手動デプロイ可。
   deploy-production:
@@ -92,15 +97,18 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     environment:
       name: production
+    env:
+      KUBECONFIG: /etc/rancher/k3s/k3s.yaml
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Apply overlay and roll out (production)
         run: |
+          if command -v kubectl >/dev/null 2>&1; then K="kubectl"; else K="k3s kubectl"; fi
           # 前提: clarisse に secret（mariadb-secret / ghcr-pull）を作成済み（README 参照）。
-          kubectl apply -k infra/k3s/overlays/production
+          $K apply -k infra/k3s/overlays/production
           # ビルドしたイメージタグに固定する（tag push: vX.Y.Z / dispatch: main）。
-          kubectl -n clarisse set image deploy/clarisse-admin \
+          $K -n clarisse set image deploy/clarisse-admin \
             admin="${IMAGE}:${GITHUB_REF_NAME}"
-          kubectl -n clarisse rollout status deploy/clarisse-admin --timeout=180s
+          $K -n clarisse rollout status deploy/clarisse-admin --timeout=180s
