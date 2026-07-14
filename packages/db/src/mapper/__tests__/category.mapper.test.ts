@@ -1,8 +1,15 @@
 import { Category, PublishStatus, Slug } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
-import type { PCategoryRow } from "../../schema/d1";
+import type { PCategoryInsert, PCategoryRow } from "../../schema/d1";
 import { categoryMapper } from "../category.mapper";
 import { categoryInsertMapper } from "../categoryInsert.mapper";
+
+const row: PCategoryRow = {
+  id: "c1",
+  slug: "economy",
+  name: '{"en":"Economy","ja":"経済"}',
+  colorToken: "cat-economy",
+};
 
 function sample(): Category {
   return new Category({
@@ -14,23 +21,47 @@ function sample(): Category {
   });
 }
 
-describe("CategoryMapper / CategoryInsertMapper", () => {
-  it("正常系: ドメイン → 挿入行 → ドメイン で往復し同値に戻る（status は Published 固定）", () => {
-    const original = sample();
-    const insert = categoryInsertMapper.map(original);
-    const back = categoryMapper.map(insert as PCategoryRow);
-
-    expect(back.id).toBe(original.id);
-    expect(back.slug.value).toBe("economy");
-    expect(back.name).toEqual({ en: "Economy", ja: "経済" });
-    expect(back.colorToken).toBe("cat-economy");
-    expect(back.status).toBe(PublishStatus.Published);
-    expect(back.equals(original)).toBe(true);
+describe("CategoryMapper (行 → ドメイン)", () => {
+  it("正常系: 全フィールドを写し、status は Published で復元する", () => {
+    const c = categoryMapper.map(row);
+    expect(c.id).toBe("c1");
+    expect(c.slug).toBeInstanceOf(Slug);
+    expect(c.slug.value).toBe("economy");
+    expect(c.name).toEqual({ en: "Economy", ja: "経済" });
+    expect(c.colorToken).toBe("cat-economy");
+    expect(c.status).toBe(PublishStatus.Published);
+    expect(c.isValid()).toBe(true);
   });
 
-  it("正常系: 挿入行では name が i18n JSON、status 列を持たない（投影で落とす）", () => {
-    const insert = categoryInsertMapper.map(sample());
-    expect(insert.name).toBe('{"en":"Economy","ja":"経済"}');
+  it("正常系: name の ja 欠落時は en にフォールバックする（parseI18n）", () => {
+    const c = categoryMapper.map({ ...row, name: '{"en":"News"}' });
+    expect(c.name).toEqual({ en: "News", ja: "News" });
+  });
+});
+
+describe("CategoryInsertMapper (ドメイン → 挿入行)", () => {
+  it("正常系: name を i18n JSON に畳み、status 列を持たない（投影で落とす）", () => {
+    const insert: PCategoryInsert = categoryInsertMapper.map(sample());
+    expect(insert).toEqual({
+      id: "c1",
+      slug: "economy",
+      name: '{"en":"Economy","ja":"経済"}',
+      colorToken: "cat-economy",
+    });
     expect("status" in insert).toBe(false);
+  });
+});
+
+describe("Category 往復", () => {
+  it("正常系: ドメイン → 挿入行 → ドメイン で同値に戻る", () => {
+    const original = sample();
+    const back = categoryMapper.map(categoryInsertMapper.map(original) as PCategoryRow);
+    expect(back.equals(original)).toBe(true);
+    expect(back.name).toEqual(original.name);
+    expect(back.status).toBe(PublishStatus.Published);
+  });
+
+  it("正常系: 行 → ドメイン → 挿入行 で行に戻る", () => {
+    expect(categoryInsertMapper.map(categoryMapper.map(row))).toEqual(row);
   });
 });
