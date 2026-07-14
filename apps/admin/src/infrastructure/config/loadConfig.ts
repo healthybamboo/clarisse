@@ -15,6 +15,9 @@ const EnvSchema = z
     CLARISSE_PUBLISH_ENV: z.enum(["production", "staging"]).optional(),
     CLOUDFLARE_ACCOUNT_ID: z.string().min(1).optional(),
     CLOUDFLARE_API_TOKEN: z.string().min(1).optional(),
+    // publish 先 D1（wrangler）。ローカルは web の wrangler.toml/.wrangler/state を使うため cwd を渡す。
+    CLARISSE_D1_DATABASE: z.string().default("clarisse"),
+    CLARISSE_WRANGLER_CWD: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     const present = [
@@ -59,5 +62,9 @@ export function loadConfig(): AdminConfig {
             apiToken: env.CLOUDFLARE_API_TOKEN,
           }
         : null,
+    d1: {
+      databaseName: env.CLARISSE_D1_DATABASE,
+      wranglerCwd: env.CLARISSE_WRANGLER_CWD ?? null,
+    },
   };
 }

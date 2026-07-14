@@ -13,3 +13,5 @@ export * from "./outlet.mapper";
 export * from "./outletInsert.mapper";
 export * from "./stance.mapper";
 export * from "./stanceInsert.mapper";
+export * from "./topicCard.mapper";
+export * from "./topicInsert.mapper";

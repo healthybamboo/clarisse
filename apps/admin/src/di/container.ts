@@ -1,11 +1,23 @@
 // Composition root の配線: 設定を読み、具象アダプタと値をトークンに登録した container を返す。
 // ここだけが具象（アダプタ）と env を知る。ユースケース/マッパーは @injectable なので自動解決される。
+import {
+  CategoryInsertMapper,
+  CausalEdgeInsertMapper,
+  CausalNodeInsertMapper,
+  TopicCardMapper,
+  TopicInsertMapper,
+} from "@clarisse/db";
+import { type D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import { type DependencyContainer, container as rootContainer } from "tsyringe";
 import { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
+import { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
+import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
+import { MariaDbCategoryRepository } from "../infrastructure/mariadb/categoryRepository.ts";
 import { createMariaDb } from "../infrastructure/mariadb/db.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import { MariaDbIssueRepository } from "../infrastructure/mariadb/issueRepository.ts";
+import { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper.ts";
 import { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
 import { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
@@ -24,16 +36,36 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.MARIA_DB, { useValue: createMariaDb(pool) });
   c.register(TOKENS.SERVER_PORT, { useValue: cfg.port });
 
-  // ポート → アダプタ
+  const d1Target: D1Target = {
+    databaseName: cfg.d1.databaseName,
+    mode: cfg.cloudflare ? "remote" : "local",
+    env: cfg.cloudflare?.env,
+    cwd: cfg.d1.wranglerCwd ?? undefined,
+  };
+  c.register(TOKENS.D1_TARGET, { useValue: d1Target });
+
+  // 運用系ポート → アダプタ
   c.register(TOKENS.HEALTH_PROBE, { useClass: MariaDbHealthProbe });
 
   // マッパー（定義側でインスタンス化せず DI で解決）
   c.register(TOKENS.ISSUE_MAPPER, { useClass: IssueMapper });
   c.register(TOKENS.ISSUE_ROW_SET_MAPPER, { useClass: IssueRowSetMapper });
   c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
+  c.register(TOKENS.CATEGORY_MAPPER, { useClass: CategoryMapper });
+  c.register(TOKENS.CATEGORY_INSERT_MAPPER, { useClass: CategoryInsertMapper });
+  c.register(TOKENS.TOPIC_INSERT_MAPPER, { useClass: TopicInsertMapper });
+  c.register(TOKENS.CAUSAL_NODE_INSERT_MAPPER, { useClass: CausalNodeInsertMapper });
+  c.register(TOKENS.CAUSAL_EDGE_INSERT_MAPPER, { useClass: CausalEdgeInsertMapper });
+  c.register(TOKENS.TOPIC_CARD_MAPPER, { useClass: TopicCardMapper });
 
-  // Issue 集約: リポジトリを MariaDB 実装に配線する（admin-only の単一ポート）
+  // リポジトリ（admin-only の単一ポート）
   c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
+  c.register(TOKENS.CATEGORY_REPOSITORY, { useClass: MariaDbCategoryRepository });
+
+  // publish（編集元 → D1）
+  c.register(TOKENS.WRANGLER_D1_PUBLISHER, { useClass: WranglerD1Publisher });
+  c.register(TOKENS.ISSUE_PROJECTOR, { useClass: IssueProjector });
+  c.register(TOKENS.ISSUE_PUBLISHER, { useClass: D1IssuePublisher });
 
   return c;
 }
