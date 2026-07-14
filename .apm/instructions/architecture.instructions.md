@@ -50,13 +50,18 @@ description: "Clarisse architecture & DDD layering — dependency rule, pure dom
 
 ### 実際のディレクトリ構成（この形に合わせる）
 **ドメインは全て `@clarisse/domain` に集約**（admin に `domain/` を持たせない。AuthoredIssue・slug・検証も package）。
+**VO/エンティティは `kernel` の `ValueObject`/`Entity` を継承したクラスで実装する**（プレーン
+`interface` で形だけ定義しない。列挙は明示値 `enum`、値検証エラーは `InvalidValueError` を継承。
+`isValid()` は再帰、豊かな不変条件の集約は `validate()` を併設）。詳細は
+[domain-modeling](./domain-modeling.instructions.md)。
 **`@clarisse/domain` は対象（ドメインオブジェクト）ごとに `src/<対象>/` を切り、その中に `models/`
 を置いて適度な単位で分割する**（1 ファイルに複数エンティティを詰めた junk-drawer を作らない）。
 各 dir と `models/` にサブバレル `index.ts` を持たせ、ルート `src/index.ts` が re-export（公開面は 1 つ）。
 dir 名は lowerCamelCase（`causalMap/`）。特定ドメインに属さない汎用部は独立 dir に切る:
 ```
 packages/domain/src/
-  valueObject/  汎用 VO（特定ドメインに属さない）: slug
+  kernel/       DomainObject / ValueObject / Entity（継承 I/F ＋基底クラス）・InvalidValueError
+  valueObject/  汎用 VO（特定ドメインに属さない）: slug/（Slug + InvalidSlugError）
   mapping/      Mapper / DualMapper I/F（汎用マッピング契約）
   region/       models/region
   category/     models/category
