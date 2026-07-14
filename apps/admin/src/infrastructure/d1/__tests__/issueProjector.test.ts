@@ -98,8 +98,9 @@ describe("IssueProjector.publishStatements", () => {
   });
 
   it("正常系: v_topic_card にカテゴリ名と代表確率を焼き込む", () => {
-    const card = projector.publishStatements(issue(), category).at(-1);
-    const rendered = renderStatement(card!);
+    const statements = projector.publishStatements(issue(), category);
+    const card = statements[statements.length - 1] ?? { sql: "", params: [] };
+    const rendered = renderStatement(card);
     expect(rendered).toContain("cat-economy");
     expect(rendered).toContain("Economy");
   });
