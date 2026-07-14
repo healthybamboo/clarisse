@@ -3,4 +3,5 @@
 // D1 への書き込み（wrangler 実行）は Node 専用の `@clarisse/db/node` に置く（web からは import しない）。
 
 export * from "./mapper";
+export * from "./publish";
 export * as schema from "./schema/d1";

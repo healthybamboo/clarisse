@@ -1,9 +1,21 @@
 // DI トークンを 1 箇所（di 層）に全集約する。`@inject(TOKENS.HEALTH_PROBE)` の形で使う。
+import type {
+  CategoryInsertMapper,
+  CausalEdgeInsertMapper,
+  CausalNodeInsertMapper,
+  TopicCardMapper,
+  TopicInsertMapper,
+} from "@clarisse/db";
+import type { D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import type { InjectionToken } from "tsyringe";
+import type { CategoryRepository } from "../application/ports/categoryRepository.ts";
+import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
 import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
+import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
 import type { HealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
+import type { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper.ts";
 import type { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
 import type { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
 
@@ -14,10 +26,31 @@ export const TOKENS = {
   HEALTH_PROBE: Symbol("HealthProbe") as InjectionToken<HealthProbe>,
   MARIA_DB: Symbol("MariaDb") as InjectionToken<MariaDb>,
   SERVER_PORT: Symbol("ServerPort") as InjectionToken<number>,
+
   // Issue 集約: リポジトリ（admin-only の単一ポート）と、行↔ドメインのマッパー（DI で解決）。
   ISSUE_REPOSITORY: Symbol("IssueRepository") as InjectionToken<IssueRepository>,
   ISSUE_MAPPER: Symbol("IssueMapper") as InjectionToken<IssueMapper>,
   ISSUE_ROW_SET_MAPPER: Symbol("IssueRowSetMapper") as InjectionToken<IssueRowSetMapper>,
-  // 入力DTO→ドメインの写像（ユースケースが注入）。
   ISSUE_INPUT_MAPPER: Symbol("IssueInputMapper") as InjectionToken<IssueInputMapper>,
+
+  // 共有マスタ Category（publish の閉包検証・投影で使う）。
+  CATEGORY_REPOSITORY: Symbol("CategoryRepository") as InjectionToken<CategoryRepository>,
+  CATEGORY_MAPPER: Symbol("CategoryMapper") as InjectionToken<CategoryMapper>,
+
+  // publish（編集元 → D1）: 配信ポート・投影・wrangler 実行・反映先。
+  ISSUE_PUBLISHER: Symbol("IssuePublisher") as InjectionToken<IssuePublisher>,
+  ISSUE_PROJECTOR: Symbol("IssueProjector") as InjectionToken<IssueProjector>,
+  WRANGLER_D1_PUBLISHER: Symbol("WranglerD1Publisher") as InjectionToken<WranglerD1Publisher>,
+  D1_TARGET: Symbol("D1Target") as InjectionToken<D1Target>,
+
+  // 投影に使う @clarisse/db マッパー（DI で解決）。
+  CATEGORY_INSERT_MAPPER: Symbol("CategoryInsertMapper") as InjectionToken<CategoryInsertMapper>,
+  TOPIC_INSERT_MAPPER: Symbol("TopicInsertMapper") as InjectionToken<TopicInsertMapper>,
+  CAUSAL_NODE_INSERT_MAPPER: Symbol(
+    "CausalNodeInsertMapper",
+  ) as InjectionToken<CausalNodeInsertMapper>,
+  CAUSAL_EDGE_INSERT_MAPPER: Symbol(
+    "CausalEdgeInsertMapper",
+  ) as InjectionToken<CausalEdgeInsertMapper>,
+  TOPIC_CARD_MAPPER: Symbol("TopicCardMapper") as InjectionToken<TopicCardMapper>,
 } as const;

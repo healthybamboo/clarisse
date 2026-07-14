@@ -32,13 +32,25 @@ export interface CloudflarePublishConfig {
 }
 
 /**
+ * publish 先 D1 と wrangler 実行の設定。
+ * @property databaseName wrangler の D1 データベース名（`wrangler.toml` の `database_name`）。
+ * @property wranglerCwd wrangler を実行するディレクトリ（`wrangler.toml`/`.wrangler/state` の場所）。未設定なら `null`。
+ */
+export interface D1PublishConfig {
+  databaseName: string;
+  wranglerCwd: string | null;
+}
+
+/**
  * admin 全体の設定。
  * @property port HTTP サーバのポート。
  * @property mariadb MariaDB 接続設定。
- * @property cloudflare D1 publish 用の Cloudflare 設定。未設定（環境セットアップのみ）なら `null`。
+ * @property cloudflare D1 publish 用の Cloudflare 設定。未設定（ローカル publish）なら `null`。
+ * @property d1 publish 先 D1 と wrangler 実行設定。
  */
 export interface AdminConfig {
   port: number;
   mariadb: MariaDbConfig;
   cloudflare: CloudflarePublishConfig | null;
+  d1: D1PublishConfig;
 }
