@@ -11,6 +11,7 @@ export * from "./category";
 export * from "./errors";
 export * from "./issue";
 export * from "./kernel";
+export * from "./mapping";
 export * from "./opinionMap";
 export * from "./outlet";
 export * from "./region";
