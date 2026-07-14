@@ -1,0 +1,2 @@
+// article/ サブバレル — models/ を re-export。
+export * from "./models";
