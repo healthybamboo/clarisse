@@ -24,6 +24,3 @@ export class OutletMapper implements Mapper<PMediaOutletRow, Outlet> {
     });
   }
 }
-
-/** 共有インスタンス。 */
-export const outletMapper = new OutletMapper();

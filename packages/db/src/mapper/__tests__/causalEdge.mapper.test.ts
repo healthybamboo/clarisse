@@ -1,8 +1,11 @@
 import { CausalEdge, Weight } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import type { PCausalEdgeRow } from "../../schema/d1";
-import { causalEdgeMapper } from "../causalEdge.mapper";
-import { causalEdgeInsertMapper } from "../causalEdgeInsert.mapper";
+import { CausalEdgeMapper } from "../causalEdge.mapper";
+import { CausalEdgeInsertMapper } from "../causalEdgeInsert.mapper";
+
+const causalEdgeMapper = new CausalEdgeMapper();
+const causalEdgeInsertMapper = new CausalEdgeInsertMapper();
 
 const row: PCausalEdgeRow = {
   id: "e1",

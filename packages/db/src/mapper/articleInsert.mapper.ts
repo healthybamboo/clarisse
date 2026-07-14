@@ -30,6 +30,3 @@ export class ArticleInsertMapper implements Mapper<Article, PArticleInsert> {
     };
   }
 }
-
-/** 共有インスタンス。 */
-export const articleInsertMapper = new ArticleInsertMapper();

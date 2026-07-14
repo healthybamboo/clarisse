@@ -41,6 +41,3 @@ export class ArticleMapper implements Mapper<PArticleRow, Article> {
     });
   }
 }
-
-/** 共有インスタンス。 */
-export const articleMapper = new ArticleMapper();

@@ -29,6 +29,3 @@ export class CausalNodeInsertMapper implements DualMapper<CausalNode, string, PC
     };
   }
 }
-
-/** 共有インスタンス。 */
-export const causalNodeInsertMapper = new CausalNodeInsertMapper();

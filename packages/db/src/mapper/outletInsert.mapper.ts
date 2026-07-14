@@ -22,6 +22,3 @@ export class OutletInsertMapper implements Mapper<Outlet, PMediaOutletInsert> {
     };
   }
 }
-
-/** 共有インスタンス。 */
-export const outletInsertMapper = new OutletInsertMapper();

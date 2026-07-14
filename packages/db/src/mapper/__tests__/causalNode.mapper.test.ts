@@ -1,8 +1,11 @@
 import { CausalNode, Confidence, EpistemicLabel, NodePosition } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import type { PCausalNodeRow } from "../../schema/d1";
-import { causalNodeMapper } from "../causalNode.mapper";
-import { causalNodeInsertMapper } from "../causalNodeInsert.mapper";
+import { CausalNodeMapper } from "../causalNode.mapper";
+import { CausalNodeInsertMapper } from "../causalNodeInsert.mapper";
+
+const causalNodeMapper = new CausalNodeMapper();
+const causalNodeInsertMapper = new CausalNodeInsertMapper();
 
 const row: PCausalNodeRow = {
   id: "n1",

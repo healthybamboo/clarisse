@@ -1,8 +1,11 @@
 import { Article, ClarisseStanceSummary, PublishStatus, StanceBucket } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import type { PArticleRow } from "../../schema/d1";
-import { articleMapper } from "../article.mapper";
-import { articleInsertMapper } from "../articleInsert.mapper";
+import { ArticleMapper } from "../article.mapper";
+import { ArticleInsertMapper } from "../articleInsert.mapper";
+
+const articleMapper = new ArticleMapper();
+const articleInsertMapper = new ArticleInsertMapper();
 
 const row: PArticleRow = {
   id: "a1",

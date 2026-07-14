@@ -26,6 +26,3 @@ export class StanceMapper implements Mapper<PStanceRow, Stance> {
     });
   }
 }
-
-/** 共有インスタンス。 */
-export const stanceMapper = new StanceMapper();

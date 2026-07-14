@@ -1,8 +1,11 @@
 import { Category, PublishStatus, Slug } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import type { PCategoryInsert, PCategoryRow } from "../../schema/d1";
-import { categoryMapper } from "../category.mapper";
-import { categoryInsertMapper } from "../categoryInsert.mapper";
+import { CategoryMapper } from "../category.mapper";
+import { CategoryInsertMapper } from "../categoryInsert.mapper";
+
+const categoryMapper = new CategoryMapper();
+const categoryInsertMapper = new CategoryInsertMapper();
 
 const row: PCategoryRow = {
   id: "c1",

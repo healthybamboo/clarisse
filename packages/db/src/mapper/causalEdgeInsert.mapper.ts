@@ -23,6 +23,3 @@ export class CausalEdgeInsertMapper implements DualMapper<CausalEdge, string, PC
     };
   }
 }
-
-/** 共有インスタンス。 */
-export const causalEdgeInsertMapper = new CausalEdgeInsertMapper();

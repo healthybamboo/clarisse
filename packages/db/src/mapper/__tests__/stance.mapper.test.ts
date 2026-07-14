@@ -1,8 +1,11 @@
 import { PositionValue, Stance, StanceBucket } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import type { PStanceRow } from "../../schema/d1";
-import { stanceMapper } from "../stance.mapper";
-import { stanceInsertMapper } from "../stanceInsert.mapper";
+import { StanceMapper } from "../stance.mapper";
+import { StanceInsertMapper } from "../stanceInsert.mapper";
+
+const stanceMapper = new StanceMapper();
+const stanceInsertMapper = new StanceInsertMapper();
 
 const row: PStanceRow = {
   id: "s1",

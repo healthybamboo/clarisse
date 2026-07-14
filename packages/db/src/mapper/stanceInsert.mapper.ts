@@ -28,6 +28,3 @@ export class StanceInsertMapper implements DualMapper<Stance, string, PStanceIns
     };
   }
 }
-
-/** 共有インスタンス。 */
-export const stanceInsertMapper = new StanceInsertMapper();

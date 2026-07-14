@@ -34,6 +34,3 @@ export class CausalNodeMapper implements Mapper<PCausalNodeRow, CausalNode> {
     });
   }
 }
-
-/** 共有インスタンス。 */
-export const causalNodeMapper = new CausalNodeMapper();

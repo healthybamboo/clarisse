@@ -22,6 +22,3 @@ export class CategoryInsertMapper implements Mapper<Category, PCategoryInsert> {
     };
   }
 }
-
-/** 共有インスタンス。 */
-export const categoryInsertMapper = new CategoryInsertMapper();

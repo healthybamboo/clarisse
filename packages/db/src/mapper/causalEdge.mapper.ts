@@ -21,6 +21,3 @@ export class CausalEdgeMapper implements Mapper<PCausalEdgeRow, CausalEdge> {
     });
   }
 }
-
-/** 共有インスタンス。 */
-export const causalEdgeMapper = new CausalEdgeMapper();

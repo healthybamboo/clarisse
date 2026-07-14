@@ -1,8 +1,11 @@
 import { MediaType, Outlet, PublishStatus, Slug } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import type { PMediaOutletRow } from "../../schema/d1";
-import { outletMapper } from "../outlet.mapper";
-import { outletInsertMapper } from "../outletInsert.mapper";
+import { OutletMapper } from "../outlet.mapper";
+import { OutletInsertMapper } from "../outletInsert.mapper";
+
+const outletMapper = new OutletMapper();
+const outletInsertMapper = new OutletInsertMapper();
 
 const row: PMediaOutletRow = {
   id: "o1",

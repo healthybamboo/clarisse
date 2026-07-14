@@ -24,6 +24,3 @@ export class CategoryMapper implements Mapper<PCategoryRow, Category> {
     });
   }
 }
-
-/** 共有インスタンス（`@clarisse/db` は DI を持たないため）。 */
-export const categoryMapper = new CategoryMapper();
