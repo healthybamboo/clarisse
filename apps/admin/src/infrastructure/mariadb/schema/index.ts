@@ -1,0 +1,16 @@
+// 編集元(MariaDB) スキーマの唯一の定義。対象ごとに 1 ファイル 1 テーブルで分割し、各ファイルの
+// TSDoc が対応するドメインエンティティ（@clarisse/domain）へリンクする。ここはサブバレル。
+//
+// 編集元は全状態（下書き含む）と内部項目（editor_note・監査列）を持つ。D1（配信）には公開済みの
+// 行だけを写す。ここを変更 → `pnpm --filter clarisse-admin db:generate` で migration を生成 →
+// アプリ起動時に自動適用（db.ts の migrateMariaDb）。出荷済み migration は編集せず新規追加する。
+export * from "./articles.ts";
+export * from "./categories.ts";
+export * from "./causalEdges.ts";
+export * from "./causalMaps.ts";
+export * from "./causalNodes.ts";
+export * from "./issues.ts";
+export * from "./opinionMaps.ts";
+export * from "./outlets.ts";
+export * from "./regions.ts";
+export * from "./stances.ts";

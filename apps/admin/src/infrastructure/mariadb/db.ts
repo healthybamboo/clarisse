@@ -1,10 +1,15 @@
-// MariaDB の Drizzle インスタンス生成。
+// MariaDB の Drizzle インスタンス生成と migration 自動適用。
+import { fileURLToPath } from "node:url";
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
+import { migrate } from "drizzle-orm/mysql2/migrator";
 import type { Pool } from "mysql2/promise";
-import * as schema from "./schema.ts";
+import * as schema from "./schema/index.ts";
 
 /** admin の MariaDB 用 Drizzle データベース型。 */
 export type MariaDb = MySql2Database<typeof schema>;
+
+// migration 出力先（drizzle.config の out と一致）。cwd に依存しないよう本モジュール基準で解決する。
+const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../../migrations/mariadb", import.meta.url));
 
 /**
  * mysql2 プールから Drizzle の {@link MariaDb} を作る。
@@ -13,4 +18,14 @@ export type MariaDb = MySql2Database<typeof schema>;
  */
 export function createMariaDb(pool: Pool): MariaDb {
   return drizzle(pool, { schema, mode: "default" });
+}
+
+/**
+ * 未適用の MariaDB migration をすべて適用する（アプリ起動時に呼ぶ）。
+ *
+ * `migrations/mariadb/` の drizzle 生成 migration を冪等に適用する（適用済みは飛ばす）。
+ * @param db - 対象の {@link MariaDb}。
+ */
+export async function migrateMariaDb(db: MariaDb): Promise<void> {
+  await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
 }
