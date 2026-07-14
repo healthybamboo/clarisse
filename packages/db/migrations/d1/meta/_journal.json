@@ -8,6 +8,13 @@
       "when": 1784037434692,
       "tag": "0000_marvelous_hellion",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1784038224090,
+      "tag": "0001_premium_bishop",
+      "breakpoints": true
     }
   ]
 }
