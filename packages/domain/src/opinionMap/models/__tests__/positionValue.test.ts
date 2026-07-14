@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InvalidValueError } from "../../../../kernel";
-import { InvalidPositionValueError } from "../invalidPositionValueError";
+import { InvalidPositionValueError, InvalidValueError } from "../../../errors";
 import { PositionValue } from "../positionValue";
 
 describe("PositionValue", () => {

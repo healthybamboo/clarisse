@@ -1,5 +1,5 @@
-import { ValueObjectBase } from "../../../kernel";
-import { InvalidPositionValueError } from "./invalidPositionValueError";
+import { InvalidPositionValueError } from "../../errors";
+import { ValueObjectBase } from "../../kernel";
 
 /**
  * 意見軸上の位置を表す値オブジェクト（-1.0〜+1.0）。
