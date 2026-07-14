@@ -1,6 +1,7 @@
 // DI トークンを 1 箇所（di 層）に全集約する。`@inject(TOKENS.HEALTH_PROBE)` の形で使う。
 import type { InjectionToken } from "tsyringe";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
+import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
 import type { HealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import type { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
@@ -17,4 +18,6 @@ export const TOKENS = {
   ISSUE_REPOSITORY: Symbol("IssueRepository") as InjectionToken<IssueRepository>,
   ISSUE_MAPPER: Symbol("IssueMapper") as InjectionToken<IssueMapper>,
   ISSUE_ROW_SET_MAPPER: Symbol("IssueRowSetMapper") as InjectionToken<IssueRowSetMapper>,
+  // 入力DTO→ドメインの写像（ユースケースが注入）。
+  ISSUE_INPUT_MAPPER: Symbol("IssueInputMapper") as InjectionToken<IssueInputMapper>,
 } as const;
