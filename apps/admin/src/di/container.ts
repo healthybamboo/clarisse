@@ -1,6 +1,7 @@
 // Composition root の配線: 設定を読み、具象アダプタと値をトークンに登録した container を返す。
 // ここだけが具象（アダプタ）と env を知る。ユースケース/マッパーは @injectable なので自動解決される。
 import { type DependencyContainer, container as rootContainer } from "tsyringe";
+import { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { createMariaDb } from "../infrastructure/mariadb/db.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
@@ -29,6 +30,7 @@ export function buildContainer(): DependencyContainer {
   // マッパー（定義側でインスタンス化せず DI で解決）
   c.register(TOKENS.ISSUE_MAPPER, { useClass: IssueMapper });
   c.register(TOKENS.ISSUE_ROW_SET_MAPPER, { useClass: IssueRowSetMapper });
+  c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
 
   // Issue 集約: リポジトリを MariaDB 実装に配線する（admin-only の単一ポート）
   c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
