@@ -8,6 +8,7 @@
 
 export * from "./category";
 export * from "./errors";
+export * from "./issue";
 export * from "./kernel";
 export * from "./outlet";
 export * from "./region";

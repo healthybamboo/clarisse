@@ -1,0 +1,72 @@
+import type { I18nText } from "@clarisse/i18n";
+import { EntityBase } from "../../kernel";
+import type { PublishStatus, Slug } from "../../valueObject";
+import type { CausalMap } from "./causalMap";
+
+/**
+ * トピック（注目のニュース）を表す集約ルート。設計資料の Topic に対応する。
+ *
+ * {@link CausalMap} を 1:1 で内包（コンポジション：一体で生死する）。OpinionMap / Article は
+ * 独立した公開ライフサイクルを持つ別集約で、ここでは保持せず子側が `topicId` で参照する。
+ * Category は共有マスタなので ID（{@link categoryId}）で参照する。
+ */
+export class Issue extends EntityBase {
+  /** URL 用の一意な {@link Slug}。 */
+  readonly slug: Slug;
+  /** 分類する {@link Category} の ID（参照）。 */
+  readonly categoryId: string;
+  /** 見出し（{@link I18nText}）。 */
+  readonly title: I18nText;
+  /** リード文（{@link I18nText}）。 */
+  readonly lead: I18nText;
+  /** 公開状態（{@link PublishStatus}）。 */
+  readonly status: PublishStatus;
+  /** 公開時刻（ISO 8601 UTC）。未公開なら `null`。 */
+  readonly publishedAt: string | null;
+  /** 内包する因果マップ（{@link CausalMap}）。 */
+  readonly causalMap: CausalMap;
+
+  /**
+   * @param params - 生成パラメータ。
+   * @param params.id - 一意な ID（UUID 文字列）。
+   * @param params.slug - URL 用の {@link Slug}。
+   * @param params.categoryId - 分類する {@link Category} の ID。
+   * @param params.title - 見出し（{@link I18nText}）。
+   * @param params.lead - リード文（{@link I18nText}）。
+   * @param params.status - 公開状態（{@link PublishStatus}）。
+   * @param params.publishedAt - 公開時刻（ISO 8601 UTC）。未公開なら `null`。
+   * @param params.causalMap - 内包する因果マップ（{@link CausalMap}）。
+   */
+  constructor(params: {
+    id: string;
+    slug: Slug;
+    categoryId: string;
+    title: I18nText;
+    lead: I18nText;
+    status: PublishStatus;
+    publishedAt: string | null;
+    causalMap: CausalMap;
+  }) {
+    super(params.id);
+    this.slug = params.slug;
+    this.categoryId = params.categoryId;
+    this.title = params.title;
+    this.lead = params.lead;
+    this.status = params.status;
+    this.publishedAt = params.publishedAt;
+    this.causalMap = params.causalMap;
+  }
+
+  /**
+   * slug と内包する因果マップの妥当性（再帰）・見出し(EN)/カテゴリ参照の非空を判定する。
+   * @returns 妥当なら `true`。
+   */
+  isValid(): boolean {
+    return (
+      this.slug.isValid() &&
+      this.causalMap.isValid() &&
+      this.title.en.length > 0 &&
+      this.categoryId.length > 0
+    );
+  }
+}
