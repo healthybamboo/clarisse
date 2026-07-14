@@ -68,7 +68,10 @@ describe("CreateIssue", () => {
 
   it("異常系: 焦点ノードが無いと IssueValidationError（focal-count 違反を保持）", async () => {
     const input = validInput();
-    input.causalMap.nodes[0]!.position = NodePosition.Cause;
+    input.causalMap.nodes = input.causalMap.nodes.map((n) => ({
+      ...n,
+      position: NodePosition.Cause,
+    }));
     await expect(usecase.execute(input)).rejects.toBeInstanceOf(IssueValidationError);
     try {
       await usecase.execute(input);

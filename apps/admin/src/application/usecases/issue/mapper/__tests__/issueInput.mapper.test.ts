@@ -60,7 +60,7 @@ describe("IssueInputMapper (入力 → Issue)", () => {
 
   it("異常系: 範囲外の confidence は Confidence.of が InvalidConfidenceError を送出する", () => {
     const input = validInput();
-    input.causalMap.nodes[0]!.confidence = 150;
+    input.causalMap.nodes = input.causalMap.nodes.map((n) => ({ ...n, confidence: 150 }));
     expect(() => mapper.map(input)).toThrow(InvalidConfidenceError);
   });
 });
