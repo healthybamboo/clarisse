@@ -1,4 +1,4 @@
-import { InvalidValueError } from "../../kernel";
+import { InvalidValueError } from "./invalidValueError";
 
 /**
  * 不正な文字列から {@link Slug} を生成しようとしたときに送出されるエラー。

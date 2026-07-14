@@ -1,5 +1,5 @@
-import { ValueObjectBase } from "../../kernel";
-import { InvalidSlugError } from "./invalidSlugError";
+import { InvalidSlugError } from "../errors";
+import { ValueObjectBase } from "../kernel";
 
 /**
  * URL 用の一意な slug を表す値オブジェクト。

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InvalidValueError } from "../../../kernel";
-import { InvalidSlugError } from "../invalidSlugError";
+import { InvalidSlugError, InvalidValueError } from "../../errors";
 import { Slug } from "../slug";
 
 describe("Slug", () => {
