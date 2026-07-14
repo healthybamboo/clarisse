@@ -30,8 +30,10 @@ admin/web でツールをズラさない）。以下を守る。
 > 理由: スキーマ定義を1つにすれば「型・migration・クエリ」が同期し、AI が人手の再導出なしにテーブルを増やせる。
 
 ### Repository（DDD）
-- 集約ごとに **Repository ポート**をアプリ層に置き（例: `IssueRepository`）、infrastructure が実装する。
-  基本形は `findAll` / `findById` / `save`（必要に応じ `delete`）。永続化の詳細（SQL/ドライバ）は
-  実装に閉じ、ドメイン型でやり取りする。
+- 集約ごとに **Repository ポートを消費側アプリの application 層**に置く（domain には置かない＝
+  admin-only。[architecture](./architecture.instructions.md) / [domain-modeling](./domain-modeling.instructions.md)）。
+  infrastructure が実装する。永続化の詳細（SQL/ドライバ）は実装に閉じ、ドメイン型でやり取りする。
+- **読み書きでポートを分離する**（ISP）: `Find<集約>Repository`（`findAll`/`findById`）と
+  `Mutate<集約>Repository`（`save`/必要に応じ `delete`）。各ユースケースは必要な側だけに依存する。
 - 行↔ドメインの変換は [Mapper](./mappers.instructions.md) クラス（`EntityMapper`）で行う。
-- Repository は [DI](./dependency-injection.instructions.md) でユースケースに注入する。
+- ポートは [DI](./dependency-injection.instructions.md) でユースケースに注入する。

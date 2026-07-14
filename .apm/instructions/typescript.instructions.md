@@ -7,7 +7,9 @@ description: "TypeScript conventions — strict, named exports, TSDoc, cohesive 
 
 ### 型安全
 - `strict` 前提。`any` 禁止（動的値は `unknown` + 絞り込み）。
-- 公開 API は戻り値型を明示。オブジェクト形状は `interface`。
+- 公開 API は戻り値型を明示。オブジェクト形状は `interface`（DTO・設定・外部境界の形状）。
+  ただし **`@clarisse/domain` の VO/エンティティはクラス**で実装する（[domain-modeling](./domain-modeling.instructions.md)
+  が優先）。列挙は **明示値の `enum`** を使う（`const`-object union は使わない）。
 
 ### 命名（ファイル / ディレクトリ）
 - **ファイル名は lowerCamelCase**（`createIssue.ts` / `issueRepository.ts` / `mariaDbIssueRepository.ts`）。
