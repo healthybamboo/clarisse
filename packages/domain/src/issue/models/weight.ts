@@ -1,5 +1,5 @@
-import { ValueObjectBase } from "../../../kernel";
-import { InvalidWeightError } from "./invalidWeightError";
+import { InvalidWeightError } from "../../errors";
+import { ValueObjectBase } from "../../kernel";
 
 /**
  * 因果エッジの強さを表す値オブジェクト（0.0–1.0）。

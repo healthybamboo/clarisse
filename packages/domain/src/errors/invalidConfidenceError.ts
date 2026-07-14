@@ -1,4 +1,4 @@
-import { InvalidValueError } from "../../../kernel";
+import { InvalidValueError } from "./invalidValueError";
 
 /**
  * 不正な値から {@link Confidence} を生成しようとしたときに送出されるエラー。

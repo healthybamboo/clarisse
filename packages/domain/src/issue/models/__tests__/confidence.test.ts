@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { InvalidValueError } from "../../../../kernel";
+import { InvalidConfidenceError, InvalidValueError } from "../../../errors";
 import { Confidence } from "../confidence";
-import { InvalidConfidenceError } from "../invalidConfidenceError";
 
 describe("Confidence", () => {
   it("正常系: 0–100 の整数は isValid が true", () => {

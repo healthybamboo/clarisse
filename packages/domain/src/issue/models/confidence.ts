@@ -1,5 +1,5 @@
-import { ValueObjectBase } from "../../../kernel";
-import { InvalidConfidenceError } from "./invalidConfidenceError";
+import { InvalidConfidenceError } from "../../errors";
+import { ValueObjectBase } from "../../kernel";
 
 /**
  * 因果ノードの確からしさを表す値オブジェクト（0–100 の整数、単位 %）。

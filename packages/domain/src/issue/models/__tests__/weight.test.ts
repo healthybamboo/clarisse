@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InvalidValueError } from "../../../../kernel";
-import { InvalidWeightError } from "../invalidWeightError";
+import { InvalidValueError, InvalidWeightError } from "../../../errors";
 import { Weight } from "../weight";
 
 describe("Weight", () => {
