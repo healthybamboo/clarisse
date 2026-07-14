@@ -2,14 +2,15 @@ import type { Issue } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
-import { type NewIssueInput, NewIssueInput as NewIssueInputSchema } from "./issueInput.schema.ts";
 import { IssueValidationError } from "./issueValidationError.ts";
 import type { IssueInputMapper } from "./mapper/issueInput.mapper.ts";
+import type { NewIssueCommand } from "./newIssueCommand.ts";
 
 /**
  * Issue を新規作成するユースケース。
  *
- * 生入力を zod で検証 → ドメイン {@link Issue} へ写す → 不変条件を検証 → 既存 ID が無いことを確認して保存。
+ * interface 層で検証済みのコマンドを受け取り、ドメイン {@link Issue} へ写す → 不変条件を検証 →
+ * 既存 ID が無いことを確認して保存する（生入力の parse は interface の責務で、ここでは行わない）。
  */
 @injectable()
 export class CreateIssue {
@@ -19,16 +20,14 @@ export class CreateIssue {
   ) {}
 
   /**
-   * 入力を検証・保存して作成した Issue を返す。
-   * @param rawInput - 未検証の入力（HTTP ボディ等）。
+   * 検証済みコマンドを保存して、作成した Issue を返す。
+   * @param command - interface 層で検証済みの {@link NewIssueCommand}。
    * @returns 作成した {@link Issue}。
-   * @throws {import("zod").ZodError} 入力の形が不正な場合。
    * @throws {IssueValidationError} ドメイン不変条件を満たさない場合。
    * @throws {Error} 同じ ID の Issue が既に存在する場合。
    */
-  async execute(rawInput: unknown): Promise<Issue> {
-    const input: NewIssueInput = NewIssueInputSchema.parse(rawInput);
-    const issue = this.mapper.map(input);
+  async execute(command: NewIssueCommand): Promise<Issue> {
+    const issue = this.mapper.map(command);
     if (!issue.isValid()) {
       throw new IssueValidationError(issue);
     }

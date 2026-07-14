@@ -12,9 +12,10 @@ import { TOKENS } from "../../../../di/tokens.ts";
 import { CreateIssue } from "../createIssue.ts";
 import { IssueValidationError } from "../issueValidationError.ts";
 import { IssueInputMapper } from "../mapper/issueInput.mapper.ts";
+import type { NewIssueCommand } from "../newIssueCommand.ts";
 import { InMemoryIssueRepository } from "./inMemoryIssueRepository.ts";
 
-function validInput() {
+function validInput(): NewIssueCommand {
   return {
     id: "i1",
     slug: "yen-160",
@@ -58,12 +59,6 @@ describe("CreateIssue", () => {
     expect(issue.id).toBe("i1");
     expect(repo.store.has("i1")).toBe(true);
     expect((await repo.findById("i1"))?.slug.value).toBe("yen-160");
-  });
-
-  it("異常系: 入力の形が不正なら ZodError で弾く（保存しない）", async () => {
-    const bad = { ...validInput(), title: { en: "only-en" } };
-    await expect(usecase.execute(bad)).rejects.toThrowError();
-    expect(repo.store.size).toBe(0);
   });
 
   it("異常系: 焦点ノードが無いと IssueValidationError（focal-count 違反を保持）", async () => {

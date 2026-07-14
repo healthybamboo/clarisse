@@ -8,12 +8,12 @@ import {
   Slug,
 } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
-import type { NewIssueInput } from "../../issueInput.schema.ts";
+import type { NewIssueCommand } from "../../newIssueCommand.ts";
 import { IssueInputMapper } from "../issueInput.mapper.ts";
 
 const mapper = new IssueInputMapper();
 
-function validInput(): NewIssueInput {
+function validInput(): NewIssueCommand {
   return {
     id: "i1",
     slug: "yen-160",

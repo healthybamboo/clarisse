@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
 import { CreateIssue } from "../createIssue.ts";
 import { IssueInputMapper } from "../mapper/issueInput.mapper.ts";
+import type { NewIssueCommand } from "../newIssueCommand.ts";
 import { UpdateIssue } from "../updateIssue.ts";
 import { InMemoryIssueRepository } from "./inMemoryIssueRepository.ts";
 
-function input() {
+function input(): NewIssueCommand {
   return {
     id: "i1",
     slug: "yen-160",
