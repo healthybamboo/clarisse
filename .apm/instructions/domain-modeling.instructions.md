@@ -36,9 +36,13 @@ description: "Domain modeling — class-based ValueObject/Entity kernel, recursi
   **admin でしか使わない**（reader は D1 を `@clarisse/db` 経由で読むため domain の Repository を
   使わない）＝共有 domain に置く概念ではない。ポートは**消費側 admin の application 層**に定義し、
   infrastructure が実装する（依存性逆転）。
-- **読み取りと書き込みでポートを分離する**（ISP）: `Find<集約>Repository`（`findAll`/`findById`）と
-  `Mutate<集約>Repository`（`save`/`delete`）に分け、各ユースケースは必要な側だけに依存する。
-  publish は `Issue Publisher`（書き込み専用）として別ポートにする。
+- **app-local な単一消費者のリポジトリはポートを分割しない**（1 つの `<集約>Repository` に
+  `findAll`/`findById`/`save`/`delete` をまとめる）。今回の `IssueRepository` は admin 専用で、
+  唯一の消費者 admin が読み書き両方を使うので分割不要。
+- **Find/Mutate 分割（ISP）は、ポートを共有し read-only の消費者がいる場合にのみ検討する**。
+  例: 仮にポートを domain に共有し reader が「取得だけ」使うなら、`Find<集約>Repository`（取得）と
+  `Mutate<集約>Repository`（更新）に分け、reader は Find だけに依存できる。共有しない admin-local では
+  この分割は不要。publish は書き込み専用の `IssuePublisher` として別ポートにする。
 
 ### 列挙（enum）
 - **`enum` を明示値で定義する**（`const`-object union は使わない）。値は永続化・配信で使う安定した

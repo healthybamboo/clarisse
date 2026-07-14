@@ -42,9 +42,10 @@ description: "Clarisse architecture & DDD layering — dependency rule, pure dom
   - **リポジトリ/パブリッシャのポートは domain に置かない**。編集元(MariaDB) の Repository は
     admin でしか使わない（reader は D1 を `@clarisse/db` 経由で読む）＝共有 domain の概念ではない。
     **消費側 admin の application 層**にポートを定義し、infrastructure が実装する（依存性逆転）。
-    読み書きは **`Find<集約>Repository`（findAll/findById）と `Mutate<集約>Repository`（save/delete）に
-    分離**（ISP）。publish は書き込み専用の `IssuePublisher` として別ポートに。domain には集約の
-    **モデル**（[domain-modeling](./domain-modeling.instructions.md)）のみ置く。
+    admin-local な単一消費者なので **1 つの `<集約>Repository`**（findAll/findById/save/delete）に
+    まとめる（**Find/Mutate 分割は、ポートを共有し read-only の消費者がいる場合のみ**＝ISP。
+    [domain-modeling](./domain-modeling.instructions.md)）。publish は書き込み専用の `IssuePublisher`
+    として別ポートに。domain には集約の**モデル**のみ置く。
   - **infra 固有の運用契約（例 `HealthProbe`）はその実装アダプタと同居**させる
     （`infrastructure/mariadb/healthProbe.ts` に I/F＋impl）。ドメインには上げない。
   - infrastructure が実装し、ユースケースはコンストラクタ注入で受け取る（内部で `new XxxRepo()` しない）。
