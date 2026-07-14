@@ -25,4 +25,5 @@ description: "Quality gates and Conventional Commits for Clarisse"
 - [ ] 依存規則を尊重（domain は純粋）。
 - [ ] 手書き SQL なし・スキーマ変更に migration あり。
 - [ ] 公開シンボルに TSDoc ＋ テスト。
+- [ ] **追加/変更した Mapper に純粋（DB 不要）ユニットテストがある**（DB 結合テストで代替しない）。
 - [ ] `typecheck` + `test` + `biome check` 緑。
