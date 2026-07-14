@@ -4,6 +4,9 @@ import { type DependencyContainer, container as rootContainer } from "tsyringe";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { createMariaDb } from "../infrastructure/mariadb/db.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
+import { MariaDbIssueRepository } from "../infrastructure/mariadb/issueRepository.ts";
+import { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
+import { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
 import { TOKENS } from "./tokens.ts";
 
@@ -22,6 +25,14 @@ export function buildContainer(): DependencyContainer {
 
   // ポート → アダプタ
   c.register(TOKENS.HEALTH_PROBE, { useClass: MariaDbHealthProbe });
+
+  // マッパー（定義側でインスタンス化せず DI で解決）
+  c.register(TOKENS.ISSUE_MAPPER, { useClass: IssueMapper });
+  c.register(TOKENS.ISSUE_ROW_SET_MAPPER, { useClass: IssueRowSetMapper });
+
+  // Issue 集約: 読み書き両ポートを同一の MariaDB 実装に配線する
+  c.register(TOKENS.FIND_ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
+  c.register(TOKENS.MUTATE_ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
 
   return c;
 }
