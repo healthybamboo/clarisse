@@ -30,9 +30,8 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.ISSUE_MAPPER, { useClass: IssueMapper });
   c.register(TOKENS.ISSUE_ROW_SET_MAPPER, { useClass: IssueRowSetMapper });
 
-  // Issue 集約: 読み書き両ポートを同一の MariaDB 実装に配線する
-  c.register(TOKENS.FIND_ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
-  c.register(TOKENS.MUTATE_ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
+  // Issue 集約: リポジトリを MariaDB 実装に配線する（admin-only の単一ポート）
+  c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
 
   return c;
 }

@@ -1,8 +1,7 @@
 import type { Issue } from "@clarisse/domain";
 import { eq } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
-import type { FindIssueRepository } from "../../application/ports/findIssueRepository.ts";
-import type { MutateIssueRepository } from "../../application/ports/mutateIssueRepository.ts";
+import type { IssueRepository } from "../../application/ports/issueRepository.ts";
 import { TOKENS } from "../../di/tokens.ts";
 import type { MariaDb } from "./db.ts";
 import type { IssueMapper } from "./mapper/issue.mapper.ts";
@@ -11,14 +10,14 @@ import type { IssueRow, NewCausalNode } from "./mapper/issueRowSet.ts";
 import { causalEdges, causalMaps, causalNodes, issues } from "./schema/index.ts";
 
 /**
- * Issue 集約の MariaDB 実装（読み書き両ポートを実装）。
+ * Issue 集約の MariaDB 実装（{@link IssueRepository}）。
  *
  * 集約は複数テーブルに跨るため、読み取りは行を集めて {@link IssueMapper} で組み立て、書き込みは
  * {@link IssueRowSetMapper} で挿入行一式に写してトランザクションで upsert する。行↔ドメインの
  * 変換はマッパーに閉じ、本クラスは問い合わせと集約の組み立て（オーケストレーション）のみを担う。
  */
 @injectable()
-export class MariaDbIssueRepository implements FindIssueRepository, MutateIssueRepository {
+export class MariaDbIssueRepository implements IssueRepository {
   constructor(
     @inject(TOKENS.MARIA_DB) private readonly db: MariaDb,
     @inject(TOKENS.ISSUE_MAPPER) private readonly toDomain: IssueMapper,
