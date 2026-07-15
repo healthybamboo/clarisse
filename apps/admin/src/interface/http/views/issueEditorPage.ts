@@ -49,13 +49,13 @@ export function renderIssueEditor(params: {
   const errorHtml = params.error ? `<div class="error">${escapeHtml(params.error)}</div>` : "";
   return htmlPage(
     heading,
-    `<div class="toolbar"><h1>${escapeHtml(heading)}</h1><a class="btn" href="/issues">← Back</a></div>
+    `<div class="toolbar"><h1>${escapeHtml(heading)}</h1><a class="btn btn--ghost" href="/issues">← Back</a></div>
 ${errorHtml}
 <form method="post" action="${escapeHtml(params.action)}">
 <textarea name="payload" spellcheck="false">${escapeHtml(params.jsonText)}</textarea>
 <div class="actions">
-<button class="btn btn-primary" type="submit">Save</button>
-<a class="btn" href="/issues">Cancel</a>
+<button class="btn btn--ember" type="submit">Save</button>
+<a class="btn btn--ghost" href="/issues">Cancel</a>
 </div>
 </form>`,
   );

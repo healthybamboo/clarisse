@@ -1,31 +1,37 @@
 import { sharedCss } from "./uiStyles.ts";
 
+// 共有テーマ（Ember & Paper）のトークン・共通コンポーネント（.btn/.chip/.card）を使い、admin 固有の
+// レイアウトだけをここに置く。地色・文字色・フォントは theme.css の body が担う（ここでは上書きしない）。
 const LAYOUT_CSS = `
-body { margin:0; min-height:100dvh; background:var(--bg); color:var(--fg);
-  font:15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  display:flex; justify-content:center; padding:40px 20px; }
-main { width:100%; max-width:900px; }
-a { color:var(--fg); }
-.brand { font-size:12px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; }
-h1 { font-size:22px; margin:6px 0 20px; font-weight:600; }
-table { width:100%; border-collapse:collapse; }
-th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #3a2f24; font-size:14px; }
-th { color:var(--muted); font-weight:500; }
-.row-actions { display:flex; gap:8px; }
-.btn { display:inline-block; padding:6px 12px; border-radius:8px; border:1px solid #4a3c2c;
-  background:#241c15; color:var(--fg); font-size:13px; cursor:pointer; text-decoration:none; }
-.btn-primary { background:#7a5a2c; border-color:#7a5a2c; }
-.status { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid #4a3c2c; color:var(--muted); }
-.status-PUBLISHED { color:#9fe0a0; border-color:#2f5a30; }
-textarea { width:100%; min-height:360px; box-sizing:border-box; padding:12px; border-radius:10px;
-  border:1px solid #4a3c2c; background:#1b1510; color:var(--fg);
-  font:13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-.error { margin:12px 0; padding:12px 14px; border-radius:10px; border:1px solid #6a2f2f;
-  background:#2a1717; color:#f0b7b7; white-space:pre-wrap; font-size:13px; }
-.flash { margin:12px 0; padding:10px 14px; border-radius:10px; border:1px solid #2f5a30;
-  background:#182a18; color:#9fe0a0; font-size:13px; }
-.toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
-.actions { display:flex; gap:10px; margin-top:14px; }
+body { min-height:100dvh; display:flex; justify-content:center; padding:44px 22px; }
+main { width:100%; max-width:920px; }
+.brand { font-family:var(--mono); font-size:12px; letter-spacing:2px; color:var(--faint); text-transform:uppercase; }
+h1 { font-family:var(--serif); font-size:26px; margin:6px 0 20px; font-weight:600; letter-spacing:.1px; }
+.toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r-lg); overflow:hidden; box-shadow:var(--sh-1); }
+th, td { text-align:left; padding:12px 15px; border-bottom:1px solid var(--hairline); font-size:14px; }
+th { font-family:var(--mono); font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+  color:var(--muted); font-weight:500; }
+tr:last-child td { border-bottom:none; }
+td code { font-family:var(--mono); font-size:12.5px; color:var(--ink); }
+.row-actions { display:flex; gap:8px; align-items:center; }
+.row-actions form { margin:0; }
+.empty { color:var(--muted); }
+textarea { width:100%; min-height:400px; box-sizing:border-box; padding:14px; border-radius:var(--r-md);
+  border:1px solid var(--line); background:var(--surface); color:var(--ink); font:13px/1.6 var(--mono); }
+textarea:focus { outline:2px solid color-mix(in srgb, var(--ember) 45%, transparent); outline-offset:1px;
+  border-color:var(--ember); }
+.error { margin:12px 0; padding:12px 14px; border-radius:var(--r-md); white-space:pre-wrap; font-size:13px;
+  border:1px solid color-mix(in srgb, var(--ember) 45%, transparent); background:var(--ember-tint); color:var(--ember-deep); }
+.flash { margin:12px 0; padding:11px 14px; border-radius:var(--r-md); font-size:13px;
+  border:1px solid color-mix(in srgb, var(--positive) 45%, transparent);
+  background:color-mix(in srgb, var(--positive) 13%, transparent); color:var(--positive); }
+.actions { display:flex; gap:10px; margin-top:16px; }
+.meta { margin:16px 0 0; color:var(--muted); font-size:13px; }
+.home-actions { margin-top:22px; }
+code { font-family:var(--mono); font-size:.92em; background:color-mix(in srgb, var(--ink) 6%, transparent);
+  padding:1px 6px; border-radius:6px; }
 `;
 
 /**

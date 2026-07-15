@@ -12,18 +12,19 @@ export function renderIssuesList(issues: readonly Issue[], flash?: string): stri
   const flashHtml = flash ? `<div class="flash">${escapeHtml(flash)}</div>` : "";
   const rows =
     issues.length === 0
-      ? `<tr><td colspan="4" style="color:var(--muted)">まだ Issue がありません。「New Issue」から作成してください。</td></tr>`
+      ? `<tr><td colspan="4" class="empty">まだ Issue がありません。「New Issue」から作成してください。</td></tr>`
       : issues
           .map((issue) => {
             const id = escapeHtml(issue.id);
-            const statusClass = `status status-${escapeHtml(issue.status)}`;
+            const published = issue.status === "PUBLISHED";
+            const chipClass = published ? "chip chip--positive" : "chip";
             return `<tr>
 <td><code>${escapeHtml(issue.slug.value)}</code></td>
 <td>${escapeHtml(issueTitleEn(issue))}</td>
-<td><span class="${statusClass}">${escapeHtml(issue.status)}</span></td>
+<td><span class="${chipClass}">${escapeHtml(issue.status)}</span></td>
 <td><div class="row-actions">
-<a class="btn" href="/issues/${id}/edit">Edit</a>
-<form method="post" action="/issues/${id}/publish" style="margin:0"><button class="btn btn-primary" type="submit">Publish</button></form>
+<a class="btn btn--ghost" href="/issues/${id}/edit">Edit</a>
+<form method="post" action="/issues/${id}/publish"><button class="btn btn--ember" type="submit">Publish</button></form>
 </div></td>
 </tr>`;
           })
@@ -31,7 +32,7 @@ export function renderIssuesList(issues: readonly Issue[], flash?: string): stri
 
   return htmlPage(
     "Issues",
-    `<div class="toolbar"><h1>Issues</h1><a class="btn btn-primary" href="/issues/new">New Issue</a></div>
+    `<div class="toolbar"><h1>Issues</h1><a class="btn btn--ember" href="/issues/new">New Issue</a></div>
 ${flashHtml}
 <table>
 <thead><tr><th>Slug</th><th>Title (EN)</th><th>Status</th><th>Actions</th></tr></thead>

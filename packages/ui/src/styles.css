@@ -29,3 +29,87 @@
   background: var(--bad);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 25%, transparent);
 }
+
+/* ── 共通コンポーネント（design/theme.css より移植。機能美: 少ない部品で全画面を組む） ── */
+
+/* チップ / ラベル */
+.chip {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.chip--ember {
+  color: var(--ember);
+  border-color: var(--ember);
+}
+.chip--positive {
+  color: var(--positive);
+  border-color: color-mix(in srgb, var(--positive) 55%, transparent);
+  background: color-mix(in srgb, var(--positive) 12%, transparent);
+}
+.chip--cause {
+  color: var(--cause);
+  border-color: var(--cause-line);
+  background: var(--cause-tint);
+}
+.chip--future {
+  color: var(--future);
+  border-color: var(--future-line);
+  background: var(--future-tint);
+}
+
+/* ボタン */
+.btn {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 9px 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  transition:
+    transform 0.12s var(--ease),
+    box-shadow 0.16s var(--ease),
+    background 0.16s;
+}
+.btn:hover {
+  transform: translateY(-1px);
+}
+.btn--ember {
+  background: var(--ember);
+  color: #fff;
+  box-shadow: var(--sh-1);
+}
+.btn--ember:hover {
+  background: var(--ember-deep);
+  box-shadow: var(--sh-2);
+}
+.btn--ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.btn--ghost:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+/* カード */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-1);
+}
