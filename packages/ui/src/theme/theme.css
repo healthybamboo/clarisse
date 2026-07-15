@@ -83,31 +83,6 @@
   --bad: var(--ember);
 }
 
-/* ── Dark mode (html[data-theme="dark"] で切替。夜と炎) ── */
-html[data-theme="dark"] {
-  --bg: #15191b;
-  --bg-top: #1b2124;
-  --bg-sunk: #0e1113;
-  --surface: #1e2329;
-  --surface-2: #252b31;
-  --line: #343c42;
-  --hairline: #272e33;
-  --ink: #eae7df;
-  --muted: #9da8a2;
-  --faint: #6c7873;
-  --ember-tint: #2c1a11;
-  --cause-tint: #292017;
-  --cause-line: #4a3b27;
-  --future-tint: #14272a;
-  --future-line: #264a4e;
-  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --sh-2: 0 6px 20px rgba(0, 0, 0, 0.5);
-  --sh-3: 0 16px 40px rgba(0, 0, 0, 0.6);
-}
-html[data-theme="dark"] body {
-  color-scheme: dark;
-}
-
 /* ── Reset / base ── */
 * {
   box-sizing: border-box;
@@ -136,4 +111,29 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+/* ── Dark mode (html[data-theme="dark"] で切替。夜と炎) ── */
+html[data-theme="dark"] {
+  --bg: #15191b;
+  --bg-top: #1b2124;
+  --bg-sunk: #0e1113;
+  --surface: #1e2329;
+  --surface-2: #252b31;
+  --line: #343c42;
+  --hairline: #272e33;
+  --ink: #eae7df;
+  --muted: #9da8a2;
+  --faint: #6c7873;
+  --ember-tint: #2c1a11;
+  --cause-tint: #292017;
+  --cause-line: #4a3b27;
+  --future-tint: #14272a;
+  --future-line: #264a4e;
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --sh-2: 0 6px 20px rgba(0, 0, 0, 0.5);
+  --sh-3: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+html[data-theme="dark"] body {
+  color-scheme: dark;
 }
