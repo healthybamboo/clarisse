@@ -1,17 +1,10 @@
-import { readFileSync } from "node:fs";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import styles from "./ui.module.css";
+// `?inline` はスコープ済みの CSS 文字列（クラス名は上の class map と一致）を返す。Vite が dev では
+// 都度変換し、prod（vite build）ではバンドルへ埋め込む。これを <style> に inline する。
+import moduleCss from "./ui.module.css?inline";
 import { sharedCss } from "./uiStyles.ts";
-
-// CSS Modules（*.module.css）は esbuild が dist/main.css に集約する。実行時にそれを読んで inline する
-// （ビルド前＝テスト時は存在しないので空にフォールバック）。
-let moduleCss = "";
-try {
-  moduleCss = readFileSync(new URL("./main.css", import.meta.url), "utf8");
-} catch {
-  moduleCss = "";
-}
 
 /**
  * admin 共有の HTML シェル（React）。共有テーマ＋モジュール CSS をインラインする。

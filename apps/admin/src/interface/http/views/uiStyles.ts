@@ -1,8 +1,8 @@
 // 共有 UI（@clarisse/ui）のグローバル CSS（テーマトークン＋ .btn/.chip/.flash/.error 等）を
 // exports 経由で解決し、起動時に 1 度だけ読んで HTML にインラインする。ページ固有の
-// *.module.css は esbuild が dist/main.css へ束ねる（render.tsx が読む）が、共有 CSS は
-// ワークスペースの生ファイルとして実行時に読む。ファイル自体は Docker イメージにも同梱される
-// （pnpm deploy が @clarisse/* を含める）。
+// *.module.css は Vite の `?inline`（render.tsx）でスコープ済み文字列にするが、共有 CSS は
+// グローバル（スコープ不要）なのでワークスペースの生ファイルとして実行時に読む。ファイル自体は
+// Docker イメージにも同梱される（pnpm deploy が @clarisse/* を含める）。
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
