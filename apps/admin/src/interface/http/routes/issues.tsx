@@ -8,12 +8,13 @@ import { PublishClosureError } from "../../../application/usecases/issue/publish
 import type { PublishIssues } from "../../../application/usecases/issue/publishIssues.ts";
 import type { UpdateIssue } from "../../../application/usecases/issue/updateIssue.ts";
 import { NewIssueInputSchema } from "../schemas/issueInput.schema.ts";
-import { NEW_ISSUE_TEMPLATE, renderIssueEditor } from "../views/issueEditorPage.ts";
+import { IssueEditorPage, NEW_ISSUE_TEMPLATE } from "../views/IssueEditorPage.tsx";
+import { IssuesListPage } from "../views/IssuesListPage.tsx";
 import { issueToInputJson } from "../views/issueSerialize.ts";
-import { renderIssuesList } from "../views/issuesListPage.ts";
+import { renderPage } from "../views/render.tsx";
 
 /**
- * Issue オーサリングのルート束（一覧・作成・編集・公開）が要求するユースケース。
+ * Issue オーサリングのルート束が要求するユースケース。
  * @property getIssues 一覧取得。
  * @property getIssue 単体取得（編集プリフィル）。
  * @property createIssue 作成。
@@ -48,9 +49,7 @@ function formatError(error: unknown): string {
 }
 
 /**
- * Issue のオーサリング UI ルータを組み立てる。
- *
- * ハンドラは薄く: 入力を parse（schema）→ ユースケースを 1 つ呼ぶ → 描画（or リダイレクト）。
+ * Issue のオーサリング UI ルータを組み立てる（薄く: parse → ユースケース 1 つ → React 描画）。
  * @param deps - 注入されるユースケース（{@link IssueRouteDeps}）。
  * @returns マウント可能な Hono ルータ。
  */
@@ -59,24 +58,40 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
 
   app.get("/issues", async (c) => {
     const issues = await deps.getIssues.execute();
-    return c.html(renderIssuesList(issues, c.req.query("flash")));
+    return c.html(
+      renderPage("Issues", <IssuesListPage issues={issues} flash={c.req.query("flash")} />),
+    );
   });
 
   app.get("/issues/new", (c) =>
-    c.html(renderIssueEditor({ mode: "create", action: "/issues", jsonText: NEW_ISSUE_TEMPLATE })),
+    c.html(
+      renderPage(
+        "New Issue",
+        <IssueEditorPage mode="create" action="/issues" jsonText={NEW_ISSUE_TEMPLATE} />,
+      ),
+    ),
   );
 
   app.get("/issues/:id/edit", async (c) => {
     const issue = await deps.getIssue.execute(c.req.param("id"));
     if (!issue) {
-      return c.html(renderIssuesList([], `issue not found: ${c.req.param("id")}`), 404);
+      return c.html(
+        renderPage(
+          "Issues",
+          <IssuesListPage issues={[]} flash={`issue not found: ${c.req.param("id")}`} />,
+        ),
+        404,
+      );
     }
     return c.html(
-      renderIssueEditor({
-        mode: "edit",
-        action: `/issues/${issue.id}`,
-        jsonText: issueToInputJson(issue),
-      }),
+      renderPage(
+        "Edit Issue",
+        <IssueEditorPage
+          mode="edit"
+          action={`/issues/${issue.id}`}
+          jsonText={issueToInputJson(issue)}
+        />,
+      ),
     );
   });
 
@@ -88,12 +103,15 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       return c.redirect(`/issues?flash=created ${issue.id}`);
     } catch (error) {
       return c.html(
-        renderIssueEditor({
-          mode: "create",
-          action: "/issues",
-          jsonText: payload,
-          error: formatError(error),
-        }),
+        renderPage(
+          "New Issue",
+          <IssueEditorPage
+            mode="create"
+            action="/issues"
+            jsonText={payload}
+            error={formatError(error)}
+          />,
+        ),
         400,
       );
     }
@@ -108,12 +126,15 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       return c.redirect(`/issues?flash=updated ${issue.id}`);
     } catch (error) {
       return c.html(
-        renderIssueEditor({
-          mode: "edit",
-          action: `/issues/${id}`,
-          jsonText: payload,
-          error: formatError(error),
-        }),
+        renderPage(
+          "Edit Issue",
+          <IssueEditorPage
+            mode="edit"
+            action={`/issues/${id}`}
+            jsonText={payload}
+            error={formatError(error)}
+          />,
+        ),
         400,
       );
     }

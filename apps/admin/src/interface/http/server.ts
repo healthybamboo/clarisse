@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import type { HealthProbe } from "../../infrastructure/mariadb/healthProbe.ts";
 import { healthRoutes } from "./routes/health.ts";
-import { homeRoutes } from "./routes/home.ts";
-import { type IssueRouteDeps, issuesRoutes } from "./routes/issues.ts";
+import { homeRoutes } from "./routes/home.tsx";
+import { type IssueRouteDeps, issuesRoutes } from "./routes/issues.tsx";
 
 /**
  * サーバ組み立てに必要な依存（すべて composition root から注入）。

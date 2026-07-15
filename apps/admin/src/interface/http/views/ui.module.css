@@ -1,0 +1,130 @@
+/* admin 共有レイアウト（CSS Modules）。色/フォントは共有テーマ（Ember & Paper）のトークンを参照する。
+   子孫の生要素は :global(...) でスコープ内に当てる（module はクラスしかスコープしない）。
+   共通部品 .btn/.chip は @clarisse/ui のグローバル。 */
+.page {
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  padding: 44px 22px;
+}
+.wrap {
+  width: 100%;
+  max-width: 920px;
+}
+.wrap :global(h1) {
+  font-family: var(--serif);
+  font-size: 26px;
+  margin: 6px 0 20px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+}
+.brand {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--faint);
+  text-transform: uppercase;
+}
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.wrap :global(table) {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--sh-1);
+}
+.wrap :global(th),
+.wrap :global(td) {
+  text-align: left;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 14px;
+}
+.wrap :global(th) {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+.wrap :global(tr:last-child td) {
+  border-bottom: none;
+}
+.wrap :global(td code) {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.rowActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.rowActions :global(form) {
+  margin: 0;
+}
+.empty {
+  color: var(--muted);
+}
+.wrap :global(textarea) {
+  width: 100%;
+  min-height: 400px;
+  box-sizing: border-box;
+  padding: 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 13px / 1.6 var(--mono);
+}
+.wrap :global(textarea:focus) {
+  outline: 2px solid color-mix(in srgb, var(--ember) 45%, transparent);
+  outline-offset: 1px;
+  border-color: var(--ember);
+}
+.error {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  white-space: pre-wrap;
+  font-size: 13px;
+  border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent);
+  background: var(--ember-tint);
+  color: var(--ember-deep);
+}
+.flash {
+  margin: 12px 0;
+  padding: 11px 14px;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  border: 1px solid color-mix(in srgb, var(--positive) 45%, transparent);
+  background: color-mix(in srgb, var(--positive) 13%, transparent);
+  color: var(--positive);
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.meta {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.meta :global(code) {
+  font-family: var(--mono);
+}
+.statusRow {
+  margin-top: 2px;
+}
+.homeActions {
+  margin-top: 22px;
+}

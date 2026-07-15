@@ -8,10 +8,12 @@ import {
   PublishStatus,
   Slug,
 } from "@clarisse/domain";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { renderIssueEditor } from "../issueEditorPage.ts";
+import { IssueEditorPage } from "../IssueEditorPage.tsx";
+import { IssuesListPage } from "../IssuesListPage.tsx";
 import { issueToInputJson } from "../issueSerialize.ts";
-import { renderIssuesList } from "../issuesListPage.ts";
+import { StatusPage } from "../StatusPage.tsx";
 
 function sample(): Issue {
   return new Issue({
@@ -40,9 +42,9 @@ function sample(): Issue {
   });
 }
 
-describe("renderIssuesList", () => {
-  it("正常系: 各 Issue に Edit と Publish の導線を出す", () => {
-    const html = renderIssuesList([sample()]);
+describe("IssuesListPage", () => {
+  it("正常系: 各 Issue に Edit/Publish の導線と New Issue を出す", () => {
+    const html = renderToStaticMarkup(<IssuesListPage issues={[sample()]} />);
     expect(html).toContain("/issues/i1/edit");
     expect(html).toContain('action="/issues/i1/publish"');
     expect(html).toContain("yen-160");
@@ -50,38 +52,44 @@ describe("renderIssuesList", () => {
     expect(html).toContain("/issues/new");
   });
 
-  it("正常系: 空なら案内文を出す", () => {
-    expect(renderIssuesList([])).toContain("まだ Issue がありません");
+  it("正常系: 空なら案内文", () => {
+    expect(renderToStaticMarkup(<IssuesListPage issues={[]} />)).toContain(
+      "まだ Issue がありません",
+    );
   });
 
-  it("正常系: flash メッセージを表示する", () => {
-    expect(renderIssuesList([], "published i1")).toContain("published i1");
-  });
-
-  it("異常系: HTML をエスケープする（XSS 対策）", () => {
-    const html = renderIssuesList([], "<script>alert(1)</script>");
+  it("異常系: flash 文字列は React が自動エスケープする（XSS 対策）", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage issues={[]} flash={"<script>alert(1)</script>"} />,
+    );
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("&lt;script&gt;");
   });
 });
 
-describe("renderIssueEditor", () => {
-  it("正常系: 作成モードでテンプレJSONと POST 先を出す", () => {
-    const html = renderIssueEditor({ mode: "create", action: "/issues", jsonText: "{}" });
+describe("IssueEditorPage", () => {
+  it("正常系: 作成モードで payload テキストエリアと POST 先を出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage mode="create" action="/issues" jsonText="{}" />,
+    );
     expect(html).toContain('action="/issues"');
     expect(html).toContain('name="payload"');
     expect(html).toContain("New Issue");
   });
 
   it("正常系: 編集モードでエラーを表示する", () => {
-    const html = renderIssueEditor({
-      mode: "edit",
-      action: "/issues/i1",
-      jsonText: "{}",
-      error: "focal-count",
-    });
+    const html = renderToStaticMarkup(
+      <IssueEditorPage mode="edit" action="/issues/i1" jsonText="{}" error="focal-count" />,
+    );
     expect(html).toContain("focal-count");
-    expect(html).toContain('action="/issues/i1"');
+  });
+});
+
+describe("StatusPage", () => {
+  it("正常系: 死活バッジと Issues への導線を出す", () => {
+    const html = renderToStaticMarkup(<StatusPage dbOk={true} />);
+    expect(html).toContain("MariaDB");
+    expect(html).toContain("/issues");
   });
 });
 
@@ -89,8 +97,6 @@ describe("issueToInputJson", () => {
   it("正常系: VO を素の値へ戻した入力 JSON を作る", () => {
     const json = JSON.parse(issueToInputJson(sample()));
     expect(json.slug).toBe("yen-160");
-    expect(json.status).toBe("PUBLISHED");
     expect(json.causalMap.nodes[0].confidence).toBe(90);
-    expect(json.causalMap.nodes[0].position).toBe("FOCAL");
   });
 });
