@@ -1,6 +1,8 @@
-// admin はバンドラを持たない（tsx で直接実行）ため CSS を import できない。
-// 共有 UI（@clarisse/ui）の CSS を exports 経由で解決し、起動時に 1 度だけ読んで HTML に
-// インラインする。ファイル自体は Docker イメージにも同梱される（pnpm deploy が @clarisse/* を含める）。
+// 共有 UI（@clarisse/ui）のグローバル CSS（テーマトークン＋ .btn/.chip/.flash/.error 等）を
+// exports 経由で解決し、起動時に 1 度だけ読んで HTML にインラインする。ページ固有の
+// *.module.css は esbuild が dist/main.css へ束ねる（render.tsx が読む）が、共有 CSS は
+// ワークスペースの生ファイルとして実行時に読む。ファイル自体は Docker イメージにも同梱される
+// （pnpm deploy が @clarisse/* を含める）。
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 

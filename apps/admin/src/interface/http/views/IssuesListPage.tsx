@@ -17,7 +17,11 @@ export function IssuesListPage({ issues, flash }: { issues: readonly Issue[]; fl
           New Issue
         </a>
       </div>
-      {flash ? <div className={styles.flash}>{flash}</div> : null}
+      {flash ? (
+        <div className="flash" role="status">
+          {flash}
+        </div>
+      ) : null}
       <table>
         <thead>
           <tr>

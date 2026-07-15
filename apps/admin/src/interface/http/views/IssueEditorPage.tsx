@@ -58,7 +58,11 @@ export function IssueEditorPage({
           ← Back
         </a>
       </div>
-      {error ? <div className={styles.error}>{error}</div> : null}
+      {error ? (
+        <div className="error" role="alert">
+          {error}
+        </div>
+      ) : null}
       <form method="post" action={action}>
         <textarea name="payload" spellCheck={false} defaultValue={jsonText} />
         <div className={styles.actions}>
