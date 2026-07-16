@@ -1,0 +1,43 @@
+---
+// 上部ユーティリティ帯（商用メディアのクローム）。日付・ダーク切替・言語切替。
+// ダーク切替はテーマのみ切り替える最小の inline スクリプト（SPA にはしない）。
+import { t, type Locale } from "@clarisse/i18n";
+import styles from "./UtilBar.module.css";
+
+interface Props {
+  locale: Locale;
+  dateLabel: string;
+}
+const { locale, dateLabel } = Astro.props;
+
+// 言語トグルは同一ページの ?lang を差し替えるだけ（SSR で解決）。
+const otherLang: Locale = locale === "ja" ? "en" : "ja";
+const otherLabel = otherLang === "ja" ? "日本語" : "English";
+const darkLabel = t({ en: "Dark", ja: "ダーク" }, locale);
+---
+
+<div class={styles.util}>
+  <div class={styles.in}>
+    <span>{dateLabel}</span>
+    <div class={styles.right}>
+      <button type="button" id="darktoggle" class={styles.toggle}>🌙 {darkLabel}</button>
+      <span class={styles.sep}>|</span>
+      <a href={`/?lang=${otherLang}`}>{otherLabel}</a>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var dt = document.getElementById("darktoggle");
+    var root = document.documentElement;
+    if (!dt) return;
+    dt.addEventListener("click", function () {
+      var toDark = root.getAttribute("data-theme") !== "dark";
+      root.setAttribute("data-theme", toDark ? "dark" : "light");
+      try {
+        localStorage.setItem("clarisse-theme", toDark ? "dark" : "light");
+      } catch (e) {}
+    });
+  })();
+</script>

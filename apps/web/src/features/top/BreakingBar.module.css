@@ -1,0 +1,46 @@
+.breaking {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 22px;
+  padding: 11px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-1);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cat-breaking);
+  box-shadow: 0 0 0 4px rgba(192, 57, 43, 0.14);
+  flex: none;
+}
+
+.lb {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--cat-breaking);
+  letter-spacing: 0.5px;
+  flex: none;
+}
+
+.tx {
+  font-size: 13.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tx a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.tx a:hover {
+  color: var(--ember-deep);
+}

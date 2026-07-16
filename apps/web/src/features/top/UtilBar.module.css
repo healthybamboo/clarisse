@@ -1,0 +1,51 @@
+.util {
+  background: var(--night);
+}
+
+.in {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 0 30px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--on-night-mute);
+}
+
+.in a {
+  color: var(--on-night-mute);
+}
+
+.in a:hover {
+  color: #fff;
+}
+
+.right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sep {
+  opacity: 0.35;
+}
+
+.toggle {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: #efeae0;
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: var(--r-pill);
+  padding: 3px 12px;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}

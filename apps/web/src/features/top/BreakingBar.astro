@@ -1,0 +1,19 @@
+---
+// 速報バー（細い一行）。isBreaking のトピックを 1 本だけ出す。無ければ呼び出し側で非表示。
+import { t, type Locale } from "@clarisse/i18n";
+import type { TopicCardView } from "../../server/loaders/home.viewModel";
+import styles from "./BreakingBar.module.css";
+
+interface Props {
+  locale: Locale;
+  topic: TopicCardView;
+}
+const { locale, topic } = Astro.props;
+const label = t({ en: "Breaking", ja: "速報" }, locale);
+---
+
+<div class={styles.breaking}>
+  <span class={styles.dot}></span>
+  <span class={styles.lb}>{label}</span>
+  <span class={styles.tx}><a href={`/issues/${topic.slug}`}>{topic.title}</a></span>
+</div>

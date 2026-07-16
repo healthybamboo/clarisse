@@ -1,22 +1,26 @@
 ---
-// 記事カード（トップの一覧要素）。ビューモデルを受け取って描画するだけ（I/O・業務ルールなし）。
-// デザインは #23 で刷新予定。ビューモデル型は server 側の presentation 契約を import する。
+// 記事カード（「いま追うべき出来事」グリッドの 1 枚）。裏側マップ（/issues/slug）への導線。
+// モックはサムネイル付きだが v_topic_card に画像が無いため、当面はテキストカード（#23 スコープ）。
+import { t, type Locale } from "@clarisse/i18n";
 import type { TopicCardView } from "../../server/loaders/home.viewModel";
 import styles from "./TopicCard.module.css";
 
 interface Props {
   card: TopicCardView;
+  locale: Locale;
 }
-
-const { card } = Astro.props;
+const { card, locale } = Astro.props;
+const causeLabel = t({ en: "cause", ja: "原因" }, locale);
+const futureLabel = t({ en: "ahead", ja: "この先" }, locale);
+const breakingLabel = t({ en: "BREAKING", ja: "速報" }, locale);
 ---
 
-<li class={styles.card}>
-  <div class={styles.cat}>{card.categoryName}</div>
-  <a class={styles.title} href={`/issues/${card.slug}`}>{card.title}</a>
+<a class={styles.item} href={`/issues/${card.slug}`}>
+  <span class={styles.kick}>{card.categoryName}</span>
+  <h3 class={styles.title}>{card.title}</h3>
   <div class={styles.meta}>
-    {card.leadCauseConfidence !== null && <span>cause {card.leadCauseConfidence}%</span>}
-    {card.leadFutureConfidence !== null && <span>future {card.leadFutureConfidence}%</span>}
-    {card.isBreaking && <span class={styles.breaking}>BREAKING</span>}
+    {card.leadCauseConfidence !== null && <span>{causeLabel} {card.leadCauseConfidence}%</span>}
+    {card.leadFutureConfidence !== null && <span>{futureLabel} {card.leadFutureConfidence}%</span>}
+    {card.isBreaking && <span class={styles.breaking}>{breakingLabel}</span>}
   </div>
-</li>
+</a>

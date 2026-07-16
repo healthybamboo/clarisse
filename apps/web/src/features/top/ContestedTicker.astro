@@ -1,0 +1,43 @@
+---
+// 「いま割れている論点」ティッカー（Clarisse 独自・外部データ不要）。v_contested_point 由来。
+// 是正(左) / 容認(右) の割合を細いバーで示す。論点が無ければ呼び出し側で非表示にする。
+import { t, type Locale } from "@clarisse/i18n";
+import type { ContestedPointView } from "../../server/loaders/home.viewModel";
+import styles from "./ContestedTicker.module.css";
+
+interface Props {
+  locale: Locale;
+  points: ContestedPointView[];
+}
+const { locale, points } = Astro.props;
+const label = t({ en: "Contested now", ja: "いま割れている論点" }, locale);
+
+/** 比率(0–1) を左右 2 値の百分率に均す（中立は左右へ半分ずつ寄せて 100% に）。 */
+function split(p: ContestedPointView): { left: number; right: number } {
+  const left = p.leftRatio + p.neutralRatio / 2;
+  const right = p.rightRatio + p.neutralRatio / 2;
+  const total = left + right || 1;
+  return { left: Math.round((left / total) * 100), right: Math.round((right / total) * 100) };
+}
+---
+
+<div class={styles.mkt}>
+  <div class={styles.in}>
+    <span class={styles.label}>🕸 {label}</span>
+    {
+      points.map((point) => {
+        const { left, right } = split(point);
+        return (
+          <span class={styles.sig}>
+            <b>{point.question}</b>
+            <span class={styles.bar}>
+              <i style={`width:${left}%`}></i>
+              <u style={`width:${right}%`}></u>
+            </span>
+            <span class={styles.pct}>{left} / {right}</span>
+          </span>
+        );
+      })
+    }
+  </div>
+</div>

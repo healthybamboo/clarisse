@@ -1,52 +1,84 @@
 ---
-// Clarisse reader トップ。ページは薄く: データ取得は loader、描画は features のコンポーネント。
-// 本 PR(#22) は D1 データアクセスの縦スライス — カードは features に切り出し（#23 でデザイン刷新）。
+// Clarisse reader ニューストップ。ページは薄く: loader で取得 → features のコンポーネントで描画。
+// design/pc/pages/top.html のモック（Ember & Paper）に準拠。EN/JA は ?lang、ダークは BaseLayout のテーマ。
+import type { Locale } from "@clarisse/i18n";
+import { t } from "@clarisse/i18n";
 import TopicCard from "../features/issues/TopicCard.astro";
-import ContestedPointBar from "../features/opinion-map/ContestedPointBar.astro";
+import BreakingBar from "../features/top/BreakingBar.astro";
+import CategoryColumns from "../features/top/CategoryColumns.astro";
+import ContestedTicker from "../features/top/ContestedTicker.astro";
+import Hero from "../features/top/Hero.astro";
+import Masthead from "../features/top/Masthead.astro";
+import MostRead from "../features/top/MostRead.astro";
+import SiteFooter from "../features/top/SiteFooter.astro";
+import UtilBar from "../features/top/UtilBar.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadHomeData } from "../server/loaders/home.loader";
 import styles from "./index.module.css";
 
+const locale: Locale = Astro.url.searchParams.get("lang") === "ja" ? "ja" : "en";
 const { env } = Astro.locals.runtime;
-const { topicCards, contestedPoints, error } = await loadHomeData(env.DB, "en");
+const { hero, breaking, stories, categoryGroups, ranking, contestedPoints, categories, error } =
+  await loadHomeData(env.DB, locale);
+
+const now = new Date();
+const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
+const sectionTitle = t({ en: "Stories to follow", ja: "いま追うべき出来事" }, locale);
+const sectionNote = t({ en: "with a story-behind map", ja: "裏側マップつき" }, locale);
+const emptyMsg = t({ en: "No published topics yet.", ja: "公開済みのトピックはまだありません。" }, locale);
+const title = t({ en: "Clarisse — News", ja: "Clarisse — ニュース" }, locale);
 ---
 
 <BaseLayout
-  title="Clarisse — News"
-  description="Clarisse reader — published news topics served from Cloudflare D1 (Astro SSR)."
+  title={title}
+  description="Clarisse — news that traces the story behind the story, served from Cloudflare D1."
+  lang={locale}
 >
-  <div class={styles.brand}>Clarisse</div>
-  <h1 class={styles.title}>News</h1>
+  <UtilBar locale={locale} dateLabel={dateLabel} />
+  <Masthead locale={locale} dateLabel={dateLabel} categories={categories} />
+  {contestedPoints.length > 0 && <ContestedTicker locale={locale} points={contestedPoints} />}
 
-  {
-    error && (
-      <div class={styles.err}>
-        <strong>D1 error</strong>
-        <pre class={styles.pre}>{error}</pre>
-      </div>
-    )
-  }
+  <main class={styles.wrap}>
+    {
+      error && (
+        <div class={styles.err}>
+          <strong>D1 error</strong>
+          <pre class={styles.pre}>{error}</pre>
+        </div>
+      )
+    }
 
-  {!error && topicCards.length === 0 && <p class={styles.meta}>No published topics yet.</p>}
+    {!error && !hero && <p class={styles.empty}>{emptyMsg}</p>}
 
-  <ul class={styles.cards}>
-    {topicCards.map((card) => <TopicCard card={card} />)}
-  </ul>
+    {breaking && <BreakingBar locale={locale} topic={breaking} />}
 
-  {
-    contestedPoints.length > 0 && (
-      <section class={styles.section}>
-        <h2 class={styles.sectionTitle}>Contested points</h2>
-        <ul class={styles.points}>
-          {contestedPoints.map((point) => (
-            <ContestedPointBar point={point} />
-          ))}
-        </ul>
-      </section>
-    )
-  }
+    {
+      hero && (
+        <div class={styles.lead}>
+          <Hero locale={locale} hero={hero} />
+          <MostRead locale={locale} ranking={ranking} />
+        </div>
+      )
+    }
 
-  <footer class={styles.footer}>
-    Fahrenheit 451° — the temperature at which paper burns, and curiosity ignites.
-  </footer>
+    {
+      stories.length > 0 && (
+        <>
+          <div class={styles.sec}>
+            <h2 class={styles.secTitle}>{sectionTitle}</h2>
+            <span class={styles.secNote}>— {sectionNote}</span>
+          </div>
+          <div class={styles.list}>
+            {stories.map((card) => (
+              <TopicCard card={card} locale={locale} />
+            ))}
+          </div>
+        </>
+      )
+    }
+
+    {categoryGroups.length > 0 && <CategoryColumns groups={categoryGroups} />}
+  </main>
+
+  <SiteFooter locale={locale} />
 </BaseLayout>
