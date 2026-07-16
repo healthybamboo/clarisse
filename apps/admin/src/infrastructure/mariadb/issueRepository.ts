@@ -84,8 +84,13 @@ export class MariaDbIssueRepository implements IssueRepository {
         .values(rows.causalMap)
         .onDuplicateKeyUpdate({ set: { focalNodeId: rows.causalMap.focalNodeId } });
 
-      // 子は全置換（edges → nodes の順で削除し、nodes（親→子）→ edges の順で挿入）。
+      // 子は全置換。ノードは自己参照 FK（parent_id）を持つため、一括 DELETE の前に parent_id を
+      // NULL にして自己参照を外す（親を子より先に消しても FK に触れないように）。挿入は親→子順。
       await tx.delete(causalEdges).where(eq(causalEdges.causalMapId, rows.causalMap.id));
+      await tx
+        .update(causalNodes)
+        .set({ parentId: null })
+        .where(eq(causalNodes.causalMapId, rows.causalMap.id));
       await tx.delete(causalNodes).where(eq(causalNodes.causalMapId, rows.causalMap.id));
       if (rows.nodes.length > 0) {
         await tx.insert(causalNodes).values(this.orderByParent(rows.nodes));
@@ -104,7 +109,12 @@ export class MariaDbIssueRepository implements IssueRepository {
     await this.db.transaction(async (tx) => {
       const [map] = await tx.select().from(causalMaps).where(eq(causalMaps.topicId, id));
       if (map) {
+        // ノードは自己参照 FK（parent_id）を持つため、一括 DELETE の前に parent_id を NULL にする。
         await tx.delete(causalEdges).where(eq(causalEdges.causalMapId, map.id));
+        await tx
+          .update(causalNodes)
+          .set({ parentId: null })
+          .where(eq(causalNodes.causalMapId, map.id));
         await tx.delete(causalNodes).where(eq(causalNodes.causalMapId, map.id));
         await tx.delete(causalMaps).where(eq(causalMaps.id, map.id));
       }
