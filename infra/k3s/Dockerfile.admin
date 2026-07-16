@@ -3,7 +3,8 @@
 #   docker build -f infra/k3s/Dockerfile.admin -t clarisse-admin:latest .
 #
 # glibc ベース(node:22-slim)を使う（wrangler/workerd 等のネイティブ依存が musl より安定）。
-# admin パッケージだけを filtered install → pnpm deploy で prod 依存ごと /out に固める。
+# admin は Vite でバンドルして起動する（tsx 直実行ではない）: build ステージで dev 依存込みで
+# `vite build`（dist/main.js に @clarisse/* と CSS を取り込む）し、runtime は prod 依存＋成果物だけ。
 FROM node:22-slim AS build
 RUN corepack enable
 WORKDIR /repo
@@ -15,21 +16,26 @@ COPY packages/i18n/package.json packages/i18n/package.json
 COPY packages/domain/package.json packages/domain/package.json
 COPY packages/db/package.json packages/db/package.json
 COPY packages/ui/package.json packages/ui/package.json
-# admin とその依存（@clarisse/i18n, @clarisse/domain, @clarisse/db, @clarisse/ui）だけを入れる
-# （web の重い依存は入れない）
+# admin とその依存を dev 込みで入れる（vite ビルドに必要。web の重い依存は入れない）
 RUN pnpm install --filter clarisse-admin... --frozen-lockfile
-# ソースを入れて admin を prod deploy（@clarisse/* も同梱される。ui の CSS も含む）
+# ソースを入れて Vite でバンドル（@clarisse/* も CSS も dist/main.js に取り込まれる）
 COPY packages/i18n packages/i18n
 COPY packages/domain packages/domain
 COPY packages/db packages/db
 COPY packages/ui packages/ui
 COPY apps/admin apps/admin
+RUN pnpm --filter clarisse-admin build
+# prod 依存だけを /out に固める（vite 等 devDep は含まない）。dist は .gitignore 対象で deploy に
+# 含まれないため、runtime ステージで明示的にコピーする。
 RUN pnpm --filter clarisse-admin deploy --prod /out
 
 FROM node:22-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
+# prod 依存＋パッケージファイル（migrations / @clarisse/ui の CSS 等）
 COPY --from=build /out /app
+# Vite の成果物（dist/main.js）を配置。CMD は process.cwd()=/app 基準で migrations を解決する。
+COPY --from=build /repo/apps/admin/dist /app/dist
 EXPOSE 8787
-# tsx で TS を直接実行（小規模のため）。エントリは composition root。
-CMD ["node", "--import", "tsx", "src/main.ts"]
+# composition は app.ts（build/migrate/wire）、配信は main.ts（@hono/node-server で listen）。
+CMD ["node", "dist/main.js"]

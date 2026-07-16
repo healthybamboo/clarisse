@@ -54,6 +54,12 @@ admin の画面は **React コンポーネント（`.tsx`）で書く**。HTML �
   - **`dist/` 実行時のファイルパスは `import.meta.url` 基準にしない**（`dist/` に移るため壊れる）。
     実行ディレクトリ基準 `resolve(process.cwd(), …)`（pnpm は cwd=apps/admin で実行）。例: migration。
 - スクリプト: `dev`（`vite`）／`build`（`vite build`）／`start`（`vite build && node dist/main.js`）。
+  - **デプロイ用イメージ（`infra/k3s/Dockerfile.admin`）も同じ**: build ステージで dev 依存込みで
+    `vite build` し、runtime は prod 依存＋`dist/main.js` を `node dist/main.js` で起動する。
+    **`tsx` 直実行にしない**（`.module.css` / `?inline` を処理できず起動時にクラッシュ→ readiness
+    が通らず rollout がタイムアウトする）。`dist/` は `.gitignore` 対象で `pnpm deploy` に含まれない
+    ため runtime ステージへ明示コピー、`migrations/` は `process.cwd()`（=WORKDIR）基準で解決する。
+    **admin のビルド/起動方式を変えたら Dockerfile も必ず追従させる**（dev/prod/CI/デプロイで一致）。
 
 ### テスト
 - ビューは **`renderToStaticMarkup` で文字列化して検証**する（`views/__tests__/*.test.tsx`）。
