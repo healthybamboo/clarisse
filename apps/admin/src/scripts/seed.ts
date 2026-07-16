@@ -5,12 +5,25 @@
 // （`apps/web/.wrangler/state`）。MariaDB が要る（`pnpm db:up`）。
 import "reflect-metadata";
 import { resolve } from "node:path";
-import { EpistemicLabel, NodePosition, PublishStatus } from "@clarisse/domain";
+import {
+  deriveBucket,
+  EpistemicLabel,
+  MediaType,
+  NodePosition,
+  OpinionAxis,
+  OpinionMap,
+  Outlet,
+  PositionValue,
+  PublishStatus,
+  Slug,
+  Stance,
+} from "@clarisse/domain";
 import { type I18nText, packI18n } from "@clarisse/i18n";
 import type { NewIssueCommand } from "../application/usecases/issue/newIssueCommand.ts";
 import { PublishIssues } from "../application/usecases/issue/publishIssues.ts";
 import { buildContainer } from "../di/container.ts";
 import { TOKENS } from "../di/tokens.ts";
+import { D1OpinionMapPublisher } from "../infrastructure/d1/opinionMapPublisher.ts";
 import { migrateMariaDb } from "../infrastructure/mariadb/db.ts";
 import { categories } from "../infrastructure/mariadb/schema/index.ts";
 
@@ -208,5 +221,112 @@ await repo.save(issue);
 const publish = container.resolve(PublishIssues);
 await publish.execute(issue.id);
 
-console.log(`[seed] published sample issue "${SAMPLE.slug}" (${issue.id}) to local D1.`);
+// 4) 意見マップ（§7）: サンプルのトピックに 1 論点を紐づけ、各媒体の立場を D1 へ投影する。
+//    ※ 現状は意見マップの編集元(MariaDB) authoring が未実装のため、seed が直接ドメインを組んで
+//    OpinionMapPublisher で D1 に投影する（authoring は後続）。写像は冪等。
+function outlet(id: string, slug: string, name: I18nText, type: MediaType): Outlet {
+  return new Outlet({ id, slug: new Slug(slug), name, type, status: PublishStatus.Published });
+}
+function stance(
+  id: string,
+  outletId: string,
+  value: number,
+  oneLine: I18nText,
+  url: string,
+): Stance {
+  const positionValue = new PositionValue(value);
+  return new Stance({
+    id,
+    outletId,
+    articleId: null,
+    positionValue,
+    bucket: deriveBucket(positionValue),
+    oneLine,
+    sourceUrl: url,
+  });
+}
+
+const OUTLETS = [
+  outlet(
+    "outlet-wire",
+    "wire-news",
+    { en: "Wire News", ja: "通信社ニュース" },
+    MediaType.WireService,
+  ),
+  outlet(
+    "outlet-biz",
+    "business-daily",
+    { en: "Business Daily", ja: "ビジネス日報" },
+    MediaType.Newspaper,
+  ),
+  outlet(
+    "outlet-econ",
+    "econ-institute",
+    { en: "Econ Institute", ja: "経済研究所" },
+    MediaType.Institute,
+  ),
+  outlet(
+    "outlet-gov",
+    "policy-authority",
+    { en: "Policy Authority", ja: "政策当局" },
+    MediaType.Authority,
+  ),
+  outlet("outlet-life", "life-post", { en: "Life Post", ja: "くらし新報" }, MediaType.Newspaper),
+];
+
+const OPINION = new OpinionMap({
+  id: "opinion-yen-160",
+  topicId: SAMPLE.id,
+  regionId: "region-jp",
+  question: { en: "How should we view the weak yen?", ja: "円安をどう評価すべきか？" },
+  axis: new OpinionAxis({
+    leftPole: { en: "Correct it", ja: "是正すべき" },
+    rightPole: { en: "Accept it", ja: "容認する" },
+  }),
+  stances: [
+    stance(
+      "stance-wire",
+      "outlet-wire",
+      -0.6,
+      { en: "Intervene to defend the yen.", ja: "介入で円を守るべき。" },
+      "https://example.com/wire",
+    ),
+    stance(
+      "stance-biz",
+      "outlet-biz",
+      0.5,
+      { en: "A weak yen aids exporters.", ja: "円安は輸出に追い風。" },
+      "https://example.com/biz",
+    ),
+    stance(
+      "stance-econ",
+      "outlet-econ",
+      -0.35,
+      { en: "Warns of strain on households.", ja: "家計への打撃を警告。" },
+      "https://example.com/econ",
+    ),
+    stance(
+      "stance-gov",
+      "outlet-gov",
+      0.7,
+      { en: "Markets should decide.", ja: "相場に委ねるべき。" },
+      "https://example.com/gov",
+    ),
+    stance(
+      "stance-life",
+      "outlet-life",
+      -0.7,
+      { en: "Households are hurting.", ja: "家計の負担が重い。" },
+      "https://example.com/life",
+    ),
+  ],
+  status: PublishStatus.Published,
+});
+
+const opinionPublisher = container.resolve(D1OpinionMapPublisher);
+await opinionPublisher.publish(OPINION, new Map(OUTLETS.map((o) => [o.id, o])));
+
+console.log(
+  `[seed] published sample issue "${SAMPLE.slug}" + opinion map "${OPINION.id}" to local D1.`,
+);
 process.exit(0);

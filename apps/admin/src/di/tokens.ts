@@ -3,6 +3,11 @@ import type {
   CategoryInsertMapper,
   CausalEdgeInsertMapper,
   CausalNodeInsertMapper,
+  ContestedPointMapper,
+  OpinionMapInsertMapper,
+  OpinionStanceViewMapper,
+  OutletInsertMapper,
+  StanceInsertMapper,
   TopicCardMapper,
   TopicInsertMapper,
 } from "@clarisse/db";
@@ -13,6 +18,7 @@ import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
 import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
+import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
 import type { HealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import type { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper.ts";
@@ -53,4 +59,16 @@ export const TOKENS = {
     "CausalEdgeInsertMapper",
   ) as InjectionToken<CausalEdgeInsertMapper>,
   TOPIC_CARD_MAPPER: Symbol("TopicCardMapper") as InjectionToken<TopicCardMapper>,
+
+  // 意見マップ投影（§7）: 投影器と、それが使う @clarisse/db マッパー。
+  OPINION_MAP_PROJECTOR: Symbol("OpinionMapProjector") as InjectionToken<OpinionMapProjector>,
+  OUTLET_INSERT_MAPPER: Symbol("OutletInsertMapper") as InjectionToken<OutletInsertMapper>,
+  OPINION_MAP_INSERT_MAPPER: Symbol(
+    "OpinionMapInsertMapper",
+  ) as InjectionToken<OpinionMapInsertMapper>,
+  STANCE_INSERT_MAPPER: Symbol("StanceInsertMapper") as InjectionToken<StanceInsertMapper>,
+  OPINION_STANCE_VIEW_MAPPER: Symbol(
+    "OpinionStanceViewMapper",
+  ) as InjectionToken<OpinionStanceViewMapper>,
+  CONTESTED_POINT_MAPPER: Symbol("ContestedPointMapper") as InjectionToken<ContestedPointMapper>,
 } as const;
