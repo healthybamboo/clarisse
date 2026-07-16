@@ -5,6 +5,7 @@
 // （`apps/web/.wrangler/state`）。MariaDB が要る（`pnpm db:up`）。
 import "reflect-metadata";
 import { resolve } from "node:path";
+import { buildUpsert, schema } from "@clarisse/db";
 import {
   deriveBucket,
   EpistemicLabel,
@@ -326,7 +327,24 @@ const OPINION = new OpinionMap({
 const opinionPublisher = container.resolve(D1OpinionMapPublisher);
 await opinionPublisher.publish(OPINION, new Map(OUTLETS.map((o) => [o.id, o])));
 
+// 5) ランキング（§7）: エンゲージメント計測は未実装のため、当面は編集ピックを v_ranking_entry へ
+//    投入する（reader は器を先頭にし残りを新着で埋める）。サンプルトピックを 1 位に固定。
+const wrangler = container.resolve(TOKENS.WRANGLER_D1_PUBLISHER);
+const d1Target = container.resolve(TOKENS.D1_TARGET);
+await wrangler.apply(
+  [
+    buildUpsert(schema.vRankingEntry, {
+      id: "rank-yen-160",
+      topicId: SAMPLE.id,
+      rank: 1,
+      title: packI18n(SAMPLE.title),
+      sourceName: packI18n(CATEGORY.name),
+    }),
+  ],
+  d1Target,
+);
+
 console.log(
-  `[seed] published sample issue "${SAMPLE.slug}" + opinion map "${OPINION.id}" to local D1.`,
+  `[seed] published sample issue "${SAMPLE.slug}" + opinion map "${OPINION.id}" + ranking to local D1.`,
 );
 process.exit(0);

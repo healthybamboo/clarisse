@@ -33,6 +33,7 @@ describe("buildHomeData", () => {
     const rows: HomeRows = {
       topicCards: [topicRow(), topicRow({ topicId: "i-2", slug: "s2" })],
       contestedPoints: [],
+      rankingEntries: [],
     };
 
     const data = buildHomeData(rows, "en");
@@ -47,13 +48,17 @@ describe("buildHomeData", () => {
       {
         topicCards: [topicRow(), topicRow({ topicId: "i-2", isBreaking: 1 })],
         contestedPoints: [],
+        rankingEntries: [],
       },
       "en",
     );
     expect(withBreaking.breaking?.topicId).toBe("i-2");
     expect(withBreaking.breaking?.isBreaking).toBe(true);
 
-    const noBreaking = buildHomeData({ topicCards: [topicRow()], contestedPoints: [] }, "en");
+    const noBreaking = buildHomeData(
+      { topicCards: [topicRow()], contestedPoints: [], rankingEntries: [] },
+      "en",
+    );
     expect(noBreaking.breaking).toBeNull();
   });
 
@@ -70,6 +75,7 @@ describe("buildHomeData", () => {
         topicRow({ topicId: "i-3", categoryId: "c-econ" }),
       ],
       contestedPoints: [],
+      rankingEntries: [],
     };
 
     const data = buildHomeData(rows, "en");
@@ -86,6 +92,7 @@ describe("buildHomeData", () => {
     const rows: HomeRows = {
       topicCards: [topicRow(), topicRow({ topicId: "i-2", slug: "s2" })],
       contestedPoints: [],
+      rankingEntries: [],
     };
 
     const data = buildHomeData(rows, "en");
@@ -95,8 +102,59 @@ describe("buildHomeData", () => {
     expect(data.ranking[1].rank).toBe(2);
   });
 
+  it("正常系: v_ranking_entry の編集ピックを先頭にし残りを新着で埋める", () => {
+    const rows: HomeRows = {
+      topicCards: [topicRow(), topicRow({ topicId: "i-2", slug: "s2" })],
+      contestedPoints: [],
+      rankingEntries: [
+        {
+          id: "r1",
+          topicId: "i-2",
+          rank: 1,
+          title: '{"en":"Curated pick","ja":"編集ピック"}',
+          sourceName: '{"en":"Editors","ja":"編集部"}',
+        },
+      ],
+    };
+
+    const data = buildHomeData(rows, "en");
+
+    // 器の編集ピック（i-2）が先頭、残りは新着（i-1）で埋まる。
+    expect(data.ranking[0]).toMatchObject({
+      rank: 1,
+      slug: "s2",
+      title: "Curated pick",
+      source: "Editors",
+    });
+    expect(data.ranking[1]).toMatchObject({ rank: 2, slug: "yen-160" });
+  });
+
+  it("正常系: 器のエントリが未公開トピックなら除外して新着で埋める", () => {
+    const rows: HomeRows = {
+      topicCards: [topicRow()],
+      contestedPoints: [],
+      rankingEntries: [
+        {
+          id: "r1",
+          topicId: "not-published",
+          rank: 1,
+          title: '{"en":"x","ja":"x"}',
+          sourceName: null,
+        },
+      ],
+    };
+
+    const data = buildHomeData(rows, "en");
+
+    expect(data.ranking).toHaveLength(1);
+    expect(data.ranking[0].slug).toBe("yen-160");
+  });
+
   it("正常系: ja ロケールで i18n を解決する", () => {
-    const data = buildHomeData({ topicCards: [topicRow()], contestedPoints: [contestedRow] }, "ja");
+    const data = buildHomeData(
+      { topicCards: [topicRow()], contestedPoints: [contestedRow], rankingEntries: [] },
+      "ja",
+    );
 
     expect(data.hero?.title).toBe("円160円突破");
     expect(data.categoryGroups[0].categoryName).toBe("経済");
@@ -104,7 +162,10 @@ describe("buildHomeData", () => {
   });
 
   it("正常系: 割れている論点の比率はそのまま渡す", () => {
-    const data = buildHomeData({ topicCards: [], contestedPoints: [contestedRow] }, "en");
+    const data = buildHomeData(
+      { topicCards: [], contestedPoints: [contestedRow], rankingEntries: [] },
+      "en",
+    );
 
     const point = data.contestedPoints[0];
     expect(point.question).toBe("Should the BOJ intervene?");
@@ -113,7 +174,7 @@ describe("buildHomeData", () => {
   });
 
   it("正常系: 行が空なら hero=null・空配列・error:null", () => {
-    const data = buildHomeData({ topicCards: [], contestedPoints: [] }, "en");
+    const data = buildHomeData({ topicCards: [], contestedPoints: [], rankingEntries: [] }, "en");
 
     expect(data.hero).toBeNull();
     expect(data.breaking).toBeNull();

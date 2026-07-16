@@ -64,12 +64,60 @@ function groupByCategory(cards: TopicCardView[]): CategoryGroup[] {
 }
 
 /**
+ * 「いま読まれている」ランキングを組み立てる。器（`v_ranking_entry`）の編集ピックを先頭に、
+ * 残りを新着（トピックカード順）で `RANKING_LIMIT` まで埋める。器が空なら実質「新着上位」。
+ *
+ * 器のエントリはトピック ID でカードを引いて slug（導線）と表示名の既定を得る。対応する公開
+ * トピックが無いエントリは除外する（reader から辿れないため）。
+ * @param cards - 解決済みの記事カード（新着順）。
+ * @param rankingRows - `v_ranking_entry` の行（順位昇順）。
+ * @param locale - 解決するロケール。
+ * @returns 表示用の {@link RankingItem} 配列（最大 `RANKING_LIMIT` 件）。
+ */
+function buildRanking(
+  cards: TopicCardView[],
+  rankingRows: HomeRows["rankingEntries"],
+  locale: Locale,
+): RankingItem[] {
+  const cardByTopic = new Map(cards.map((card) => [card.topicId, card]));
+  const used = new Set<string>();
+  const ranking: RankingItem[] = [];
+
+  for (const row of rankingRows) {
+    if (ranking.length >= RANKING_LIMIT) break;
+    const card = cardByTopic.get(row.topicId);
+    if (!card || used.has(row.topicId)) continue;
+    ranking.push({
+      rank: ranking.length + 1,
+      slug: card.slug,
+      title: t(row.title, locale),
+      source: row.sourceName ? t(row.sourceName, locale) : card.categoryName,
+    });
+    used.add(row.topicId);
+  }
+
+  for (const card of cards) {
+    if (ranking.length >= RANKING_LIMIT) break;
+    if (used.has(card.topicId)) continue;
+    ranking.push({
+      rank: ranking.length + 1,
+      slug: card.slug,
+      title: card.title,
+      source: card.categoryName,
+    });
+    used.add(card.topicId);
+  }
+
+  return ranking;
+}
+
+/**
  * D1 の行を指定ロケールで解決してトップ表示用に束ねる（純粋・DB 非依存）。
  *
  * 先頭を hero、`isBreaking` の先頭を速報バー、残りをストーリーグリッドに割り当て、カテゴリ別
- * 見出しとナビも算出する。ランキングは器（`v_ranking_entry`）未整備のため公開トピックからの
- * プレースホルダ（§7 で置換）。
- * @param rows - gateway が読んだ `v_topic_card` / `v_contested_point` の行。
+ * 見出しとナビも算出する。ランキングは器（`v_ranking_entry`）の編集ピックを先頭に新着で埋める
+ * （{@link buildRanking}）。
+ * @param rows - gateway が読んだ `v_topic_card` / `v_contested_point` / `v_ranking_entry` の行。
  * @param locale - 解決するロケール（`en` フォールバック）。
  * @returns 解決済みの {@link HomeData}（`error` は `null`）。
  */
@@ -83,12 +131,7 @@ export function buildHomeData(rows: HomeRows, locale: Locale): HomeData {
     id: group.categoryId,
     name: group.categoryName,
   }));
-  const ranking: RankingItem[] = cards.slice(0, RANKING_LIMIT).map((card, index) => ({
-    rank: index + 1,
-    slug: card.slug,
-    title: card.title,
-    source: card.categoryName,
-  }));
+  const ranking = buildRanking(cards, rows.rankingEntries, locale);
   const contestedPoints: ContestedPointView[] = rows.contestedPoints.map((row) => ({
     opinionMapId: row.opinionMapId,
     topicId: row.topicId,
