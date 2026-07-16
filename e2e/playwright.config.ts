@@ -1,3 +1,5 @@
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
 
 // 3 プロジェクト:
@@ -6,6 +8,10 @@ import { defineConfig } from "@playwright/test";
 //   ブランチ分離により「その PR のブランチにはその PR のファイルしか無い」ので per-PR に閉じる。
 //   video/trace/screenshot を常時記録し、CI がアーティファクト化 → レビュアーは動画を見るだけ。
 // 前提: MariaDB 起動＆ローカル D1 migration 済み（ルートの `pnpm db:up && pnpm db:init`）。
+const here = dirname(fileURLToPath(import.meta.url));
+// admin の publish（wrangler d1 execute）はローカルでは web の wrangler.toml/.wrangler/state を使う。
+const webCwd = resolve(here, "../apps/web");
+
 export default defineConfig({
   testDir: ".",
   fullyParallel: false,
@@ -31,6 +37,8 @@ export default defineConfig({
       url: "http://localhost:8787/health",
       reuseExistingServer: true,
       timeout: 120_000,
+      // admin の publish がローカル D1（web の .wrangler/state）へ届くよう wrangler の実行 cwd を渡す。
+      env: { CLARISSE_WRANGLER_CWD: webCwd, CLARISSE_D1_DATABASE: "clarisse" },
     },
   ],
 });

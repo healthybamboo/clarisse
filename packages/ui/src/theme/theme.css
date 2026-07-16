@@ -1,16 +1,139 @@
-/* 共通テーマ: 色トークン（:root）とベースリセット。web/admin 双方が読み込む土台。
-   アプリ固有のレイアウト（body の背景・中央寄せ等）は各アプリ側に置く。 */
+/* ============================================================
+   Clarisse — 共通デザイントークン "Ember & Paper"
+   design/theme.css（唯一の真実）を @clarisse/ui に忠実移植したもの。
+   web/admin 双方が読み込む土台＝トークン＋ベースリセット。アプリ固有の
+   レイアウト（中央寄せ等）は各アプリ側に置く。
+   互換のため旧トークン（--fg/--ok/--bad）を新トークンへエイリアスする。
+   ============================================================ */
+
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;450;500;600;700&family=Spline+Sans+Mono:wght@400;500&family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap");
+
 :root {
   color-scheme: light dark;
-  --bg: #12100e;
-  --fg: #f5f1ea;
-  --muted: #a49e93;
-  --line: #2c2823;
-  --ember: #e0672f;
-  --ok: #6fbf73;
-  --bad: #e0672f;
+
+  /* ── Surfaces (紙のような静かなキャンバス。温かい象牙色) ── */
+  --bg: #f0eee7;
+  --bg-top: #f5f3ec;
+  --bg-sunk: #e7e4da;
+  --surface: #ffffff;
+  --surface-2: #f6f4ec;
+  --line: #dfdcd0;
+  --hairline: #eae7dd;
+
+  /* ── Dark surfaces (主役・脚注を締める濃色パネル) ── */
+  --night: #1b211d;
+  --night-2: #12160f;
+  --on-night: #efeae0;
+  --on-night-mute: #9ba79d;
+
+  /* ── Text ── */
+  --ink: #212a27;
+  --muted: #61706a;
+  --faint: #9aa69e;
+
+  /* ── Brand / ember (ロゴの炎＝主役アクセント) ── */
+  --ember: #ce4a22;
+  --ember-deep: #b23a18;
+  --ember-soft: #f2a35e;
+  --ember-tint: #fbeee4;
+  --grad-ember: linear-gradient(135deg, #c8431f 0%, #f2a35e 100%);
+
+  /* ── Causal semantics (因果マップの意味色) ── */
+  --cause: #b26a30;
+  --cause-tint: #f7eee2;
+  --cause-line: #e3c49e;
+  --future: #2a8893;
+  --future-tint: #e3f1f1;
+  --future-line: #a9d3d6;
+  --contested: #b5860c;
+  --positive: #5c8c4e;
+
+  /* ── Category accents ── */
+  --cat-breaking: #c0392b;
+  --cat-econ: #5c8c4e;
+  --cat-world: #6e5ba6;
+  --cat-it: #2d7db0;
+  --cat-domestic: #3e7c8c;
+  --cat-life: #c98a2b;
+
+  /* ── Elevation ── */
+  --sh-1: 0 1px 2px rgba(28, 36, 32, 0.05);
+  --sh-2: 0 4px 16px rgba(28, 36, 32, 0.08);
+  --sh-3: 0 14px 38px rgba(28, 36, 32, 0.14);
+
+  /* ── Radius ── */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 17px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* ── Type ── */
+  --serif: "Fraunces", "Shippori Mincho", Georgia, serif;
+  --sans: "Inter", "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
+  --mono: "Spline Sans Mono", "Noto Sans JP", ui-monospace, monospace;
+
+  /* ── Motion ── */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ── 互換エイリアス（旧トークン → 新トークン） ── */
+  --fg: var(--ink);
+  --ok: var(--positive);
+  --bad: var(--ember);
 }
 
+/* ── Reset / base ── */
 * {
   box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  line-height: 1.5;
+}
+.disp {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: 0.1px;
+}
+.mono {
+  font-family: var(--mono);
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ── Dark mode (html[data-theme="dark"] で切替。夜と炎) ── */
+html[data-theme="dark"] {
+  --bg: #15191b;
+  --bg-top: #1b2124;
+  --bg-sunk: #0e1113;
+  --surface: #1e2329;
+  --surface-2: #252b31;
+  --line: #343c42;
+  --hairline: #272e33;
+  --ink: #eae7df;
+  --muted: #9da8a2;
+  --faint: #6c7873;
+  --ember-tint: #2c1a11;
+  --cause-tint: #292017;
+  --cause-line: #4a3b27;
+  --future-tint: #14272a;
+  --future-line: #264a4e;
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --sh-2: 0 6px 20px rgba(0, 0, 0, 0.5);
+  --sh-3: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+html[data-theme="dark"] body {
+  color-scheme: dark;
 }
