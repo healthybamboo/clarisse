@@ -78,16 +78,16 @@ function formatError(error: unknown): string {
  * @returns マウント可能な Hono ルータ。
  */
 export function outletsRoutes(deps: OutletRouteDeps): Hono {
-  const app = new Hono();
+  const router = new Hono();
 
-  app.get("/outlets", async (c) => {
+  router.get("/outlets", async (c) => {
     const outlets = await deps.getOutlets.execute();
     return c.html(
       renderPage("Outlets", <OutletsListPage outlets={outlets} flash={c.req.query("flash")} />),
     );
   });
 
-  app.get("/outlets/new", (c) =>
+  router.get("/outlets/new", (c) =>
     c.html(
       renderPage(
         "New Outlet",
@@ -107,7 +107,7 @@ export function outletsRoutes(deps: OutletRouteDeps): Hono {
     ),
   );
 
-  app.get("/outlets/:id/edit", async (c) => {
+  router.get("/outlets/:id/edit", async (c) => {
     const outlet = await deps.getOutlet.execute(c.req.param("id"));
     if (!outlet) {
       return c.html(
@@ -130,7 +130,7 @@ export function outletsRoutes(deps: OutletRouteDeps): Hono {
     );
   });
 
-  app.post("/outlets", async (c) => {
+  router.post("/outlets", async (c) => {
     const body = await c.req.parseBody();
     try {
       const command = NewOutletInputSchema.parse(body);
@@ -152,7 +152,7 @@ export function outletsRoutes(deps: OutletRouteDeps): Hono {
     }
   });
 
-  app.post("/outlets/:id", async (c) => {
+  router.post("/outlets/:id", async (c) => {
     const id = c.req.param("id");
     const body = await c.req.parseBody();
     try {
@@ -175,5 +175,5 @@ export function outletsRoutes(deps: OutletRouteDeps): Hono {
     }
   });
 
-  return app;
+  return router;
 }
