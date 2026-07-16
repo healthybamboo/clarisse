@@ -2,6 +2,7 @@
 export * from "./causalMapReader";
 export * from "./contestedPointReader";
 export * from "./opinionReader";
+export * from "./rankingReader";
 export * from "./readerDb";
 export * from "./topicCardReader";
 export * from "./topicReader";
