@@ -25,6 +25,23 @@
   color: var(--faint);
   text-transform: uppercase;
 }
+.nav {
+  display: flex;
+  gap: 18px;
+  margin: 10px 0 22px;
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 10px;
+}
+.nav :global(a) {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  text-decoration: none;
+}
+.nav :global(a:hover) {
+  color: var(--ember);
+}
 .toolbar {
   display: flex;
   justify-content: space-between;
@@ -86,6 +103,39 @@
   font: 13px / 1.6 var(--mono);
 }
 .wrap :global(textarea:focus) {
+  outline: 2px solid color-mix(in srgb, var(--ember) 45%, transparent);
+  outline-offset: 1px;
+  border-color: var(--ember);
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 520px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field :global(label) {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.field :global(input),
+.field :global(select) {
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 14px / 1.4 var(--sans);
+}
+.field :global(input:focus),
+.field :global(select:focus) {
   outline: 2px solid color-mix(in srgb, var(--ember) 45%, transparent);
   outline-offset: 1px;
   border-color: var(--ember);
