@@ -1,0 +1,52 @@
+---
+// 脚注（濃色で締める、媒体らしい重いフッター）＋コロフォン（Fahrenheit 451 の香り）。
+import { t, type Locale } from "@clarisse/i18n";
+import styles from "./SiteFooter.module.css";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const tagline = t(
+  {
+    en: "News that traces the story behind the story — cause, consequence, and where each outlet stands, on one map.",
+    ja: "出来事の“裏側”をたどるニュース。原因と未来、各メディアの立場を一枚の地図に。",
+  },
+  locale,
+);
+const named = t(
+  { en: 'Named for the girl who asked "why?"', ja: "“なぜ?” と問うた少女に、名を借りて。" },
+  locale,
+);
+const dedication = t(
+  {
+    en: "For Fahrenheit 451° — the temperature at which paper burns, and curiosity ignites.",
+    ja: "Fahrenheit 451° に捧ぐ — 紙が燃え、好奇心が灯る温度。",
+  },
+  locale,
+);
+---
+
+<footer class={styles.footer}>
+  <div class={styles.colophon}>
+    <div class={styles.lock}>
+      <svg width="26" height="22" viewBox="-78 -70 140 122" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="cm2" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#C8431F"></stop>
+            <stop offset="1" stop-color="#F2A35E"></stop>
+          </linearGradient>
+        </defs>
+        <path d="M50 -42 C18 -64 -22 -64 -50 -36 C-72 -12 -72 26 -52 50" fill="none" stroke="url(#cm2)" stroke-width="14" stroke-linecap="round"></path>
+        <path d="M36 -26 C12 -44 -18 -42 -36 -22 C-52 -2 -50 28 -34 44" fill="none" stroke="#EFEAE0" stroke-width="13" stroke-linecap="round"></path>
+        <path d="M-8 -4 L-8 18 M0 -5 L0 18 M8 -4 L8 18" stroke="#EFEAE0" stroke-width="3" stroke-linecap="round"></path>
+      </svg>
+      <div>
+        <div class={styles.disp}>Clarisse</div>
+        <div class={styles.named}>{named}</div>
+        <div class={styles.tagline}>{tagline}</div>
+      </div>
+    </div>
+    <div class={styles.sig}>{dedication}</div>
+  </div>
+</footer>

@@ -1,0 +1,29 @@
+---
+// 「いま読まれている」ランキング。MVP は閲覧数の器（v_ranking_entry）が未整備のため
+// 公開トピックからの編集ピック（プレースホルダ）。§7 で実ランキングに置き換える。
+import { t, type Locale } from "@clarisse/i18n";
+import type { RankingItem } from "../../server/loaders/home.viewModel";
+import styles from "./MostRead.module.css";
+
+interface Props {
+  locale: Locale;
+  ranking: RankingItem[];
+}
+const { locale, ranking } = Astro.props;
+const heading = t({ en: "Most read", ja: "いま読まれている" }, locale);
+---
+
+<aside class={styles.most}>
+  <h2 class={styles.h2}>{heading}</h2>
+  {
+    ranking.map((item) => (
+      <a class={item.rank <= 3 ? `${styles.row} ${styles.top}` : styles.row} href={`/issues/${item.slug}`}>
+        <span class={styles.n}>{item.rank}</span>
+        <span class={styles.body}>
+          <span class={styles.title}>{item.title}</span>
+          <span class={styles.m}>{item.source}</span>
+        </span>
+      </a>
+    ))
+  }
+</aside>

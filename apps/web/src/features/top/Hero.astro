@@ -1,0 +1,51 @@
+---
+// リード（主役）: 先頭トピックを大きく。裏側シェルフに原因→この先の確信度チェーンを出す
+// （因果ノードの文言は v_topic_card に無いため、当面は確信度のみ。文言表示は後続で拡張）。
+import { t, type Locale } from "@clarisse/i18n";
+import type { TopicCardView } from "../../server/loaders/home.viewModel";
+import styles from "./Hero.module.css";
+
+interface Props {
+  locale: Locale;
+  hero: TopicCardView;
+}
+const { locale, hero } = Astro.props;
+const trace = t({ en: "Trace the story behind this →", ja: "この出来事の裏側をたどる →" }, locale);
+const shelfLabel = t({ en: "Behind this one", ja: "この一本の裏側" }, locale);
+const causeLabel = t({ en: "Cause", ja: "原因" }, locale);
+const futureLabel = t({ en: "Ahead", ja: "この先" }, locale);
+const openLabel = t({ en: "Open the map →", ja: "マップを開く →" }, locale);
+const href = `/issues/${hero.slug}`;
+const hasChain = hero.leadCauseConfidence !== null || hero.leadFutureConfidence !== null;
+---
+
+<article class={styles.hero}>
+  <a class={styles.main} href={href}>
+    <div class={styles.kicker}>{hero.categoryName}</div>
+    <h1 class={styles.h1}>{hero.title}</h1>
+    <span class={styles.trace}>{trace}</span>
+  </a>
+  {
+    hasChain && (
+      <div class={styles.shelf}>
+        <span class={styles.bl}>{shelfLabel}</span>
+        <div class={styles.chain}>
+          {hero.leadCauseConfidence !== null && (
+            <span class={`${styles.cnode} ${styles.cause}`}>
+              <i>{causeLabel} · {hero.leadCauseConfidence}%</i>
+            </span>
+          )}
+          {hero.leadCauseConfidence !== null && hero.leadFutureConfidence !== null && (
+            <span class={styles.ar}>▸</span>
+          )}
+          {hero.leadFutureConfidence !== null && (
+            <span class={`${styles.cnode} ${styles.future}`}>
+              <i>{futureLabel} · {hero.leadFutureConfidence}%</i>
+            </span>
+          )}
+        </div>
+        <a class={styles.open} href={href}>{openLabel}</a>
+      </div>
+    )
+  }
+</article>

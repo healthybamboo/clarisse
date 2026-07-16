@@ -1,7 +1,7 @@
 ---
-// アプリ共通の外枠（HTML shell + テーマトークン + ベースレイアウト）。
-// 共通テーマ（トークン/リセット）と共通コンポーネント CSS は @clarisse/ui から、
-// reader 固有のレイアウト（body 背景・中央寄せ等）は local global.css から読む。
+// アプリ共通の外枠（HTML shell + テーマトークン）。ページ側が全幅の帯・中央 wrap を自分で組む
+// （中央寄せは強制しない）。共通テーマ（トークン/リセット）と共通コンポーネント CSS は
+// @clarisse/ui から、reader 固有の body ベースは local global.css から読む。
 import "@clarisse/ui/theme.css";
 import "@clarisse/ui/styles.css";
 import "../styles/global.css";
@@ -9,22 +9,28 @@ import "../styles/global.css";
 interface Props {
   title: string;
   description?: string;
+  lang?: string;
 }
-const { title, description } = Astro.props;
+const { title, description, lang = "en" } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script is:inline>
+      // FOUC 回避: 保存済みテーマを描画前に適用（ダーク切替の localStorage と一致）。
+      try {
+        if (localStorage.getItem("clarisse-theme") === "dark")
+          document.documentElement.setAttribute("data-theme", "dark");
+      } catch (e) {}
+    </script>
   </head>
   <body>
-    <main>
-      <slot />
-    </main>
+    <slot />
   </body>
 </html>

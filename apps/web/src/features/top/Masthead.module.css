@@ -1,0 +1,82 @@
+.mast {
+  padding-top: 22px;
+}
+
+.wrap {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 0 30px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.flame {
+  line-height: 0;
+  color: var(--ink);
+}
+
+.wordmark {
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  line-height: 1;
+}
+
+.right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--muted);
+}
+
+.date {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.5px;
+}
+
+.rule {
+  height: 2px;
+  margin-top: 16px;
+  background: linear-gradient(
+    90deg,
+    var(--ember),
+    var(--ember-soft) 30%,
+    var(--line) 30%,
+    var(--line) 100%
+  );
+}
+
+.cats {
+  display: flex;
+  gap: 26px;
+  padding: 12px 0 0;
+  overflow-x: auto;
+}
+
+.cats a {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  padding-bottom: 12px;
+  border-bottom: 2px solid transparent;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.cats a:hover {
+  color: var(--ink);
+}
+
+.on {
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom-color: var(--ember);
+}

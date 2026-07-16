@@ -1,0 +1,26 @@
+---
+// カテゴリ別見出し（高密度）。カテゴリごとに色つき見出し＋記事の見出しリスト。
+// 各見出しは裏側マップ（/issues/slug）へ。カテゴリ配色はトークン（colorToken）で当てる。
+import type { CategoryGroup } from "../../server/loaders/home.viewModel";
+import styles from "./CategoryColumns.module.css";
+
+interface Props {
+  groups: CategoryGroup[];
+}
+const { groups } = Astro.props;
+---
+
+<div class={styles.cols}>
+  {
+    groups.map((group) => (
+      <section class={styles.col} id={`cat-${group.categoryId}`}>
+        <h3 class={styles.ch} style={`color:var(${group.colorToken})`}>{group.categoryName}</h3>
+        {group.cards.map((card) => (
+          <a class={styles.hl} href={`/issues/${card.slug}`}>
+            <span>{card.title}</span>
+          </a>
+        ))}
+      </section>
+    ))
+  }
+</div>
