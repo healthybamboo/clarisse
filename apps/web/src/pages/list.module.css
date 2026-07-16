@@ -1,0 +1,136 @@
+.wrap {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 0 30px 10px;
+}
+
+/* 検索バー */
+.searchbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-1);
+  padding: 6px 8px 6px 16px;
+}
+
+.input {
+  flex: 1;
+  border: 0;
+  background: none;
+  font-family: var(--sans);
+  font-size: 15px;
+  color: var(--ink);
+  padding: 12px 0;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--faint);
+}
+
+.go {
+  background: var(--ember);
+  color: #fff;
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 11px 22px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--sans);
+  cursor: pointer;
+}
+
+.go:hover {
+  background: var(--ember-deep);
+}
+
+/* 結果見出し */
+.rhead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 26px 0 4px;
+}
+
+.h1 {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.cnt {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* カテゴリファセット（横並びチップ） */
+.facets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.facet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  padding: 5px 12px;
+}
+
+.facet:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--ember) 40%, var(--line));
+}
+
+.facetOn {
+  color: var(--ember);
+  border-color: var(--ember);
+}
+
+.n {
+  color: var(--faint);
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 24px 0;
+}
+
+/* 結果グリッド */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+@media (max-width: 860px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .wrap {
+    padding: 0 18px 10px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

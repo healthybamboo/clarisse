@@ -1,0 +1,95 @@
+---
+// 記事一覧/検索ページ。/list?q=<検索語>&category=<ID> で公開済み記事を絞り込む。
+// ページは薄く: loader で取得 → features のカードで描画。検索は SSR（form GET、クライアント JS 無し）。
+import { t, type Locale } from "@clarisse/i18n";
+import SiteFooter from "../components/SiteFooter.astro";
+import UtilBar from "../components/UtilBar.astro";
+import TopicCard from "../features/issues/TopicCard.astro";
+import Masthead from "../features/top/Masthead.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { loadListData } from "../server/loaders/list.loader";
+import styles from "./list.module.css";
+
+const locale: Locale = Astro.url.searchParams.get("lang") === "ja" ? "ja" : "en";
+const query = Astro.url.searchParams.get("q") ?? "";
+const categoryId = Astro.url.searchParams.get("category");
+const { env } = Astro.locals.runtime;
+const data = await loadListData(env.DB, { categoryId, query }, locale);
+
+const now = new Date();
+const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
+const langSuffix = locale === "ja" ? "&lang=ja" : "";
+const q = encodeURIComponent(data.query);
+const activeFacet = data.facets.find((f) => f.active);
+const heading = data.query
+  ? t({ en: `Results for “${data.query}”`, ja: `「${data.query}」の検索結果` }, locale)
+  : activeFacet
+    ? activeFacet.name
+    : t({ en: "All stories", ja: "すべての記事" }, locale);
+const countLabel = t(
+  { en: `${data.cards.length} results`, ja: `該当 ${data.cards.length} 件` },
+  locale,
+);
+const placeholder = t(
+  { en: "Search events and keywords", ja: "出来事・キーワードで検索" },
+  locale,
+);
+const searchButton = t({ en: "Search", ja: "検索" }, locale);
+const allLabel = t({ en: "All", ja: "すべて" }, locale);
+const emptyMsg = t({ en: "No matching stories.", ja: "該当する記事がありません。" }, locale);
+const title = t({ en: "Search — Clarisse", ja: "検索 — Clarisse" }, locale);
+---
+
+<BaseLayout title={title} description="Clarisse — search and browse published stories." lang={locale}>
+  <UtilBar locale={locale} dateLabel={dateLabel} />
+  <Masthead
+    locale={locale}
+    dateLabel={dateLabel}
+    categories={data.navCategories}
+    active={categoryId ?? ""}
+  />
+
+  <main class={styles.wrap}>
+    <form class={styles.searchbar} method="get" action="/list">
+      {locale === "ja" && <input type="hidden" name="lang" value="ja" />}
+      <input
+        class={styles.input}
+        type="text"
+        name="q"
+        value={data.query}
+        placeholder={placeholder}
+        aria-label="search"
+      />
+      <button class={styles.go} type="submit">{searchButton}</button>
+    </form>
+
+    <div class={styles.rhead}>
+      <h1 class={styles.h1}>{heading}</h1>
+      <span class={styles.cnt}>— {countLabel}</span>
+    </div>
+
+    <div class={styles.facets}>
+      <a class:list={[styles.facet, !categoryId && styles.facetOn]} href={`/list?q=${q}${langSuffix}`}>
+        {allLabel} <span class={styles.n}>{data.total}</span>
+      </a>
+      {
+        data.facets.map((facet) => (
+          <a
+            class:list={[styles.facet, facet.active && styles.facetOn]}
+            href={`/list?category=${facet.id}&q=${q}${langSuffix}`}
+          >
+            {facet.name} <span class={styles.n}>{facet.count}</span>
+          </a>
+        ))
+      }
+    </div>
+
+    {data.cards.length === 0 && <p class={styles.empty}>{emptyMsg}</p>}
+
+    <div class={styles.grid}>
+      {data.cards.map((card) => <TopicCard card={card} locale={locale} />)}
+    </div>
+  </main>
+
+  <SiteFooter locale={locale} />
+</BaseLayout>
