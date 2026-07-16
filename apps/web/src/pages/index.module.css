@@ -1,11 +1,13 @@
 .brand {
+  font-family: var(--mono);
   font-size: 13px;
   letter-spacing: 2px;
-  color: var(--muted);
+  color: var(--faint);
   text-transform: uppercase;
 }
 
 .title {
+  font-family: var(--serif);
   font-size: 26px;
   margin: 6px 0 20px;
   font-weight: 600;
@@ -18,10 +20,11 @@
 }
 
 .err {
-  border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line));
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--ember) 45%, var(--line));
+  border-radius: var(--r-md);
   padding: 18px;
-  color: #f0b7a0;
+  background: var(--ember-tint);
+  color: var(--ember-deep);
   font-size: 13px;
   margin-bottom: 16px;
 }
@@ -33,9 +36,39 @@
   font-size: 12px;
 }
 
+/* 一覧コンテナ（各カードは features のコンポーネントが描画） */
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section {
+  margin-top: 36px;
+}
+
+.sectionTitle {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .footer {
   margin-top: 40px;
-  color: #6f6a61;
+  color: var(--faint);
   font-size: 11px;
   letter-spacing: 0.5px;
 }

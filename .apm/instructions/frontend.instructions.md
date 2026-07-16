@@ -14,6 +14,13 @@ BFF とは呼ばない）。データ取得は必ず層を噛ませ、**UI か�
 - ページ（`pages/*.astro`）は loader/gateway を呼ぶだけ。コンポーネントは受け取った props を描画するだけ。
 - 命名は「gateway（永続化への入口）」「loader（ページ用にデータを束ねる）」。**"bff" は使わない。**
 
+### ビューモデル（型定義とロジックを分ける）
+- loader が返す**ビューモデル（表示用に解決済みの型・presentation DTO）は、ロジックと同じファイルに
+  書かず別ファイルに分離**する。命名は `<name>.viewModel.ts`（例: `server/loaders/home.viewModel.ts`
+  に `HomeData` / `TopicCardView`）。loader/gateway 側はそれを `import type` して使う。
+- ビューモデルは presentation の契約（page が受け取って描画するだけ）。**I/O も業務ルールも持たない**
+  純粋な型。解決（i18n の `t()`・`0|1`→bool 等）は loader のロジックが行い、型は viewModel に置く。
+
 ### ディレクトリ
 ```
 layouts/     BaseLayout 等
