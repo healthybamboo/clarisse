@@ -27,3 +27,23 @@ jobs:
         run: pnpm typecheck
       - name: Unit tests
         run: pnpm test
+
+  # 使い捨て e2e（e2e/pr/pr-<番号>.spec.ts）はマージ前に削除する運用（main では e2e/pr/ を空に保つ）。
+  # 残存を検知して落とす: PR ではその PR 自身の spec のみ許可、main では 1 件も無いことを要求する。
+  pr-e2e-clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure no leftover disposable e2e specs
+        run: |
+          allowed="___none___"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            allowed="pr-${{ github.event.pull_request.number }}.spec.ts"
+          fi
+          leftovers=$(cd e2e/pr && ls pr-*.spec.ts 2>/dev/null | grep -vx "$allowed" || true)
+          if [ -n "$leftovers" ]; then
+            echo "::error::Leftover disposable e2e spec(s) — delete before merge (main keeps e2e/pr/ empty):"
+            echo "$leftovers"
+            exit 1
+          fi
+          echo "e2e/pr/ is clean."
