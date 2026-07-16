@@ -16,7 +16,9 @@ import type { InjectionToken } from "tsyringe";
 import type { CategoryRepository } from "../application/ports/categoryRepository.ts";
 import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
+import type { OutletRepository } from "../application/ports/outletRepository.ts";
 import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
+import type { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
@@ -24,6 +26,8 @@ import type { HealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import type { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper.ts";
 import type { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
 import type { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
+import type { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
+import type { OutletRowMapper } from "../infrastructure/mariadb/mapper/outletRow.mapper.ts";
 
 /**
  * DI トークンのレジストリ（運用系の契約も infra の値も全部ここ）。
@@ -42,6 +46,12 @@ export const TOKENS = {
   // 共有マスタ Category（publish の閉包検証・投影で使う）。
   CATEGORY_REPOSITORY: Symbol("CategoryRepository") as InjectionToken<CategoryRepository>,
   CATEGORY_MAPPER: Symbol("CategoryMapper") as InjectionToken<CategoryMapper>,
+
+  // 共有マスタ Outlet（媒体）: CRUD リポジトリと、行↔ドメイン・コマンド→ドメインのマッパー。
+  OUTLET_REPOSITORY: Symbol("OutletRepository") as InjectionToken<OutletRepository>,
+  OUTLET_MAPPER: Symbol("OutletMapper") as InjectionToken<OutletMapper>,
+  OUTLET_ROW_MAPPER: Symbol("OutletRowMapper") as InjectionToken<OutletRowMapper>,
+  OUTLET_INPUT_MAPPER: Symbol("OutletInputMapper") as InjectionToken<OutletInputMapper>,
 
   // publish（編集元 → D1）: 配信ポート・投影・wrangler 実行・反映先。
   ISSUE_PUBLISHER: Symbol("IssuePublisher") as InjectionToken<IssuePublisher>,

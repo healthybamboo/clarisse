@@ -9,9 +9,9 @@ import { StatusPage } from "../views/StatusPage.tsx";
  * @returns マウント可能な Hono ルータ。
  */
 export function homeRoutes(health: HealthProbe): Hono {
-  const app = new Hono();
+  const router = new Hono();
 
-  app.get("/", async (c) => {
+  router.get("/", async (c) => {
     let dbOk = true;
     try {
       await health.database();
@@ -21,5 +21,5 @@ export function homeRoutes(health: HealthProbe): Hono {
     return c.html(renderPage("Admin", <StatusPage dbOk={dbOk} />));
   });
 
-  return app;
+  return router;
 }

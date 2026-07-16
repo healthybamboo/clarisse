@@ -18,6 +18,22 @@ admin の画面は **React コンポーネント（`.tsx`）で書く**。HTML �
 - ルート（`routes/*.tsx`）は JSX を返すだけ。SQL・業務ルールを書かない。必要な React ライブラリは
   足してよい（`react` / `react-dom` は external にして prod バンドルから除外＝実行時に解決）。
 
+### ルーティング = サブルーターを 1 つの app にマウント（app 初期化は 1 箇所）
+Hono は Express の `express.Router()` と同じく「サブルーター（mini-app）を親にマウントする」モジュラー構成。
+**`routes/*.tsx` の `new Hono()` はサブルーターであって、ルートごとにアプリ/サーバを初期化しているのではない**。
+- **root の app（Hono）は composition root で 1 つだけ生成する**。`server.ts` の `createServer(deps)` が
+  `const app = new Hono()` を作り、`app.route("/", xxxRoutes(deps))` で各ルート群をマウントして返す。
+  `app.ts` がそれを default export し、dev は `@hono/vite-dev-server`、prod は `main.ts` の `serve()` が配信する。
+  **`serve()` は 1 箇所（`main.ts`）だけ**。ルート app も 1 つ（server.ts）だけ。
+- **`routes/*.tsx` は「サブルーターを返す関数」**にする。中で `const router = new Hono()` を作り、
+  ハンドラを付けて `return router`。**変数名は必ず `router`**（サブルーターを `app` と名付けない）。
+  `app` は root（server.ts の 1 個）専用の名前にして、両者を一目で区別する
+  （`const app = new Hono()` をルートファイルに書くと「ルートごとに app を初期化している」と誤読される）。
+- ルート関数は**依存（ユースケース束）を引数で受け取り**、内部で container を触らない・`new` しない
+  （[dependency-injection](./dependency-injection.instructions.md)）。具象の配線は composition root だけが行う。
+- 新しいルート群を足すときは `xxxRoutes(deps): Hono` を作り、`server.ts` の `ServerDeps` に依存を追加して
+  `createServer` で `app.route("/", xxxRoutes(deps.xxx))` を 1 行足す（= 中央集約に 1 箇所だけ紐付ける）。
+
 ### スタイル = CSS Modules
 - ページ固有のスタイルは同階層の **`*.module.css`**（`ui.module.css` 等）。`import styles from
   "./ui.module.css"` し `className={styles.wrap}` で当てる。Vite がクラス名をスコープする

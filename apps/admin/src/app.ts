@@ -8,6 +8,10 @@ import { GetIssue } from "./application/usecases/issue/getIssue.ts";
 import { GetIssues } from "./application/usecases/issue/getIssues.ts";
 import { PublishIssues } from "./application/usecases/issue/publishIssues.ts";
 import { UpdateIssue } from "./application/usecases/issue/updateIssue.ts";
+import { CreateOutlet } from "./application/usecases/outlet/createOutlet.ts";
+import { GetOutlet } from "./application/usecases/outlet/getOutlet.ts";
+import { GetOutlets } from "./application/usecases/outlet/getOutlets.ts";
+import { UpdateOutlet } from "./application/usecases/outlet/updateOutlet.ts";
 import { buildContainer } from "./di/container.ts";
 import { TOKENS } from "./di/tokens.ts";
 import { migrateMariaDb } from "./infrastructure/mariadb/db.ts";
@@ -49,6 +53,12 @@ const app: Hono = createServer({
     createIssue: c.resolve(CreateIssue),
     updateIssue: c.resolve(UpdateIssue),
     publishIssues: c.resolve(PublishIssues),
+  },
+  outlets: {
+    getOutlets: c.resolve(GetOutlets),
+    getOutlet: c.resolve(GetOutlet),
+    createOutlet: c.resolve(CreateOutlet),
+    updateOutlet: c.resolve(UpdateOutlet),
   },
 });
 

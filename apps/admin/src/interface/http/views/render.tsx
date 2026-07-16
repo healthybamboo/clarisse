@@ -28,6 +28,10 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
         <div className={styles.page}>
           <main className={styles.wrap}>
             <div className={styles.brand}>Clarisse admin</div>
+            <nav className={styles.nav} aria-label="admin">
+              <a href="/issues">Issues</a>
+              <a href="/outlets">媒体</a>
+            </nav>
             {children}
           </main>
         </div>

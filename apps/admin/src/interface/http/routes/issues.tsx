@@ -54,16 +54,16 @@ function formatError(error: unknown): string {
  * @returns マウント可能な Hono ルータ。
  */
 export function issuesRoutes(deps: IssueRouteDeps): Hono {
-  const app = new Hono();
+  const router = new Hono();
 
-  app.get("/issues", async (c) => {
+  router.get("/issues", async (c) => {
     const issues = await deps.getIssues.execute();
     return c.html(
       renderPage("Issues", <IssuesListPage issues={issues} flash={c.req.query("flash")} />),
     );
   });
 
-  app.get("/issues/new", (c) =>
+  router.get("/issues/new", (c) =>
     c.html(
       renderPage(
         "New Issue",
@@ -72,7 +72,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     ),
   );
 
-  app.get("/issues/:id/edit", async (c) => {
+  router.get("/issues/:id/edit", async (c) => {
     const issue = await deps.getIssue.execute(c.req.param("id"));
     if (!issue) {
       return c.html(
@@ -95,7 +95,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     );
   });
 
-  app.post("/issues", async (c) => {
+  router.post("/issues", async (c) => {
     const payload = String((await c.req.parseBody()).payload ?? "");
     try {
       const command = NewIssueInputSchema.parse(JSON.parse(payload));
@@ -117,7 +117,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     }
   });
 
-  app.post("/issues/:id", async (c) => {
+  router.post("/issues/:id", async (c) => {
     const id = c.req.param("id");
     const payload = String((await c.req.parseBody()).payload ?? "");
     try {
@@ -140,7 +140,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     }
   });
 
-  app.post("/issues/:id/publish", async (c) => {
+  router.post("/issues/:id/publish", async (c) => {
     const id = c.req.param("id");
     try {
       await deps.publishIssues.execute(id);
@@ -150,5 +150,5 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     }
   });
 
-  return app;
+  return router;
 }

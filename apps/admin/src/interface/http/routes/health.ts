@@ -7,9 +7,9 @@ import type { HealthProbe } from "../../../infrastructure/mariadb/healthProbe.ts
  * @returns マウント可能な Hono ルータ。
  */
 export function healthRoutes(health: HealthProbe): Hono {
-  const app = new Hono();
+  const router = new Hono();
 
-  app.get("/health", async (c) => {
+  router.get("/health", async (c) => {
     try {
       await health.database();
       return c.json({ service: "clarisse-admin", mariadb: "ok" });
@@ -18,5 +18,5 @@ export function healthRoutes(health: HealthProbe): Hono {
     }
   });
 
-  return app;
+  return router;
 }
