@@ -1,0 +1,97 @@
+---
+// 意見マップパネル: 1 論点について各媒体の立場を一本の軸に並べる（是正 ◀ / 容認 ▶）。
+// ピンは position(0–100%) で配置し、バケット（是正/中立/容認）で色分け。各媒体の立場は
+// 一言と原典リンクで列挙。ノード切替（クリックで論点切替）は静的 SSR では扱わない（後続）。
+import { t, type Locale } from "@clarisse/i18n";
+import type { OpinionMapView, StanceView } from "../../server/loaders/opinion.viewModel";
+import styles from "./OpinionPanel.module.css";
+
+interface Props {
+  locale: Locale;
+  view: OpinionMapView;
+}
+const { locale, view } = Astro.props;
+
+/** バケット → 色トークン（是正=原因色 / 中立=muted / 容認=未来色）。 */
+function bucketToken(bucket: string): string {
+  if (bucket === "LEFT") return "--cause";
+  if (bucket === "RIGHT") return "--future";
+  return "--muted";
+}
+/** バケット → 陣営ラベル（ロケール解決済み）。 */
+function campLabel(bucket: string): string {
+  if (bucket === "LEFT") return t({ en: "Fix", ja: "是正派" }, locale);
+  if (bucket === "RIGHT") return t({ en: "Accept", ja: "容認派" }, locale);
+  return t({ en: "Neutral", ja: "中立" }, locale);
+}
+
+const analyzed = t(
+  { en: `${view.analyzedCount} outlets analyzed`, ja: `${view.analyzedCount} サイトを分析` },
+  locale,
+);
+const tally = t(
+  {
+    en: `Fix ${view.leftCount} / Neutral ${view.neutralCount} / Accept ${view.rightCount}`,
+    ja: `是正 ${view.leftCount} / 中立 ${view.neutralCount} / 容認 ${view.rightCount}`,
+  },
+  locale,
+);
+const sourcesLabel = t({ en: "How each outlet frames it", ja: "各メディアの報じ方" }, locale);
+const searchLabel = t({ en: "Search ↗", ja: "検索 ↗" }, locale);
+
+// ピンは縦に 2 段でずらして重なりを緩和する。
+function pinTop(index: number): number {
+  return index % 2 === 0 ? 30 : 78;
+}
+---
+
+<section class={styles.panel}>
+  <h3 class={styles.question}>{view.question}</h3>
+  <div class={styles.tally}>{analyzed} · {tally}</div>
+
+  <div class={styles.ends}>
+    <span class={styles.left}>◀ {view.leftPole}</span>
+    <span class={styles.right}>{view.rightPole} ▶</span>
+  </div>
+
+  <div class={styles.track}>
+    <div class={styles.line}></div>
+    {
+      view.stances.map((stance: StanceView, i: number) => (
+        <div class={styles.pin} style={`left:${stance.positionPct}%;top:${pinTop(i)}px`}>
+          <span class={styles.dot} style={`background:var(${bucketToken(stance.bucket)})`}></span>
+          <span class={styles.name}>{stance.outletName}</span>
+        </div>
+      ))
+    }
+  </div>
+
+  <div class={styles.legend}>
+    <span style={`color:var(--cause)`}>● {campLabel("LEFT")} ({view.leftCount})</span>
+    <span style={`color:var(--muted)`}>● {campLabel("NEUTRAL")} ({view.neutralCount})</span>
+    <span style={`color:var(--future)`}>● {campLabel("RIGHT")} ({view.rightCount})</span>
+  </div>
+
+  <div class={styles.sourcesLabel}>{sourcesLabel}</div>
+  <ul class={styles.sources}>
+    {
+      view.stances.map((stance: StanceView) => (
+        <li class={styles.source}>
+          <span class={styles.cbar} style={`background:var(${bucketToken(stance.bucket)})`}></span>
+          <div class={styles.sbody}>
+            <div class={styles.smeta}>
+              <span class={styles.outlet}>{stance.outletName}</span>
+              <span class={styles.camp} style={`color:var(${bucketToken(stance.bucket)})`}>
+                {campLabel(stance.bucket)}
+              </span>
+            </div>
+            <div class={styles.oneLine}>{stance.oneLine}</div>
+            <a class={styles.go} href={stance.sourceUrl} target="_blank" rel="noreferrer">
+              {searchLabel}
+            </a>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</section>

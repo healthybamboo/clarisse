@@ -1,0 +1,26 @@
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 30px 10px;
+}
+
+.heading {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+  margin: 40px 0 4px;
+}
+
+.note {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+  line-height: 1.7;
+  margin: 14px 0 0;
+}
+
+@media (max-width: 560px) {
+  .wrap {
+    padding: 8px 18px 10px;
+  }
+}

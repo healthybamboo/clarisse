@@ -1,0 +1,34 @@
+---
+// 因果マップページ下部の意見マップセクション。トピックに紐づく各論点の意見パネルを並べる。
+// 論点が無ければ何も描かない（意見マップ未整備のトピックでも崩れない）。
+import { t, type Locale } from "@clarisse/i18n";
+import type { OpinionMapView } from "../../server/loaders/opinion.viewModel";
+import OpinionPanel from "./OpinionPanel.astro";
+import styles from "./OpinionSection.module.css";
+
+interface Props {
+  locale: Locale;
+  views: OpinionMapView[];
+}
+const { locale, views } = Astro.props;
+const heading = t({ en: "Where the outlets stand", ja: "各メディアの立場" }, locale);
+const note = t(
+  {
+    en: "Positions are an automatic estimate — a read on the main tones, not a full survey.",
+    ja: "立場は自動分類による目安です。網羅ではなく主要な論調の把握が目的です。",
+  },
+  locale,
+);
+---
+
+{
+  views.length > 0 && (
+    <section class={styles.wrap}>
+      <h2 class={styles.heading}>{heading}</h2>
+      {views.map((view) => (
+        <OpinionPanel locale={locale} view={view} />
+      ))}
+      <p class={styles.note}>{note}</p>
+    </section>
+  )
+}

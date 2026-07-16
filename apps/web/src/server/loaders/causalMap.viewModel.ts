@@ -26,6 +26,7 @@ export interface CausalNodeView {
 /**
  * 因果マップページの表示に必要なデータ一式（すべてロケール解決済み）。
  * @property slug トピックの slug。
+ * @property topicId トピック ID（意見マップ等の関連データ取得に使う）。
  * @property topicTitle トピック見出し。
  * @property lead リード文。
  * @property categoryName カテゴリ表示名（パンくず用）。
@@ -37,6 +38,7 @@ export interface CausalNodeView {
  */
 export interface CausalMapView {
   slug: string;
+  topicId: string;
   topicTitle: string;
   lead: string;
   categoryName: string;
