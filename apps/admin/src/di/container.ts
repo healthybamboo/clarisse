@@ -4,6 +4,11 @@ import {
   CategoryInsertMapper,
   CausalEdgeInsertMapper,
   CausalNodeInsertMapper,
+  ContestedPointMapper,
+  OpinionMapInsertMapper,
+  OpinionStanceViewMapper,
+  OutletInsertMapper,
+  StanceInsertMapper,
   TopicCardMapper,
   TopicInsertMapper,
 } from "@clarisse/db";
@@ -13,6 +18,7 @@ import { IssueInputMapper } from "../application/usecases/issue/mapper/issueInpu
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
+import { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import { MariaDbCategoryRepository } from "../infrastructure/mariadb/categoryRepository.ts";
 import { createMariaDb } from "../infrastructure/mariadb/db.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
@@ -57,6 +63,13 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.CAUSAL_NODE_INSERT_MAPPER, { useClass: CausalNodeInsertMapper });
   c.register(TOKENS.CAUSAL_EDGE_INSERT_MAPPER, { useClass: CausalEdgeInsertMapper });
   c.register(TOKENS.TOPIC_CARD_MAPPER, { useClass: TopicCardMapper });
+  // 意見マップ投影（§7）
+  c.register(TOKENS.OUTLET_INSERT_MAPPER, { useClass: OutletInsertMapper });
+  c.register(TOKENS.OPINION_MAP_INSERT_MAPPER, { useClass: OpinionMapInsertMapper });
+  c.register(TOKENS.STANCE_INSERT_MAPPER, { useClass: StanceInsertMapper });
+  c.register(TOKENS.OPINION_STANCE_VIEW_MAPPER, { useClass: OpinionStanceViewMapper });
+  c.register(TOKENS.CONTESTED_POINT_MAPPER, { useClass: ContestedPointMapper });
+  c.register(TOKENS.OPINION_MAP_PROJECTOR, { useClass: OpinionMapProjector });
 
   // リポジトリ（admin-only の単一ポート）
   c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
