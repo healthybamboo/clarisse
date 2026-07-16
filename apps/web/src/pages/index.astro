@@ -1,6 +1,8 @@
 ---
-// Clarisse reader トップ。ページは薄く: データ取得は loader、描画はここ（#23 でデザイン刷新予定）。
-// 本 PR(#22) は D1 データアクセスの縦スライス — loader が実データを返すことの提示にスコープを絞る。
+// Clarisse reader トップ。ページは薄く: データ取得は loader、描画は features のコンポーネント。
+// 本 PR(#22) は D1 データアクセスの縦スライス — カードは features に切り出し（#23 でデザイン刷新）。
+import TopicCard from "../features/issues/TopicCard.astro";
+import ContestedPointBar from "../features/opinion-map/ContestedPointBar.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadHomeData } from "../server/loaders/home.loader";
 import styles from "./index.module.css";
@@ -28,21 +30,7 @@ const { topicCards, contestedPoints, error } = await loadHomeData(env.DB, "en");
   {!error && topicCards.length === 0 && <p class={styles.meta}>No published topics yet.</p>}
 
   <ul class={styles.cards}>
-    {
-      topicCards.map((card) => (
-        <li class={styles.card}>
-          <div class={styles.cardCat}>{card.categoryName}</div>
-          <a class={styles.cardTitle} href={`/issues/${card.slug}`}>
-            {card.title}
-          </a>
-          <div class={styles.cardMeta}>
-            {card.leadCauseConfidence !== null && <span>cause {card.leadCauseConfidence}%</span>}
-            {card.leadFutureConfidence !== null && <span>future {card.leadFutureConfidence}%</span>}
-            {card.isBreaking && <span class={styles.breaking}>BREAKING</span>}
-          </div>
-        </li>
-      ))
-    }
+    {topicCards.map((card) => <TopicCard card={card} />)}
   </ul>
 
   {
@@ -51,10 +39,7 @@ const { topicCards, contestedPoints, error } = await loadHomeData(env.DB, "en");
         <h2 class={styles.sectionTitle}>Contested points</h2>
         <ul class={styles.points}>
           {contestedPoints.map((point) => (
-            <li class={styles.point}>
-              <div>{point.question}</div>
-              <div class={styles.cardMeta}>{point.analyzedCount} analyzed</div>
-            </li>
+            <ContestedPointBar point={point} />
           ))}
         </ul>
       </section>

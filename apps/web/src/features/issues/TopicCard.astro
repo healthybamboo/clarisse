@@ -1,0 +1,22 @@
+---
+// 記事カード（トップの一覧要素）。ビューモデルを受け取って描画するだけ（I/O・業務ルールなし）。
+// デザインは #23 で刷新予定。ビューモデル型は server 側の presentation 契約を import する。
+import type { TopicCardView } from "../../server/loaders/home.viewModel";
+import styles from "./TopicCard.module.css";
+
+interface Props {
+  card: TopicCardView;
+}
+
+const { card } = Astro.props;
+---
+
+<li class={styles.card}>
+  <div class={styles.cat}>{card.categoryName}</div>
+  <a class={styles.title} href={`/issues/${card.slug}`}>{card.title}</a>
+  <div class={styles.meta}>
+    {card.leadCauseConfidence !== null && <span>cause {card.leadCauseConfidence}%</span>}
+    {card.leadFutureConfidence !== null && <span>future {card.leadFutureConfidence}%</span>}
+    {card.isBreaking && <span class={styles.breaking}>BREAKING</span>}
+  </div>
+</li>
