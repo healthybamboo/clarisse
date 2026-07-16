@@ -3,6 +3,8 @@
 // design/pc/pages/top.html のモック（Ember & Paper）に準拠。EN/JA は ?lang、ダークは BaseLayout のテーマ。
 import type { Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
+import SiteFooter from "../components/SiteFooter.astro";
+import UtilBar from "../components/UtilBar.astro";
 import TopicCard from "../features/issues/TopicCard.astro";
 import BreakingBar from "../features/top/BreakingBar.astro";
 import CategoryColumns from "../features/top/CategoryColumns.astro";
@@ -10,8 +12,6 @@ import ContestedTicker from "../features/top/ContestedTicker.astro";
 import Hero from "../features/top/Hero.astro";
 import Masthead from "../features/top/Masthead.astro";
 import MostRead from "../features/top/MostRead.astro";
-import SiteFooter from "../features/top/SiteFooter.astro";
-import UtilBar from "../features/top/UtilBar.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadHomeData } from "../server/loaders/home.loader";
 import styles from "./index.module.css";

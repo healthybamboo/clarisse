@@ -1,0 +1,64 @@
+---
+// フォーカスマップ本体: 原因ツリー（上・▲）→ 焦点ノード（中央）→ 未来ツリー（下・▼）。
+// DAG のスパニング木（parentId）を上下に描く。ノードは CausalNode（再帰）が描画する。
+import { t, type Locale } from "@clarisse/i18n";
+import type { CausalMapView } from "../../server/loaders/causalMap.viewModel";
+import CausalNode from "./CausalNode.astro";
+import styles from "./CausalMap.module.css";
+
+interface Props {
+  locale: Locale;
+  view: CausalMapView;
+}
+const { locale, view } = Astro.props;
+const causeLabel = t({ en: "▲ Why it happened — causes", ja: "▲ なぜ起きた — 原因" }, locale);
+const futureLabel = t({ en: "▼ What comes next — the future", ja: "▼ この先 — 未来" }, locale);
+const counts =
+  locale === "ja"
+    ? `原因 ${view.causeCount}・未来 ${view.futureCount}`
+    : `${view.causeCount} causes · ${view.futureCount} ahead`;
+const emptyMsg = t(
+  { en: "No causal map for this topic yet.", ja: "このトピックの因果マップはまだありません。" },
+  locale,
+);
+const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
+---
+
+<div class={styles.wrap}>
+  <p class={styles.lead}>{view.lead}</p>
+
+  <div class={styles.map}>
+    {
+      view.causeRoots.length > 0 && (
+        <section class={styles.band}>
+          <div class={`${styles.label} ${styles.causeLabel}`}>{causeLabel}</div>
+          <ul class={styles.tree}>
+            {view.causeRoots.map((node) => (
+              <CausalNode node={node} variant="cause" />
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <div class={styles.focal}>
+      <div class={styles.focalTitle}>{view.topicTitle}</div>
+      <div class={styles.focalMeta}>{counts}</div>
+    </div>
+
+    {
+      view.futureRoots.length > 0 && (
+        <section class={styles.band}>
+          <ul class={styles.tree}>
+            {view.futureRoots.map((node) => (
+              <CausalNode node={node} variant="future" />
+            ))}
+          </ul>
+          <div class={`${styles.label} ${styles.futureLabel}`}>{futureLabel}</div>
+        </section>
+      )
+    }
+
+    {!hasMap && <p class={styles.empty}>{emptyMsg}</p>}
+  </div>
+</div>

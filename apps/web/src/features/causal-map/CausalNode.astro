@@ -1,0 +1,36 @@
+---
+// 因果ツリーの 1 ノード（再帰）。認識ラベル・確信度・見出し・説明を出し、子を入れ子で描く。
+// 親との接続線の太さはエッジの weight（0.0–1.0 → 1..4px）で表す。諸説ありは破線。
+import type { CausalNodeView } from "../../server/loaders/causalMap.viewModel";
+import styles from "./CausalNode.module.css";
+
+interface Props {
+  node: CausalNodeView;
+  variant: "cause" | "future";
+}
+const { node, variant } = Astro.props;
+// エッジ weight（0–1）→ 接続線の太さ(px)。エッジが無ければ既定 2px。
+const stroke = node.edgeWeight === null ? 2 : Math.max(1, Math.round(node.edgeWeight * 4));
+---
+
+<li class={styles.item} style={`--stroke:${stroke}px`}>
+  <div
+    class:list={[styles.node, styles[variant], node.isContested && styles.contested]}
+  >
+    <div class={styles.head}>
+      <span class={styles.kind}>{node.kindLabel}</span>
+      <span class={styles.prob}>{node.confidence}%</span>
+    </div>
+    <div class={styles.title}>{node.title}</div>
+    {node.description && <p class={styles.desc}>{node.description}</p>}
+  </div>
+  {
+    node.children.length > 0 && (
+      <ul class={styles.children}>
+        {node.children.map((child) => (
+          <Astro.self node={child} variant={variant} />
+        ))}
+      </ul>
+    )
+  }
+</li>

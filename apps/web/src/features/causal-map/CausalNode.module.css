@@ -1,0 +1,101 @@
+.item {
+  list-style: none;
+  position: relative;
+}
+
+.node {
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  border: 1px solid;
+}
+
+.cause {
+  background: var(--cause-tint);
+  border-color: var(--cause-line);
+}
+
+.future {
+  background: var(--future-tint);
+  border-color: var(--future-line);
+}
+
+.contested {
+  border-style: dashed;
+  opacity: 0.92;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kind {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.cause .kind {
+  color: var(--cause);
+}
+
+.future .kind {
+  color: var(--future);
+}
+
+.prob {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: auto;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  margin-top: 4px;
+}
+
+.desc {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 5px 0 0;
+}
+
+/* 入れ子の子ノード。左に接続の縦線（太さ = 各子の edge weight）を引く。 */
+.children {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.children > .item::before {
+  content: "";
+  position: absolute;
+  left: calc(-20px + 8px);
+  top: 0;
+  bottom: 50%;
+  width: var(--stroke, 2px);
+  background: var(--line);
+  border-radius: 2px;
+}
+
+.children > .item::after {
+  content: "";
+  position: absolute;
+  left: calc(-20px + 8px);
+  top: 20px;
+  width: 12px;
+  height: var(--stroke, 2px);
+  background: var(--line);
+}
