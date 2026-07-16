@@ -80,6 +80,7 @@ export function buildCausalMapView(rows: CausalMapRows, locale: Locale): CausalM
 
   return {
     slug: topic.slug,
+    topicId: topic.id,
     topicTitle: t(topic.title, locale),
     lead: t(topic.lead, locale),
     categoryName: category ? t(category.name, locale) : "",

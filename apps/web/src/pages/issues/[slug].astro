@@ -6,8 +6,10 @@ import SiteFooter from "../../components/SiteFooter.astro";
 import UtilBar from "../../components/UtilBar.astro";
 import CausalMap from "../../features/causal-map/CausalMap.astro";
 import MapHeader from "../../features/causal-map/MapHeader.astro";
+import OpinionSection from "../../features/opinion-map/OpinionSection.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { loadCausalMapView } from "../../server/loaders/causalMap.loader";
+import { loadOpinionViews } from "../../server/loaders/opinion.loader";
 
 const { slug } = Astro.params;
 const locale: Locale = Astro.url.searchParams.get("lang") === "ja" ? "ja" : "en";
@@ -18,6 +20,9 @@ const view = slug ? await loadCausalMapView(env.DB, slug, locale) : null;
 if (!view) {
   return new Response("Not found", { status: 404 });
 }
+
+// 意見マップ（§7）: トピックに紐づく各論点の立場スペクトラム。無ければ非表示。
+const opinions = await loadOpinionViews(env.DB, view.topicId, locale);
 
 const now = new Date();
 const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
@@ -34,6 +39,7 @@ const title = `${view.topicTitle} — Clarisse`;
   />
   <main>
     <CausalMap locale={locale} view={view} />
+    <OpinionSection locale={locale} views={opinions} />
   </main>
   <SiteFooter locale={locale} />
 </BaseLayout>
