@@ -1,0 +1,48 @@
+// 因果マップページのビューモデル（表示用に解決済みの型）。ロジック（loader）とは分けて定義する。
+// page/features が受け取って描画するだけの presentation 契約で、I/O も業務ルールも持たない。
+
+/**
+ * 因果ツリー上の 1 ノード（原因側 or 未来側。再帰的に子を持つ）。
+ * @property id ノード ID。
+ * @property title 見出し（ロケール解決済み）。
+ * @property description 説明（ロケール解決済み）。
+ * @property confidence 確信度（0–100、%表示）。
+ * @property kindLabel 認識ラベルの表示名（事実/背景/予測/諸説あり、ロケール解決済み）。
+ * @property isContested 「諸説あり」か（破線表示などに使う）。
+ * @property edgeWeight 親との接続エッジの重み（0.0–1.0、線の太さ）。無ければ `null`。
+ * @property children 子ノード（さらに上流の原因／さらに先の未来）。
+ */
+export interface CausalNodeView {
+  id: string;
+  title: string;
+  description: string;
+  confidence: number;
+  kindLabel: string;
+  isContested: boolean;
+  edgeWeight: number | null;
+  children: CausalNodeView[];
+}
+
+/**
+ * 因果マップページの表示に必要なデータ一式（すべてロケール解決済み）。
+ * @property slug トピックの slug。
+ * @property topicTitle トピック見出し。
+ * @property lead リード文。
+ * @property categoryName カテゴリ表示名（パンくず用）。
+ * @property categoryColorToken カテゴリ配色トークン。
+ * @property causeRoots 原因ツリーの根（焦点直下の原因。上へ展開）。
+ * @property futureRoots 未来ツリーの根（焦点直下の未来。下へ展開）。
+ * @property causeCount 原因ノードの総数。
+ * @property futureCount 未来ノードの総数。
+ */
+export interface CausalMapView {
+  slug: string;
+  topicTitle: string;
+  lead: string;
+  categoryName: string;
+  categoryColorToken: string;
+  causeRoots: CausalNodeView[];
+  futureRoots: CausalNodeView[];
+  causeCount: number;
+  futureCount: number;
+}

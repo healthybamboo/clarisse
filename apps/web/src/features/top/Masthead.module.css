@@ -14,17 +14,8 @@
   gap: 16px;
 }
 
-.flame {
-  line-height: 0;
-  color: var(--ink);
-}
-
-.wordmark {
-  font-family: var(--serif);
-  font-size: 25px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
-  line-height: 1;
+.brandLink {
+  text-decoration: none;
 }
 
 .right {

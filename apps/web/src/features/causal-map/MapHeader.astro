@@ -1,0 +1,42 @@
+---
+// 因果マップページのヘッダ: ブランド ＋ ルール ＋ パンくず（← トップ / カテゴリ / 焦点タイトル）。
+import { t, type Locale } from "@clarisse/i18n";
+import Brand from "../../components/Brand.astro";
+import styles from "./MapHeader.module.css";
+
+interface Props {
+  locale: Locale;
+  categoryName: string;
+  categoryColorToken: string;
+  topicTitle: string;
+}
+const { locale, categoryName, categoryColorToken, topicTitle } = Astro.props;
+const backLabel = t({ en: "← News top", ja: "← ニューストップ" }, locale);
+const mapLabel = t({ en: "Causal map", ja: "因果マップ" }, locale);
+const homeHref = locale === "ja" ? "/?lang=ja" : "/";
+---
+
+<header class={styles.mast}>
+  <div class={styles.wrap}>
+    <div class={styles.row}>
+      <a href={homeHref} class={styles.brandLink}><Brand /></a>
+      <div class={styles.right}>
+        <span class={styles.ic}>🕸 {mapLabel}</span>
+      </div>
+    </div>
+    <div class={styles.rule}></div>
+    <nav class={styles.crumb} aria-label="breadcrumb">
+      <a href={homeHref}>{backLabel}</a>
+      {
+        categoryName && (
+          <>
+            <span class={styles.sep}>›</span>
+            <span style={`color:var(${categoryColorToken})`}>{categoryName}</span>
+          </>
+        )
+      }
+      <span class={styles.sep}>›</span>
+      <b class={styles.focal}>{topicTitle}</b>
+    </nav>
+  </div>
+</header>
