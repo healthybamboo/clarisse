@@ -1,6 +1,6 @@
 ---
-// マストヘッド: ブランド（炎ロゴ＋ワードマーク）・日付・ルール・カテゴリナビ。
-// カテゴリナビは公開データ由来（NavCategory[]）。先頭の「トップ」を現在地とする。
+// マストヘッド: ブランド（炎ロゴ＋ワードマーク）・日付・検索・ルール・カテゴリナビ。
+// カテゴリナビは公開データ由来（NavCategory[]）で、記事一覧/検索ページ（/list）へ導線する。
 import { t, type Locale } from "@clarisse/i18n";
 import type { NavCategory } from "../../server/loaders/home.viewModel";
 import Brand from "../../components/Brand.astro";
@@ -10,23 +10,36 @@ interface Props {
   locale: Locale;
   dateLabel: string;
   categories: NavCategory[];
+  /** 現在地: `"top"`（トップ）／カテゴリ ID／どれでもなければ空。既定は `"top"`。 */
+  active?: string;
 }
-const { locale, dateLabel, categories } = Astro.props;
+const { locale, dateLabel, categories, active = "top" } = Astro.props;
 const topLabel = t({ en: "Top", ja: "トップ" }, locale);
+const searchLabel = t({ en: "Search", ja: "検索" }, locale);
+const langSuffix = locale === "ja" ? "&lang=ja" : "";
+const homeHref = locale === "ja" ? "/?lang=ja" : "/";
+const searchHref = locale === "ja" ? "/list?lang=ja" : "/list";
 ---
 
 <header class={styles.mast}>
   <div class={styles.wrap}>
     <div class={styles.row}>
-      <a href="/" class={styles.brandLink}><Brand /></a>
+      <a href={homeHref} class={styles.brandLink}><Brand /></a>
       <div class={styles.right}>
+        <a class={styles.search} href={searchHref}>🔎 {searchLabel}</a>
         <span class={styles.date}>{dateLabel}</span>
       </div>
     </div>
     <div class={styles.rule}></div>
     <nav class={styles.cats} aria-label="categories">
-      <a class={styles.on} href="/">{topLabel}</a>
-      {categories.map((cat) => <a href={`#cat-${cat.id}`}>{cat.name}</a>)}
+      <a class:list={[active === "top" && styles.on]} href={homeHref}>{topLabel}</a>
+      {
+        categories.map((cat) => (
+          <a class:list={[active === cat.id && styles.on]} href={`/list?category=${cat.id}${langSuffix}`}>
+            {cat.name}
+          </a>
+        ))
+      }
     </nav>
   </div>
 </header>
