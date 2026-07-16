@@ -1,28 +1,20 @@
 ---
-// Clarisse reader トップ。ページは薄く: データ取得は loader、描画は components。
-// 本 PR は環境セットアップにスコープを絞るため、Cloudflare D1 への疎通確認だけを可視化する。
-import { StatusBadge } from "@clarisse/ui";
+// Clarisse reader トップ。ページは薄く: データ取得は loader、描画はここ（#23 でデザイン刷新予定）。
+// 本 PR(#22) は D1 データアクセスの縦スライス — loader が実データを返すことの提示にスコープを絞る。
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadHomeData } from "../server/loaders/home.loader";
 import styles from "./index.module.css";
 
 const { env } = Astro.locals.runtime;
-const { dbOk, error } = await loadHomeData(env.DB);
+const { topicCards, contestedPoints, error } = await loadHomeData(env.DB, "en");
 ---
 
 <BaseLayout
-  title="Clarisse — D1 connectivity"
-  description="Clarisse reader — server-rendered app verifying Cloudflare D1 connectivity."
+  title="Clarisse — News"
+  description="Clarisse reader — published news topics served from Cloudflare D1 (Astro SSR)."
 >
   <div class={styles.brand}>Clarisse</div>
-  <h1 class={styles.title}>D1 connectivity check</h1>
-
-  <StatusBadge ok={dbOk} label={`D1 · ${dbOk ? "connected" : "unreachable"}`} />
-
-  <p class={styles.meta}>
-    Server-rendered by a Cloudflare Worker (Astro SSR). Connectivity to Cloudflare
-    D1 is verified live at request time — no client JS.
-  </p>
+  <h1 class={styles.title}>News</h1>
 
   {
     error && (
@@ -30,6 +22,42 @@ const { dbOk, error } = await loadHomeData(env.DB);
         <strong>D1 error</strong>
         <pre class={styles.pre}>{error}</pre>
       </div>
+    )
+  }
+
+  {!error && topicCards.length === 0 && <p class={styles.meta}>No published topics yet.</p>}
+
+  <ul class={styles.cards}>
+    {
+      topicCards.map((card) => (
+        <li class={styles.card}>
+          <div class={styles.cardCat}>{card.categoryName}</div>
+          <a class={styles.cardTitle} href={`/issues/${card.slug}`}>
+            {card.title}
+          </a>
+          <div class={styles.cardMeta}>
+            {card.leadCauseConfidence !== null && <span>cause {card.leadCauseConfidence}%</span>}
+            {card.leadFutureConfidence !== null && <span>future {card.leadFutureConfidence}%</span>}
+            {card.isBreaking && <span class={styles.breaking}>BREAKING</span>}
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+
+  {
+    contestedPoints.length > 0 && (
+      <section class={styles.section}>
+        <h2 class={styles.sectionTitle}>Contested points</h2>
+        <ul class={styles.points}>
+          {contestedPoints.map((point) => (
+            <li class={styles.point}>
+              <div>{point.question}</div>
+              <div class={styles.cardMeta}>{point.analyzedCount} analyzed</div>
+            </li>
+          ))}
+        </ul>
+      </section>
     )
   }
 
