@@ -1,5 +1,6 @@
 // 環境変数は「外から来て型が保証できない」境界なので zod で検証してから値を組み立てる。
 import { z } from "zod";
+import { SECRET_KEY_BYTES } from "../crypto/secretBox.ts";
 import type { AdminConfig } from "./types.ts";
 
 const EnvSchema = z
@@ -23,6 +24,15 @@ const EnvSchema = z
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     OPENAI_API_KEY: z.string().min(1).optional(),
     GEMINI_API_KEY: z.string().min(1).optional(),
+    // DB に置く機密値のマスタ鍵（base64 の 32 バイト）。`openssl rand -base64 32` で作る。
+    // 長さが違えば誤設定として起動時に落とす（黙って平文保存や復号失敗にしない）。
+    CLARISSE_SECRET_KEY: z
+      .string()
+      .optional()
+      .refine(
+        (value) => value === undefined || Buffer.from(value, "base64").length === SECRET_KEY_BYTES,
+        `CLARISSE_SECRET_KEY must be ${SECRET_KEY_BYTES} bytes, base64-encoded (openssl rand -base64 ${SECRET_KEY_BYTES})`,
+      ),
   })
   .superRefine((env, ctx) => {
     const present = [
@@ -75,6 +85,9 @@ export function loadConfig(): AdminConfig {
       anthropicApiKey: env.ANTHROPIC_API_KEY ?? null,
       openAiApiKey: env.OPENAI_API_KEY ?? null,
       geminiApiKey: env.GEMINI_API_KEY ?? null,
+    },
+    secret: {
+      masterKey: env.CLARISSE_SECRET_KEY ? Buffer.from(env.CLARISSE_SECRET_KEY, "base64") : null,
     },
   };
 }
