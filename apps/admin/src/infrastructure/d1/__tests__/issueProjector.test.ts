@@ -79,13 +79,15 @@ describe("IssueProjector.publishStatements", () => {
   it("正常系: 依存順（子DELETE→マスタ→トピック→マップ→ノード→エッジ→ビュー）で組み立てる", () => {
     const sqls = projector.publishStatements(issue(), category).map((s) => s.sql);
     expect(sqls[0]).toContain("DELETE FROM p_causal_edge");
-    expect(sqls[1]).toContain("DELETE FROM p_causal_node");
-    expect(sqls[2]).toContain("INSERT OR REPLACE INTO p_category");
-    expect(sqls[3]).toContain("INSERT OR REPLACE INTO p_topic");
-    expect(sqls[4]).toContain("INSERT OR REPLACE INTO p_causal_map");
-    expect(sqls[5]).toContain("INSERT OR REPLACE INTO p_causal_node");
-    expect(sqls.some((s) => s.includes("INSERT OR REPLACE INTO p_causal_edge"))).toBe(true);
-    expect(sqls.at(-1)).toContain("INSERT OR REPLACE INTO v_topic_card");
+    // ノードは自己参照 FK を持つので、消す前に parent_id を外す。
+    expect(sqls[1]).toContain("UPDATE p_causal_node SET parent_id = ?");
+    expect(sqls[2]).toContain("DELETE FROM p_causal_node");
+    expect(sqls[3]).toContain("INSERT INTO p_category");
+    expect(sqls[4]).toContain("INSERT INTO p_topic");
+    expect(sqls[5]).toContain("INSERT INTO p_causal_map");
+    expect(sqls[6]).toContain("INSERT INTO p_causal_node");
+    expect(sqls.some((s) => s.includes("INSERT INTO p_causal_edge"))).toBe(true);
+    expect(sqls.at(-1)).toContain("INSERT INTO v_topic_card");
   });
 
   it("正常系: ノードは親（focal）→子（cause）の順で INSERT される（自己参照 FK 安全）", () => {
@@ -110,6 +112,10 @@ describe("IssueProjector.unpublishStatements", () => {
   it("正常系: ビュー・エッジ・ノード・マップ・トピックを削除する（マスタは残す）", () => {
     const sqls = projector.unpublishStatements("i1").map((s) => s.sql);
     expect(sqls.some((s) => s.includes("DELETE FROM v_topic_card"))).toBe(true);
+    // 削除前に自己参照 FK を外す（親行が子行より先に消えると FK 違反になる）。
+    expect(sqls.indexOf(sqls.find((s) => s.includes("UPDATE p_causal_node")) ?? "")).toBeLessThan(
+      sqls.indexOf(sqls.find((s) => s.includes("DELETE FROM p_causal_node")) ?? ""),
+    );
     expect(sqls.some((s) => s.includes("DELETE FROM p_topic"))).toBe(true);
     expect(sqls.some((s) => s.includes("p_category"))).toBe(false);
   });
