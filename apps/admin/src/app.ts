@@ -3,10 +3,14 @@
 import "reflect-metadata";
 import type { Hono } from "hono";
 import type { DependencyContainer } from "tsyringe";
+import { CreateCategory } from "./application/usecases/category/createCategory.ts";
 import { GetCategories } from "./application/usecases/category/getCategories.ts";
+import { GetCategory } from "./application/usecases/category/getCategory.ts";
+import { UpdateCategory } from "./application/usecases/category/updateCategory.ts";
 import { CreateIssueDraft } from "./application/usecases/issue/createIssueDraft.ts";
 import { DeleteCausalEdge } from "./application/usecases/issue/deleteCausalEdge.ts";
 import { DeleteCausalNode } from "./application/usecases/issue/deleteCausalNode.ts";
+import { GenerateIssueDraft } from "./application/usecases/issue/generateIssueDraft.ts";
 import { GetIssue } from "./application/usecases/issue/getIssue.ts";
 import { GetIssues } from "./application/usecases/issue/getIssues.ts";
 import { PublishIssues } from "./application/usecases/issue/publishIssues.ts";
@@ -75,6 +79,13 @@ const app: Hono = createServer({
     saveCausalEdge: c.resolve(SaveCausalEdge),
     deleteCausalEdge: c.resolve(DeleteCausalEdge),
     publishIssues: c.resolve(PublishIssues),
+    // 鍵が無い環境では生成ポートを登録していないので、AI の導線ごと出さない。
+    ai: c.isRegistered(TOKENS.ISSUE_DRAFT_GENERATOR)
+      ? {
+          generateIssueDraft: c.resolve(GenerateIssueDraft),
+          model: c.resolve(TOKENS.ANTHROPIC_CONFIG).model,
+        }
+      : null,
   },
   outlets: {
     getOutlets: c.resolve(GetOutlets),
@@ -87,6 +98,12 @@ const app: Hono = createServer({
     getRegion: c.resolve(GetRegion),
     createRegion: c.resolve(CreateRegion),
     updateRegion: c.resolve(UpdateRegion),
+  },
+  categories: {
+    getCategories: c.resolve(GetCategories),
+    getCategory: c.resolve(GetCategory),
+    createCategory: c.resolve(CreateCategory),
+    updateCategory: c.resolve(UpdateCategory),
   },
 });
 

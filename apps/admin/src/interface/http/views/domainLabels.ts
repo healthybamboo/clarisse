@@ -43,6 +43,28 @@ export const REGION_CODE_OPTIONS: ReadonlyArray<{ value: RegionCode; label: stri
   Object.values(RegionCode).map((value) => ({ value, label: REGION_CODE_LABELS[value] }));
 
 /**
+ * カテゴリ配色トークンの選択肢（`@clarisse/ui` の `theme.css` が定義する `--cat-*` 変数）。
+ *
+ * 値は CSS カスタムプロパティ名そのもの（reader が `var(--cat-econ)` として当てる）。配色の唯一の
+ * 定義はテーマ側なので、ここは「選べる名前と日本語ラベル」の対応表だけを持つ。
+ */
+export const CATEGORY_COLOR_TOKEN_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: "--cat-breaking", label: "速報（レッド）" },
+  { value: "--cat-econ", label: "経済（グリーン）" },
+  { value: "--cat-world", label: "国際（パープル）" },
+  { value: "--cat-it", label: "テクノロジー（ブルー）" },
+  { value: "--cat-domestic", label: "国内（ティール）" },
+  { value: "--cat-life", label: "暮らし（アンバー）" },
+];
+
+/**
+ * カテゴリ配色トークンの日本語表示ラベル（一覧表示用の逆引き）。
+ */
+export const CATEGORY_COLOR_TOKEN_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
+  CATEGORY_COLOR_TOKEN_OPTIONS.map((option) => [option.value, option.label]),
+);
+
+/**
  * 因果ノードの位置づけ（{@link NodePosition}）の日本語表示ラベル。
  */
 export const NODE_POSITION_LABELS: Readonly<Record<NodePosition, string>> = {

@@ -5,6 +5,7 @@ import type { GetCategories } from "../../../application/usecases/category/getCa
 import type { CreateIssueDraft } from "../../../application/usecases/issue/createIssueDraft.ts";
 import type { DeleteCausalEdge } from "../../../application/usecases/issue/deleteCausalEdge.ts";
 import type { DeleteCausalNode } from "../../../application/usecases/issue/deleteCausalNode.ts";
+import type { GenerateIssueDraft } from "../../../application/usecases/issue/generateIssueDraft.ts";
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
 import type { PublishIssues } from "../../../application/usecases/issue/publishIssues.ts";
 import type { SaveCausalEdge } from "../../../application/usecases/issue/saveCausalEdge.ts";
@@ -18,8 +19,13 @@ import {
   IssueFilterInputSchema,
   IssueMetaInputSchema,
 } from "../schemas/issueEditorInput.schema.ts";
+import {
+  IssueGenerationInputSchema,
+  NODE_COUNT_OPTIONS,
+} from "../schemas/issueGenerationInput.schema.ts";
 import { IssueCreatePage } from "../views/IssueCreatePage.tsx";
 import { IssueEditorPage, type IssueEditorTab } from "../views/IssueEditorPage.tsx";
+import { IssueGeneratePage } from "../views/IssueGeneratePage.tsx";
 import { IssuesListPage } from "../views/IssuesListPage.tsx";
 import { renderPage } from "../views/render.tsx";
 
@@ -35,6 +41,7 @@ import { renderPage } from "../views/render.tsx";
  * @property saveCausalEdge 因果エッジの upsert。
  * @property deleteCausalEdge 因果エッジの削除。
  * @property publishIssues 配信キャッシュ（D1）へ publish。
+ * @property ai AI オーサリング支援。API キー未設定の環境では `null`（導線を出さない）。
  */
 export interface IssueRouteDeps {
   searchIssues: SearchIssues;
@@ -47,6 +54,17 @@ export interface IssueRouteDeps {
   saveCausalEdge: SaveCausalEdge;
   deleteCausalEdge: DeleteCausalEdge;
   publishIssues: PublishIssues;
+  ai: IssueAiDeps | null;
+}
+
+/**
+ * AI 生成の導線が要求する依存。
+ * @property generateIssueDraft 主題から下書きを生成するユースケース。
+ * @property model 使用するモデル ID（画面に出す）。
+ */
+export interface IssueAiDeps {
+  generateIssueDraft: GenerateIssueDraft;
+  model: string;
 }
 
 /** 一覧画面の外枠（パンくず・現在地）。 */
@@ -136,6 +154,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
             categoryId: c.req.query("categoryId") ?? "",
             status: c.req.query("status") ?? "",
           }}
+          aiEnabled={deps.ai !== null}
           flash={c.req.query("flash")}
         />,
       ),
@@ -171,6 +190,76 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         />,
       ),
     );
+  });
+
+  /**
+   * AI 生成画面の外枠（パンくず・現在地）。
+   */
+  const generatePage = {
+    title: "AI でイシューを作る",
+    nav: "issues",
+    crumbs: (
+      <>
+        <a href="/issues">コンテンツ</a> › <b>AI で作る</b>
+      </>
+    ),
+  } as const;
+
+  router.get("/issues/generate", async (c) => {
+    const ai = deps.ai;
+    if (!ai) return c.redirect("/issues?flash=AI 生成は無効です（ANTHROPIC_API_KEY 未設定）");
+    const categories = await deps.getCategories.execute();
+    return c.html(
+      renderPage(
+        generatePage,
+        <IssueGeneratePage
+          categories={categories}
+          countOptions={NODE_COUNT_OPTIONS}
+          model={ai.model}
+          values={{
+            id: crypto.randomUUID(),
+            categoryId: categories[0]?.id ?? "",
+            topic: "",
+            context: "",
+            causeCount: 3,
+            futureCount: 3,
+          }}
+        />,
+      ),
+    );
+  });
+
+  router.post("/issues/generate", async (c) => {
+    const ai = deps.ai;
+    if (!ai) return c.redirect("/issues?flash=AI 生成は無効です（ANTHROPIC_API_KEY 未設定）");
+    const body = await c.req.parseBody();
+    try {
+      const command = IssueGenerationInputSchema.parse(body);
+      const issue = await ai.generateIssueDraft.execute(command);
+      return c.redirect(`/issues/${issue.id}/edit?tab=causal&flash=AI が下書きを生成しました`);
+    } catch (error) {
+      const categories = await deps.getCategories.execute();
+      return c.html(
+        renderPage(
+          generatePage,
+          <IssueGeneratePage
+            categories={categories}
+            countOptions={NODE_COUNT_OPTIONS}
+            model={ai.model}
+            values={{
+              id: String(body.id ?? ""),
+              categoryId: String(body.categoryId ?? ""),
+              topic: String(body.topic ?? ""),
+              context: String(body.context ?? ""),
+              causeCount: Number(body.causeCount ?? 3),
+              futureCount: Number(body.futureCount ?? 3),
+            }}
+            error={formatError(error)}
+          />,
+        ),
+        400,
+      );
+    }
   });
 
   router.post("/issues", async (c) => {

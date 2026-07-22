@@ -14,11 +14,14 @@ import {
 } from "@clarisse/db";
 import { type D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import { type DependencyContainer, container as rootContainer } from "tsyringe";
+import { CategoryInputMapper } from "../application/usecases/category/mapper/categoryInput.mapper.ts";
 import { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
 import { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
+import { ClaudeIssueDraftGenerator } from "../infrastructure/anthropic/claudeIssueDraftGenerator.ts";
+import { GeneratedIssueDraftMapper } from "../infrastructure/anthropic/mapper/generatedIssueDraft.mapper.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
@@ -28,6 +31,7 @@ import { createMariaDb } from "../infrastructure/mariadb/db.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import { MariaDbIssueRepository } from "../infrastructure/mariadb/issueRepository.ts";
 import { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper.ts";
+import { CategoryRowMapper } from "../infrastructure/mariadb/mapper/categoryRow.mapper.ts";
 import { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
 import { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
 import { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
@@ -37,6 +41,7 @@ import { RegionRowMapper } from "../infrastructure/mariadb/mapper/regionRow.mapp
 import { MariaDbOutletRepository } from "../infrastructure/mariadb/outletRepository.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
 import { MariaDbRegionRepository } from "../infrastructure/mariadb/regionRepository.ts";
+import { UuidIdGenerator } from "../infrastructure/uuidIdGenerator.ts";
 import { TOKENS } from "./tokens.ts";
 
 /**
@@ -70,6 +75,8 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.ISSUE_COMMAND_MAPPER, { useClass: IssueCommandMapper });
   c.register(TOKENS.ISSUE_DRAFT_MAPPER, { useClass: IssueDraftMapper });
   c.register(TOKENS.CATEGORY_MAPPER, { useClass: CategoryMapper });
+  c.register(TOKENS.CATEGORY_ROW_MAPPER, { useClass: CategoryRowMapper });
+  c.register(TOKENS.CATEGORY_INPUT_MAPPER, { useClass: CategoryInputMapper });
   c.register(TOKENS.OUTLET_MAPPER, { useClass: OutletMapper });
   c.register(TOKENS.OUTLET_ROW_MAPPER, { useClass: OutletRowMapper });
   c.register(TOKENS.OUTLET_INPUT_MAPPER, { useClass: OutletInputMapper });
@@ -99,6 +106,14 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.WRANGLER_D1_PUBLISHER, { useClass: WranglerD1Publisher });
   c.register(TOKENS.ISSUE_PROJECTOR, { useClass: IssueProjector });
   c.register(TOKENS.ISSUE_PUBLISHER, { useClass: D1IssuePublisher });
+
+  // AI オーサリング支援。鍵が無ければ何も登録しない（interface 側が導線を出さない）。
+  c.register(TOKENS.ID_GENERATOR, { useClass: UuidIdGenerator });
+  if (cfg.anthropic) {
+    c.register(TOKENS.ANTHROPIC_CONFIG, { useValue: cfg.anthropic });
+    c.register(TOKENS.GENERATED_ISSUE_DRAFT_MAPPER, { useClass: GeneratedIssueDraftMapper });
+    c.register(TOKENS.ISSUE_DRAFT_GENERATOR, { useClass: ClaudeIssueDraftGenerator });
+  }
 
   return c;
 }

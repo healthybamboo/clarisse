@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { HealthProbe } from "../../infrastructure/mariadb/healthProbe.ts";
+import { type CategoryRouteDeps, categoriesRoutes } from "./routes/categories.tsx";
 import { healthRoutes } from "./routes/health.ts";
 import { type HomeRouteDeps, homeRoutes } from "./routes/home.tsx";
 import { type IssueRouteDeps, issuesRoutes } from "./routes/issues.tsx";
@@ -13,6 +14,7 @@ import { type RegionRouteDeps, regionsRoutes } from "./routes/regions.tsx";
  * @property issues Issue オーサリングのユースケース束。
  * @property outlets Outlet（媒体マスタ）オーサリングのユースケース束。
  * @property regions Region（配信国/地域）オーサリングのユースケース束。
+ * @property categories Category（記事カテゴリ）オーサリングのユースケース束。
  */
 export interface ServerDeps {
   health: HealthProbe;
@@ -20,13 +22,14 @@ export interface ServerDeps {
   issues: IssueRouteDeps;
   outlets: OutletRouteDeps;
   regions: RegionRouteDeps;
+  categories: CategoryRouteDeps;
 }
 
 /**
  * ルートを配線した Hono アプリを組み立てる（自身は I/O しない）。
  *
  * ダッシュボード（`/`）・死活（`/health`）・Issue オーサリング（`/issues*`）・媒体マスタ
- * （`/outlets*`）・リージョン（`/regions*`）を配線する。
+ * （`/outlets*`）・リージョン（`/regions*`）・カテゴリ（`/categories*`）を配線する。
  * @param deps - 注入される依存。
  * @returns 起動可能な Hono アプリ。
  */
@@ -37,5 +40,6 @@ export function createServer(deps: ServerDeps): Hono {
   app.route("/", issuesRoutes(deps.issues));
   app.route("/", outletsRoutes(deps.outlets));
   app.route("/", regionsRoutes(deps.regions));
+  app.route("/", categoriesRoutes(deps.categories));
   return app;
 }

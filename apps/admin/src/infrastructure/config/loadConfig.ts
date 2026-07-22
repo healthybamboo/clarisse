@@ -18,6 +18,9 @@ const EnvSchema = z
     // publish 先 D1（wrangler）。ローカルは web の wrangler.toml/.wrangler/state を使うため cwd を渡す。
     CLARISSE_D1_DATABASE: z.string().default("clarisse"),
     CLARISSE_WRANGLER_CWD: z.string().optional(),
+    // AI オーサリング支援（Claude API）。鍵が無い環境でも起動できるよう任意にする。
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    CLARISSE_AI_MODEL: z.string().default("claude-opus-4-8"),
   })
   .superRefine((env, ctx) => {
     const present = [
@@ -66,5 +69,8 @@ export function loadConfig(): AdminConfig {
       databaseName: env.CLARISSE_D1_DATABASE,
       wranglerCwd: env.CLARISSE_WRANGLER_CWD ?? null,
     },
+    anthropic: env.ANTHROPIC_API_KEY
+      ? { apiKey: env.ANTHROPIC_API_KEY, model: env.CLARISSE_AI_MODEL }
+      : null,
   };
 }

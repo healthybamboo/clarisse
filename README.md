@@ -122,6 +122,15 @@ GitHub Actions が `wrangler deploy` する。ドメインは **Custom Domain**�
 必要な GitHub の設定（environment ごと）: `vars.CLOUDFLARE_ACCOUNT_ID` / `vars.CLOUDFLARE_D1_DATABASE_ID` /
 `secrets.CLOUDFLARE_API_TOKEN`（Workers Scripts:Edit / Workers Routes:Edit / D1:Edit）。
 
+## admin の AI オーサリング支援
+admin の「コンテンツ → ✨ AI で作る」は Claude API でイシューの下書き（因果マップ込み）を生成する。
+
+- 有効化は **`ANTHROPIC_API_KEY`** を admin の env に入れるだけ。未設定なら導線ごと出ない
+  （画面に「AI 生成は無効です」と出るだけで、起動には影響しない）。
+- モデルは `CLARISSE_AI_MODEL` で差し替え可（既定 `claude-opus-4-8`）。
+- ローカルで試すとき: `ANTHROPIC_API_KEY=sk-ant-… pnpm --filter clarisse-admin dev`
+- 生成物は必ず**下書き**として保存され、そのまま因果マップタブで確認・修正する（人を通さず公開しない）。
+
 ## admin のデプロイ（自宅 k3s）
 admin は Cloudflare には載せず、自宅 k3s で運用（MariaDB も同じ namespace）。詳細は `infra/k3s/README.md`。
 

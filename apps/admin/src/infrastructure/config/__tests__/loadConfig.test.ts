@@ -8,11 +8,18 @@ function clearPublishEnv(): void {
   delete process.env.CLOUDFLARE_API_TOKEN;
 }
 
+/** AI 系の env をまとめて消す。 */
+function clearAiEnv(): void {
+  delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.CLARISSE_AI_MODEL;
+}
+
 describe("loadConfig", () => {
   const original = { ...process.env };
 
   beforeEach(() => {
     clearPublishEnv();
+    clearAiEnv();
   });
 
   afterEach(() => {
@@ -33,6 +40,26 @@ describe("loadConfig", () => {
       accountId: "acc-123",
       apiToken: "tok-456",
     });
+  });
+
+  it("正常系: ANTHROPIC_API_KEY が無ければ anthropic は null になる（AI 無しでも起動できる）", () => {
+    expect(loadConfig().anthropic).toBeNull();
+  });
+
+  it("正常系: ANTHROPIC_API_KEY があれば既定モデルとともに解決する", () => {
+    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
+
+    expect(loadConfig().anthropic).toEqual({
+      apiKey: "sk-ant-test",
+      model: "claude-opus-4-8",
+    });
+  });
+
+  it("正常系: CLARISSE_AI_MODEL で使用モデルを差し替えられる", () => {
+    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
+    process.env.CLARISSE_AI_MODEL = "claude-sonnet-5";
+
+    expect(loadConfig().anthropic?.model).toBe("claude-sonnet-5");
   });
 
   it("異常系: publish 設定が一部だけなら例外を投げる", () => {

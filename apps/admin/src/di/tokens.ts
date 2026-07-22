@@ -14,20 +14,26 @@ import type {
 import type { D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import type { InjectionToken } from "tsyringe";
 import type { CategoryRepository } from "../application/ports/categoryRepository.ts";
+import type { IdGenerator } from "../application/ports/idGenerator.ts";
+import type { IssueDraftGenerator } from "../application/ports/issueDraftGenerator.ts";
 import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
 import type { OutletRepository } from "../application/ports/outletRepository.ts";
 import type { RegionRepository } from "../application/ports/regionRepository.ts";
+import type { CategoryInputMapper } from "../application/usecases/category/mapper/categoryInput.mapper.ts";
 import type { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import type { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import type { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
 import type { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
+import type { GeneratedIssueDraftMapper } from "../infrastructure/anthropic/mapper/generatedIssueDraft.mapper.ts";
+import type { AnthropicConfig } from "../infrastructure/config/types.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
 import type { HealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import type { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper.ts";
+import type { CategoryRowMapper } from "../infrastructure/mariadb/mapper/categoryRow.mapper.ts";
 import type { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
 import type { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
 import type { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
@@ -42,6 +48,15 @@ export const TOKENS = {
   HEALTH_PROBE: Symbol("HealthProbe") as InjectionToken<HealthProbe>,
   MARIA_DB: Symbol("MariaDb") as InjectionToken<MariaDb>,
   SERVER_PORT: Symbol("ServerPort") as InjectionToken<number>,
+  ID_GENERATOR: Symbol("IdGenerator") as InjectionToken<IdGenerator>,
+
+  // AI オーサリング支援（Claude API）: 生成ポート・設定値・出力→下書きのマッパー。
+  // ANTHROPIC_API_KEY 未設定の環境では登録しない（導線ごと出さない）。
+  ISSUE_DRAFT_GENERATOR: Symbol("IssueDraftGenerator") as InjectionToken<IssueDraftGenerator>,
+  ANTHROPIC_CONFIG: Symbol("AnthropicConfig") as InjectionToken<AnthropicConfig>,
+  GENERATED_ISSUE_DRAFT_MAPPER: Symbol(
+    "GeneratedIssueDraftMapper",
+  ) as InjectionToken<GeneratedIssueDraftMapper>,
 
   // Issue 集約: リポジトリ（admin-only の単一ポート）と、行↔ドメインのマッパー（DI で解決）。
   ISSUE_REPOSITORY: Symbol("IssueRepository") as InjectionToken<IssueRepository>,
@@ -51,9 +66,11 @@ export const TOKENS = {
   ISSUE_COMMAND_MAPPER: Symbol("IssueCommandMapper") as InjectionToken<IssueCommandMapper>,
   ISSUE_DRAFT_MAPPER: Symbol("IssueDraftMapper") as InjectionToken<IssueDraftMapper>,
 
-  // 共有マスタ Category（publish の閉包検証・投影で使う）。
+  // 共有マスタ Category（記事カテゴリ）: CRUD リポジトリと、行↔ドメイン・コマンド→ドメインのマッパー。
   CATEGORY_REPOSITORY: Symbol("CategoryRepository") as InjectionToken<CategoryRepository>,
   CATEGORY_MAPPER: Symbol("CategoryMapper") as InjectionToken<CategoryMapper>,
+  CATEGORY_ROW_MAPPER: Symbol("CategoryRowMapper") as InjectionToken<CategoryRowMapper>,
+  CATEGORY_INPUT_MAPPER: Symbol("CategoryInputMapper") as InjectionToken<CategoryInputMapper>,
 
   // 共有マスタ Outlet（媒体）: CRUD リポジトリと、行↔ドメイン・コマンド→ドメインのマッパー。
   OUTLET_REPOSITORY: Symbol("OutletRepository") as InjectionToken<OutletRepository>,

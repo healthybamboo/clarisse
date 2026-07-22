@@ -25,6 +25,7 @@ export interface IssueFilter {
  * @property total - 絞り込み前の総件数。
  * @property categories - カテゴリ選択肢と表示名の解決に使う {@link Category} の配列。
  * @property filter - 適用中の絞り込み条件。
+ * @property aiEnabled - AI 生成が使えるなら `true`（導線を出す）。既定は `false`。
  * @property flash - 直前の操作結果メッセージ。
  */
 export interface IssuesListPageProps {
@@ -32,6 +33,7 @@ export interface IssuesListPageProps {
   total: number;
   categories: readonly Category[];
   filter: IssueFilter;
+  aiEnabled?: boolean;
   flash?: string;
 }
 
@@ -61,7 +63,14 @@ function formatDateTime(iso: string | null): string {
  * @param props - 表示情報（{@link IssuesListPageProps}）。
  * @returns 一覧ページの React 要素。
  */
-export function IssuesListPage({ issues, total, categories, filter, flash }: IssuesListPageProps) {
+export function IssuesListPage({
+  issues,
+  total,
+  categories,
+  filter,
+  aiEnabled = false,
+  flash,
+}: IssuesListPageProps) {
   const categoryName = new Map(categories.map((c) => [c.id, t(c.name, "ja")]));
   const filtered = issues.length !== total;
 
@@ -71,10 +80,17 @@ export function IssuesListPage({ issues, total, categories, filter, flash }: Iss
         title="コンテンツ"
         description="イシューの公開管理。因果マップを内包した記事単位で、下書き・公開・配信（D1 への publish）を扱う。"
         actions={
-          <a className="btn btn--primary" href="/issues/new">
-            <PlusIcon />
-            イシューを追加
-          </a>
+          <>
+            <a className="btn" href="/issues/new">
+              <PlusIcon />
+              手動で追加
+            </a>
+            {aiEnabled ? (
+              <a className="btn btn--primary" href="/issues/generate">
+                ✨ AI で作る
+              </a>
+            ) : null}
+          </>
         }
       />
 

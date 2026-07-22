@@ -121,6 +121,19 @@ export function OutletIcon() {
 }
 
 /**
+ * カテゴリ（タグ）アイコン。
+ * @returns SVG 要素。
+ */
+export function TagIcon() {
+  return (
+    <LineIcon>
+      <path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z" strokeLinejoin="round" />
+      <circle cx="7.5" cy="7.5" r="1.5" />
+    </LineIcon>
+  );
+}
+
+/**
  * 通知（ベル）アイコン。
  * @returns SVG 要素。
  */

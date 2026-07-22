@@ -1,0 +1,169 @@
+import "reflect-metadata";
+import { EpistemicLabel, NodePosition, PublishStatus } from "@clarisse/domain";
+import { container } from "tsyringe";
+import { beforeEach, describe, expect, it } from "vitest";
+import { TOKENS } from "../../../../di/tokens.ts";
+import type { IdGenerator } from "../../../ports/idGenerator.ts";
+import type {
+  GeneratedCausalNode,
+  GeneratedIssueDraft,
+  IssueDraftGenerator,
+  IssueDraftRequest,
+} from "../../../ports/issueDraftGenerator.ts";
+import { GenerateIssueDraft } from "../generateIssueDraft.ts";
+import { IssueInputMapper } from "../mapper/issueInput.mapper.ts";
+import { InMemoryIssueRepository } from "./inMemoryIssueRepository.ts";
+
+/** テスト用の決定的な {@link IdGenerator}（`n1`, `n2`, … を順に返す）。 */
+class SequentialIdGenerator implements IdGenerator {
+  private count = 0;
+  next(): string {
+    this.count += 1;
+    return `n${this.count}`;
+  }
+}
+
+/** テスト用の {@link IssueDraftGenerator} fake。渡した下書きをそのまま返す。 */
+class FakeDraftGenerator implements IssueDraftGenerator {
+  requests: IssueDraftRequest[] = [];
+  constructor(private readonly draft: GeneratedIssueDraft) {}
+  async generate(request: IssueDraftRequest): Promise<GeneratedIssueDraft> {
+    this.requests.push(request);
+    return this.draft;
+  }
+}
+
+function node(titleEn: string, children: GeneratedCausalNode[] = []): GeneratedCausalNode {
+  return {
+    title: { en: titleEn, ja: `${titleEn}（日本語）` },
+    description: { en: "d", ja: "説明" },
+    confidence: 70,
+    label: EpistemicLabel.Fact,
+    weight: 0.8,
+    children,
+  };
+}
+
+function draft(overrides: Partial<GeneratedIssueDraft> = {}): GeneratedIssueDraft {
+  return {
+    slug: "yen-breaks-160",
+    title: { en: "Yen breaks 160", ja: "円、1ドル160円突破" },
+    lead: { en: "lead", ja: "リード" },
+    focal: {
+      description: { en: "focal", ja: "焦点" },
+      confidence: 95,
+      label: EpistemicLabel.Fact,
+    },
+    causes: [node("Rate gap")],
+    futures: [node("Import prices")],
+    ...overrides,
+  };
+}
+
+function command() {
+  return {
+    id: "i1",
+    categoryId: "c1",
+    topic: "円が160円を突破",
+    context: null,
+    causeCount: 1,
+    futureCount: 1,
+  };
+}
+
+describe("GenerateIssueDraft", () => {
+  let repo: InMemoryIssueRepository;
+
+  /**
+   * 指定の下書きを返す fake を挿してユースケースを解決する。
+   * @param generated - fake が返す下書き。
+   * @returns 解決済みのユースケース。
+   */
+  function build(generated: GeneratedIssueDraft): GenerateIssueDraft {
+    const c = container.createChildContainer();
+    c.register(TOKENS.ISSUE_REPOSITORY, { useValue: repo });
+    c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
+    c.register(TOKENS.ISSUE_DRAFT_GENERATOR, { useValue: new FakeDraftGenerator(generated) });
+    c.register(TOKENS.ID_GENERATOR, { useValue: new SequentialIdGenerator() });
+    return c.resolve(GenerateIssueDraft);
+  }
+
+  beforeEach(() => {
+    repo = new InMemoryIssueRepository();
+  });
+
+  it("正常系: 焦点 1 つ・原因・未来を持つ妥当な下書きを保存する", async () => {
+    const issue = await build(draft()).execute(command());
+    expect(issue.isValid()).toBe(true);
+    expect(issue.status).toBe(PublishStatus.Draft);
+    expect(issue.publishedAt).toBeNull();
+    expect(issue.causalMap.nodes.map((n) => n.position)).toEqual([
+      NodePosition.Focal,
+      NodePosition.Cause,
+      NodePosition.Future,
+    ]);
+    expect(repo.store.size).toBe(1);
+  });
+
+  it("正常系: 最上位ノードを焦点にぶら下げ、因果の向きどおりにエッジを張る", async () => {
+    const issue = await build(draft()).execute(command());
+    const focal = issue.causalMap.nodes.find((n) => n.position === NodePosition.Focal);
+    const cause = issue.causalMap.nodes.find((n) => n.position === NodePosition.Cause);
+    const future = issue.causalMap.nodes.find((n) => n.position === NodePosition.Future);
+    expect(cause?.parentId).toBe(focal?.id);
+    expect(future?.parentId).toBe(focal?.id);
+    // 原因 → 注目 → 未来 の向き。
+    expect(issue.causalMap.edges).toContainEqual(
+      expect.objectContaining({ fromNodeId: cause?.id, toNodeId: focal?.id }),
+    );
+    expect(issue.causalMap.edges).toContainEqual(
+      expect.objectContaining({ fromNodeId: focal?.id, toNodeId: future?.id }),
+    );
+  });
+
+  it("正常系: 1 段の子ノードを親にぶら下げる", async () => {
+    const issue = await build(draft({ causes: [node("Rate gap", [node("US rates")])] })).execute(
+      command(),
+    );
+    const parent = issue.causalMap.nodes.find((n) => n.title.en === "Rate gap");
+    const child = issue.causalMap.nodes.find((n) => n.title.en === "US rates");
+    expect(child?.parentId).toBe(parent?.id);
+    expect(child?.position).toBe(NodePosition.Cause);
+    expect(issue.isValid()).toBe(true);
+  });
+
+  it("正常系: 生成条件をそのままポートへ渡す", async () => {
+    const generator = new FakeDraftGenerator(draft());
+    const c = container.createChildContainer();
+    c.register(TOKENS.ISSUE_REPOSITORY, { useValue: repo });
+    c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
+    c.register(TOKENS.ISSUE_DRAFT_GENERATOR, { useValue: generator });
+    c.register(TOKENS.ID_GENERATOR, { useValue: new SequentialIdGenerator() });
+    await c
+      .resolve(GenerateIssueDraft)
+      .execute({ ...command(), context: "背景あり", causeCount: 4 });
+    expect(generator.requests[0]).toEqual({
+      topic: "円が160円を突破",
+      context: "背景あり",
+      causeCount: 4,
+      futureCount: 1,
+    });
+  });
+
+  it("正常系: slug が既存と衝突したら連番を付ける", async () => {
+    await build(draft()).execute(command());
+    const second = await build(draft()).execute({ ...command(), id: "i2" });
+    expect(second.slug.value).toBe("yen-breaks-160-2");
+  });
+
+  it("正常系: 許可形でない slug を整形する", async () => {
+    const issue = await build(draft({ slug: "Yen Breaks 160!" })).execute(command());
+    expect(issue.slug.value).toBe("yen-breaks-160");
+  });
+
+  it("異常系: 英語見出しが空の生成物は保存しない", async () => {
+    const usecase = build(draft({ title: { en: "", ja: "円" } }));
+    await expect(usecase.execute(command())).rejects.toThrow();
+    expect(repo.store.size).toBe(0);
+  });
+});
