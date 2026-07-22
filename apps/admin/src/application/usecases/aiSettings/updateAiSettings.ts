@@ -27,7 +27,8 @@ export class UpdateAiSettings {
    * @throws {AiSettingsValidationError} プロバイダが使えない、またはモデルがカタログに無い場合。
    */
   async execute(settings: AiSettings): Promise<AiSettings> {
-    if (!this.registry.availableProviders().includes(settings.provider)) {
+    const available = await this.registry.availableProviders();
+    if (!available.includes(settings.provider)) {
       throw new AiSettingsValidationError(
         `このプロバイダは API キーが設定されていないため選べません: ${settings.provider}`,
       );

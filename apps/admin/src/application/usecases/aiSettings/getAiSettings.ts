@@ -1,5 +1,9 @@
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
+import type {
+  AiCredentialRepository,
+  AiCredentialSummary,
+} from "../../ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../../ports/aiSettingsRepository.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
 import { defaultModelFor, isKnownModel } from "./aiModelCatalog.ts";
@@ -9,11 +13,15 @@ import type { AiSettings } from "./aiSettings.ts";
 /**
  * 設定画面と生成が共有する「いま何が使えて、何が選ばれているか」。
  * @property available - API キーが入っていて選べるプロバイダ。
+ * @property credentials - 画面から登録済みのキーの要約（平文は含まない）。
+ * @property canStoreKeys - 画面からキーを登録できるか（マスタ鍵が設定されているか）。
  * @property stored - DB に保存されている設定。未設定なら `null`。
  * @property effective - 実際に使われる設定。使えるプロバイダが 1 つも無ければ `null`。
  */
 export interface AiSettingsView {
   available: AiProvider[];
+  credentials: AiCredentialSummary[];
+  canStoreKeys: boolean;
   stored: AiSettings | null;
   effective: AiSettings | null;
 }
@@ -29,6 +37,7 @@ export interface AiSettingsView {
 export class GetAiSettings {
   constructor(
     @inject(TOKENS.AI_SETTINGS_REPOSITORY) private readonly repository: AiSettingsRepository,
+    @inject(TOKENS.AI_CREDENTIAL_REPOSITORY) private readonly credentials: AiCredentialRepository,
     @inject(TOKENS.ISSUE_DRAFT_GENERATOR_REGISTRY)
     private readonly registry: IssueDraftGeneratorRegistry,
   ) {}
@@ -38,8 +47,11 @@ export class GetAiSettings {
    * @returns 解決結果（{@link AiSettingsView}）。
    */
   async execute(): Promise<AiSettingsView> {
-    const available = this.registry.availableProviders();
-    const stored = await this.repository.load();
+    const [available, credentials, stored] = await Promise.all([
+      this.registry.availableProviders(),
+      this.credentials.listSummaries(),
+      this.repository.load(),
+    ]);
     const usable =
       stored && available.includes(stored.provider) && isKnownModel(stored.provider, stored.model)
         ? stored
@@ -47,6 +59,6 @@ export class GetAiSettings {
     const fallback = available[0];
     const effective =
       usable ?? (fallback ? { provider: fallback, model: defaultModelFor(fallback) } : null);
-    return { available, stored, effective };
+    return { available, credentials, canStoreKeys: this.credentials.canStore(), stored, effective };
   }
 }

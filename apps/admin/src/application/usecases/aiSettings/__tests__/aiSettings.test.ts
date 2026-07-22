@@ -2,6 +2,10 @@ import "reflect-metadata";
 import { container } from "tsyringe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
+import type {
+  AiCredentialRepository,
+  AiCredentialSummary,
+} from "../../../ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../../../ports/aiSettingsRepository.ts";
 import type { IssueDraftGenerator } from "../../../ports/issueDraftGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../../ports/issueDraftGeneratorRegistry.ts";
@@ -26,12 +30,27 @@ class InMemoryAiSettingsRepository implements AiSettingsRepository {
 /** テスト用の registry。使えるプロバイダを差し替えられる。 */
 class FakeRegistry implements IssueDraftGeneratorRegistry {
   constructor(private readonly providers: AiProvider[]) {}
-  availableProviders(): AiProvider[] {
+  async availableProviders(): Promise<AiProvider[]> {
     return this.providers;
   }
-  find(provider: AiProvider): IssueDraftGenerator | null {
+  async find(provider: AiProvider): Promise<IssueDraftGenerator | null> {
     return this.providers.includes(provider) ? ({} as IssueDraftGenerator) : null;
   }
+}
+
+/** テスト用のキー保管。登録済みキーは持たない（env 由来だけ、という状況を作る）。 */
+class FakeCredentialRepository implements AiCredentialRepository {
+  canStore(): boolean {
+    return true;
+  }
+  async listSummaries(): Promise<AiCredentialSummary[]> {
+    return [];
+  }
+  async findApiKey(): Promise<string | null> {
+    return null;
+  }
+  async save(): Promise<void> {}
+  async delete(): Promise<void> {}
 }
 
 describe("GetAiSettings", () => {
@@ -46,6 +65,7 @@ describe("GetAiSettings", () => {
     const c = container.createChildContainer();
     c.register(TOKENS.AI_SETTINGS_REPOSITORY, { useValue: repo });
     c.register(TOKENS.ISSUE_DRAFT_GENERATOR_REGISTRY, { useValue: new FakeRegistry(providers) });
+    c.register(TOKENS.AI_CREDENTIAL_REPOSITORY, { useValue: new FakeCredentialRepository() });
     return c.resolve(GetAiSettings);
   }
 

@@ -15,6 +15,9 @@ const webCwd = resolve(here, "../apps/web");
 export default defineConfig({
   testDir: ".",
   fullyParallel: false,
+  // 全 spec が同じ admin サーバと同じ編集元(MariaDB) を触るので、ファイル間も並列にしない
+  // （並列だと片方の spec が入れた AI キーをもう片方が観測する等、順序依存で落ちる）。
+  workers: 1,
   reporter: "list",
   projects: [
     { name: "web", testDir: "./web", use: { baseURL: "http://localhost:4321" } },
@@ -38,7 +41,13 @@ export default defineConfig({
       reuseExistingServer: true,
       timeout: 120_000,
       // admin の publish がローカル D1（web の .wrangler/state）へ届くよう wrangler の実行 cwd を渡す。
-      env: { CLARISSE_WRANGLER_CWD: webCwd, CLARISSE_D1_DATABASE: "clarisse" },
+      // CLARISSE_SECRET_KEY は「API キーを暗号化して DB に保存する」経路を通すためのテスト用マスタ鍵
+      // （使い捨て・本番の鍵ではない）。これが無いと設定画面はキー登録を拒否する。
+      env: {
+        CLARISSE_WRANGLER_CWD: webCwd,
+        CLARISSE_D1_DATABASE: "clarisse",
+        CLARISSE_SECRET_KEY: "Y2xhcmlzc2UtZTJlLXRlc3QtbWFzdGVyLWtleS0zMmI=",
+      },
     },
   ],
 });

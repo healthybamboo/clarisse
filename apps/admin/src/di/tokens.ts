@@ -13,6 +13,7 @@ import type {
 } from "@clarisse/db";
 import type { D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import type { InjectionToken } from "tsyringe";
+import type { AiCredentialRepository } from "../application/ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../application/ports/aiSettingsRepository.ts";
 import type { CategoryRepository } from "../application/ports/categoryRepository.ts";
 import type { IdGenerator } from "../application/ports/idGenerator.ts";
@@ -21,7 +22,9 @@ import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
 import type { OutletRepository } from "../application/ports/outletRepository.ts";
 import type { RegionRepository } from "../application/ports/regionRepository.ts";
+import type { DeleteAiCredential } from "../application/usecases/aiSettings/deleteAiCredential.ts";
 import type { GetAiSettings } from "../application/usecases/aiSettings/getAiSettings.ts";
+import type { SaveAiCredential } from "../application/usecases/aiSettings/saveAiCredential.ts";
 import type { CategoryInputMapper } from "../application/usecases/category/mapper/categoryInput.mapper.ts";
 import type { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import type { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
@@ -31,10 +34,12 @@ import type { RegionInputMapper } from "../application/usecases/region/mapper/re
 import type { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generatedIssueDraft.mapper.ts";
 import type { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import type { AiConfig } from "../infrastructure/config/types.ts";
+import type { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
 import type { HealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
+import type { AiCredentialMapper } from "../infrastructure/mariadb/mapper/aiCredential.mapper.ts";
 import type { AiSettingsMapper } from "../infrastructure/mariadb/mapper/aiSettings.mapper.ts";
 import type { AiSettingsRowMapper } from "../infrastructure/mariadb/mapper/aiSettingsRow.mapper.ts";
 import type { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper.ts";
@@ -71,6 +76,15 @@ export const TOKENS = {
   AI_SETTINGS_MAPPER: Symbol("AiSettingsMapper") as InjectionToken<AiSettingsMapper>,
   AI_SETTINGS_ROW_MAPPER: Symbol("AiSettingsRowMapper") as InjectionToken<AiSettingsRowMapper>,
   GET_AI_SETTINGS: Symbol("GetAiSettings") as InjectionToken<GetAiSettings>,
+
+  // API キーの保管: マスタ鍵（未設定なら null）と、暗号化して DB に置くリポジトリ・マッパー・操作。
+  SECRET_BOX: Symbol("SecretBox") as InjectionToken<SecretBox | null>,
+  AI_CREDENTIAL_REPOSITORY: Symbol(
+    "AiCredentialRepository",
+  ) as InjectionToken<AiCredentialRepository>,
+  AI_CREDENTIAL_MAPPER: Symbol("AiCredentialMapper") as InjectionToken<AiCredentialMapper>,
+  SAVE_AI_CREDENTIAL: Symbol("SaveAiCredential") as InjectionToken<SaveAiCredential>,
+  DELETE_AI_CREDENTIAL: Symbol("DeleteAiCredential") as InjectionToken<DeleteAiCredential>,
 
   // Issue 集約: リポジトリ（admin-only の単一ポート）と、行↔ドメインのマッパー（DI で解決）。
   ISSUE_REPOSITORY: Symbol("IssueRepository") as InjectionToken<IssueRepository>,
