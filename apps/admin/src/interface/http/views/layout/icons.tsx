@@ -121,6 +121,19 @@ export function OutletIcon() {
 }
 
 /**
+ * カテゴリ（タグ）アイコン。
+ * @returns SVG 要素。
+ */
+export function TagIcon() {
+  return (
+    <LineIcon>
+      <path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z" strokeLinejoin="round" />
+      <circle cx="7.5" cy="7.5" r="1.5" />
+    </LineIcon>
+  );
+}
+
+/**
  * 通知（ベル）アイコン。
  * @returns SVG 要素。
  */
@@ -157,6 +170,19 @@ export function ChartIcon() {
   return (
     <LineIcon>
       <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" strokeLinecap="round" />
+    </LineIcon>
+  );
+}
+
+/**
+ * AI（きらめき）アイコン。生成・AI 設定の導線に使う。
+ * @returns SVG 要素。
+ */
+export function SparkIcon() {
+  return (
+    <LineIcon>
+      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" strokeLinejoin="round" />
+      <path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z" strokeLinejoin="round" />
     </LineIcon>
   );
 }

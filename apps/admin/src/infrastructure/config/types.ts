@@ -42,15 +42,32 @@ export interface D1PublishConfig {
 }
 
 /**
+ * AI によるオーサリング支援の API キー。
+ *
+ * プロバイダごとに鍵の有無で「使えるかどうか」が決まる。どのモデルを使うかは DB の設定
+ * （`ai_settings`）が持ち、ここには置かない。鍵が 1 つも無ければ AI の導線ごと出さない。
+ * @property anthropicApiKey Anthropic API キー。未設定なら `null`。
+ * @property openAiApiKey OpenAI API キー。未設定なら `null`。
+ * @property geminiApiKey Google Gemini API キー。未設定なら `null`。
+ */
+export interface AiConfig {
+  anthropicApiKey: string | null;
+  openAiApiKey: string | null;
+  geminiApiKey: string | null;
+}
+
+/**
  * admin 全体の設定。
  * @property port HTTP サーバのポート。
  * @property mariadb MariaDB 接続設定。
  * @property cloudflare D1 publish 用の Cloudflare 設定。未設定（ローカル publish）なら `null`。
  * @property d1 publish 先 D1 と wrangler 実行設定。
+ * @property ai AI オーサリング支援の API キー（プロバイダごと）。
  */
 export interface AdminConfig {
   port: number;
   mariadb: MariaDbConfig;
   cloudflare: CloudflarePublishConfig | null;
   d1: D1PublishConfig;
+  ai: AiConfig;
 }

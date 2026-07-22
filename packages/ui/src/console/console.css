@@ -138,40 +138,6 @@ body {
   color: var(--side-mute);
   letter-spacing: 0.5px;
 }
-.sidebar .foot {
-  border-top: 1px solid var(--side-line);
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.sidebar .foot .av {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--grad-ember);
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-weight: 700;
-  font-size: 12px;
-}
-.sidebar .foot .who {
-  font-size: 12px;
-  line-height: 1.3;
-}
-.sidebar .foot .who b {
-  font-weight: 600;
-}
-.sidebar .foot .who span {
-  font-family: var(--mono);
-  font-size: 9px;
-  color: var(--side-mute);
-  display: block;
-}
-
 /* ── メイン ─────────────────────────────────── */
 .main {
   min-width: 0;
@@ -1058,8 +1024,7 @@ body {
   .nav .lbl,
   .nav .count,
   .nav .soon-tag,
-  .nav .grp,
-  .sidebar .foot .who {
+  .nav .grp {
     display: none;
   }
   .nav a,

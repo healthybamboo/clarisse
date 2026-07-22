@@ -122,6 +122,24 @@ GitHub Actions が `wrangler deploy` する。ドメインは **Custom Domain**�
 必要な GitHub の設定（environment ごと）: `vars.CLOUDFLARE_ACCOUNT_ID` / `vars.CLOUDFLARE_D1_DATABASE_ID` /
 `secrets.CLOUDFLARE_API_TOKEN`（Workers Scripts:Edit / Workers Routes:Edit / D1:Edit）。
 
+## admin の AI オーサリング支援
+admin の「コンテンツ → ✨ AI で作る」は、主題からイシューの下書き（因果マップ込み）を生成する。
+**Anthropic Claude / OpenAI / Google Gemini** に対応し、どれを使うかは admin の「設定 → AI 設定」
+（`/settings/ai`）で選ぶ。
+
+| プロバイダ | 環境変数 |
+|---|---|
+| Anthropic Claude | `ANTHROPIC_API_KEY` |
+| OpenAI | `OPENAI_API_KEY` |
+| Google Gemini | `GEMINI_API_KEY` |
+
+- **鍵を入れたプロバイダだけが選べる。** 1 つも無ければ AI の導線ごと出ない（起動には影響しない）。
+- 選んだプロバイダ／モデルは MariaDB（`ai_settings`）に 1 行だけ保存する。**API キーは DB に保存しない。**
+- 使えるモデルはリポジトリ内のカタログ（`aiModelCatalog.ts`）で持つ。新モデルが出たら 1 行足す。
+- ローカルで試すとき: `ANTHROPIC_API_KEY=… OPENAI_API_KEY=… pnpm --filter clarisse-admin dev`
+- 生成物は必ず**下書き**として保存され、そのまま因果マップタブで確認・修正する（人を通さず公開しない）。
+- 同じ主題を別プロバイダで生成し直せば、因果の組み方の違いを見比べられる。
+
 ## admin のデプロイ（自宅 k3s）
 admin は Cloudflare には載せず、自宅 k3s で運用（MariaDB も同じ namespace）。詳細は `infra/k3s/README.md`。
 

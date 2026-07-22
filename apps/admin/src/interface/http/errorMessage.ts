@@ -1,6 +1,8 @@
 // 失敗理由の表示整形（interface 層の関心）。ドメイン/ユースケースが投げたエラーを、フォームに
 // 差し戻して人が読める 1 テキストにする。ルートごとに同じ整形を書かないためここへ集約する。
 import { ZodError } from "zod";
+import { AiSettingsValidationError } from "../../application/usecases/aiSettings/aiSettingsValidationError.ts";
+import { CategoryValidationError } from "../../application/usecases/category/categoryValidationError.ts";
 import { IssueValidationError } from "../../application/usecases/issue/issueValidationError.ts";
 import { OutletValidationError } from "../../application/usecases/outlet/outletValidationError.ts";
 import { RegionValidationError } from "../../application/usecases/region/regionValidationError.ts";
@@ -23,8 +25,10 @@ export function formatError(error: unknown): string {
     return detail ? `${error.message}\n${detail}` : error.message;
   }
   if (
+    error instanceof AiSettingsValidationError ||
     error instanceof OutletValidationError ||
     error instanceof RegionValidationError ||
+    error instanceof CategoryValidationError ||
     error instanceof Error
   ) {
     return error.message;

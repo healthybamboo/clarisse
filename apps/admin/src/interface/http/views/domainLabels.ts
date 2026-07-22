@@ -1,4 +1,5 @@
 import { EpistemicLabel, NodePosition, PublishStatus, RegionCode } from "@clarisse/domain";
+import { AiProvider } from "../../../application/usecases/aiSettings/aiProvider.ts";
 
 // admin UI は日本語運用。言語非依存の domain enum を画面に出すための日本語ラベル表。
 // 表示専用の対応表なので interface 層（ビュー）に置く（ドメインには持ち込まない）。
@@ -43,6 +44,28 @@ export const REGION_CODE_OPTIONS: ReadonlyArray<{ value: RegionCode; label: stri
   Object.values(RegionCode).map((value) => ({ value, label: REGION_CODE_LABELS[value] }));
 
 /**
+ * カテゴリ配色トークンの選択肢（`@clarisse/ui` の `theme.css` が定義する `--cat-*` 変数）。
+ *
+ * 値は CSS カスタムプロパティ名そのもの（reader が `var(--cat-econ)` として当てる）。配色の唯一の
+ * 定義はテーマ側なので、ここは「選べる名前と日本語ラベル」の対応表だけを持つ。
+ */
+export const CATEGORY_COLOR_TOKEN_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: "--cat-breaking", label: "速報（レッド）" },
+  { value: "--cat-econ", label: "経済（グリーン）" },
+  { value: "--cat-world", label: "国際（パープル）" },
+  { value: "--cat-it", label: "テクノロジー（ブルー）" },
+  { value: "--cat-domestic", label: "国内（ティール）" },
+  { value: "--cat-life", label: "暮らし（アンバー）" },
+];
+
+/**
+ * カテゴリ配色トークンの日本語表示ラベル（一覧表示用の逆引き）。
+ */
+export const CATEGORY_COLOR_TOKEN_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
+  CATEGORY_COLOR_TOKEN_OPTIONS.map((option) => [option.value, option.label]),
+);
+
+/**
  * 因果ノードの位置づけ（{@link NodePosition}）の日本語表示ラベル。
  */
 export const NODE_POSITION_LABELS: Readonly<Record<NodePosition, string>> = {
@@ -84,3 +107,21 @@ export function epistemicTagClass(label: EpistemicLabel, position: NodePosition)
   if (position === NodePosition.Focal) return "tag--focus";
   return position === NodePosition.Cause ? "tag--cause" : "tag--future";
 }
+
+/**
+ * AI プロバイダ（{@link AiProvider}）の日本語表示ラベル。
+ */
+export const AI_PROVIDER_LABELS: Readonly<Record<AiProvider, string>> = {
+  [AiProvider.Anthropic]: "Anthropic Claude",
+  [AiProvider.OpenAI]: "OpenAI",
+  [AiProvider.Gemini]: "Google Gemini",
+};
+
+/**
+ * AI プロバイダの API キーを渡す環境変数名。設定画面で「何を入れれば使えるか」を示すために出す。
+ */
+export const AI_PROVIDER_ENV_KEYS: Readonly<Record<AiProvider, string>> = {
+  [AiProvider.Anthropic]: "ANTHROPIC_API_KEY",
+  [AiProvider.OpenAI]: "OPENAI_API_KEY",
+  [AiProvider.Gemini]: "GEMINI_API_KEY",
+};

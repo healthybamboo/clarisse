@@ -8,11 +8,19 @@ function clearPublishEnv(): void {
   delete process.env.CLOUDFLARE_API_TOKEN;
 }
 
+/** AI 系の env をまとめて消す。 */
+function clearAiEnv(): void {
+  delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+}
+
 describe("loadConfig", () => {
   const original = { ...process.env };
 
   beforeEach(() => {
     clearPublishEnv();
+    clearAiEnv();
   });
 
   afterEach(() => {
@@ -32,6 +40,25 @@ describe("loadConfig", () => {
       env: "staging",
       accountId: "acc-123",
       apiToken: "tok-456",
+    });
+  });
+
+  it("正常系: AI の鍵が 1 つも無ければ全て null になる（AI 無しでも起動できる）", () => {
+    expect(loadConfig().ai).toEqual({
+      anthropicApiKey: null,
+      openAiApiKey: null,
+      geminiApiKey: null,
+    });
+  });
+
+  it("正常系: 設定済みのプロバイダの鍵だけを解決する", () => {
+    process.env.OPENAI_API_KEY = "sk-openai-test";
+    process.env.GEMINI_API_KEY = "gemini-test";
+
+    expect(loadConfig().ai).toEqual({
+      anthropicApiKey: null,
+      openAiApiKey: "sk-openai-test",
+      geminiApiKey: "gemini-test",
     });
   });
 

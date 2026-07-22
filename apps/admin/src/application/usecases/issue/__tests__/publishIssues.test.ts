@@ -77,6 +77,8 @@ class FakeCategoryRepository implements CategoryRepository {
   async findById(): Promise<Category | null> {
     return this.category;
   }
+  async save(): Promise<void> {}
+  async delete(): Promise<void> {}
 }
 
 class SpyPublisher implements IssuePublisher {
