@@ -10,6 +10,7 @@ import {
   OutletIcon,
   ShieldCheckIcon,
   SpeakerIcon,
+  TagIcon,
 } from "./icons.tsx";
 
 /**
@@ -17,7 +18,7 @@ import {
  *
  * 実データを持つ画面だけを列挙する（要確認・自動レビュー・通知は準備中なので現在地を持たない）。
  */
-export type NavKey = "dashboard" | "issues" | "regions" | "outlets";
+export type NavKey = "dashboard" | "issues" | "regions" | "outlets" | "categories";
 
 /**
  * サイドバーに渡す表示情報。
@@ -118,19 +119,18 @@ export function Sidebar({ current, issueCount }: SidebarProps) {
           on={current === "regions"}
         />
         <NavItem href="/outlets" icon={<OutletIcon />} label="媒体" on={current === "outlets"} />
+        <NavItem
+          href="/categories"
+          icon={<TagIcon />}
+          label="カテゴリ"
+          on={current === "categories"}
+        />
         <div className="grp">設定</div>
         <SoonItem icon={<BellIcon />} label="通知" />
         <div className="grp">その他</div>
         <SoonItem icon={<SpeakerIcon />} label="広告" />
         <SoonItem icon={<ChartIcon />} label="アナリティクス" />
       </nav>
-      <div className="foot">
-        <div className="av">C</div>
-        <div className="who">
-          <b>編集者</b>
-          <span>solo · admin</span>
-        </div>
-      </div>
     </aside>
   );
 }
