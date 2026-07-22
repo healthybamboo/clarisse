@@ -37,3 +37,18 @@ export const AiSettingsInputSchema = z
     }
     return { provider, model };
   });
+
+/**
+ * API キー登録の HTTP 入力スキーマ。値の妥当性（長さ）はユースケースが見る。
+ */
+export const AiCredentialInputSchema = z.object({
+  provider: z.nativeEnum(AiProvider),
+  apiKey: z.string(),
+});
+
+/**
+ * API キー削除の HTTP 入力スキーマ。
+ */
+export const AiCredentialDeleteSchema = z.object({
+  provider: z.nativeEnum(AiProvider),
+});

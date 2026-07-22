@@ -14,7 +14,9 @@ import {
 } from "@clarisse/db";
 import { type D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import { type DependencyContainer, container as rootContainer } from "tsyringe";
+import { DeleteAiCredential } from "../application/usecases/aiSettings/deleteAiCredential.ts";
 import { GetAiSettings } from "../application/usecases/aiSettings/getAiSettings.ts";
+import { SaveAiCredential } from "../application/usecases/aiSettings/saveAiCredential.ts";
 import { CategoryInputMapper } from "../application/usecases/category/mapper/categoryInput.mapper.ts";
 import { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
@@ -25,14 +27,17 @@ import { AiGeneratorRegistry } from "../infrastructure/ai/aiGeneratorRegistry.ts
 import { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generatedIssueDraft.mapper.ts";
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
+import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
 import { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
+import { MariaDbAiCredentialRepository } from "../infrastructure/mariadb/aiCredentialRepository.ts";
 import { MariaDbAiSettingsRepository } from "../infrastructure/mariadb/aiSettingsRepository.ts";
 import { MariaDbCategoryRepository } from "../infrastructure/mariadb/categoryRepository.ts";
 import { createMariaDb } from "../infrastructure/mariadb/db.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import { MariaDbIssueRepository } from "../infrastructure/mariadb/issueRepository.ts";
+import { AiCredentialMapper } from "../infrastructure/mariadb/mapper/aiCredential.mapper.ts";
 import { AiSettingsMapper } from "../infrastructure/mariadb/mapper/aiSettings.mapper.ts";
 import { AiSettingsRowMapper } from "../infrastructure/mariadb/mapper/aiSettingsRow.mapper.ts";
 import { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper.ts";
@@ -123,6 +128,15 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.AI_SETTINGS_ROW_MAPPER, { useClass: AiSettingsRowMapper });
   c.register(TOKENS.AI_SETTINGS_REPOSITORY, { useClass: MariaDbAiSettingsRepository });
   c.register(TOKENS.GET_AI_SETTINGS, { useClass: GetAiSettings });
+
+  // API キーの保管。マスタ鍵が無い環境でも起動はでき、画面には「登録できない」と出る（平文保存はしない）。
+  c.register(TOKENS.SECRET_BOX, {
+    useValue: cfg.secret.masterKey ? new SecretBox(cfg.secret.masterKey) : null,
+  });
+  c.register(TOKENS.AI_CREDENTIAL_MAPPER, { useClass: AiCredentialMapper });
+  c.register(TOKENS.AI_CREDENTIAL_REPOSITORY, { useClass: MariaDbAiCredentialRepository });
+  c.register(TOKENS.SAVE_AI_CREDENTIAL, { useClass: SaveAiCredential });
+  c.register(TOKENS.DELETE_AI_CREDENTIAL, { useClass: DeleteAiCredential });
 
   return c;
 }

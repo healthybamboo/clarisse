@@ -42,7 +42,7 @@ export class GenerateIssueDraft {
     if (!effective) {
       throw new Error("使える AI プロバイダがありません（API キーが未設定です）。");
     }
-    const generator = this.registry.find(effective.provider);
+    const generator = await this.registry.find(effective.provider);
     if (!generator) {
       throw new Error(`AI プロバイダを解決できません: ${effective.provider}`);
     }

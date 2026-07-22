@@ -3,6 +3,10 @@ import { EpistemicLabel, NodePosition, PublishStatus } from "@clarisse/domain";
 import { container } from "tsyringe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
+import type {
+  AiCredentialRepository,
+  AiCredentialSummary,
+} from "../../../ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../../../ports/aiSettingsRepository.ts";
 import type { IdGenerator } from "../../../ports/idGenerator.ts";
 import type {
@@ -42,12 +46,27 @@ class FakeDraftGenerator implements IssueDraftGenerator {
 /** テスト用の registry。Anthropic だけが使える状態を模す。 */
 class FakeRegistry implements IssueDraftGeneratorRegistry {
   constructor(private readonly generator: IssueDraftGenerator) {}
-  availableProviders(): AiProvider[] {
+  async availableProviders(): Promise<AiProvider[]> {
     return [AiProvider.Anthropic];
   }
-  find(): IssueDraftGenerator {
+  async find(): Promise<IssueDraftGenerator> {
     return this.generator;
   }
+}
+
+/** テスト用のキー保管 fake。DB には何も登録されていない状況（env 由来だけ）を作る。 */
+class FakeCredentialRepository implements AiCredentialRepository {
+  canStore(): boolean {
+    return false;
+  }
+  async listSummaries(): Promise<AiCredentialSummary[]> {
+    return [];
+  }
+  async findApiKey(): Promise<string | null> {
+    return null;
+  }
+  async save(): Promise<void> {}
+  async delete(): Promise<void> {}
 }
 
 /** テスト用の設定リポジトリ fake。保存済み設定なし＝既定へフォールバックする。 */
@@ -120,6 +139,7 @@ describe("GenerateIssueDraft", () => {
     c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
     c.register(TOKENS.ISSUE_DRAFT_GENERATOR_REGISTRY, { useValue: new FakeRegistry(generator) });
     c.register(TOKENS.AI_SETTINGS_REPOSITORY, { useValue: new FakeAiSettingsRepository() });
+    c.register(TOKENS.AI_CREDENTIAL_REPOSITORY, { useValue: new FakeCredentialRepository() });
     c.register(TOKENS.GET_AI_SETTINGS, { useClass: GetAiSettings });
     c.register(TOKENS.ID_GENERATOR, { useValue: new SequentialIdGenerator() });
     return c.resolve(GenerateIssueDraft);

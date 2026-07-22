@@ -42,7 +42,8 @@ import { renderPage } from "../views/render.tsx";
  * @property saveCausalEdge 因果エッジの upsert。
  * @property deleteCausalEdge 因果エッジの削除。
  * @property publishIssues 配信キャッシュ（D1）へ publish。
- * @property ai AI オーサリング支援。API キー未設定の環境では `null`（導線を出さない）。
+ * @property ai AI オーサリング支援。使えるかどうかは**リクエストごと**に解決する
+ *   （API キーは設定画面から登録・削除できるので、起動時の判定を固定できない）。
  */
 export interface IssueRouteDeps {
   searchIssues: SearchIssues;
@@ -55,8 +56,11 @@ export interface IssueRouteDeps {
   saveCausalEdge: SaveCausalEdge;
   deleteCausalEdge: DeleteCausalEdge;
   publishIssues: PublishIssues;
-  ai: IssueAiDeps | null;
+  ai: IssueAiDeps;
 }
+
+/** 使えるプロバイダ/モデルが無いときに設定画面へ送るときの案内。 */
+const NO_MODEL_FLASH = "AI 生成にはモデルの選択と API キーの登録が必要です";
 
 /**
  * AI 生成の導線が要求する依存。
@@ -139,9 +143,10 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
 
   router.get("/issues", async (c) => {
     const filter = IssueFilterInputSchema.parse(c.req.query());
-    const [{ issues, total }, categories] = await Promise.all([
+    const [{ issues, total }, categories, settings] = await Promise.all([
       deps.searchIssues.execute(filter),
       deps.getCategories.execute(),
+      deps.ai.getAiSettings.execute(),
     ]);
     return c.html(
       renderPage(
@@ -155,7 +160,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
             categoryId: c.req.query("categoryId") ?? "",
             status: c.req.query("status") ?? "",
           }}
-          aiEnabled={deps.ai !== null}
+          aiEnabled={settings.effective !== null}
           flash={c.req.query("flash")}
         />,
       ),
@@ -207,14 +212,12 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
   } as const;
 
   router.get("/issues/generate", async (c) => {
-    const ai = deps.ai;
-    if (!ai) return c.redirect("/issues?flash=AI 生成は無効です（ANTHROPIC_API_KEY 未設定）");
     const [categories, settings] = await Promise.all([
       deps.getCategories.execute(),
-      ai.getAiSettings.execute(),
+      deps.ai.getAiSettings.execute(),
     ]);
     if (!settings.effective) {
-      return c.redirect("/settings/ai?flash=生成に使うモデルを選んでください");
+      return c.redirect(`/settings/ai?flash=${NO_MODEL_FLASH}`);
     }
     return c.html(
       renderPage(
@@ -237,20 +240,18 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
   });
 
   router.post("/issues/generate", async (c) => {
-    const ai = deps.ai;
-    if (!ai) return c.redirect("/issues?flash=AI 生成は無効です（ANTHROPIC_API_KEY 未設定）");
     const body = await c.req.parseBody();
     try {
       const command = IssueGenerationInputSchema.parse(body);
-      const issue = await ai.generateIssueDraft.execute(command);
+      const issue = await deps.ai.generateIssueDraft.execute(command);
       return c.redirect(`/issues/${issue.id}/edit?tab=causal&flash=AI が下書きを生成しました`);
     } catch (error) {
       const [categories, settings] = await Promise.all([
         deps.getCategories.execute(),
-        ai.getAiSettings.execute(),
+        deps.ai.getAiSettings.execute(),
       ]);
       if (!settings.effective) {
-        return c.redirect("/settings/ai?flash=生成に使うモデルを選んでください");
+        return c.redirect(`/settings/ai?flash=${NO_MODEL_FLASH}`);
       }
       return c.html(
         renderPage(

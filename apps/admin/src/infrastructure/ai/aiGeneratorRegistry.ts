@@ -1,4 +1,5 @@
 import { inject, injectable } from "tsyringe";
+import type { AiCredentialRepository } from "../../application/ports/aiCredentialRepository.ts";
 import type { IssueDraftGenerator } from "../../application/ports/issueDraftGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../application/ports/issueDraftGeneratorRegistry.ts";
 import { AiProvider } from "../../application/usecases/aiSettings/aiProvider.ts";
@@ -10,57 +11,93 @@ import type { GeneratedIssueDraftMapper } from "./mapper/generatedIssueDraft.map
 import type { OpenAiJsonSchemaMapper } from "./mapper/openAiJsonSchema.mapper.ts";
 import { OpenAiIssueDraftGenerator } from "./openai/openAiIssueDraftGenerator.ts";
 
+/** キーが変わっていなければ生成器（＝API クライアント）を使い回すためのキャッシュ 1 件。 */
+interface CachedGenerator {
+  apiKey: string;
+  generator: IssueDraftGenerator;
+}
+
 /**
- * 鍵が設定されているプロバイダぶんだけ生成器を組み立てる {@link IssueDraftGeneratorRegistry} 実装。
+ * 使える API キーからプロバイダ別の生成器を組み立てる {@link IssueDraftGeneratorRegistry} 実装。
  *
- * 「どのプロバイダが使えるか」を決めるのは鍵の有無だけなので、判断をここ 1 箇所に閉じる。
- * 生成器は起動時に 1 度だけ組み立てて使い回す（毎リクエストで API クライアントを作らない）。
+ * キーの出どころは **DB（暗号化・設定画面から登録）が優先、無ければ env** の順。画面から登録した
+ * 直後に再起動なしで使えるようにするため、解決は都度行う。ただし API クライアントの生成は
+ * 高くつくので、キーが変わっていない間はキャッシュを使い回す。
  */
 @injectable()
 export class AiGeneratorRegistry implements IssueDraftGeneratorRegistry {
-  private readonly generators: ReadonlyMap<AiProvider, IssueDraftGenerator>;
+  private readonly cache = new Map<AiProvider, CachedGenerator>();
 
   constructor(
-    @inject(TOKENS.AI_CONFIG) config: AiConfig,
-    @inject(TOKENS.GENERATED_ISSUE_DRAFT_MAPPER) draftMapper: GeneratedIssueDraftMapper,
-    @inject(TOKENS.OPENAI_JSON_SCHEMA_MAPPER) schemaMapper: OpenAiJsonSchemaMapper,
-  ) {
-    const generators = new Map<AiProvider, IssueDraftGenerator>();
-    if (config.anthropicApiKey) {
-      generators.set(
-        AiProvider.Anthropic,
-        new ClaudeIssueDraftGenerator(config.anthropicApiKey, draftMapper),
-      );
-    }
-    if (config.openAiApiKey) {
-      generators.set(
-        AiProvider.OpenAI,
-        new OpenAiIssueDraftGenerator(config.openAiApiKey, draftMapper, schemaMapper),
-      );
-    }
-    if (config.geminiApiKey) {
-      generators.set(
-        AiProvider.Gemini,
-        new GeminiIssueDraftGenerator(config.geminiApiKey, draftMapper),
-      );
-    }
-    this.generators = generators;
-  }
+    @inject(TOKENS.AI_CONFIG) private readonly config: AiConfig,
+    @inject(TOKENS.AI_CREDENTIAL_REPOSITORY) private readonly credentials: AiCredentialRepository,
+    @inject(TOKENS.GENERATED_ISSUE_DRAFT_MAPPER)
+    private readonly draftMapper: GeneratedIssueDraftMapper,
+    @inject(TOKENS.OPENAI_JSON_SCHEMA_MAPPER)
+    private readonly schemaMapper: OpenAiJsonSchemaMapper,
+  ) {}
 
   /**
    * API キーが設定されていて実際に使えるプロバイダを返す。
+   *
+   * 平文の取り出しは行わず、要約（開封できたか）と env の有無だけで判断する（DB へは 1 回だけ問い合わせる）。
    * @returns 使えるプロバイダの配列（{@link AiProvider} の宣言順）。
    */
-  availableProviders(): AiProvider[] {
-    return Object.values(AiProvider).filter((provider) => this.generators.has(provider));
+  async availableProviders(): Promise<AiProvider[]> {
+    const stored = await this.credentials.listSummaries();
+    const usable = new Set(stored.filter((s) => s.usable).map((s) => s.provider));
+    return Object.values(AiProvider).filter(
+      (provider) => usable.has(provider) || this.envKey(provider) !== null,
+    );
   }
 
   /**
    * プロバイダに対応する生成器を返す。
    * @param provider - 引くプロバイダ。
-   * @returns 対応する生成器。鍵が無ければ `null`。
+   * @returns 対応する生成器。使えるキーが無ければ `null`。
    */
-  find(provider: AiProvider): IssueDraftGenerator | null {
-    return this.generators.get(provider) ?? null;
+  async find(provider: AiProvider): Promise<IssueDraftGenerator | null> {
+    const apiKey = (await this.credentials.findApiKey(provider)) ?? this.envKey(provider);
+    if (!apiKey) return null;
+
+    const cached = this.cache.get(provider);
+    if (cached && cached.apiKey === apiKey) return cached.generator;
+
+    const generator = this.build(provider, apiKey);
+    this.cache.set(provider, { apiKey, generator });
+    return generator;
+  }
+
+  /**
+   * プロバイダに対応する生成器を組み立てる。
+   * @param provider - 対象のプロバイダ。
+   * @param apiKey - 使う API キー。
+   * @returns 組み立てた生成器。
+   */
+  private build(provider: AiProvider, apiKey: string): IssueDraftGenerator {
+    switch (provider) {
+      case AiProvider.Anthropic:
+        return new ClaudeIssueDraftGenerator(apiKey, this.draftMapper);
+      case AiProvider.OpenAI:
+        return new OpenAiIssueDraftGenerator(apiKey, this.draftMapper, this.schemaMapper);
+      case AiProvider.Gemini:
+        return new GeminiIssueDraftGenerator(apiKey, this.draftMapper);
+    }
+  }
+
+  /**
+   * env に置かれたフォールバックのキーを引く。
+   * @param provider - 対象のプロバイダ。
+   * @returns env のキー。無ければ `null`。
+   */
+  private envKey(provider: AiProvider): string | null {
+    switch (provider) {
+      case AiProvider.Anthropic:
+        return this.config.anthropicApiKey;
+      case AiProvider.OpenAI:
+        return this.config.openAiApiKey;
+      case AiProvider.Gemini:
+        return this.config.geminiApiKey;
+    }
   }
 }

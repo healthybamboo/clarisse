@@ -3,7 +3,9 @@
 import "reflect-metadata";
 import type { Hono } from "hono";
 import type { DependencyContainer } from "tsyringe";
+import { DeleteAiCredential } from "./application/usecases/aiSettings/deleteAiCredential.ts";
 import { GetAiSettings } from "./application/usecases/aiSettings/getAiSettings.ts";
+import { SaveAiCredential } from "./application/usecases/aiSettings/saveAiCredential.ts";
 import { UpdateAiSettings } from "./application/usecases/aiSettings/updateAiSettings.ts";
 import { CreateCategory } from "./application/usecases/category/createCategory.ts";
 import { GetCategories } from "./application/usecases/category/getCategories.ts";
@@ -60,10 +62,6 @@ await bootstrap.migrated;
 /** HTTP サーバのポート（config 由来）。main.ts（Node 配信）が listen に使う。 */
 export const port: number = c.resolve(TOKENS.SERVER_PORT);
 
-/** AI の鍵が 1 つでも入っているか。導線を出すかどうかの判断に使う。 */
-const aiAvailable =
-  c.resolve(TOKENS.ISSUE_DRAFT_GENERATOR_REGISTRY).availableProviders().length > 0;
-
 /** 配線済みの Hono アプリ。dev-server の entry ＆ main.ts の配信対象。 */
 const app: Hono = createServer({
   health: c.resolve(TOKENS.HEALTH_PROBE),
@@ -85,13 +83,11 @@ const app: Hono = createServer({
     saveCausalEdge: c.resolve(SaveCausalEdge),
     deleteCausalEdge: c.resolve(DeleteCausalEdge),
     publishIssues: c.resolve(PublishIssues),
-    // 鍵が 1 つも無い環境では AI の導線ごと出さない。
-    ai: aiAvailable
-      ? {
-          generateIssueDraft: c.resolve(GenerateIssueDraft),
-          getAiSettings: c.resolve(GetAiSettings),
-        }
-      : null,
+    // 鍵は設定画面から登録・削除できるので、導線を出すかはルートがリクエストごとに判定する。
+    ai: {
+      generateIssueDraft: c.resolve(GenerateIssueDraft),
+      getAiSettings: c.resolve(GetAiSettings),
+    },
   },
   outlets: {
     getOutlets: c.resolve(GetOutlets),
@@ -102,6 +98,8 @@ const app: Hono = createServer({
   settings: {
     getAiSettings: c.resolve(GetAiSettings),
     updateAiSettings: c.resolve(UpdateAiSettings),
+    saveAiCredential: c.resolve(SaveAiCredential),
+    deleteAiCredential: c.resolve(DeleteAiCredential),
   },
   regions: {
     getRegions: c.resolve(GetRegions),
