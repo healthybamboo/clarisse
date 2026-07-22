@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { pCategory, pTopic } from "../../schema/d1";
-import { buildUpsert } from "../buildUpsert";
+import { pCategory, pCausalNode, pTopic } from "../../schema/d1";
+import { buildSetColumnWhere, buildUpsert } from "../buildUpsert";
 import { renderStatement } from "../renderStatements";
 
 describe("buildUpsert", () => {
-  it("正常系: camelCase キーを snake_case 列に写し INSERT OR REPLACE を作る", () => {
+  it("正常系: camelCase キーを snake_case 列に写し ON CONFLICT DO UPDATE を作る", () => {
     const stmt = buildUpsert(pCategory, {
       id: "c1",
       slug: "economy",
@@ -12,7 +12,9 @@ describe("buildUpsert", () => {
       colorToken: "cat-economy",
     });
     expect(stmt.sql).toBe(
-      "INSERT OR REPLACE INTO p_category (id, slug, name, color_token) VALUES (?, ?, ?, ?)",
+      "INSERT INTO p_category (id, slug, name, color_token) VALUES (?, ?, ?, ?) " +
+        "ON CONFLICT(id) DO UPDATE SET slug = excluded.slug, name = excluded.name, " +
+        "color_token = excluded.color_token",
     );
     expect(stmt.params).toEqual(["c1", "economy", '{"en":"Economy","ja":"経済"}', "cat-economy"]);
   });
@@ -30,6 +32,11 @@ describe("buildUpsert", () => {
     expect(stmt.params).toContain(null);
   });
 
+  it("正常系: 主キーだけの行は DO NOTHING にする（更新する列が無い）", () => {
+    const stmt = buildUpsert(pCategory, { id: "c1" });
+    expect(stmt.sql).toBe("INSERT INTO p_category (id) VALUES (?) ON CONFLICT(id) DO NOTHING");
+  });
+
   it("正常系: render 済み SQL が実行可能な形になる", () => {
     const stmt = buildUpsert(pCategory, {
       id: "c1",
@@ -38,7 +45,36 @@ describe("buildUpsert", () => {
       colorToken: "x",
     });
     expect(renderStatement(stmt)).toBe(
-      "INSERT OR REPLACE INTO p_category (id, slug, name, color_token) VALUES ('c1', 'world', '{}', 'x')",
+      "INSERT INTO p_category (id, slug, name, color_token) VALUES ('c1', 'world', '{}', 'x') " +
+        "ON CONFLICT(id) DO UPDATE SET slug = excluded.slug, name = excluded.name, " +
+        "color_token = excluded.color_token",
+    );
+  });
+});
+
+describe("buildSetColumnWhere", () => {
+  it("正常系: 1 列を更新する UPDATE を列名解決して作る", () => {
+    const stmt = buildSetColumnWhere(
+      pCausalNode,
+      pCausalNode.parentId,
+      null,
+      pCausalNode.causalMapId,
+      "m1",
+    );
+    expect(stmt.sql).toBe("UPDATE p_causal_node SET parent_id = ? WHERE causal_map_id = ?");
+    expect(stmt.params).toEqual([null, "m1"]);
+  });
+
+  it("正常系: 描画すると値がリテラルへ埋め込まれる", () => {
+    const stmt = buildSetColumnWhere(
+      pCausalNode,
+      pCausalNode.parentId,
+      null,
+      pCausalNode.causalMapId,
+      "m'1",
+    );
+    expect(renderStatement(stmt)).toBe(
+      "UPDATE p_causal_node SET parent_id = NULL WHERE causal_map_id = 'm''1'",
     );
   });
 });

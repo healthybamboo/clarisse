@@ -14,8 +14,11 @@ import {
 } from "@clarisse/db";
 import { type D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import { type DependencyContainer, container as rootContainer } from "tsyringe";
+import { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
+import { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
+import { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
@@ -29,8 +32,11 @@ import { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
 import { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
 import { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
 import { OutletRowMapper } from "../infrastructure/mariadb/mapper/outletRow.mapper.ts";
+import { RegionMapper } from "../infrastructure/mariadb/mapper/region.mapper.ts";
+import { RegionRowMapper } from "../infrastructure/mariadb/mapper/regionRow.mapper.ts";
 import { MariaDbOutletRepository } from "../infrastructure/mariadb/outletRepository.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
+import { MariaDbRegionRepository } from "../infrastructure/mariadb/regionRepository.ts";
 import { TOKENS } from "./tokens.ts";
 
 /**
@@ -61,10 +67,15 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.ISSUE_MAPPER, { useClass: IssueMapper });
   c.register(TOKENS.ISSUE_ROW_SET_MAPPER, { useClass: IssueRowSetMapper });
   c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
+  c.register(TOKENS.ISSUE_COMMAND_MAPPER, { useClass: IssueCommandMapper });
+  c.register(TOKENS.ISSUE_DRAFT_MAPPER, { useClass: IssueDraftMapper });
   c.register(TOKENS.CATEGORY_MAPPER, { useClass: CategoryMapper });
   c.register(TOKENS.OUTLET_MAPPER, { useClass: OutletMapper });
   c.register(TOKENS.OUTLET_ROW_MAPPER, { useClass: OutletRowMapper });
   c.register(TOKENS.OUTLET_INPUT_MAPPER, { useClass: OutletInputMapper });
+  c.register(TOKENS.REGION_MAPPER, { useClass: RegionMapper });
+  c.register(TOKENS.REGION_ROW_MAPPER, { useClass: RegionRowMapper });
+  c.register(TOKENS.REGION_INPUT_MAPPER, { useClass: RegionInputMapper });
   c.register(TOKENS.CATEGORY_INSERT_MAPPER, { useClass: CategoryInsertMapper });
   c.register(TOKENS.TOPIC_INSERT_MAPPER, { useClass: TopicInsertMapper });
   c.register(TOKENS.CAUSAL_NODE_INSERT_MAPPER, { useClass: CausalNodeInsertMapper });
@@ -82,6 +93,7 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
   c.register(TOKENS.CATEGORY_REPOSITORY, { useClass: MariaDbCategoryRepository });
   c.register(TOKENS.OUTLET_REPOSITORY, { useClass: MariaDbOutletRepository });
+  c.register(TOKENS.REGION_REPOSITORY, { useClass: MariaDbRegionRepository });
 
   // publish（編集元 → D1）
   c.register(TOKENS.WRANGLER_D1_PUBLISHER, { useClass: WranglerD1Publisher });

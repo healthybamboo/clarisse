@@ -1,5 +1,6 @@
 import {
   buildDeleteWhere,
+  buildSetColumnWhere,
   buildUpsert,
   type CategoryInsertMapper,
   type CausalEdgeInsertMapper,
@@ -43,8 +44,16 @@ export class IssueProjector {
     const causalMapId = issue.id;
     const nodes = this.orderByParent(issue);
     return [
-      // 子を全消し（冪等・削除ノードの掃除）
+      // 子を全消し（冪等・削除ノードの掃除）。ノードは parent_id が自己参照 FK なので、
+      // 消す前に参照を外す（SQLite の FK 検査は即時。親行が子行より先に消えると失敗する）。
       buildDeleteWhere(pCausalEdge, pCausalEdge.causalMapId, causalMapId),
+      buildSetColumnWhere(
+        pCausalNode,
+        pCausalNode.parentId,
+        null,
+        pCausalNode.causalMapId,
+        causalMapId,
+      ),
       buildDeleteWhere(pCausalNode, pCausalNode.causalMapId, causalMapId),
       // 参照先マスタ → トピック → マップ → ノード（親先）→ エッジ → 派生ビュー
       buildUpsert(pCategory, this.categoryMapper.map(category)),
@@ -71,6 +80,14 @@ export class IssueProjector {
     return [
       buildDeleteWhere(vTopicCard, vTopicCard.topicId, issueId),
       buildDeleteWhere(pCausalEdge, pCausalEdge.causalMapId, issueId),
+      // publish と同様、自己参照 FK を外してからノードを消す。
+      buildSetColumnWhere(
+        pCausalNode,
+        pCausalNode.parentId,
+        null,
+        pCausalNode.causalMapId,
+        issueId,
+      ),
       buildDeleteWhere(pCausalNode, pCausalNode.causalMapId, issueId),
       buildDeleteWhere(pCausalMap, pCausalMap.topicId, issueId),
       buildDeleteWhere(pTopic, pTopic.id, issueId),

@@ -8,6 +8,12 @@ import type { Category } from "@clarisse/domain";
  */
 export interface CategoryRepository {
   /**
+   * すべての Category を取得する。
+   * @returns Category の配列。1 件も無ければ空配列。
+   */
+  findAll(): Promise<Category[]>;
+
+  /**
    * ID で 1 件の Category を取得する。
    * @param id - 取得する Category の ID。
    * @returns 該当する {@link Category}。存在しなければ `null`。

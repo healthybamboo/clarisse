@@ -1,79 +1,120 @@
+import { type Category, type Issue, NodePosition } from "@clarisse/domain";
+import { t } from "@clarisse/i18n";
+import { FlashMessage } from "./components/FlashMessage.tsx";
+import { StatusPill } from "./components/StatusPill.tsx";
+import { CausalTab } from "./issueEditor/CausalTab.tsx";
+import { MetaTab } from "./issueEditor/MetaTab.tsx";
+import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
 
-/** 新規作成フォームの初期 JSON テンプレート。 */
-export const NEW_ISSUE_TEMPLATE = JSON.stringify(
-  {
-    id: "",
-    slug: "",
-    categoryId: "",
-    title: { en: "", ja: "" },
-    lead: { en: "", ja: "" },
-    status: "DRAFT",
-    publishedAt: null,
-    causalMap: {
-      nodes: [
-        {
-          id: "n-focal",
-          position: "FOCAL",
-          title: { en: "", ja: "" },
-          description: { en: "", ja: "" },
-          confidence: 80,
-          label: "FACT",
-          parentId: null,
-          order: 0,
-        },
-      ],
-      edges: [],
-    },
-  },
-  null,
-  2,
-);
+/** エディタで開けるタブ。実データを持つものだけを列挙する。 */
+export type IssueEditorTab = "meta" | "causal";
 
 /**
- * Issue 作成/編集フォーム（JSON テキストエリア・React）。
- * @param props.mode - `create`（新規）/ `edit`（更新）。
- * @param props.action - フォームの POST 先。
- * @param props.jsonText - テキストエリアの初期値（入力 JSON）。
- * @param props.error - 直前の失敗理由（任意）。
- * @returns 編集フォームの React 要素。
+ * Issue エディタに渡す表示情報。
+ * @property issue - 編集対象の {@link Issue}。
+ * @property categories - カテゴリ選択肢。
+ * @property tab - 開いているタブ。
+ * @property selectedNodeId - 因果マップタブで選択中のノード ID。
+ * @property newNodeIds - ノード追加で採番する ID（UUID 文字列）。
+ * @property newEdgeId - エッジ追加で採番する ID（UUID 文字列）。
+ * @property flash - 直前の操作結果メッセージ。
+ * @property error - 直前の失敗理由。
+ */
+export interface IssueEditorPageProps {
+  issue: Issue;
+  categories: readonly Category[];
+  tab: IssueEditorTab;
+  selectedNodeId?: string;
+  newNodeIds: { cause: string; future: string };
+  newEdgeId: string;
+  flash?: string;
+  error?: string;
+}
+
+/**
+ * Issue エディタ（メタ／因果マップ）。
+ *
+ * admin は静的 SSR でクライアント JS を出さないため、モックの「タブ」は URL（`?tab=`）で切り替える。
+ * モックの意見マップ・記事・自動レビュー・プレビューは対応するリポジトリ/ユースケースが未実装なので
+ * 準備中として非活性で並べる（押しても何も起きない導線を作らない）。
+ * @param props - 表示情報（{@link IssueEditorPageProps}）。
+ * @returns エディタの React 要素。
  */
 export function IssueEditorPage({
-  mode,
-  action,
-  jsonText,
+  issue,
+  categories,
+  tab,
+  selectedNodeId,
+  newNodeIds,
+  newEdgeId,
+  flash,
   error,
-}: {
-  mode: "create" | "edit";
-  action: string;
-  jsonText: string;
-  error?: string;
-}) {
-  const heading = mode === "create" ? "New Issue" : "Edit Issue";
+}: IssueEditorPageProps) {
+  const causes = issue.causalMap.nodes.filter((n) => n.position === NodePosition.Cause).length;
+  const futures = issue.causalMap.nodes.filter((n) => n.position === NodePosition.Future).length;
+  const category = categories.find((c) => c.id === issue.categoryId);
+
   return (
     <>
-      <div className={styles.toolbar}>
-        <h1>{heading}</h1>
-        <a className="btn btn--ghost" href="/issues">
-          ← Back
+      <PageHead
+        title={t(issue.title, "ja") || t(issue.title, "en")}
+        description={
+          <span className={styles.metaLine}>
+            <span>issues/{issue.slug.value}</span>
+            <span>·</span>
+            <span>{category ? t(category.name, "ja") : "カテゴリ未設定"}</span>
+            <span>·</span>
+            <span>
+              原因{causes}件 · 未来{futures}件 · エッジ{issue.causalMap.edges.length}本
+            </span>
+          </span>
+        }
+        actions={
+          <>
+            <StatusPill status={issue.status} />
+            <form method="post" action={`/issues/${issue.id}/publish`}>
+              <button className="btn btn--primary" type="submit">
+                配信キャッシュへ publish
+              </button>
+            </form>
+          </>
+        }
+      />
+
+      <FlashMessage flash={flash} error={error} />
+
+      <div className="tabs">
+        <a className={tab === "meta" ? "on" : undefined} href={`/issues/${issue.id}/edit?tab=meta`}>
+          メタ
         </a>
+        <a
+          className={tab === "causal" ? "on" : undefined}
+          href={`/issues/${issue.id}/edit?tab=causal`}
+        >
+          因果マップ
+          <span className="count">
+            {issue.causalMap.nodes.length} ノード・{issue.causalMap.edges.length} エッジ
+          </span>
+        </a>
+        <span className={styles.tabSoon}>
+          意見マップ<span className="count">準備中</span>
+        </span>
+        <span className={styles.tabSoon}>
+          記事<span className="count">準備中</span>
+        </span>
       </div>
-      {error ? (
-        <div className="error" role="alert">
-          {error}
-        </div>
-      ) : null}
-      <form method="post" action={action}>
-        <textarea name="payload" spellCheck={false} defaultValue={jsonText} />
-        <div className={styles.actions}>
-          <button className="btn btn--ember" type="submit">
-            Save
-          </button>
-          <a className="btn btn--ghost" href="/issues">
-            Cancel
-          </a>
-        </div>
-      </form>
+
+      {tab === "meta" ? (
+        <MetaTab issue={issue} categories={categories} />
+      ) : (
+        <CausalTab
+          issue={issue}
+          selectedNodeId={selectedNodeId}
+          newNodeIds={newNodeIds}
+          newEdgeId={newEdgeId}
+        />
+      )}
     </>
   );
 }

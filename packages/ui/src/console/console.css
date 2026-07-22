@@ -1,0 +1,1070 @@
+/* ============================================================
+   Clarisse — Admin console shell & components
+   design/pc/admin/admin.css（唯一の真実）を @clarisse/ui へ忠実移植したもの。
+   theme.css のトークンを土台に、管理 UI 用のシェル（サイドバー/トップバー）と
+   部品（panel / table / pill / tag / check / score / field …）を足す一枚。
+   admin だけが読み込む（reader には配らない）ので styles.css とは別ファイルにする。
+   クラス名は e2e が掴む固定名なので CSS Modules にはしない（ハッシュ化されるため）。
+   ============================================================ */
+
+:root {
+  /* サイドバー地（theme の --night より一段深い）。console 専用トークン。 */
+  --side: #171c16;
+  --side-2: #1f261e;
+  --side-line: #2c342b;
+  --side-ink: #e7e4da;
+  --side-mute: #8b968d;
+  /* コンテンツ地（= theme の --bg。モックの語彙を保つためのエイリアス） */
+  --content: var(--bg);
+}
+
+html,
+body {
+  height: 100%;
+}
+body {
+  background: var(--content);
+}
+
+/* ── レイアウト ─────────────────────────────── */
+.app {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  min-height: 100dvh;
+}
+
+/* ── サイドバー ─────────────────────────────── */
+.sidebar {
+  background: var(--side);
+  color: var(--side-ink);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  border-right: 1px solid var(--side-line);
+}
+.sidebar .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px 16px;
+}
+.sidebar .brand .wm {
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.sidebar .brand .env {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.5px;
+  color: var(--side-mute);
+  border: 1px solid var(--side-line);
+  border-radius: var(--r-pill);
+  padding: 2px 7px;
+}
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 10px 16px;
+}
+.nav .grp {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--side-mute);
+  text-transform: uppercase;
+  margin: 16px 10px 6px;
+}
+.nav a,
+.nav .soon {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 11px;
+  border-radius: var(--r-sm);
+  color: var(--side-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  margin: 1px 0;
+  transition: background 0.12s;
+}
+.nav a svg,
+.nav .soon svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  opacity: 0.85;
+}
+.nav a:hover {
+  background: var(--side-2);
+}
+.nav a.on {
+  background: linear-gradient(90deg, rgba(206, 74, 34, 0.22), rgba(206, 74, 34, 0.05));
+  color: #fff;
+  box-shadow: inset 2px 0 0 var(--ember);
+}
+.nav a.on svg {
+  opacity: 1;
+  color: var(--ember-soft);
+}
+.nav .soon {
+  color: var(--side-mute);
+  cursor: default;
+}
+.nav a .count,
+.nav .soon .count {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  background: var(--side-2);
+  border: 1px solid var(--side-line);
+  color: var(--side-mute);
+  border-radius: var(--r-pill);
+  padding: 1px 7px;
+}
+.nav a.on .count {
+  background: var(--ember);
+  border-color: var(--ember);
+  color: #fff;
+}
+.nav .soon .soon-tag {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--side-mute);
+  letter-spacing: 0.5px;
+}
+.sidebar .foot {
+  border-top: 1px solid var(--side-line);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sidebar .foot .av {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--grad-ember);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+}
+.sidebar .foot .who {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.sidebar .foot .who b {
+  font-weight: 600;
+}
+.sidebar .foot .who span {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--side-mute);
+  display: block;
+}
+
+/* ── メイン ─────────────────────────────────── */
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 24px;
+  background: color-mix(in srgb, var(--content) 86%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.crumbs {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.crumbs b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.topbar .grow {
+  flex: 1;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  padding: 6px 13px;
+  color: var(--muted);
+  font-size: 12.5px;
+  min-width: 220px;
+}
+.search input {
+  border: 0;
+  background: none;
+  outline: none;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  color: var(--ink);
+  width: 100%;
+}
+.region {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 6px 11px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.region .flag {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--future);
+}
+
+/* ── ページ本体 ─────────────────────────────── */
+.page {
+  padding: 24px 26px 48px;
+  max-width: 1320px;
+  width: 100%;
+}
+.phead {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.phead .t h1 {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+.phead .t p {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: 5px 0 0;
+}
+.phead .actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* ── ボタン（console 版。styles.css の .btn を admin 内で上書きする） ── */
+.app .btn {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: var(--r-sm);
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition: background 0.14s;
+}
+.app .btn:hover {
+  background: var(--surface-2);
+  transform: none;
+  box-shadow: none;
+}
+.app .btn svg {
+  width: 15px;
+  height: 15px;
+}
+.app .btn--primary {
+  background: var(--ember);
+  border-color: var(--ember);
+  color: #fff;
+  box-shadow: var(--sh-1);
+}
+.app .btn--primary:hover {
+  background: var(--ember-deep);
+}
+.app .btn--dark {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.app .btn--dark:hover {
+  background: #0f1512;
+}
+.app .btn--danger {
+  color: #b23a18;
+  border-color: #e3c0b4;
+}
+.app .btn--danger:hover {
+  background: #fbeee4;
+}
+.app .btn--sm {
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+.app .btn--ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* ── 統計カード ─────────────────────────────── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  box-shadow: var(--sh-1);
+}
+.stat .k {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.stat .v {
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 600;
+  margin: 9px 0 2px;
+  line-height: 1;
+}
+.stat .v--positive {
+  color: var(--positive);
+}
+.stat .v--contested {
+  color: var(--contested);
+}
+.stat .s {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* ── パネル ─────────────────────────────────── */
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.grid-2-1 {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 18px;
+}
+@media (max-width: 1080px) {
+  .grid2,
+  .grid-2-1 {
+    grid-template-columns: 1fr;
+  }
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-1);
+  overflow: hidden;
+}
+.panel-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--hairline);
+}
+.panel-h h2 {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+.panel-h .r {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.panel-b {
+  padding: 16px 18px;
+}
+.panel-b.flush {
+  padding: 0;
+}
+
+/* ── テーブル ───────────────────────────────── */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.table th {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  font-weight: 600;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: middle;
+}
+.table tbody tr {
+  transition: background 0.1s;
+}
+.table tbody tr:hover {
+  background: var(--surface-2);
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table .ttl {
+  font-weight: 600;
+  color: var(--ink);
+}
+.table .sub {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.table .rowflex {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.table td.num {
+  font-family: var(--mono);
+  text-align: right;
+  color: var(--muted);
+}
+.table .rowact {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.table .rowact form {
+  margin: 0;
+}
+
+/* ── ステータス pill ─────────────────────────── */
+.pill {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+  border: 1px solid;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.pill .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pill--draft {
+  color: #8a756a;
+  border-color: #d9ccc2;
+  background: #f3ece6;
+}
+.pill--published {
+  color: #40713b;
+  border-color: #bcd6b6;
+  background: #eef4ec;
+}
+.pill--archived {
+  color: #7a7f76;
+  border-color: #d7dad2;
+  background: #eef0ea;
+}
+.pill--pending {
+  color: #96700c;
+  border-color: #e6cf7a;
+  background: #f8f2df;
+}
+.pill--breaking {
+  color: #c0392b;
+  border-color: #e6b4ad;
+  background: #fbeceb;
+}
+.pill--soft {
+  color: var(--muted);
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+/* 因果/意見の意味色タグ */
+.tag {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.tag--cause {
+  color: var(--cause);
+  border-color: var(--cause-line);
+  background: var(--cause-tint);
+}
+.tag--future {
+  color: var(--future);
+  border-color: var(--future-line);
+  background: var(--future-tint);
+}
+.tag--focus {
+  color: #fff;
+  background: var(--ember);
+  border-color: var(--ember);
+}
+.tag--disputed {
+  color: var(--contested);
+  border-color: var(--contested);
+  border-style: dashed;
+}
+
+/* ── フォーム ───────────────────────────────── */
+.field {
+  margin-bottom: 16px;
+}
+.field > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.field .hint {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  margin-top: 6px;
+}
+.field--inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.input,
+.textarea,
+.select {
+  width: 100%;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 9px 12px;
+  transition:
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+.input:focus,
+.textarea:focus,
+.select:focus {
+  outline: none;
+  border-color: var(--ember);
+  box-shadow: 0 0 0 3px var(--ember-tint);
+}
+.input:disabled,
+.textarea:disabled,
+.select:disabled {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.textarea {
+  resize: vertical;
+  min-height: 78px;
+  line-height: 1.6;
+}
+.frow {
+  display: flex;
+  gap: 14px;
+}
+.frow > * {
+  flex: 1;
+}
+/* i18n 二言語入力 */
+.i18n {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.i18n .lc {
+  position: relative;
+}
+.i18n .lc .lg {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--faint);
+  pointer-events: none;
+}
+
+/* トグルスイッチ（実 checkbox。JS なしで値が送信される） */
+.sw {
+  appearance: none;
+  width: 42px;
+  height: 24px;
+  border-radius: var(--r-pill);
+  position: relative;
+  flex: none;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: var(--line);
+  transition: background 0.16s;
+}
+.sw:checked {
+  background: var(--positive);
+}
+.sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: left 0.16s;
+}
+.sw:checked::after {
+  left: 21px;
+}
+.swlabel {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 確からしさスライダー（実 range 入力） */
+.range {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.range input[type="range"] {
+  appearance: none;
+  flex: 1;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.range input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--ember);
+  box-shadow: var(--sh-1);
+}
+.range input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--ember);
+}
+.range .val {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  width: 44px;
+  text-align: right;
+}
+
+/* ── タブ（Issue エディタ。URL 分割なので a リンク） ─── */
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+.tabs a {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 11px 16px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+}
+.tabs a:hover {
+  color: var(--ink);
+}
+.tabs a.on {
+  color: var(--ink);
+  border-bottom-color: var(--ember);
+}
+.tabs a .count {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+/* ── 汎用 ───────────────────────────────────── */
+.muted {
+  color: var(--muted);
+}
+.hr {
+  height: 1px;
+  background: var(--hairline);
+  border: 0;
+  margin: 20px 0;
+}
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+}
+.empty .em {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+.scroll-x {
+  overflow-x: auto;
+}
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.fchip {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fchip.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.searchbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 13px;
+  color: var(--muted);
+  font-size: 13px;
+  flex: 1;
+  min-width: 180px;
+}
+.searchbox input {
+  border: 0;
+  background: none;
+  outline: none;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--ink);
+  width: 100%;
+}
+.selectmini {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 7px 11px;
+  cursor: pointer;
+}
+
+/* 生成/公開の主体バッジ（自動 or 人手） */
+.by {
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid;
+  white-space: nowrap;
+}
+.by--auto {
+  color: var(--future);
+  border-color: var(--future-line);
+  background: var(--future-tint);
+}
+.by--human {
+  color: var(--muted);
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+/* 大きめゲージ（率の可視化） */
+.gauge {
+  height: 9px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: flex;
+}
+.gauge i {
+  height: 100%;
+}
+.legend-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.legend-inline .lg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend-inline .lg i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+/* ── 因果マップエディタ（2 ペイン） ───────────── */
+.edwrap {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .edwrap {
+    grid-template-columns: 1fr;
+  }
+}
+.rolehd {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin: 0 0 9px;
+}
+.rolehd.cause {
+  color: var(--cause);
+}
+.rolehd.future {
+  color: var(--future);
+}
+.rolehd.focus {
+  color: var(--ember);
+}
+.rolehd .add {
+  margin-left: auto;
+}
+.nlist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ncard {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  border-radius: var(--r-md);
+  padding: 10px 13px;
+  box-shadow: var(--sh-1);
+}
+.ncard.cause {
+  border-left-color: var(--cause);
+}
+.ncard.future {
+  border-left-color: var(--future);
+}
+.ncard.sel {
+  border-color: var(--ember);
+  box-shadow: 0 0 0 3px var(--ember-tint);
+}
+.ncard .nb {
+  min-width: 0;
+  flex: 1;
+}
+.ncard .r1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ncard .tt {
+  font-weight: 600;
+  font-size: 13px;
+}
+.ncard .meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.ncard .prob {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  flex: none;
+}
+.spine {
+  width: 2px;
+  height: 22px;
+  background: var(--line);
+  margin: 10px 0 10px 22px;
+}
+.focusband {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--ember);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  box-shadow: var(--sh-1);
+}
+.focusband .rt {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+}
+.inspector {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-1);
+  overflow: hidden;
+  position: sticky;
+  top: 70px;
+}
+.insp-h {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.insp-h h3 {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+}
+.insp-b {
+  padding: 16px;
+}
+.edgeitem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 12.5px;
+}
+.edgeitem:last-child {
+  border-bottom: 0;
+}
+.edgeitem .w {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ── レスポンシブ（狭い画面でサイドバーを畳む保険） ─────── */
+@media (max-width: 920px) {
+  .app {
+    grid-template-columns: 64px 1fr;
+  }
+  .sidebar .brand .wm,
+  .sidebar .brand .env,
+  .nav .lbl,
+  .nav .count,
+  .nav .soon-tag,
+  .nav .grp,
+  .sidebar .foot .who {
+    display: none;
+  }
+  .nav a,
+  .nav .soon {
+    justify-content: center;
+    padding: 10px 0;
+  }
+}

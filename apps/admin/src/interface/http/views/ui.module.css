@@ -1,161 +1,66 @@
-/* admin 共有レイアウト（CSS Modules）。色/フォントは共有テーマ（Ember & Paper）のトークンを参照する。
-   子孫の生要素は :global(...) でスコープ内に当てる（module はクラスしかスコープしない）。
-   共通部品 .btn/.chip は @clarisse/ui のグローバル。 */
-.page {
-  min-height: 100dvh;
-  display: flex;
-  justify-content: center;
-  padding: 44px 22px;
+/* admin のページ固有スタイル（CSS Modules）。
+   シェル・共通部品（.app/.sidebar/.panel/.table/.pill/.field …）は @clarisse/ui の console.css
+   が持つグローバルクラス。ここには「その画面だけの細かい調整」だけを置く。
+   module はクラスしかスコープしないので、子孫の生要素は :global(...) で当てる。 */
+
+/* `.page`（グローバル）に足すページ本文の調整。今は追加の指定を持たないが、
+   グローバルとモジュールの合流点として残す。 */
+.pageBody {
+  display: block;
 }
-.wrap {
-  width: 100%;
-  max-width: 920px;
-}
-.wrap :global(h1) {
-  font-family: var(--serif);
-  font-size: 26px;
-  margin: 6px 0 20px;
-  font-weight: 600;
-  letter-spacing: 0.1px;
-}
-.brand {
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: var(--faint);
-  text-transform: uppercase;
-}
-.nav {
-  display: flex;
-  gap: 18px;
-  margin: 10px 0 22px;
-  border-bottom: 1px solid var(--hairline);
-  padding-bottom: 10px;
-}
-.nav :global(a) {
-  font-family: var(--mono);
-  font-size: 13px;
-  letter-spacing: 0.02em;
+
+/* 一覧の空状態（テーブル内 1 行として出す） */
+.emptyRow {
+  text-align: center;
   color: var(--muted);
-  text-decoration: none;
+  padding: 34px 16px;
 }
-.nav :global(a:hover) {
-  color: var(--ember);
-}
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.wrap :global(table) {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-  box-shadow: var(--sh-1);
-}
-.wrap :global(th),
-.wrap :global(td) {
-  text-align: left;
-  padding: 12px 15px;
-  border-bottom: 1px solid var(--hairline);
-  font-size: 14px;
-}
-.wrap :global(th) {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-  font-weight: 500;
-}
-.wrap :global(tr:last-child td) {
-  border-bottom: none;
-}
-.wrap :global(td code) {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  color: var(--ink);
-}
+
+/* 操作列（編集・公開など）を右寄せで並べる */
 .rowActions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  justify-content: flex-end;
   align-items: center;
 }
 .rowActions :global(form) {
   margin: 0;
 }
-.empty {
-  color: var(--muted);
-}
-.wrap :global(textarea) {
-  width: 100%;
-  min-height: 400px;
-  box-sizing: border-box;
-  padding: 14px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font: 13px / 1.6 var(--mono);
-}
-.wrap :global(textarea:focus) {
-  outline: 2px solid color-mix(in srgb, var(--ember) 45%, transparent);
-  outline-offset: 1px;
-  border-color: var(--ember);
-}
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 520px;
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.field :global(label) {
+
+/* エディタ見出しの下に置くメタ行（slug・カテゴリ・ノード数など） */
+.metaLine {
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.03em;
+  font-size: 11px;
   color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.field :global(input),
-.field :global(select) {
-  box-sizing: border-box;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font: 14px / 1.4 var(--sans);
-}
-.field :global(input:focus),
-.field :global(select:focus) {
-  outline: 2px solid color-mix(in srgb, var(--ember) 45%, transparent);
-  outline-offset: 1px;
-  border-color: var(--ember);
-}
-.actions {
+
+/* フォーム末尾の操作列 */
+.formActions {
   display: flex;
   gap: 10px;
-  margin-top: 16px;
+  align-items: center;
+  margin-top: 4px;
 }
-.meta {
-  margin: 16px 0 0;
-  color: var(--muted);
+
+/* 因果マップの子ノード（インデント表示） */
+.subList {
+  margin-left: 26px;
+}
+
+/* ダッシュボードの一言（見出し下の説明を少し広く取る） */
+.lead {
+  max-width: 62ch;
+}
+
+/* 準備中のタブ（リンクにしないので .tabs a と同じ高さだけ合わせる） */
+.tabSoon {
+  padding: 11px 16px;
   font-size: 13px;
-}
-.meta :global(code) {
-  font-family: var(--mono);
-}
-.statusRow {
-  margin-top: 2px;
-}
-.homeActions {
-  margin-top: 22px;
+  font-weight: 600;
+  color: var(--faint);
+  cursor: default;
 }

@@ -1,11 +1,10 @@
 import { MediaType, type Outlet, PublishStatus } from "@clarisse/domain";
 import { Hono } from "hono";
-import { ZodError } from "zod";
 import type { CreateOutlet } from "../../../application/usecases/outlet/createOutlet.ts";
 import type { GetOutlet } from "../../../application/usecases/outlet/getOutlet.ts";
 import type { GetOutlets } from "../../../application/usecases/outlet/getOutlets.ts";
-import { OutletValidationError } from "../../../application/usecases/outlet/outletValidationError.ts";
 import type { UpdateOutlet } from "../../../application/usecases/outlet/updateOutlet.ts";
+import { formatError } from "../errorMessage.ts";
 import { NewOutletInputSchema } from "../schemas/outletInput.schema.ts";
 import { OutletEditorPage, type OutletFormValues } from "../views/OutletEditorPage.tsx";
 import { OutletsListPage } from "../views/OutletsListPage.tsx";
@@ -58,21 +57,6 @@ function bodyToFormValues(body: Record<string, unknown>): OutletFormValues {
 }
 
 /**
- * 失敗理由を人が読める 1 テキストへ整形する（フォームに差し戻して表示）。
- * @param error - 送出されたエラー。
- * @returns 表示用メッセージ。
- */
-function formatError(error: unknown): string {
-  if (error instanceof ZodError) {
-    return `入力の形が不正です:\n${error.issues.map((i) => `- ${i.path.join(".") || "(root)"}: ${i.message}`).join("\n")}`;
-  }
-  if (error instanceof OutletValidationError || error instanceof Error) {
-    return error.message;
-  }
-  return String(error);
-}
-
-/**
  * Outlet（媒体マスタ）のオーサリング UI ルータを組み立てる（薄く: parse → ユースケース 1 つ → React 描画）。
  * @param deps - 注入されるユースケース（{@link OutletRouteDeps}）。
  * @returns マウント可能な Hono ルータ。
@@ -83,14 +67,25 @@ export function outletsRoutes(deps: OutletRouteDeps): Hono {
   router.get("/outlets", async (c) => {
     const outlets = await deps.getOutlets.execute();
     return c.html(
-      renderPage("Outlets", <OutletsListPage outlets={outlets} flash={c.req.query("flash")} />),
+      renderPage(
+        { title: "媒体", nav: "outlets", crumbs: <b>媒体</b> },
+        <OutletsListPage outlets={outlets} flash={c.req.query("flash")} />,
+      ),
     );
   });
 
   router.get("/outlets/new", (c) =>
     c.html(
       renderPage(
-        "New Outlet",
+        {
+          title: "媒体を追加",
+          nav: "outlets",
+          crumbs: (
+            <>
+              <a href="/outlets">媒体</a> › <b>追加</b>
+            </>
+          ),
+        },
         <OutletEditorPage
           mode="create"
           action="/outlets"
@@ -112,15 +107,23 @@ export function outletsRoutes(deps: OutletRouteDeps): Hono {
     if (!outlet) {
       return c.html(
         renderPage(
-          "Outlets",
-          <OutletsListPage outlets={[]} flash={`outlet not found: ${c.req.param("id")}`} />,
+          { title: "媒体", nav: "outlets", crumbs: <b>媒体</b> },
+          <OutletsListPage outlets={[]} flash={`媒体が見つかりません: ${c.req.param("id")}`} />,
         ),
         404,
       );
     }
     return c.html(
       renderPage(
-        "Edit Outlet",
+        {
+          title: "媒体を編集",
+          nav: "outlets",
+          crumbs: (
+            <>
+              <a href="/outlets">媒体</a> › <b>{outlet.slug.value}</b>
+            </>
+          ),
+        },
         <OutletEditorPage
           mode="edit"
           action={`/outlets/${outlet.id}`}
@@ -139,7 +142,15 @@ export function outletsRoutes(deps: OutletRouteDeps): Hono {
     } catch (error) {
       return c.html(
         renderPage(
-          "New Outlet",
+          {
+            title: "媒体を追加",
+            nav: "outlets",
+            crumbs: (
+              <>
+                <a href="/outlets">媒体</a> › <b>追加</b>
+              </>
+            ),
+          },
           <OutletEditorPage
             mode="create"
             action="/outlets"
@@ -162,7 +173,15 @@ export function outletsRoutes(deps: OutletRouteDeps): Hono {
     } catch (error) {
       return c.html(
         renderPage(
-          "Edit Outlet",
+          {
+            title: "媒体を編集",
+            nav: "outlets",
+            crumbs: (
+              <>
+                <a href="/outlets">媒体</a> › <b>編集</b>
+              </>
+            ),
+          },
           <OutletEditorPage
             mode="edit"
             action={`/outlets/${id}`}
