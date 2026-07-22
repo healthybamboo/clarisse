@@ -4,45 +4,25 @@
     {
       "name": "web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "clarisse-web",
-        "dev"
-      ],
+      "runtimeArgs": ["--filter", "clarisse-web", "dev"],
       "port": 4321
     },
     {
       "name": "admin",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "clarisse-admin",
-        "dev"
-      ],
+      "runtimeArgs": ["--filter", "clarisse-admin", "dev"],
       "port": 8787
     },
     {
       "name": "design",
       "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "4610",
-        "--directory",
-        "design"
-      ],
+      "runtimeArgs": ["-m", "http.server", "4610", "--directory", "design"],
       "port": 4610
     },
     {
       "name": "dist",
       "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "4620",
-        "--directory",
-        "dist"
-      ],
+      "runtimeArgs": ["-m", "http.server", "4620", "--directory", "dist"],
       "port": 4620
     }
   ]
