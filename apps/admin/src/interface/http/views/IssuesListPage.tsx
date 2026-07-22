@@ -1,72 +1,192 @@
-import type { Issue } from "@clarisse/domain";
-import { issueTitleEn } from "./issueSerialize.ts";
+import { type Category, type Issue, NodePosition } from "@clarisse/domain";
+import { t } from "@clarisse/i18n";
+import { FlashMessage } from "./components/FlashMessage.tsx";
+import { StatusPill } from "./components/StatusPill.tsx";
+import { PUBLISH_STATUS_OPTIONS } from "./domainLabels.ts";
+import { PlusIcon, SearchIcon } from "./layout/icons.tsx";
+import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
 
 /**
- * Issue 一覧ページ（React）。編集/公開の導線と直前操作の flash を出す。
- * @param props.issues - 表示する {@link Issue} の配列。
- * @param props.flash - 直前の操作結果メッセージ（任意）。
+ * 一覧に適用中の絞り込み条件（クエリ文字列そのままの形）。
+ * @property q - タイトル/slug の部分一致。空文字なら未指定。
+ * @property categoryId - カテゴリ ID。空文字なら「すべて」。
+ * @property status - 公開状態。空文字なら「すべて」。
+ */
+export interface IssueFilter {
+  q: string;
+  categoryId: string;
+  status: string;
+}
+
+/**
+ * Issue 一覧ページに渡す表示情報。
+ * @property issues - 絞り込み後に表示する {@link Issue} の配列。
+ * @property total - 絞り込み前の総件数。
+ * @property categories - カテゴリ選択肢と表示名の解決に使う {@link Category} の配列。
+ * @property filter - 適用中の絞り込み条件。
+ * @property flash - 直前の操作結果メッセージ。
+ */
+export interface IssuesListPageProps {
+  issues: readonly Issue[];
+  total: number;
+  categories: readonly Category[];
+  filter: IssueFilter;
+  flash?: string;
+}
+
+/**
+ * 因果マップのノード内訳（原因 n 件・未来 n 件）を 1 行の文字列にする。
+ * @param issue - 対象の {@link Issue}。
+ * @returns `原因3・未来4` 形式の要約。
+ */
+function causalSummary(issue: Issue): string {
+  const causes = issue.causalMap.nodes.filter((n) => n.position === NodePosition.Cause).length;
+  const futures = issue.causalMap.nodes.filter((n) => n.position === NodePosition.Future).length;
+  return `原因${causes}・未来${futures}`;
+}
+
+/**
+ * ISO 8601 の時刻を admin 表示用（`YYYY-MM-DD HH:mm`）に整える。
+ * @param iso - ISO 8601 UTC の時刻。未設定なら `null`。
+ * @returns 整形済み文字列。未設定なら `—`。
+ */
+function formatDateTime(iso: string | null): string {
+  if (iso === null) return "—";
+  return iso.replace("T", " ").slice(0, 16);
+}
+
+/**
+ * コンテンツ（Issue）一覧ページ。絞り込みは GET フォームでサーバ側に投げる（クライアント JS なし）。
+ * @param props - 表示情報（{@link IssuesListPageProps}）。
  * @returns 一覧ページの React 要素。
  */
-export function IssuesListPage({ issues, flash }: { issues: readonly Issue[]; flash?: string }) {
+export function IssuesListPage({ issues, total, categories, filter, flash }: IssuesListPageProps) {
+  const categoryName = new Map(categories.map((c) => [c.id, t(c.name, "ja")]));
+  const filtered = issues.length !== total;
+
   return (
     <>
-      <div className={styles.toolbar}>
-        <h1>Issues</h1>
-        <a className="btn btn--ember" href="/issues/new">
-          New Issue
-        </a>
-      </div>
-      {flash ? (
-        <div className="flash" role="status">
-          {flash}
+      <PageHead
+        title="コンテンツ"
+        description="イシューの公開管理。因果マップを内包した記事単位で、下書き・公開・配信（D1 への publish）を扱う。"
+        actions={
+          <a className="btn btn--primary" href="/issues/new">
+            <PlusIcon />
+            イシューを追加
+          </a>
+        }
+      />
+
+      <FlashMessage flash={flash} />
+
+      <form className="filters" method="get" action="/issues">
+        <label className="searchbox">
+          <SearchIcon />
+          <input
+            type="search"
+            name="q"
+            defaultValue={filter.q}
+            placeholder="タイトル・スラッグで検索…"
+            aria-label="タイトル・スラッグで検索"
+          />
+        </label>
+        <select
+          className="selectmini"
+          name="categoryId"
+          defaultValue={filter.categoryId}
+          aria-label="カテゴリで絞り込む"
+        >
+          <option value="">カテゴリ：すべて</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {t(category.name, "ja")}
+            </option>
+          ))}
+        </select>
+        <select
+          className="selectmini"
+          name="status"
+          defaultValue={filter.status}
+          aria-label="状態で絞り込む"
+        >
+          <option value="">状態：すべて</option>
+          {PUBLISH_STATUS_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <button className="btn" type="submit">
+          絞り込む
+        </button>
+        {filtered ? (
+          <a className="btn btn--ghost" href="/issues">
+            条件をクリア
+          </a>
+        ) : null}
+      </form>
+
+      <div className="panel">
+        <div className="panel-h">
+          <h2>イシュー</h2>
+          <span className="r">{filtered ? `${issues.length} / ${total} 件` : `${total} 件`}</span>
         </div>
-      ) : null}
-      <table>
-        <thead>
-          <tr>
-            <th>Slug</th>
-            <th>Title (EN)</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {issues.length === 0 ? (
-            <tr>
-              <td colSpan={4} className={styles.empty}>
-                まだ Issue がありません。「New Issue」から作成してください。
-              </td>
-            </tr>
-          ) : (
-            issues.map((issue) => (
-              <tr key={issue.id}>
-                <td>
-                  <code>{issue.slug.value}</code>
-                </td>
-                <td>{issueTitleEn(issue)}</td>
-                <td>
-                  <span className={issue.status === "PUBLISHED" ? "chip chip--positive" : "chip"}>
-                    {issue.status}
-                  </span>
-                </td>
-                <td>
-                  <div className={styles.rowActions}>
-                    <a className="btn btn--ghost" href={`/issues/${issue.id}/edit`}>
-                      Edit
-                    </a>
-                    <form method="post" action={`/issues/${issue.id}/publish`}>
-                      <button className="btn btn--ember" type="submit">
-                        Publish
-                      </button>
-                    </form>
-                  </div>
-                </td>
+        <div className="panel-b flush scroll-x">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>イシュー</th>
+                <th>カテゴリ</th>
+                <th>状態</th>
+                <th>公開日時</th>
+                <th>操作</th>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              {issues.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className={styles.emptyRow}>
+                    {filtered
+                      ? "条件に一致するイシューがありません。"
+                      : "まだイシューがありません。「イシューを追加」から作成してください。"}
+                  </td>
+                </tr>
+              ) : (
+                issues.map((issue) => (
+                  <tr key={issue.id}>
+                    <td>
+                      <a className="ttl" href={`/issues/${issue.id}/edit`}>
+                        {t(issue.title, "ja")}
+                      </a>
+                      <div className="sub">
+                        {issue.slug.value} · {causalSummary(issue)}
+                      </div>
+                    </td>
+                    <td className="muted">{categoryName.get(issue.categoryId) ?? "—"}</td>
+                    <td>
+                      <StatusPill status={issue.status} />
+                    </td>
+                    <td className="mono muted">{formatDateTime(issue.publishedAt)}</td>
+                    <td>
+                      <div className={styles.rowActions}>
+                        <a className="btn btn--sm" href={`/issues/${issue.id}/edit`}>
+                          編集
+                        </a>
+                        <form method="post" action={`/issues/${issue.id}/publish`}>
+                          <button className="btn btn--sm btn--primary" type="submit">
+                            配信
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </>
   );
 }

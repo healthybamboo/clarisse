@@ -1,51 +1,64 @@
+import { PublishStatus } from "@clarisse/domain";
+import { t } from "@clarisse/i18n";
 import { Hono } from "hono";
-import { ZodError } from "zod";
-import type { CreateIssue } from "../../../application/usecases/issue/createIssue.ts";
+import type { GetCategories } from "../../../application/usecases/category/getCategories.ts";
+import type { CreateIssueDraft } from "../../../application/usecases/issue/createIssueDraft.ts";
+import type { DeleteCausalEdge } from "../../../application/usecases/issue/deleteCausalEdge.ts";
+import type { DeleteCausalNode } from "../../../application/usecases/issue/deleteCausalNode.ts";
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
-import type { GetIssues } from "../../../application/usecases/issue/getIssues.ts";
-import { IssueValidationError } from "../../../application/usecases/issue/issueValidationError.ts";
-import { PublishClosureError } from "../../../application/usecases/issue/publishClosureError.ts";
 import type { PublishIssues } from "../../../application/usecases/issue/publishIssues.ts";
-import type { UpdateIssue } from "../../../application/usecases/issue/updateIssue.ts";
-import { NewIssueInputSchema } from "../schemas/issueInput.schema.ts";
-import { IssueEditorPage, NEW_ISSUE_TEMPLATE } from "../views/IssueEditorPage.tsx";
+import type { SaveCausalEdge } from "../../../application/usecases/issue/saveCausalEdge.ts";
+import type { SaveCausalNode } from "../../../application/usecases/issue/saveCausalNode.ts";
+import type { SearchIssues } from "../../../application/usecases/issue/searchIssues.ts";
+import type { UpdateIssueMeta } from "../../../application/usecases/issue/updateIssueMeta.ts";
+import { formatError } from "../errorMessage.ts";
+import {
+  CausalEdgeInputSchema,
+  CausalNodeInputSchema,
+  IssueFilterInputSchema,
+  IssueMetaInputSchema,
+} from "../schemas/issueEditorInput.schema.ts";
+import { IssueCreatePage } from "../views/IssueCreatePage.tsx";
+import { IssueEditorPage, type IssueEditorTab } from "../views/IssueEditorPage.tsx";
 import { IssuesListPage } from "../views/IssuesListPage.tsx";
-import { issueToInputJson } from "../views/issueSerialize.ts";
 import { renderPage } from "../views/render.tsx";
 
 /**
  * Issue オーサリングのルート束が要求するユースケース。
- * @property getIssues 一覧取得。
+ * @property searchIssues 一覧取得（絞り込み付き）。
  * @property getIssue 単体取得（編集プリフィル）。
- * @property createIssue 作成。
- * @property updateIssue 更新。
- * @property publishIssues D1 へ公開。
+ * @property getCategories カテゴリ選択肢の取得。
+ * @property createIssueDraft メタだけの下書き作成。
+ * @property updateIssueMeta メタ更新。
+ * @property saveCausalNode 因果ノードの upsert。
+ * @property deleteCausalNode 因果ノードの削除。
+ * @property saveCausalEdge 因果エッジの upsert。
+ * @property deleteCausalEdge 因果エッジの削除。
+ * @property publishIssues 配信キャッシュ（D1）へ publish。
  */
 export interface IssueRouteDeps {
-  getIssues: GetIssues;
+  searchIssues: SearchIssues;
   getIssue: GetIssue;
-  createIssue: CreateIssue;
-  updateIssue: UpdateIssue;
+  getCategories: GetCategories;
+  createIssueDraft: CreateIssueDraft;
+  updateIssueMeta: UpdateIssueMeta;
+  saveCausalNode: SaveCausalNode;
+  deleteCausalNode: DeleteCausalNode;
+  saveCausalEdge: SaveCausalEdge;
+  deleteCausalEdge: DeleteCausalEdge;
   publishIssues: PublishIssues;
 }
 
+/** 一覧画面の外枠（パンくず・現在地）。 */
+const LIST_PAGE = { title: "コンテンツ", nav: "issues", crumbs: <b>コンテンツ</b> } as const;
+
 /**
- * 失敗理由を人が読める 1 テキストに整形する（フォームに差し戻して表示）。
- * @param error - 送出されたエラー。
- * @returns 表示用メッセージ。
+ * クエリ文字列の `tab` を既知のタブへ解決する。
+ * @param value - `?tab=` の値。
+ * @returns 既知なら該当タブ、それ以外は `meta`。
  */
-function formatError(error: unknown): string {
-  if (error instanceof ZodError) {
-    return `入力の形が不正です:\n${error.issues.map((i) => `- ${i.path.join(".") || "(root)"}: ${i.message}`).join("\n")}`;
-  }
-  if (error instanceof IssueValidationError) {
-    const detail = error.violations.map((v) => `- ${v.code}: ${v.detail}`).join("\n");
-    return detail ? `${error.message}\n${detail}` : error.message;
-  }
-  if (error instanceof PublishClosureError || error instanceof Error) {
-    return error.message;
-  }
-  return String(error);
+function toTab(value: string | undefined): IssueEditorTab {
+  return value === "causal" ? "causal" : "meta";
 }
 
 /**
@@ -56,59 +69,142 @@ function formatError(error: unknown): string {
 export function issuesRoutes(deps: IssueRouteDeps): Hono {
   const router = new Hono();
 
+  /**
+   * 編集画面を描く（POST 後の差し戻しでも使う）。
+   * @param issueId - 対象の Issue ID。
+   * @param query - `tab` / `node` / `flash` / `error` のクエリ。
+   * @returns 描画済み HTML と HTTP ステータス。
+   */
+  const renderEditor = async (
+    issueId: string,
+    query: { tab?: string; node?: string; flash?: string; error?: string },
+  ): Promise<{ html: string; status: 200 | 404 }> => {
+    const issue = await deps.getIssue.execute(issueId);
+    if (!issue) {
+      const html = renderPage(
+        LIST_PAGE,
+        <IssuesListPage
+          issues={[]}
+          total={0}
+          categories={[]}
+          filter={{ q: "", categoryId: "", status: "" }}
+          flash={`イシューが見つかりません: ${issueId}`}
+        />,
+      );
+      return { html, status: 404 };
+    }
+    const categories = await deps.getCategories.execute();
+    const html = renderPage(
+      {
+        title: t(issue.title, "ja") || issue.slug.value,
+        nav: "issues",
+        crumbs: (
+          <>
+            <a href="/issues">コンテンツ</a> › <b>{issue.slug.value}</b>
+          </>
+        ),
+      },
+      <IssueEditorPage
+        issue={issue}
+        categories={categories}
+        tab={toTab(query.tab)}
+        selectedNodeId={query.node}
+        newNodeIds={{ cause: crypto.randomUUID(), future: crypto.randomUUID() }}
+        newEdgeId={crypto.randomUUID()}
+        flash={query.flash}
+        error={query.error}
+      />,
+    );
+    return { html, status: 200 };
+  };
+
   router.get("/issues", async (c) => {
-    const issues = await deps.getIssues.execute();
+    const filter = IssueFilterInputSchema.parse(c.req.query());
+    const [{ issues, total }, categories] = await Promise.all([
+      deps.searchIssues.execute(filter),
+      deps.getCategories.execute(),
+    ]);
     return c.html(
-      renderPage("Issues", <IssuesListPage issues={issues} flash={c.req.query("flash")} />),
+      renderPage(
+        { ...LIST_PAGE, issueCount: total },
+        <IssuesListPage
+          issues={issues}
+          total={total}
+          categories={categories}
+          filter={{
+            q: c.req.query("q") ?? "",
+            categoryId: c.req.query("categoryId") ?? "",
+            status: c.req.query("status") ?? "",
+          }}
+          flash={c.req.query("flash")}
+        />,
+      ),
     );
   });
 
-  router.get("/issues/new", (c) =>
-    c.html(
-      renderPage(
-        "New Issue",
-        <IssueEditorPage mode="create" action="/issues" jsonText={NEW_ISSUE_TEMPLATE} />,
-      ),
-    ),
-  );
-
-  router.get("/issues/:id/edit", async (c) => {
-    const issue = await deps.getIssue.execute(c.req.param("id"));
-    if (!issue) {
-      return c.html(
-        renderPage(
-          "Issues",
-          <IssuesListPage issues={[]} flash={`issue not found: ${c.req.param("id")}`} />,
-        ),
-        404,
-      );
-    }
+  router.get("/issues/new", async (c) => {
+    const categories = await deps.getCategories.execute();
     return c.html(
       renderPage(
-        "Edit Issue",
-        <IssueEditorPage
-          mode="edit"
-          action={`/issues/${issue.id}`}
-          jsonText={issueToInputJson(issue)}
+        {
+          title: "イシューを追加",
+          nav: "issues",
+          crumbs: (
+            <>
+              <a href="/issues">コンテンツ</a> › <b>追加</b>
+            </>
+          ),
+        },
+        <IssueCreatePage
+          categories={categories}
+          values={{
+            id: crypto.randomUUID(),
+            focalNodeId: crypto.randomUUID(),
+            slug: "",
+            categoryId: categories[0]?.id ?? "",
+            titleEn: "",
+            titleJa: "",
+            leadEn: "",
+            leadJa: "",
+            status: PublishStatus.Draft,
+          }}
         />,
       ),
     );
   });
 
   router.post("/issues", async (c) => {
-    const payload = String((await c.req.parseBody()).payload ?? "");
+    const body = await c.req.parseBody();
     try {
-      const command = NewIssueInputSchema.parse(JSON.parse(payload));
-      const issue = await deps.createIssue.execute(command);
-      return c.redirect(`/issues?flash=created ${issue.id}`);
+      const meta = IssueMetaInputSchema.parse(body);
+      const issue = await deps.createIssueDraft.execute(meta, String(body.focalNodeId ?? ""));
+      return c.redirect(`/issues/${issue.id}/edit?tab=causal&flash=下書きを作成しました`);
     } catch (error) {
+      const categories = await deps.getCategories.execute();
       return c.html(
         renderPage(
-          "New Issue",
-          <IssueEditorPage
-            mode="create"
-            action="/issues"
-            jsonText={payload}
+          {
+            title: "イシューを追加",
+            nav: "issues",
+            crumbs: (
+              <>
+                <a href="/issues">コンテンツ</a> › <b>追加</b>
+              </>
+            ),
+          },
+          <IssueCreatePage
+            categories={categories}
+            values={{
+              id: String(body.id ?? ""),
+              focalNodeId: String(body.focalNodeId ?? ""),
+              slug: String(body.slug ?? ""),
+              categoryId: String(body.categoryId ?? ""),
+              titleEn: String(body.titleEn ?? ""),
+              titleJa: String(body.titleJa ?? ""),
+              leadEn: String(body.leadEn ?? ""),
+              leadJa: String(body.leadJa ?? ""),
+              status: String(body.status ?? PublishStatus.Draft),
+            }}
             error={formatError(error)}
           />,
         ),
@@ -117,26 +213,98 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     }
   });
 
-  router.post("/issues/:id", async (c) => {
+  router.get("/issues/:id/edit", async (c) => {
+    const { html, status } = await renderEditor(c.req.param("id"), {
+      tab: c.req.query("tab"),
+      node: c.req.query("node"),
+      flash: c.req.query("flash"),
+      error: c.req.query("error"),
+    });
+    return c.html(html, status);
+  });
+
+  router.post("/issues/:id/meta", async (c) => {
     const id = c.req.param("id");
-    const payload = String((await c.req.parseBody()).payload ?? "");
     try {
-      const command = NewIssueInputSchema.parse(JSON.parse(payload));
-      const issue = await deps.updateIssue.execute(command);
-      return c.redirect(`/issues?flash=updated ${issue.id}`);
+      const command = IssueMetaInputSchema.parse(await c.req.parseBody());
+      await deps.updateIssueMeta.execute(command);
+      return c.redirect(`/issues/${id}/edit?tab=meta&flash=メタを保存しました`);
     } catch (error) {
-      return c.html(
-        renderPage(
-          "Edit Issue",
-          <IssueEditorPage
-            mode="edit"
-            action={`/issues/${id}`}
-            jsonText={payload}
-            error={formatError(error)}
-          />,
-        ),
-        400,
-      );
+      const { html } = await renderEditor(id, { tab: "meta", error: formatError(error) });
+      return c.html(html, 400);
+    }
+  });
+
+  router.post("/issues/:id/nodes", async (c) => {
+    const id = c.req.param("id");
+    try {
+      const node = CausalNodeInputSchema.parse(await c.req.parseBody());
+      await deps.saveCausalNode.execute(id, node);
+      return c.redirect(`/issues/${id}/edit?tab=causal&node=${node.id}&flash=ノードを追加しました`);
+    } catch (error) {
+      const { html } = await renderEditor(id, { tab: "causal", error: formatError(error) });
+      return c.html(html, 400);
+    }
+  });
+
+  router.post("/issues/:id/nodes/:nodeId", async (c) => {
+    const id = c.req.param("id");
+    const nodeId = c.req.param("nodeId");
+    try {
+      const node = CausalNodeInputSchema.parse(await c.req.parseBody());
+      await deps.saveCausalNode.execute(id, node);
+      return c.redirect(`/issues/${id}/edit?tab=causal&node=${nodeId}&flash=ノードを保存しました`);
+    } catch (error) {
+      const { html } = await renderEditor(id, {
+        tab: "causal",
+        node: nodeId,
+        error: formatError(error),
+      });
+      return c.html(html, 400);
+    }
+  });
+
+  router.post("/issues/:id/nodes/:nodeId/delete", async (c) => {
+    const id = c.req.param("id");
+    try {
+      await deps.deleteCausalNode.execute(id, c.req.param("nodeId"));
+      return c.redirect(`/issues/${id}/edit?tab=causal&flash=ノードを削除しました`);
+    } catch (error) {
+      const { html } = await renderEditor(id, {
+        tab: "causal",
+        node: c.req.param("nodeId"),
+        error: formatError(error),
+      });
+      return c.html(html, 400);
+    }
+  });
+
+  router.post("/issues/:id/edges", async (c) => {
+    const id = c.req.param("id");
+    const body = await c.req.parseBody();
+    const from = String(body.fromNodeId ?? "");
+    try {
+      const edge = CausalEdgeInputSchema.parse(body);
+      await deps.saveCausalEdge.execute(id, edge);
+      return c.redirect(`/issues/${id}/edit?tab=causal&node=${from}&flash=エッジを追加しました`);
+    } catch (error) {
+      const { html } = await renderEditor(id, {
+        tab: "causal",
+        node: from,
+        error: formatError(error),
+      });
+      return c.html(html, 400);
+    }
+  });
+
+  router.post("/issues/:id/edges/:edgeId/delete", async (c) => {
+    const id = c.req.param("id");
+    try {
+      await deps.deleteCausalEdge.execute(id, c.req.param("edgeId"));
+      return c.redirect(`/issues/${id}/edit?tab=causal&flash=エッジを外しました`);
+    } catch (error) {
+      const { html } = await renderEditor(id, { tab: "causal", error: formatError(error) });
+      return c.html(html, 400);
     }
   });
 
@@ -144,9 +312,11 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     const id = c.req.param("id");
     try {
       await deps.publishIssues.execute(id);
-      return c.redirect(`/issues?flash=published ${id}`);
+      return c.redirect(`/issues?flash=配信キャッシュへ publish しました: ${id}`);
     } catch (error) {
-      return c.redirect(`/issues?flash=publish failed: ${formatError(error).split("\n")[0]}`);
+      return c.redirect(
+        `/issues?flash=publish に失敗しました: ${formatError(error).split("\n")[0]}`,
+      );
     }
   });
 

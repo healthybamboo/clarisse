@@ -3,15 +3,25 @@
 import "reflect-metadata";
 import type { Hono } from "hono";
 import type { DependencyContainer } from "tsyringe";
-import { CreateIssue } from "./application/usecases/issue/createIssue.ts";
+import { GetCategories } from "./application/usecases/category/getCategories.ts";
+import { CreateIssueDraft } from "./application/usecases/issue/createIssueDraft.ts";
+import { DeleteCausalEdge } from "./application/usecases/issue/deleteCausalEdge.ts";
+import { DeleteCausalNode } from "./application/usecases/issue/deleteCausalNode.ts";
 import { GetIssue } from "./application/usecases/issue/getIssue.ts";
 import { GetIssues } from "./application/usecases/issue/getIssues.ts";
 import { PublishIssues } from "./application/usecases/issue/publishIssues.ts";
-import { UpdateIssue } from "./application/usecases/issue/updateIssue.ts";
+import { SaveCausalEdge } from "./application/usecases/issue/saveCausalEdge.ts";
+import { SaveCausalNode } from "./application/usecases/issue/saveCausalNode.ts";
+import { SearchIssues } from "./application/usecases/issue/searchIssues.ts";
+import { UpdateIssueMeta } from "./application/usecases/issue/updateIssueMeta.ts";
 import { CreateOutlet } from "./application/usecases/outlet/createOutlet.ts";
 import { GetOutlet } from "./application/usecases/outlet/getOutlet.ts";
 import { GetOutlets } from "./application/usecases/outlet/getOutlets.ts";
 import { UpdateOutlet } from "./application/usecases/outlet/updateOutlet.ts";
+import { CreateRegion } from "./application/usecases/region/createRegion.ts";
+import { GetRegion } from "./application/usecases/region/getRegion.ts";
+import { GetRegions } from "./application/usecases/region/getRegions.ts";
+import { UpdateRegion } from "./application/usecases/region/updateRegion.ts";
 import { buildContainer } from "./di/container.ts";
 import { TOKENS } from "./di/tokens.ts";
 import { migrateMariaDb } from "./infrastructure/mariadb/db.ts";
@@ -47,11 +57,23 @@ export const port: number = c.resolve(TOKENS.SERVER_PORT);
 /** 配線済みの Hono アプリ。dev-server の entry ＆ main.ts の配信対象。 */
 const app: Hono = createServer({
   health: c.resolve(TOKENS.HEALTH_PROBE),
-  issues: {
+  home: {
+    health: c.resolve(TOKENS.HEALTH_PROBE),
     getIssues: c.resolve(GetIssues),
+    getCategories: c.resolve(GetCategories),
+    getOutlets: c.resolve(GetOutlets),
+    getRegions: c.resolve(GetRegions),
+  },
+  issues: {
+    searchIssues: c.resolve(SearchIssues),
     getIssue: c.resolve(GetIssue),
-    createIssue: c.resolve(CreateIssue),
-    updateIssue: c.resolve(UpdateIssue),
+    getCategories: c.resolve(GetCategories),
+    createIssueDraft: c.resolve(CreateIssueDraft),
+    updateIssueMeta: c.resolve(UpdateIssueMeta),
+    saveCausalNode: c.resolve(SaveCausalNode),
+    deleteCausalNode: c.resolve(DeleteCausalNode),
+    saveCausalEdge: c.resolve(SaveCausalEdge),
+    deleteCausalEdge: c.resolve(DeleteCausalEdge),
     publishIssues: c.resolve(PublishIssues),
   },
   outlets: {
@@ -59,6 +81,12 @@ const app: Hono = createServer({
     getOutlet: c.resolve(GetOutlet),
     createOutlet: c.resolve(CreateOutlet),
     updateOutlet: c.resolve(UpdateOutlet),
+  },
+  regions: {
+    getRegions: c.resolve(GetRegions),
+    getRegion: c.resolve(GetRegion),
+    createRegion: c.resolve(CreateRegion),
+    updateRegion: c.resolve(UpdateRegion),
   },
 });
 

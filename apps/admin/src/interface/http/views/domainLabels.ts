@@ -1,0 +1,86 @@
+import { EpistemicLabel, NodePosition, PublishStatus, RegionCode } from "@clarisse/domain";
+
+// admin UI は日本語運用。言語非依存の domain enum を画面に出すための日本語ラベル表。
+// 表示専用の対応表なので interface 層（ビュー）に置く（ドメインには持ち込まない）。
+
+/**
+ * 公開状態（{@link PublishStatus}）の日本語表示ラベル。
+ */
+export const PUBLISH_STATUS_LABELS: Readonly<Record<PublishStatus, string>> = {
+  [PublishStatus.Draft]: "下書き",
+  [PublishStatus.Published]: "公開",
+  [PublishStatus.Archived]: "取り下げ",
+};
+
+/**
+ * 公開状態に対応する pill のバリアントクラス（`console.css` の `.pill--*`）。
+ */
+export const PUBLISH_STATUS_PILL: Readonly<Record<PublishStatus, string>> = {
+  [PublishStatus.Draft]: "pill--draft",
+  [PublishStatus.Published]: "pill--published",
+  [PublishStatus.Archived]: "pill--archived",
+};
+
+/**
+ * 公開状態の選択肢（値と日本語ラベルの組）。フォームの `<select>` を描くための順序付き配列。
+ */
+export const PUBLISH_STATUS_OPTIONS: ReadonlyArray<{ value: PublishStatus; label: string }> =
+  Object.values(PublishStatus).map((value) => ({ value, label: PUBLISH_STATUS_LABELS[value] }));
+
+/**
+ * 配信国/地域コード（{@link RegionCode}）の日本語表示ラベル。
+ */
+export const REGION_CODE_LABELS: Readonly<Record<RegionCode, string>> = {
+  [RegionCode.UnitedStates]: "米国",
+  [RegionCode.Japan]: "日本",
+  [RegionCode.International]: "国際（EN 既定）",
+};
+
+/**
+ * 地域コードの選択肢（値と日本語ラベルの組）。
+ */
+export const REGION_CODE_OPTIONS: ReadonlyArray<{ value: RegionCode; label: string }> =
+  Object.values(RegionCode).map((value) => ({ value, label: REGION_CODE_LABELS[value] }));
+
+/**
+ * 因果ノードの位置づけ（{@link NodePosition}）の日本語表示ラベル。
+ */
+export const NODE_POSITION_LABELS: Readonly<Record<NodePosition, string>> = {
+  [NodePosition.Cause]: "原因",
+  [NodePosition.Focal]: "注目",
+  [NodePosition.Future]: "未来",
+};
+
+/**
+ * 認識ラベル（{@link EpistemicLabel}）の日本語表示ラベル。
+ */
+export const EPISTEMIC_LABEL_LABELS: Readonly<Record<EpistemicLabel, string>> = {
+  [EpistemicLabel.Fact]: "事実",
+  [EpistemicLabel.Background]: "背景",
+  [EpistemicLabel.Prediction]: "予測",
+  [EpistemicLabel.Disputed]: "諸説あり",
+};
+
+/**
+ * 認識ラベルの選択肢（値と日本語ラベルの組）。
+ */
+export const EPISTEMIC_LABEL_OPTIONS: ReadonlyArray<{ value: EpistemicLabel; label: string }> =
+  Object.values(EpistemicLabel).map((value) => ({
+    value,
+    label: EPISTEMIC_LABEL_LABELS[value],
+  }));
+
+/**
+ * 認識ラベルに対応する意味色タグのクラス（`console.css` の `.tag--*`）。
+ *
+ * 「諸説あり」だけは破線の {@link EpistemicLabel.Disputed} 用スタイルを使い、他は位置づけ側の
+ * 色（原因＝褐色 / 未来＝青緑）に委ねるため呼び出し側で補う。
+ * @param label - 認識ラベル。
+ * @param position - ノードの位置づけ。
+ * @returns 付与する `.tag--*` クラス名。
+ */
+export function epistemicTagClass(label: EpistemicLabel, position: NodePosition): string {
+  if (label === EpistemicLabel.Disputed) return "tag--disputed";
+  if (position === NodePosition.Focal) return "tag--focus";
+  return position === NodePosition.Cause ? "tag--cause" : "tag--future";
+}

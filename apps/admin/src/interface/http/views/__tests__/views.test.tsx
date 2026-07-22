@@ -1,4 +1,6 @@
 import {
+  Category,
+  CausalEdge,
   CausalMap,
   CausalNode,
   Confidence,
@@ -7,13 +9,40 @@ import {
   NodePosition,
   PublishStatus,
   Slug,
+  Weight,
 } from "@clarisse/domain";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { DashboardPage } from "../DashboardPage.tsx";
+import { IssueCreatePage } from "../IssueCreatePage.tsx";
 import { IssueEditorPage } from "../IssueEditorPage.tsx";
 import { IssuesListPage } from "../IssuesListPage.tsx";
-import { issueToInputJson } from "../issueSerialize.ts";
-import { StatusPage } from "../StatusPage.tsx";
+
+const NEW_NODE_IDS = { cause: "new-cause", future: "new-future" };
+const NO_FILTER = { q: "", categoryId: "", status: "" };
+
+function category(): Category {
+  return new Category({
+    id: "c1",
+    slug: new Slug("econ"),
+    name: { en: "Economy", ja: "経済" },
+    colorToken: "cat-econ",
+    status: PublishStatus.Published,
+  });
+}
+
+function node(id: string, position: NodePosition, parentId: string | null = null): CausalNode {
+  return new CausalNode({
+    id,
+    position,
+    title: { en: `title ${id}`, ja: `見出し ${id}` },
+    description: { en: "", ja: "" },
+    confidence: new Confidence(70),
+    label: EpistemicLabel.Fact,
+    parentId,
+    order: 0,
+  });
+}
 
 function sample(): Issue {
   return new Issue({
@@ -26,41 +55,71 @@ function sample(): Issue {
     publishedAt: "2026-07-15T00:00:00Z",
     causalMap: new CausalMap({
       nodes: [
-        new CausalNode({
-          id: "focal",
-          position: NodePosition.Focal,
-          title: { en: "F", ja: "焦点" },
-          description: { en: "", ja: "" },
-          confidence: new Confidence(90),
-          label: EpistemicLabel.Fact,
-          parentId: null,
-          order: 0,
+        node("focal", NodePosition.Focal),
+        node("cause1", NodePosition.Cause),
+        node("cause2", NodePosition.Cause, "cause1"),
+      ],
+      edges: [
+        new CausalEdge({
+          id: "e1",
+          fromNodeId: "cause1",
+          toNodeId: "focal",
+          weight: new Weight(0.9),
         }),
       ],
-      edges: [],
     }),
   });
 }
 
 describe("IssuesListPage", () => {
-  it("正常系: 各 Issue に Edit/Publish の導線と New Issue を出す", () => {
-    const html = renderToStaticMarkup(<IssuesListPage issues={[sample()]} />);
+  it("正常系: 各イシューに編集/配信の導線と追加ボタンを出す", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage issues={[sample()]} total={1} categories={[category()]} filter={NO_FILTER} />,
+    );
     expect(html).toContain("/issues/i1/edit");
     expect(html).toContain('action="/issues/i1/publish"');
     expect(html).toContain("yen-160");
-    expect(html).toContain("PUBLISHED");
+    expect(html).toContain("経済");
     expect(html).toContain("/issues/new");
   });
 
-  it("正常系: 空なら案内文", () => {
-    expect(renderToStaticMarkup(<IssuesListPage issues={[]} />)).toContain(
-      "まだ Issue がありません",
+  it("正常系: 因果マップのノード内訳を副見出しに出す", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage issues={[sample()]} total={1} categories={[]} filter={NO_FILTER} />,
     );
+    expect(html).toContain("原因2・未来0");
+  });
+
+  it("正常系: 絞り込み中は「n / m 件」と条件クリアを出す", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage
+        issues={[]}
+        total={5}
+        categories={[]}
+        filter={{ q: "yen", categoryId: "", status: "" }}
+      />,
+    );
+    expect(html).toContain("0 / 5 件");
+    expect(html).toContain("条件をクリア");
+    expect(html).toContain("条件に一致するイシューがありません");
+  });
+
+  it("正常系: 空なら案内文", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage issues={[]} total={0} categories={[]} filter={NO_FILTER} />,
+    );
+    expect(html).toContain("まだイシューがありません");
   });
 
   it("異常系: flash 文字列は React が自動エスケープする（XSS 対策）", () => {
     const html = renderToStaticMarkup(
-      <IssuesListPage issues={[]} flash={"<script>alert(1)</script>"} />,
+      <IssuesListPage
+        issues={[]}
+        total={0}
+        categories={[]}
+        filter={NO_FILTER}
+        flash={"<script>alert(1)</script>"}
+      />,
     );
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("&lt;script&gt;");
@@ -68,35 +127,127 @@ describe("IssuesListPage", () => {
 });
 
 describe("IssueEditorPage", () => {
-  it("正常系: 作成モードで payload テキストエリアと POST 先を出す", () => {
+  it("正常系: メタタブは構造化フィールドを出し、生 JSON の入力欄を出さない", () => {
     const html = renderToStaticMarkup(
-      <IssueEditorPage mode="create" action="/issues" jsonText="{}" />,
+      <IssueEditorPage
+        issue={sample()}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+      />,
     );
-    expect(html).toContain('action="/issues"');
-    expect(html).toContain('name="payload"');
-    expect(html).toContain("New Issue");
+    expect(html).toContain('action="/issues/i1/meta"');
+    expect(html).toContain('name="titleJa"');
+    expect(html).toContain('name="leadEn"');
+    expect(html).toContain('name="categoryId"');
+    expect(html).not.toContain('name="payload"');
   });
 
-  it("正常系: 編集モードでエラーを表示する", () => {
+  it("正常系: 因果マップタブは原因・注目・未来と追加フォームを出す", () => {
     const html = renderToStaticMarkup(
-      <IssueEditorPage mode="edit" action="/issues/i1" jsonText="{}" error="focal-count" />,
+      <IssueEditorPage
+        issue={sample()}
+        categories={[]}
+        tab="causal"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+      />,
     );
+    expect(html).toContain("原因 — なぜ起きたか");
+    expect(html).toContain("注目 — 見出しノード");
+    expect(html).toContain("未来 — この先");
+    expect(html).toContain('action="/issues/i1/nodes"');
+    expect(html).toContain("new-cause");
+    expect(html).toContain("new-future");
+  });
+
+  it("正常系: ノードを選ぶとインスペクタに編集フォームとエッジを出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[]}
+        tab="causal"
+        selectedNodeId="cause1"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+      />,
+    );
+    expect(html).toContain('action="/issues/i1/nodes/cause1"');
+    expect(html).toContain('action="/issues/i1/nodes/cause1/delete"');
+    expect(html).toContain('action="/issues/i1/edges/e1/delete"');
+    expect(html).toContain("w 0.90");
+  });
+
+  it("正常系: 焦点ノードは削除フォームを出さない", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[]}
+        tab="causal"
+        selectedNodeId="focal"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+      />,
+    );
+    expect(html).not.toContain('action="/issues/i1/nodes/focal/delete"');
+  });
+
+  it("異常系: 失敗理由を alert ロールで表示する", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        error="focal-count"
+      />,
+    );
+    expect(html).toContain('role="alert"');
     expect(html).toContain("focal-count");
   });
 });
 
-describe("StatusPage", () => {
-  it("正常系: 死活バッジと Issues への導線を出す", () => {
-    const html = renderToStaticMarkup(<StatusPage dbOk={true} />);
-    expect(html).toContain("MariaDB");
-    expect(html).toContain("/issues");
+describe("IssueCreatePage", () => {
+  it("正常系: メタ入力と採番済みの焦点ノード ID を hidden で持つ", () => {
+    const html = renderToStaticMarkup(
+      <IssueCreatePage
+        categories={[category()]}
+        values={{
+          id: "i9",
+          focalNodeId: "n9",
+          slug: "",
+          categoryId: "c1",
+          titleEn: "",
+          titleJa: "",
+          leadEn: "",
+          leadJa: "",
+          status: PublishStatus.Draft,
+        }}
+      />,
+    );
+    expect(html).toContain('action="/issues"');
+    expect(html).toContain('name="focalNodeId"');
+    expect(html).toContain('value="n9"');
+    expect(html).toContain("経済");
   });
 });
 
-describe("issueToInputJson", () => {
-  it("正常系: VO を素の値へ戻した入力 JSON を作る", () => {
-    const json = JSON.parse(issueToInputJson(sample()));
-    expect(json.slug).toBe("yen-160");
-    expect(json.causalMap.nodes[0].confidence).toBe(90);
+describe("DashboardPage", () => {
+  it("正常系: 実データの件数と死活バッジ、コンテンツへの導線を出す", () => {
+    const html = renderToStaticMarkup(
+      <DashboardPage
+        issues={[sample()]}
+        categories={[category()]}
+        outletCount={3}
+        regionCount={2}
+        dbOk={true}
+      />,
+    );
+    expect(html).toContain("MariaDB");
+    expect(html).toContain("/issues");
+    expect(html).toContain("イシュー総数");
+    expect(html).toContain("公開状態の内訳");
   });
 });
