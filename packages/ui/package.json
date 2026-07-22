@@ -10,7 +10,8 @@
       "default": "./src/index.ts"
     },
     "./theme.css": "./src/theme/theme.css",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./console.css": "./src/console/console.css"
   },
   "files": [
     "src"
