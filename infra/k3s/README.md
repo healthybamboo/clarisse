@@ -43,7 +43,8 @@ docker save clarisse-admin:latest | sudo k3s ctr images import -
 
 ## 2) Secret は CI が自動作成（人手は PAT の登録だけ）
 deploy ジョブが apply 前に `infra/k3s/provision-secrets.sh <namespace>` を実行し、
-GitHub の secret から **`mariadb-secret` / `ghcr-pull` を冪等 upsert** する（手動 `kubectl create` 不要）。
+GitHub の secret から **`mariadb-secret` / `admin-secret` / `ghcr-pull` を冪等 upsert** する
+（手動 `kubectl create` 不要）。
 
 必要な GitHub secret:
 | secret | スコープ | 誰が入れる | 用途 |
@@ -59,9 +60,15 @@ gh secret set GHCR_PULL_PAT --body '<read:packages 権限の PAT>'   # repo ス�
 （`MARIADB_USER`=clarisse / `MARIADB_DATABASE`=clarisse_admin は既定値。変えたい場合のみ
 `provision-secrets.sh` に env で渡す。GHCR を public 化すれば `GHCR_PULL_PAT` すら不要。）
 
-> 現状 admin は `/health` のみ（D1 publisher 未実装）。起動に Cloudflare 認証は不要なので
-> `admin-secret` / `CLARISSE_PUBLISH_ENV` は注入しない（`base/admin.yaml` のコメント参照）。
-> publisher 実装時に admin-secret も同じ仕組みで provision し、overlay で env/envFrom を有効化する。
+### `admin-secret`（`CLARISSE_SECRET_KEY`）
+admin が AI の API キーを封緘するマスタ鍵。**GitHub secret は不要** — `provision-secrets.sh` が
+初回に `openssl rand -base64 32` で生成し、**2 回目以降は既存の値をそのまま維持**する
+（鍵が変わると DB の暗号文を開けなくなるため上書きしない）。自分で決めた値を使いたいときだけ
+`CLARISSE_SECRET_KEY` を env で渡す。鍵を失うと、admin の設定画面から API キーを登録し直すことになる。
+
+> Cloudflare 認証（`CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`）と `CLARISSE_PUBLISH_ENV` は
+> まだ注入していない（`base/admin.yaml` のコメント参照）。publisher を有効化するときに同じ
+> `admin-secret` へ足す。
 
 ## 3) デプロイ
 - **CI（推奨）**: `deploy-admin.yml` の deploy ジョブ（runner `[self-hosted, k3s]`）が overlay を

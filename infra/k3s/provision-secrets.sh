@@ -3,7 +3,8 @@
 # 値は GitHub の secret（env で注入）から来る。人手の kubectl create は不要。
 #   使い方: provision-secrets.sh <namespace>
 #   要 env: MARIADB_ROOT_PASSWORD, MARIADB_PASSWORD, GHCR_PULL_PAT, GHCR_USER
-#   任意 env: MARIADB_USER(=clarisse), MARIADB_DATABASE(=clarisse_admin)
+#   任意 env: MARIADB_USER(=clarisse), MARIADB_DATABASE(=clarisse_admin),
+#             CLARISSE_SECRET_KEY(未指定なら初回に自動生成し、以降は既存値を維持)
 set -euo pipefail
 
 NS="${1:?usage: provision-secrets.sh <namespace>}"
@@ -35,6 +36,18 @@ MARIADB_DATABASE="${MARIADB_DATABASE:-clarisse_admin}"
   --from-literal=MARIADB_PASSWORD="$MARIADB_PASSWORD" \
   --dry-run=client -o yaml | "${K[@]}" apply -f -
 
+# admin の機密値マスタ鍵（AI の API キーを封緘する）。**既存があれば絶対に上書きしない**
+# （鍵が変わると DB に入っている暗号文を開けなくなるため）。初回だけ生成して固定する。
+EXISTING_SECRET_KEY="$("${K[@]}" -n "$NS" get secret admin-secret -o jsonpath='{.data.CLARISSE_SECRET_KEY}' 2>/dev/null || true)"
+if [ -n "$EXISTING_SECRET_KEY" ]; then
+  SECRET_KEY="$(printf %s "$EXISTING_SECRET_KEY" | base64 -d)"
+else
+  SECRET_KEY="${CLARISSE_SECRET_KEY:-$(openssl rand -base64 32)}"
+fi
+"${K[@]}" -n "$NS" create secret generic admin-secret \
+  --from-literal=CLARISSE_SECRET_KEY="$SECRET_KEY" \
+  --dry-run=client -o yaml | "${K[@]}" apply -f -
+
 # GHCR pull（private イメージ用）。docker-username は owner、password は read:packages の PAT。
 "${K[@]}" -n "$NS" create secret docker-registry ghcr-pull \
   --docker-server=ghcr.io \
@@ -42,4 +55,4 @@ MARIADB_DATABASE="${MARIADB_DATABASE:-clarisse_admin}"
   --docker-password="$GHCR_PULL_PAT" \
   --dry-run=client -o yaml | "${K[@]}" apply -f -
 
-echo "provisioned secrets in namespace '$NS' (mariadb-secret, ghcr-pull)"
+echo "provisioned secrets in namespace '$NS' (mariadb-secret, admin-secret, ghcr-pull)"

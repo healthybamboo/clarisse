@@ -127,18 +127,29 @@ admin の「コンテンツ → ✨ AI で作る」は、主題からイシュ�
 **Anthropic Claude / OpenAI / Google Gemini** に対応し、どれを使うかは admin の「設定 → AI 設定」
 （`/settings/ai`）で選ぶ。
 
-| プロバイダ | 環境変数 |
-|---|---|
-| Anthropic Claude | `ANTHROPIC_API_KEY` |
-| OpenAI | `OPENAI_API_KEY` |
-| Google Gemini | `GEMINI_API_KEY` |
+### API キー
+**キーは AI 設定画面から登録する**（環境変数での受け渡しも残してある）。画面から入れたキーは
+アプリ側で **AES-256-GCM で暗号化**してから編集元（MariaDB の `ai_credentials`）へ書く。**平文は DB に
+入らず、画面にも返さない**（表示は末尾 4 文字のマスクだけ）。
 
-- **鍵を入れたプロバイダだけが選べる。** 1 つも無ければ AI の導線ごと出ない（起動には影響しない）。
-- 選んだプロバイダ／モデルは MariaDB（`ai_settings`）に 1 行だけ保存する。**API キーは DB に保存しない。**
+- 暗号化に使うマスタ鍵は環境変数 **`CLARISSE_SECRET_KEY`**（base64 の 32 バイト）1 つだけ:
+  `openssl rand -base64 32` で作る。**未設定なら画面からの登録を拒否する**（平文では保存しない）。
+- 鍵を入れ替えると既存の行は開けなくなる。設定画面に「マスタ鍵が合わず開けません」と出るので登録し直す。
+- 環境変数で直接渡すこともできる（`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY`）。
+  **同じプロバイダに両方あれば DB の登録が優先**。CI やローカルの使い捨て確認向け。
+
+### 動き方
+- **鍵が入っているプロバイダだけが選べる。** 1 つも無ければ AI の導線ごと出ない（起動には影響しない）。
+- 選んだプロバイダ／モデルは MariaDB（`ai_settings`）に 1 行だけ保存する。
 - 使えるモデルはリポジトリ内のカタログ（`aiModelCatalog.ts`）で持つ。新モデルが出たら 1 行足す。
-- ローカルで試すとき: `ANTHROPIC_API_KEY=… OPENAI_API_KEY=… pnpm --filter clarisse-admin dev`
+- ローカルで試すとき:
+  `CLARISSE_SECRET_KEY=$(openssl rand -base64 32) pnpm --filter clarisse-admin dev`
+  → `/settings/ai` でキーを登録してモデルを選ぶ。
 - 生成物は必ず**下書き**として保存され、そのまま因果マップタブで確認・修正する（人を通さず公開しない）。
 - 同じ主題を別プロバイダで生成し直せば、因果の組み方の違いを見比べられる。
+
+> 現状 admin にログインは無い（k3s の内側で運用）。**認証が入るまでは、admin に到達できる人は
+> 誰でもキーを登録・削除できる**。暗号化が守るのは「DB のダンプやバックアップに平文が残らないこと」。
 
 ## admin のデプロイ（自宅 k3s）
 admin は Cloudflare には載せず、自宅 k3s で運用（MariaDB も同じ namespace）。詳細は `infra/k3s/README.md`。
