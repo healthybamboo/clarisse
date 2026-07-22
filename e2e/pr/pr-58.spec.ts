@@ -83,7 +83,7 @@ test("PR #58: カテゴリを UI で登録でき、編集者表示は消え、�
   await expect(page.getByRole("link", { name: "AI で作る" })).toHaveCount(0);
 
   await page.goto(`${ADMIN}/issues/generate`);
-  // 導線を踏んでも 404 ではなく、理由付きで一覧へ戻す。
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("コンテンツ");
-  await expect(page.getByRole("status")).toContainText("AI 生成は無効です");
+  // 導線を踏んでも 404 ではなく、理由を添えて設定画面（＝直せる場所）へ送る。
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI 設定");
+  await expect(page.getByRole("status")).toContainText("API キーの登録が必要");
 });
