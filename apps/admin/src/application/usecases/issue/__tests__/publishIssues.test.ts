@@ -71,6 +71,9 @@ class FakeIssueRepository implements IssueRepository {
 
 class FakeCategoryRepository implements CategoryRepository {
   constructor(private readonly category: Category | null) {}
+  async findAll(): Promise<Category[]> {
+    return this.category ? [this.category] : [];
+  }
   async findById(): Promise<Category | null> {
     return this.category;
   }

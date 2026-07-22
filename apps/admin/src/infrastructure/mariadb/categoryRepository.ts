@@ -18,6 +18,15 @@ export class MariaDbCategoryRepository implements CategoryRepository {
   ) {}
 
   /**
+   * すべての Category を取得する。
+   * @returns {@link Category} の配列。1 件も無ければ空配列。
+   */
+  async findAll(): Promise<Category[]> {
+    const rows = await this.db.select().from(categories);
+    return rows.map((row) => this.mapper.map(row));
+  }
+
+  /**
    * ID で Category を取得する。
    * @param id - Category の ID。
    * @returns 該当する {@link Category}。存在しなければ `null`。
