@@ -185,7 +185,7 @@ export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
                 aria-label="エッジの重み"
               />
               <button className="btn btn--sm" type="submit">
-                追加
+                エッジを追加
               </button>
             </form>
           )}
