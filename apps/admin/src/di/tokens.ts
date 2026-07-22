@@ -17,8 +17,12 @@ import type { CategoryRepository } from "../application/ports/categoryRepository
 import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
 import type { OutletRepository } from "../application/ports/outletRepository.ts";
+import type { RegionRepository } from "../application/ports/regionRepository.ts";
+import type { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
+import type { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import type { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
+import type { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
@@ -28,6 +32,8 @@ import type { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.
 import type { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
 import type { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
 import type { OutletRowMapper } from "../infrastructure/mariadb/mapper/outletRow.mapper.ts";
+import type { RegionMapper } from "../infrastructure/mariadb/mapper/region.mapper.ts";
+import type { RegionRowMapper } from "../infrastructure/mariadb/mapper/regionRow.mapper.ts";
 
 /**
  * DI トークンのレジストリ（運用系の契約も infra の値も全部ここ）。
@@ -42,6 +48,8 @@ export const TOKENS = {
   ISSUE_MAPPER: Symbol("IssueMapper") as InjectionToken<IssueMapper>,
   ISSUE_ROW_SET_MAPPER: Symbol("IssueRowSetMapper") as InjectionToken<IssueRowSetMapper>,
   ISSUE_INPUT_MAPPER: Symbol("IssueInputMapper") as InjectionToken<IssueInputMapper>,
+  ISSUE_COMMAND_MAPPER: Symbol("IssueCommandMapper") as InjectionToken<IssueCommandMapper>,
+  ISSUE_DRAFT_MAPPER: Symbol("IssueDraftMapper") as InjectionToken<IssueDraftMapper>,
 
   // 共有マスタ Category（publish の閉包検証・投影で使う）。
   CATEGORY_REPOSITORY: Symbol("CategoryRepository") as InjectionToken<CategoryRepository>,
@@ -52,6 +60,12 @@ export const TOKENS = {
   OUTLET_MAPPER: Symbol("OutletMapper") as InjectionToken<OutletMapper>,
   OUTLET_ROW_MAPPER: Symbol("OutletRowMapper") as InjectionToken<OutletRowMapper>,
   OUTLET_INPUT_MAPPER: Symbol("OutletInputMapper") as InjectionToken<OutletInputMapper>,
+
+  // 共有マスタ Region（配信国/地域）: CRUD リポジトリと、行↔ドメイン・コマンド→ドメインのマッパー。
+  REGION_REPOSITORY: Symbol("RegionRepository") as InjectionToken<RegionRepository>,
+  REGION_MAPPER: Symbol("RegionMapper") as InjectionToken<RegionMapper>,
+  REGION_ROW_MAPPER: Symbol("RegionRowMapper") as InjectionToken<RegionRowMapper>,
+  REGION_INPUT_MAPPER: Symbol("RegionInputMapper") as InjectionToken<RegionInputMapper>,
 
   // publish（編集元 → D1）: 配信ポート・投影・wrangler 実行・反映先。
   ISSUE_PUBLISHER: Symbol("IssuePublisher") as InjectionToken<IssuePublisher>,
