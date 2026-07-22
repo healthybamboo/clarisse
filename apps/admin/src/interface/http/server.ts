@@ -6,6 +6,7 @@ import { type HomeRouteDeps, homeRoutes } from "./routes/home.tsx";
 import { type IssueRouteDeps, issuesRoutes } from "./routes/issues.tsx";
 import { type OutletRouteDeps, outletsRoutes } from "./routes/outlets.tsx";
 import { type RegionRouteDeps, regionsRoutes } from "./routes/regions.tsx";
+import { type SettingsRouteDeps, settingsRoutes } from "./routes/settings.tsx";
 
 /**
  * サーバ組み立てに必要な依存（すべて composition root から注入）。
@@ -14,6 +15,7 @@ import { type RegionRouteDeps, regionsRoutes } from "./routes/regions.tsx";
  * @property issues Issue オーサリングのユースケース束。
  * @property outlets Outlet（媒体マスタ）オーサリングのユースケース束。
  * @property regions Region（配信国/地域）オーサリングのユースケース束。
+ * @property settings 設定画面（AI）のユースケース束。
  * @property categories Category（記事カテゴリ）オーサリングのユースケース束。
  */
 export interface ServerDeps {
@@ -22,6 +24,7 @@ export interface ServerDeps {
   issues: IssueRouteDeps;
   outlets: OutletRouteDeps;
   regions: RegionRouteDeps;
+  settings: SettingsRouteDeps;
   categories: CategoryRouteDeps;
 }
 
@@ -40,6 +43,7 @@ export function createServer(deps: ServerDeps): Hono {
   app.route("/", issuesRoutes(deps.issues));
   app.route("/", outletsRoutes(deps.outlets));
   app.route("/", regionsRoutes(deps.regions));
+  app.route("/", settingsRoutes(deps.settings));
   app.route("/", categoriesRoutes(deps.categories));
   return app;
 }

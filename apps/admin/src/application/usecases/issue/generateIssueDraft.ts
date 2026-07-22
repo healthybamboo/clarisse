@@ -2,8 +2,10 @@ import { type Issue, NodePosition, PublishStatus } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
-import type { GeneratedCausalNode, IssueDraftGenerator } from "../../ports/issueDraftGenerator.ts";
+import type { GeneratedCausalNode } from "../../ports/issueDraftGenerator.ts";
+import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
+import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import type { IssueGenerationCommand } from "./issueGenerationCommand.ts";
 import { IssueValidationError } from "./issueValidationError.ts";
 import type { IssueInputMapper } from "./mapper/issueInput.mapper.ts";
@@ -12,8 +14,9 @@ import type { CausalEdgeCommand, CausalNodeCommand } from "./newIssueCommand.ts"
 /**
  * AI が生成した下書きを Issue として保存するユースケース。
  *
- * ポート（{@link IssueDraftGenerator}）は ID を持たない構造だけを返す。ID の採番・親子関係・
- * エッジの向き（原因→注目→未来）はここで組み立て、保存前に {@link Issue.isValid} で検証する。
+ * どのプロバイダ・モデルを使うかは設定（{@link GetAiSettings}）が決め、ここは選ばれた生成器を呼ぶ。
+ * 生成ポートは ID を持たない構造だけを返す。ID の採番・親子関係・エッジの向き（原因→注目→未来）は
+ * ここで組み立て、保存前に {@link Issue.isValid} で検証する。
  * 生成物は必ず**下書き**（{@link PublishStatus.Draft}）にする — 人が見る前に配信対象にしない。
  */
 @injectable()
@@ -21,7 +24,9 @@ export class GenerateIssueDraft {
   constructor(
     @inject(TOKENS.ISSUE_REPOSITORY) private readonly repository: IssueRepository,
     @inject(TOKENS.ISSUE_INPUT_MAPPER) private readonly inputMapper: IssueInputMapper,
-    @inject(TOKENS.ISSUE_DRAFT_GENERATOR) private readonly generator: IssueDraftGenerator,
+    @inject(TOKENS.ISSUE_DRAFT_GENERATOR_REGISTRY)
+    private readonly registry: IssueDraftGeneratorRegistry,
+    @inject(TOKENS.GET_AI_SETTINGS) private readonly settings: GetAiSettings,
     @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
   ) {}
 
@@ -30,10 +35,20 @@ export class GenerateIssueDraft {
    * @param command - interface 層で検証済みの生成条件（{@link IssueGenerationCommand}）。
    * @returns 作成した {@link Issue}（下書き）。
    * @throws {IssueValidationError} 生成物がドメイン不変条件を満たさない場合。
-   * @throws {Error} 生成に失敗した場合、または同じ ID の Issue が既に存在する場合。
+   * @throws {Error} 使えるプロバイダが無い・生成に失敗した・同じ ID の Issue が既に存在する場合。
    */
   async execute(command: IssueGenerationCommand): Promise<Issue> {
-    const draft = await this.generator.generate({
+    const { effective } = await this.settings.execute();
+    if (!effective) {
+      throw new Error("使える AI プロバイダがありません（API キーが未設定です）。");
+    }
+    const generator = this.registry.find(effective.provider);
+    if (!generator) {
+      throw new Error(`AI プロバイダを解決できません: ${effective.provider}`);
+    }
+
+    const draft = await generator.generate({
+      model: effective.model,
       topic: command.topic,
       context: command.context,
       causeCount: command.causeCount,

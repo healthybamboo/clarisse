@@ -11,7 +11,8 @@ function clearPublishEnv(): void {
 /** AI 系の env をまとめて消す。 */
 function clearAiEnv(): void {
   delete process.env.ANTHROPIC_API_KEY;
-  delete process.env.CLARISSE_AI_MODEL;
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
 }
 
 describe("loadConfig", () => {
@@ -42,24 +43,23 @@ describe("loadConfig", () => {
     });
   });
 
-  it("正常系: ANTHROPIC_API_KEY が無ければ anthropic は null になる（AI 無しでも起動できる）", () => {
-    expect(loadConfig().anthropic).toBeNull();
-  });
-
-  it("正常系: ANTHROPIC_API_KEY があれば既定モデルとともに解決する", () => {
-    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
-
-    expect(loadConfig().anthropic).toEqual({
-      apiKey: "sk-ant-test",
-      model: "claude-opus-4-8",
+  it("正常系: AI の鍵が 1 つも無ければ全て null になる（AI 無しでも起動できる）", () => {
+    expect(loadConfig().ai).toEqual({
+      anthropicApiKey: null,
+      openAiApiKey: null,
+      geminiApiKey: null,
     });
   });
 
-  it("正常系: CLARISSE_AI_MODEL で使用モデルを差し替えられる", () => {
-    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
-    process.env.CLARISSE_AI_MODEL = "claude-sonnet-5";
+  it("正常系: 設定済みのプロバイダの鍵だけを解決する", () => {
+    process.env.OPENAI_API_KEY = "sk-openai-test";
+    process.env.GEMINI_API_KEY = "gemini-test";
 
-    expect(loadConfig().anthropic?.model).toBe("claude-sonnet-5");
+    expect(loadConfig().ai).toEqual({
+      anthropicApiKey: null,
+      openAiApiKey: "sk-openai-test",
+      geminiApiKey: "gemini-test",
+    });
   });
 
   it("異常系: publish 設定が一部だけなら例外を投げる", () => {

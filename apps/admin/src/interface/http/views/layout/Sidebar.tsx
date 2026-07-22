@@ -9,6 +9,7 @@ import {
   GlobeIcon,
   OutletIcon,
   ShieldCheckIcon,
+  SparkIcon,
   SpeakerIcon,
   TagIcon,
 } from "./icons.tsx";
@@ -18,7 +19,7 @@ import {
  *
  * 実データを持つ画面だけを列挙する（要確認・自動レビュー・通知は準備中なので現在地を持たない）。
  */
-export type NavKey = "dashboard" | "issues" | "regions" | "outlets" | "categories";
+export type NavKey = "dashboard" | "issues" | "regions" | "outlets" | "categories" | "aiSettings";
 
 /**
  * サイドバーに渡す表示情報。
@@ -126,6 +127,12 @@ export function Sidebar({ current, issueCount }: SidebarProps) {
           on={current === "categories"}
         />
         <div className="grp">設定</div>
+        <NavItem
+          href="/settings/ai"
+          icon={<SparkIcon />}
+          label="AI 設定"
+          on={current === "aiSettings"}
+        />
         <SoonItem icon={<BellIcon />} label="通知" />
         <div className="grp">その他</div>
         <SoonItem icon={<SpeakerIcon />} label="広告" />

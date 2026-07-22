@@ -1,4 +1,5 @@
 import { EpistemicLabel, NodePosition, PublishStatus, RegionCode } from "@clarisse/domain";
+import { AiProvider } from "../../../application/usecases/aiSettings/aiProvider.ts";
 
 // admin UI は日本語運用。言語非依存の domain enum を画面に出すための日本語ラベル表。
 // 表示専用の対応表なので interface 層（ビュー）に置く（ドメインには持ち込まない）。
@@ -106,3 +107,21 @@ export function epistemicTagClass(label: EpistemicLabel, position: NodePosition)
   if (position === NodePosition.Focal) return "tag--focus";
   return position === NodePosition.Cause ? "tag--cause" : "tag--future";
 }
+
+/**
+ * AI プロバイダ（{@link AiProvider}）の日本語表示ラベル。
+ */
+export const AI_PROVIDER_LABELS: Readonly<Record<AiProvider, string>> = {
+  [AiProvider.Anthropic]: "Anthropic Claude",
+  [AiProvider.OpenAI]: "OpenAI",
+  [AiProvider.Gemini]: "Google Gemini",
+};
+
+/**
+ * AI プロバイダの API キーを渡す環境変数名。設定画面で「何を入れれば使えるか」を示すために出す。
+ */
+export const AI_PROVIDER_ENV_KEYS: Readonly<Record<AiProvider, string>> = {
+  [AiProvider.Anthropic]: "ANTHROPIC_API_KEY",
+  [AiProvider.OpenAI]: "OPENAI_API_KEY",
+  [AiProvider.Gemini]: "GEMINI_API_KEY",
+};

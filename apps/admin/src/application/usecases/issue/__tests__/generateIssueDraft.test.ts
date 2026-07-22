@@ -3,6 +3,7 @@ import { EpistemicLabel, NodePosition, PublishStatus } from "@clarisse/domain";
 import { container } from "tsyringe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
+import type { AiSettingsRepository } from "../../../ports/aiSettingsRepository.ts";
 import type { IdGenerator } from "../../../ports/idGenerator.ts";
 import type {
   GeneratedCausalNode,
@@ -10,6 +11,11 @@ import type {
   IssueDraftGenerator,
   IssueDraftRequest,
 } from "../../../ports/issueDraftGenerator.ts";
+import type { IssueDraftGeneratorRegistry } from "../../../ports/issueDraftGeneratorRegistry.ts";
+import { defaultModelFor } from "../../aiSettings/aiModelCatalog.ts";
+import { AiProvider } from "../../aiSettings/aiProvider.ts";
+import type { AiSettings } from "../../aiSettings/aiSettings.ts";
+import { GetAiSettings } from "../../aiSettings/getAiSettings.ts";
 import { GenerateIssueDraft } from "../generateIssueDraft.ts";
 import { IssueInputMapper } from "../mapper/issueInput.mapper.ts";
 import { InMemoryIssueRepository } from "./inMemoryIssueRepository.ts";
@@ -31,6 +37,26 @@ class FakeDraftGenerator implements IssueDraftGenerator {
     this.requests.push(request);
     return this.draft;
   }
+}
+
+/** テスト用の registry。Anthropic だけが使える状態を模す。 */
+class FakeRegistry implements IssueDraftGeneratorRegistry {
+  constructor(private readonly generator: IssueDraftGenerator) {}
+  availableProviders(): AiProvider[] {
+    return [AiProvider.Anthropic];
+  }
+  find(): IssueDraftGenerator {
+    return this.generator;
+  }
+}
+
+/** テスト用の設定リポジトリ fake。保存済み設定なし＝既定へフォールバックする。 */
+class FakeAiSettingsRepository implements AiSettingsRepository {
+  constructor(private readonly stored: AiSettings | null = null) {}
+  async load(): Promise<AiSettings | null> {
+    return this.stored;
+  }
+  async save(): Promise<void> {}
 }
 
 function node(titleEn: string, children: GeneratedCausalNode[] = []): GeneratedCausalNode {
@@ -80,10 +106,21 @@ describe("GenerateIssueDraft", () => {
    * @returns 解決済みのユースケース。
    */
   function build(generated: GeneratedIssueDraft): GenerateIssueDraft {
+    return buildWith(new FakeDraftGenerator(generated));
+  }
+
+  /**
+   * 指定の生成器 fake を挿してユースケースを解決する。
+   * @param generator - 使う生成器 fake。
+   * @returns 解決済みのユースケース。
+   */
+  function buildWith(generator: FakeDraftGenerator): GenerateIssueDraft {
     const c = container.createChildContainer();
     c.register(TOKENS.ISSUE_REPOSITORY, { useValue: repo });
     c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
-    c.register(TOKENS.ISSUE_DRAFT_GENERATOR, { useValue: new FakeDraftGenerator(generated) });
+    c.register(TOKENS.ISSUE_DRAFT_GENERATOR_REGISTRY, { useValue: new FakeRegistry(generator) });
+    c.register(TOKENS.AI_SETTINGS_REPOSITORY, { useValue: new FakeAiSettingsRepository() });
+    c.register(TOKENS.GET_AI_SETTINGS, { useClass: GetAiSettings });
     c.register(TOKENS.ID_GENERATOR, { useValue: new SequentialIdGenerator() });
     return c.resolve(GenerateIssueDraft);
   }
@@ -132,17 +169,12 @@ describe("GenerateIssueDraft", () => {
     expect(issue.isValid()).toBe(true);
   });
 
-  it("正常系: 生成条件をそのままポートへ渡す", async () => {
+  it("正常系: 生成条件と設定のモデルをポートへ渡す", async () => {
     const generator = new FakeDraftGenerator(draft());
-    const c = container.createChildContainer();
-    c.register(TOKENS.ISSUE_REPOSITORY, { useValue: repo });
-    c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
-    c.register(TOKENS.ISSUE_DRAFT_GENERATOR, { useValue: generator });
-    c.register(TOKENS.ID_GENERATOR, { useValue: new SequentialIdGenerator() });
-    await c
-      .resolve(GenerateIssueDraft)
-      .execute({ ...command(), context: "背景あり", causeCount: 4 });
+    await buildWith(generator).execute({ ...command(), context: "背景あり", causeCount: 4 });
     expect(generator.requests[0]).toEqual({
+      // 保存済み設定が無いので、使えるプロバイダの既定モデルへ落ちる。
+      model: defaultModelFor(AiProvider.Anthropic),
       topic: "円が160円を突破",
       context: "背景あり",
       causeCount: 4,

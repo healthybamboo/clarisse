@@ -1,6 +1,8 @@
 import type { Category } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
+import type { AiSettings } from "../../../application/usecases/aiSettings/aiSettings.ts";
 import { FlashMessage } from "./components/FlashMessage.tsx";
+import { AI_PROVIDER_LABELS } from "./domainLabels.ts";
 import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
 
@@ -29,7 +31,7 @@ export interface IssueGenerateFormValues {
  * @param props.values - フォームの初期値（{@link IssueGenerateFormValues}）。
  * @param props.categories - カテゴリ選択肢。
  * @param props.countOptions - 件数セレクトの選択肢。
- * @param props.model - 使用するモデル ID（何が動いているかを画面に出す）。
+ * @param props.settings - 使用するプロバイダとモデル（設定画面で選んだもの）。
  * @param props.error - 直前の失敗理由（任意）。
  * @returns 生成ページの React 要素。
  */
@@ -37,13 +39,13 @@ export function IssueGeneratePage({
   values,
   categories,
   countOptions,
-  model,
+  settings,
   error,
 }: {
   values: IssueGenerateFormValues;
   categories: readonly Category[];
   countOptions: readonly number[];
-  model: string;
+  settings: AiSettings;
   error?: string;
 }) {
   return (
@@ -151,7 +153,9 @@ export function IssueGeneratePage({
               </div>
               <hr className="hr" />
               <div className="field hint">
-                モデル: <code className="mono">{model}</code>
+                {AI_PROVIDER_LABELS[settings.provider]} /{" "}
+                <code className="mono">{settings.model}</code>（<a href="/settings/ai">AI 設定</a>
+                で変更）
                 <br />
                 生成には十数秒〜1 分ほどかかる。送信後はこのまま待つ。
               </div>

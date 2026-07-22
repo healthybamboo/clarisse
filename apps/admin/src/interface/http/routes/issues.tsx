@@ -1,6 +1,7 @@
 import { PublishStatus } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { Hono } from "hono";
+import type { GetAiSettings } from "../../../application/usecases/aiSettings/getAiSettings.ts";
 import type { GetCategories } from "../../../application/usecases/category/getCategories.ts";
 import type { CreateIssueDraft } from "../../../application/usecases/issue/createIssueDraft.ts";
 import type { DeleteCausalEdge } from "../../../application/usecases/issue/deleteCausalEdge.ts";
@@ -60,11 +61,11 @@ export interface IssueRouteDeps {
 /**
  * AI 生成の導線が要求する依存。
  * @property generateIssueDraft 主題から下書きを生成するユースケース。
- * @property model 使用するモデル ID（画面に出す）。
+ * @property getAiSettings 使用するプロバイダ・モデルの解決（画面に出す）。
  */
 export interface IssueAiDeps {
   generateIssueDraft: GenerateIssueDraft;
-  model: string;
+  getAiSettings: GetAiSettings;
 }
 
 /** 一覧画面の外枠（パンくず・現在地）。 */
@@ -208,14 +209,20 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
   router.get("/issues/generate", async (c) => {
     const ai = deps.ai;
     if (!ai) return c.redirect("/issues?flash=AI 生成は無効です（ANTHROPIC_API_KEY 未設定）");
-    const categories = await deps.getCategories.execute();
+    const [categories, settings] = await Promise.all([
+      deps.getCategories.execute(),
+      ai.getAiSettings.execute(),
+    ]);
+    if (!settings.effective) {
+      return c.redirect("/settings/ai?flash=生成に使うモデルを選んでください");
+    }
     return c.html(
       renderPage(
         generatePage,
         <IssueGeneratePage
           categories={categories}
           countOptions={NODE_COUNT_OPTIONS}
-          model={ai.model}
+          settings={settings.effective}
           values={{
             id: crypto.randomUUID(),
             categoryId: categories[0]?.id ?? "",
@@ -238,14 +245,20 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       const issue = await ai.generateIssueDraft.execute(command);
       return c.redirect(`/issues/${issue.id}/edit?tab=causal&flash=AI が下書きを生成しました`);
     } catch (error) {
-      const categories = await deps.getCategories.execute();
+      const [categories, settings] = await Promise.all([
+        deps.getCategories.execute(),
+        ai.getAiSettings.execute(),
+      ]);
+      if (!settings.effective) {
+        return c.redirect("/settings/ai?flash=生成に使うモデルを選んでください");
+      }
       return c.html(
         renderPage(
           generatePage,
           <IssueGeneratePage
             categories={categories}
             countOptions={NODE_COUNT_OPTIONS}
-            model={ai.model}
+            settings={settings.effective}
             values={{
               id: String(body.id ?? ""),
               categoryId: String(body.categoryId ?? ""),

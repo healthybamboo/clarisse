@@ -7,12 +7,14 @@ import type { I18nText } from "@clarisse/i18n";
 
 /**
  * AI に渡す生成条件。
+ * @property model - 使用するモデル ID（設定画面で選んだもの。プロバイダは呼び出す実装が決まる）。
  * @property topic - 生成したいイシューの主題（日本語 or 英語の自由文）。
  * @property context - 補足情報（既知の事実・参照したい観点）。無ければ `null`。
  * @property causeCount - 生成したい最上位の原因ノード数の目安。
  * @property futureCount - 生成したい最上位の未来ノード数の目安。
  */
 export interface IssueDraftRequest {
+  model: string;
   topic: string;
   context: string | null;
   causeCount: number;
