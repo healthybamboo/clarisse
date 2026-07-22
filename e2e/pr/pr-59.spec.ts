@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import mysql from "mysql2/promise";
 
-// PR #58（追加分）: AI プロバイダを 3 社から選べる設定画面と、API キーの登録（暗号化して DB 保存）。
+// PR #59: API キーを設定画面から登録し、暗号化して編集元(MariaDB) に保存する。
 // 「キーを登録 → 使えるようになる → 削除 → 使えなくなる」の一周と、DB に平文が入らないことを通す。
 // 実際の生成（外部 API を叩く）はここでは通せない。鍵を入れて手で確認する（PR 本文参照）。
 
@@ -43,7 +43,7 @@ test.afterAll(async () => {
   }
 });
 
-test("PR #58: API キーを画面から登録すると AI が使えるようになり、削除すると戻る", async ({
+test("PR #59: API キーを画面から登録すると AI が使えるようになり、削除すると戻る", async ({
   page,
 }) => {
   // ── サイドバーの「設定」に AI 設定が並ぶ ──
@@ -131,7 +131,7 @@ test("PR #58: API キーを画面から登録すると AI が使えるように�
   await expect(page.getByRole("link", { name: "AI で作る" })).toHaveCount(0);
 });
 
-test("PR #58: 短すぎるキーは保存せず、理由を返す", async ({ page }) => {
+test("PR #59: 短すぎるキーは保存せず、理由を返す", async ({ page }) => {
   await page.goto(`${ADMIN}/settings/ai`);
   const geminiField = page.locator(".panel", { hasText: "API キー" }).locator(".field", {
     hasText: "Google Gemini",
