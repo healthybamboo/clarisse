@@ -28,8 +28,13 @@ export interface NodeInspectorProps {
  */
 export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
   const isFocal = node.position === NodePosition.Focal;
+  // reader は焦点ノードの子から原因/未来ツリーを組み立てるので、最上位のノードは焦点にぶら下げる。
+  // 同じ位置づけの他ノードを親にすると入れ子（子ノード）になる。
   const parentCandidates = issue.causalMap.nodes.filter(
-    (n) => n.position === node.position && n.id !== node.id && n.parentId !== node.id,
+    (n) =>
+      n.id !== node.id &&
+      n.parentId !== node.id &&
+      (n.position === NodePosition.Focal || n.position === node.position),
   );
   const outgoing = issue.causalMap.edges.filter((edge) => edge.fromNodeId === node.id);
   const edgeTargets = issue.causalMap.nodes.filter(
@@ -128,14 +133,18 @@ export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
               defaultValue={node.parentId ?? ""}
               disabled={isFocal}
             >
-              <option value="">（なし・この階層の最上位）</option>
+              <option value="">（未指定・注目ノードにぶら下げる）</option>
               {parentCandidates.map((candidate) => (
                 <option key={candidate.id} value={candidate.id}>
-                  {t(candidate.title, "ja")}
+                  {candidate.position === NodePosition.Focal
+                    ? `注目 · ${t(candidate.title, "ja")}`
+                    : t(candidate.title, "ja")}
                 </option>
               ))}
             </select>
-            <div className="hint">同じ位置づけのノードだけを親にできる（入れ子表示になる）。</div>
+            <div className="hint">
+              注目ノードを親にすると最上位、同じ位置づけのノードを親にすると入れ子になる。
+            </div>
           </div>
 
           <button className="btn btn--primary" type="submit">

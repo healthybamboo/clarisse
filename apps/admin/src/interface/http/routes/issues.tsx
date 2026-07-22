@@ -314,9 +314,10 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       await deps.publishIssues.execute(id);
       return c.redirect(`/issues?flash=配信キャッシュへ publish しました: ${id}`);
     } catch (error) {
-      return c.redirect(
-        `/issues?flash=publish に失敗しました: ${formatError(error).split("\n")[0]}`,
-      );
+      // publish の失敗理由（wrangler の stderr = SQL エラー等）は改行の後ろに入る。1 行目だけ拾うと
+      // 「Command failed」しか出ず原因が分からないので、改行を畳んで全文を渡す。
+      const reason = formatError(error).replace(/\s+/g, " ").trim();
+      return c.redirect(`/issues?flash=publish に失敗しました: ${reason}`);
     }
   });
 

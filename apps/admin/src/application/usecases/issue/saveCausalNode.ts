@@ -1,4 +1,4 @@
-import type { Issue } from "@clarisse/domain";
+import { type Issue, NodePosition } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
@@ -10,8 +10,10 @@ import type { CausalNodeCommand } from "./newIssueCommand.ts";
 /**
  * 因果マップのノードを 1 件 upsert する（同じ ID があれば置換、無ければ追加）。
  *
- * 追加時の表示順は同じ位置づけの末尾に付ける。焦点ノードがちょうど 1 つ・DAG といった構造の
- * 不変条件は保存前に {@link Issue.isValid} で検証する（違反なら保存しない）。
+ * 追加時の表示順は同じ位置づけの末尾に付ける。親を指定しない原因/未来ノードは**焦点ノードに
+ * ぶら下げる**（reader は焦点ノードの子から原因ツリー/未来ツリーを組み立てるため、親なしのまま
+ * だと配信しても描画されない）。焦点ノードがちょうど 1 つ・DAG といった構造の不変条件は保存前に
+ * {@link Issue.isValid} で検証する（違反なら保存しない）。
  */
 @injectable()
 export class SaveCausalNode {
@@ -37,10 +39,11 @@ export class SaveCausalNode {
     const command = this.commandMapper.map(current);
     const existingIndex = command.causalMap.nodes.findIndex((n) => n.id === node.id);
     const nodes = [...command.causalMap.nodes];
+    const parentId = node.parentId ?? this.focalParentFor(nodes, node);
     if (existingIndex >= 0) {
-      nodes[existingIndex] = { ...node, order: nodes[existingIndex].order };
+      nodes[existingIndex] = { ...node, parentId, order: nodes[existingIndex].order };
     } else {
-      nodes.push({ ...node, order: this.nextOrder(nodes, node) });
+      nodes.push({ ...node, parentId, order: this.nextOrder(nodes, node) });
     }
 
     const updated = this.inputMapper.map({
@@ -52,6 +55,23 @@ export class SaveCausalNode {
     }
     await this.repository.save(updated);
     return updated;
+  }
+
+  /**
+   * 親を指定しない原因/未来ノードがぶら下がるべき焦点ノードの ID を求める。
+   *
+   * reader は焦点ノードの子から原因ツリー/未来ツリーを組み立てるので、最上位の原因/未来は
+   * 焦点ノードを親に持つ必要がある。焦点ノード自身と、焦点ノードが無いマップは `null` のまま返す。
+   * @param nodes - 既存のノード群。
+   * @param node - 保存するノード。
+   * @returns ぶら下げ先のノード ID。無ければ `null`。
+   */
+  private focalParentFor(
+    nodes: readonly CausalNodeCommand[],
+    node: CausalNodeCommand,
+  ): string | null {
+    if (node.position === NodePosition.Focal) return null;
+    return nodes.find((n) => n.position === NodePosition.Focal && n.id !== node.id)?.id ?? null;
   }
 
   /**

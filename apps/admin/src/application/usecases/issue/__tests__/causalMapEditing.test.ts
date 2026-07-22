@@ -110,6 +110,19 @@ describe("因果マップの部分編集ユースケース", () => {
       expect(causes.map((n) => n.order)).toEqual([0, 1]);
     });
 
+    it("正常系: 親を指定しない原因/未来は焦点ノードにぶら下げる（reader が描画できる形にする）", async () => {
+      await seed();
+      const issue = await saveNode.execute("i1", causeNode("c1"));
+      expect(issue.causalMap.nodes.find((n) => n.id === "c1")?.parentId).toBe("focal");
+    });
+
+    it("正常系: 親を明示したら入れ子のままにする", async () => {
+      await seed();
+      await saveNode.execute("i1", causeNode("c1"));
+      const issue = await saveNode.execute("i1", causeNode("c2", "c1"));
+      expect(issue.causalMap.nodes.find((n) => n.id === "c2")?.parentId).toBe("c1");
+    });
+
     it("正常系: 既存 ID なら置換し、表示順は維持する", async () => {
       await seed();
       await saveNode.execute("i1", causeNode("c1"));
@@ -141,7 +154,8 @@ describe("因果マップの部分編集ユースケース", () => {
       await saveNode.execute("i1", causeNode("c2", "c1"));
       const issue = await deleteNode.execute("i1", "c1");
       expect(issue.causalMap.nodes.map((n) => n.id)).toEqual(["focal", "c2"]);
-      expect(issue.causalMap.nodes.find((n) => n.id === "c2")?.parentId).toBeNull();
+      // c1 は焦点ノードにぶら下がっていたので、その子 c2 も焦点ノード直下へ繰り上がる。
+      expect(issue.causalMap.nodes.find((n) => n.id === "c2")?.parentId).toBe("focal");
     });
 
     it("正常系: 接続していたエッジも一緒に落とす", async () => {
