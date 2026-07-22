@@ -1,39 +1,68 @@
-import { execSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import mysql from "mysql2/promise";
 
 // PR #57: admin をコンソール UI へ刷新し、Issue エディタを生 JSON から構造化フォームへ置き換えた。
 // 「下書き作成 → 因果マップにノード追加 → インスペクタで編集 → エッジ追加 → ノード削除 → メタ保存」
 // を実際に操作して確認する（動画に残る）。あわせてリージョン追加とサイドバーの現在地も見る。
 
 const ADMIN = "http://localhost:8787";
-// 再実行での slug 衝突を避けるため一意化。afterAll で片付ける。
+// 再実行での衝突を避けるため一意化。afterAll で片付ける。
 const STAMP = Date.now();
 const ISSUE_SLUG = `pr57-issue-${STAMP}`;
+const CATEGORY_ID = "cat-pr57";
+const REGION_NAME_JA = "PR57 国際";
 
 /**
- * MariaDB から今回のテストが作った行を消す。
- * @param sql - 実行する SQL。
+ * 編集元（MariaDB）へ接続する。CI ではサービスコンテナ、ローカルでは docker compose の 3307。
+ * @returns 接続済みのコネクション。
  */
-function runSql(sql: string): void {
-  try {
-    execSync(
-      `docker exec clarisse-mariadb mariadb -uclarisse -pclarisse clarisse_admin -e ${JSON.stringify(sql)}`,
-      { stdio: "ignore" },
-    );
-  } catch {
-    // ローカルで docker が無い等は無視（証票が主目的）。
-  }
+async function connect() {
+  return mysql.createConnection({
+    host: process.env.MARIADB_HOST ?? "127.0.0.1",
+    port: Number(process.env.MARIADB_PORT ?? 3307),
+    user: process.env.MARIADB_USER ?? "clarisse",
+    password: process.env.MARIADB_PASSWORD ?? "clarisse",
+    database: process.env.MARIADB_DATABASE ?? "clarisse_admin",
+  });
 }
 
-test.afterAll(() => {
-  runSql(
-    `SET @m = (SELECT id FROM causal_maps cm JOIN issues i ON i.id = cm.topic_id WHERE i.slug = '${ISSUE_SLUG}');
-     DELETE FROM causal_edges WHERE causal_map_id = @m;
-     DELETE FROM causal_nodes WHERE causal_map_id = @m;
-     DELETE FROM causal_maps WHERE id = @m;
-     DELETE FROM issues WHERE slug = '${ISSUE_SLUG}';
-     DELETE FROM regions WHERE name LIKE '%PR57%';`,
-  );
+// イシューはカテゴリを必ず参照するので、空の DB でも回るよう先に 1 件用意する。
+test.beforeAll(async () => {
+  const conn = await connect();
+  try {
+    await conn.query(
+      `INSERT INTO categories (id, slug, name, color_token, publish_status)
+       VALUES (?, ?, ?, ?, 'PUBLISHED')
+       ON DUPLICATE KEY UPDATE publish_status = VALUES(publish_status)`,
+      [CATEGORY_ID, "econ-pr57", JSON.stringify({ en: "Economy", ja: "経済" }), "--cat-econ"],
+    );
+  } finally {
+    await conn.end();
+  }
+});
+
+test.afterAll(async () => {
+  const conn = await connect();
+  try {
+    const [rows] = await conn.query<mysql.RowDataPacket[]>(
+      "SELECT cm.id AS mapId FROM causal_maps cm JOIN issues i ON i.id = cm.topic_id WHERE i.slug = ?",
+      [ISSUE_SLUG],
+    );
+    const mapId = rows[0]?.mapId as string | undefined;
+    // 因果ノードは parent_id が自己参照 FK。入れ子の一括 DELETE 用に FK チェックを一時的に外す。
+    await conn.query("SET FOREIGN_KEY_CHECKS = 0");
+    if (mapId) {
+      await conn.query("DELETE FROM causal_edges WHERE causal_map_id = ?", [mapId]);
+      await conn.query("DELETE FROM causal_nodes WHERE causal_map_id = ?", [mapId]);
+      await conn.query("DELETE FROM causal_maps WHERE id = ?", [mapId]);
+    }
+    await conn.query("DELETE FROM issues WHERE slug = ?", [ISSUE_SLUG]);
+    await conn.query("DELETE FROM regions WHERE name LIKE ?", [`%${REGION_NAME_JA}%`]);
+    await conn.query("DELETE FROM categories WHERE id = ?", [CATEGORY_ID]);
+    await conn.query("SET FOREIGN_KEY_CHECKS = 1");
+  } finally {
+    await conn.end();
+  }
 });
 
 test("PR #57: コンソール UI で下書きを作り、因果マップを構造化フォームで編集できる", async ({
@@ -126,8 +155,8 @@ test("PR #57: コンソール UI で下書きを作り、因果マップを構�
   await page.getByRole("link", { name: "リージョンを追加" }).click();
   await page.selectOption('select[name="code"]', "INTL");
   await page.fill('input[name="nameEn"]', "PR57 International");
-  await page.fill('input[name="nameJa"]', "PR57 国際");
+  await page.fill('input[name="nameJa"]', REGION_NAME_JA);
   await page.click('button[type="submit"]');
   await expect(page.getByRole("status")).toContainText("作成しました: INTL");
-  await expect(page.locator("tr", { hasText: "PR57 国際" })).toBeVisible();
+  await expect(page.locator("tr", { hasText: REGION_NAME_JA })).toBeVisible();
 });
