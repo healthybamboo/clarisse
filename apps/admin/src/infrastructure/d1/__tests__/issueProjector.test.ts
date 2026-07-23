@@ -100,6 +100,29 @@ describe("IssueProjector.publishStatements", () => {
     expect(focalAt).toBeLessThan(causeAt);
   });
 
+  it("正常系: ヒーロー画像 URL を p_topic と v_topic_card の両方に書く", () => {
+    const url = "https://pub-x.r2.dev/hero/i1/abc.jpg";
+    const withHero = new Issue({
+      id: "i1",
+      slug: new Slug("yen-160"),
+      categoryId: "c1",
+      title: { en: "Yen 160", ja: "円160円" },
+      lead: { en: "", ja: "" },
+      status: PublishStatus.Published,
+      publishedAt: "2026-07-15T00:00:00Z",
+      heroImageUrl: url,
+      causalMap: new CausalMap({
+        nodes: [node("focal", NodePosition.Focal, null)],
+        edges: [],
+      }),
+    });
+    const rendered = projector.publishStatements(withHero, category).map(renderStatement);
+    const topic = rendered.find((s) => s.includes("INSERT INTO p_topic")) ?? "";
+    const card = rendered.find((s) => s.includes("INSERT INTO v_topic_card")) ?? "";
+    expect(topic).toContain(url);
+    expect(card).toContain(url);
+  });
+
   it("正常系: v_topic_card にカテゴリ名と代表確率を焼き込む", () => {
     const statements = projector.publishStatements(issue(), category);
     const card = statements[statements.length - 1] ?? { sql: "", params: [] };

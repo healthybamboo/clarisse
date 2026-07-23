@@ -33,7 +33,10 @@ const hasChain = hero.leadCauseConfidence !== null || hero.leadFutureConfidence 
         <div class={styles.chain}>
           {hero.leadCauseConfidence !== null && (
             <span class={`${styles.cnode} ${styles.cause}`}>
-              <i>{causeLabel} · {hero.leadCauseConfidence}%</i>
+              <i>{causeLabel}</i>
+              <span class={styles.bar}>
+                <span class={styles.fill} style={`width:${hero.leadCauseConfidence}%`} />
+              </span>
             </span>
           )}
           {hero.leadCauseConfidence !== null && hero.leadFutureConfidence !== null && (
@@ -41,7 +44,10 @@ const hasChain = hero.leadCauseConfidence !== null || hero.leadFutureConfidence 
           )}
           {hero.leadFutureConfidence !== null && (
             <span class={`${styles.cnode} ${styles.future}`}>
-              <i>{futureLabel} · {hero.leadFutureConfidence}%</i>
+              <i>{futureLabel}</i>
+              <span class={styles.bar}>
+                <span class={styles.fill} style={`width:${hero.leadFutureConfidence}%`} />
+              </span>
             </span>
           )}
         </div>

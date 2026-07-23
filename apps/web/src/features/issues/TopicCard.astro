@@ -20,8 +20,22 @@ const breakingLabel = t({ en: "BREAKING", ja: "速報" }, locale);
   <span class={styles.kick}>{card.categoryName}</span>
   <h3 class={styles.title}>{card.title}</h3>
   <div class={styles.meta}>
-    {card.leadCauseConfidence !== null && <span>{causeLabel} {card.leadCauseConfidence}%</span>}
-    {card.leadFutureConfidence !== null && <span>{futureLabel} {card.leadFutureConfidence}%</span>}
+    {card.leadCauseConfidence !== null && (
+      <span class={styles.gauge}>
+        {causeLabel}
+        <span class={styles.bar}>
+          <span class={`${styles.fill} ${styles.cause}`} style={`width:${card.leadCauseConfidence}%`} />
+        </span>
+      </span>
+    )}
+    {card.leadFutureConfidence !== null && (
+      <span class={styles.gauge}>
+        {futureLabel}
+        <span class={styles.bar}>
+          <span class={`${styles.fill} ${styles.future}`} style={`width:${card.leadFutureConfidence}%`} />
+        </span>
+      </span>
+    )}
     {card.isBreaking && <span class={styles.breaking}>{breakingLabel}</span>}
   </div>
 </a>
