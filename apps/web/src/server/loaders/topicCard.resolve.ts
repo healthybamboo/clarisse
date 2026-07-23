@@ -18,6 +18,7 @@ export function resolveTopicCard(row: schema.VTopicCardRow, locale: Locale): Top
     categoryId: row.categoryId,
     categoryName: t(row.categoryName, locale),
     categoryColorToken: row.categoryColorToken,
+    heroImageUrl: row.heroImageUrl,
     leadCauseConfidence: row.leadCauseConfidence,
     leadFutureConfidence: row.leadFutureConfidence,
     isBreaking: row.isBreaking === 1,

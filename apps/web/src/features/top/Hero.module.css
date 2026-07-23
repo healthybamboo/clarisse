@@ -127,3 +127,17 @@
   font-weight: 500;
   text-decoration: none;
 }
+
+/* ヒーロー画像: 主役ボックスの上辺・左右いっぱいに敷く（padding をはみ出して bleed）。 */
+.img {
+  display: block;
+  width: calc(100% + 60px);
+  height: 220px;
+  margin: -30px -30px 20px;
+  object-fit: cover;
+}
+@media (max-width: 720px) {
+  .img {
+    height: 170px;
+  }
+}

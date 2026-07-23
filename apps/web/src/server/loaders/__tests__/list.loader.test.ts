@@ -16,6 +16,7 @@ function row(
     categoryId,
     categoryName: JSON.stringify({ en: categoryName, ja: categoryName }),
     categoryColorToken: "--cat-econ",
+    heroImageUrl: null,
     leadCauseConfidence: 70,
     leadFutureConfidence: null,
     isBreaking: 0,
