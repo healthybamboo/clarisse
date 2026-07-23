@@ -5,4 +5,5 @@ export * from "./confidence";
 export * from "./epistemicLabel";
 export * from "./issue";
 export * from "./nodePosition";
+export * from "./source";
 export * from "./weight";

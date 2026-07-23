@@ -3,5 +3,6 @@
 export * from "./invalidConfidenceError";
 export * from "./invalidPositionValueError";
 export * from "./invalidSlugError";
+export * from "./invalidSourceError";
 export * from "./invalidValueError";
 export * from "./invalidWeightError";
