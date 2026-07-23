@@ -29,6 +29,7 @@ function makeIssue(status: PublishStatus): Issue {
     lead: { en: "", ja: "" },
     status,
     publishedAt: "2026-07-15T00:00:00Z",
+    heroImageUrl: null,
     causalMap: new CausalMap({
       nodes: [
         new CausalNode({

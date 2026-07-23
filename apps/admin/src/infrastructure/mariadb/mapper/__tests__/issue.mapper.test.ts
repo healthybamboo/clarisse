@@ -13,6 +13,7 @@ const issueRow: IssueRow = {
   lead: '{"en":"lead","ja":"リード"}',
   publishStatus: PublishStatus.Draft,
   publishedAt: null,
+  heroImageUrl: null,
   editorNote: "internal memo",
   createdAt: "2026-07-15 00:00:00",
   updatedAt: "2026-07-15 00:00:00",

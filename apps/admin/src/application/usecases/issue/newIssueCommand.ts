@@ -49,6 +49,7 @@ export interface CausalEdgeCommand {
  * @property lead - リード文（{@link I18nText}）。
  * @property status - 公開状態（{@link PublishStatus}）。
  * @property publishedAt - 公開時刻（ISO 8601 UTC）。未公開なら `null`。
+ * @property heroImageUrl - ヒーロー画像の公開 URL。未設定なら `null`。
  * @property causalMap - 因果マップ（ノード/エッジのコマンド）。
  */
 export interface NewIssueCommand {
@@ -59,6 +60,7 @@ export interface NewIssueCommand {
   lead: I18nText;
   status: PublishStatus;
   publishedAt: string | null;
+  heroImageUrl: string | null;
   causalMap: {
     nodes: CausalNodeCommand[];
     edges: CausalEdgeCommand[];

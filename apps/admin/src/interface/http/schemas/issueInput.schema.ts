@@ -39,6 +39,7 @@ export const NewIssueInputSchema = z.object({
   lead: I18nInput,
   status: z.nativeEnum(PublishStatus),
   publishedAt: z.string().nullable(),
+  heroImageUrl: z.string().nullable(),
   causalMap: z.object({
     nodes: z.array(CausalNodeInput),
     edges: z.array(CausalEdgeInput),

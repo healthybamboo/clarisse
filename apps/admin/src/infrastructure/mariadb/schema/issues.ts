@@ -20,6 +20,7 @@ export const issues = mysqlTable(
     lead: text("lead").notNull(),
     publishStatus: varchar("publish_status", { length: 16 }).$type<PublishStatus>().notNull(),
     publishedAt: varchar("published_at", { length: 32 }),
+    heroImageUrl: varchar("hero_image_url", { length: 1024 }),
     editorNote: text("editor_note"),
     createdAt: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow().onUpdateNow().notNull(),

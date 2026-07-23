@@ -4,7 +4,7 @@ import { TopicInsertMapper } from "../topicInsert.mapper";
 
 const mapper = new TopicInsertMapper();
 
-function issue(): Issue {
+function issue(heroImageUrl: string | null = null): Issue {
   return new Issue({
     id: "i1",
     slug: new Slug("yen-160"),
@@ -13,6 +13,7 @@ function issue(): Issue {
     lead: { en: "lead", ja: "リード" },
     status: PublishStatus.Published,
     publishedAt: "2026-07-15T00:00:00Z",
+    heroImageUrl,
     causalMap: new CausalMap({ nodes: [], edges: [] }),
   });
 }
@@ -26,9 +27,15 @@ describe("TopicInsertMapper (Issue → p_topic 挿入行)", () => {
       categoryId: "c1",
       title: '{"en":"Yen 160","ja":"円160円"}',
       lead: '{"en":"lead","ja":"リード"}',
+      heroImageUrl: null,
       publishedAt: "2026-07-15T00:00:00Z",
     });
     expect("publishStatus" in row).toBe(false);
     expect("status" in row).toBe(false);
+  });
+
+  it("正常系: ヒーロー画像の公開 URL をそのまま p_topic に写す", () => {
+    const url = "https://img.clarisse.example/hero/i1.jpg";
+    expect(mapper.map(issue(url)).heroImageUrl).toBe(url);
   });
 });

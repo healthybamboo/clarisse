@@ -36,6 +36,7 @@ function issue(nodes: CausalNode[]): Issue {
     lead: { en: "", ja: "" },
     status: PublishStatus.Published,
     publishedAt: "2026-07-15T00:00:00Z",
+    heroImageUrl: null,
     causalMap: new CausalMap({ nodes, edges: [] }),
   });
 }

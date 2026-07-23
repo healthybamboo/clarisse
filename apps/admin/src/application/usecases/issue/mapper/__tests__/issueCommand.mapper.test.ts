@@ -23,6 +23,7 @@ function sample(): Issue {
     lead: { en: "lead", ja: "リード" },
     status: PublishStatus.Published,
     publishedAt: "2026-07-15T00:00:00Z",
+    heroImageUrl: null,
     causalMap: new CausalMap({
       nodes: [
         new CausalNode({

@@ -36,6 +36,7 @@ export class IssueMapper implements Mapper<IssueRowSet, Issue> {
       lead: parseI18n(rows.issue.lead) ?? EMPTY,
       status: rows.issue.publishStatus,
       publishedAt: rows.issue.publishedAt,
+      heroImageUrl: rows.issue.heroImageUrl,
       causalMap: new CausalMap({
         nodes: rows.nodes.map((n) => this.toNode(n)),
         edges: rows.edges.map((e) => this.toEdge(e)),

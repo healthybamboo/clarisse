@@ -30,6 +30,7 @@ export class IssueDraftMapper implements DualMapper<IssueMetaCommand, string, Ne
       lead: meta.lead,
       status: meta.status,
       publishedAt: meta.publishedAt,
+      heroImageUrl: null,
       causalMap: {
         nodes: [
           {

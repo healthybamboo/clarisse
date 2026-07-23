@@ -53,6 +53,7 @@ function sample(): Issue {
     lead: { en: "lead", ja: "リード" },
     status: PublishStatus.Published,
     publishedAt: "2026-07-15T00:00:00Z",
+    heroImageUrl: null,
     causalMap: new CausalMap({
       nodes: [
         node("focal", NodePosition.Focal),
@@ -135,6 +136,7 @@ describe("IssueEditorPage", () => {
         tab="meta"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        canUploadImage={false}
       />,
     );
     expect(html).toContain('action="/issues/i1/meta"');
@@ -142,6 +144,38 @@ describe("IssueEditorPage", () => {
     expect(html).toContain('name="leadEn"');
     expect(html).toContain('name="categoryId"');
     expect(html).not.toContain('name="payload"');
+  });
+
+  it("正常系: メタタブは R2 設定済みならヒーロー画像の入稿フォームを出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        canUploadImage={true}
+      />,
+    );
+    expect(html).toContain("ヒーロー画像");
+    expect(html).toContain("multipart/form-data");
+    expect(html).toContain('action="/issues/i1/hero"');
+    expect(html).toContain('type="file"');
+  });
+
+  it("正常系: R2 未設定なら入稿フォームを出さず理由を出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        canUploadImage={false}
+      />,
+    );
+    expect(html).toContain("R2");
+    expect(html).not.toContain("multipart/form-data");
   });
 
   it("正常系: 因果マップタブは原因・注目・未来と追加フォームを出す", () => {
@@ -152,6 +186,7 @@ describe("IssueEditorPage", () => {
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        canUploadImage={false}
       />,
     );
     expect(html).toContain("原因 — なぜ起きたか");
@@ -171,6 +206,7 @@ describe("IssueEditorPage", () => {
         selectedNodeId="cause1"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        canUploadImage={false}
       />,
     );
     expect(html).toContain('action="/issues/i1/nodes/cause1"');
@@ -188,6 +224,7 @@ describe("IssueEditorPage", () => {
         selectedNodeId="cause1"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        canUploadImage={false}
       />,
     );
     // CSS だけのタブ（ラジオ + パネル）。JS なしで切り替えるためのラジオがある。
@@ -212,6 +249,7 @@ describe("IssueEditorPage", () => {
         selectedNodeId="focal"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        canUploadImage={false}
       />,
     );
     expect(html).not.toContain('action="/issues/i1/nodes/focal/delete"');
@@ -225,6 +263,7 @@ describe("IssueEditorPage", () => {
         tab="meta"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        canUploadImage={false}
         error="focal-count"
       />,
     );

@@ -23,6 +23,8 @@ export class Issue extends EntityBase {
   readonly status: PublishStatus;
   /** 公開時刻（ISO 8601 UTC）。未公開なら `null`。 */
   readonly publishedAt: string | null;
+  /** ヒーロー画像の公開 URL（Cloudflare R2）。未設定なら `null`。 */
+  readonly heroImageUrl: string | null;
   /** 内包する因果マップ（{@link CausalMap}）。 */
   readonly causalMap: CausalMap;
 
@@ -35,6 +37,7 @@ export class Issue extends EntityBase {
    * @param params.lead - リード文（{@link I18nText}）。
    * @param params.status - 公開状態（{@link PublishStatus}）。
    * @param params.publishedAt - 公開時刻（ISO 8601 UTC）。未公開なら `null`。
+   * @param params.heroImageUrl - ヒーロー画像の公開 URL。未設定なら `null`。
    * @param params.causalMap - 内包する因果マップ（{@link CausalMap}）。
    */
   constructor(params: {
@@ -45,6 +48,7 @@ export class Issue extends EntityBase {
     lead: I18nText;
     status: PublishStatus;
     publishedAt: string | null;
+    heroImageUrl: string | null;
     causalMap: CausalMap;
   }) {
     super(params.id);
@@ -54,6 +58,7 @@ export class Issue extends EntityBase {
     this.lead = params.lead;
     this.status = params.status;
     this.publishedAt = params.publishedAt;
+    this.heroImageUrl = params.heroImageUrl;
     this.causalMap = params.causalMap;
   }
 

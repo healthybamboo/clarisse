@@ -77,6 +77,7 @@ const SAMPLE: NewIssueCommand = {
   ),
   status: PublishStatus.Published,
   publishedAt: "2026-07-16T00:00:00Z",
+  heroImageUrl: null,
   causalMap: {
     nodes: [
       node(

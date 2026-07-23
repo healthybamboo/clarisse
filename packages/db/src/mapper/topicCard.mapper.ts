@@ -23,6 +23,7 @@ export class TopicCardMapper implements DualMapper<Issue, Category, VTopicCardIn
       categoryId: category.id,
       categoryName: packI18n(category.name),
       categoryColorToken: category.colorToken,
+      heroImageUrl: issue.heroImageUrl,
       leadCauseConfidence: this.leadConfidence(issue, NodePosition.Cause),
       leadFutureConfidence: this.leadConfidence(issue, NodePosition.Future),
       isBreaking: 0,
