@@ -10,10 +10,51 @@ import type { IssueMetaCommand } from "../../../application/usecases/issue/issue
 import type {
   CausalEdgeCommand,
   CausalNodeCommand,
+  SourceCommand,
 } from "../../../application/usecases/issue/newIssueCommand.ts";
 
 /** 空文字を `null` として扱う（未入力の日時・親 ID をそのまま通さないため）。 */
 const emptyToNull = (value: string): string | null => (value.trim() === "" ? null : value);
+
+/** 出典スロットの走査上限（AI 生成の多数の出典 ＋ 予備 1 行を取りこぼさない十分な数）。 */
+const MAX_SOURCE_SLOTS = 30;
+
+/**
+ * フォーム値を文字列として読む（`parseBody` は `string | File` を返すため）。
+ * @param body - `parseBody()` の戻り。
+ * @param key - フィールド名。
+ * @returns 文字列値。無ければ空文字。
+ */
+function formValue(body: Record<string, string | File>, key: string): string {
+  const value = body[key];
+  return typeof value === "string" ? value : "";
+}
+
+/**
+ * ノードフォームの出典スロット（`source{i}Outlet` などの平坦フィールド）を出典コマンドへ畳む。
+ *
+ * クライアント JS を出さないため、出典は固定名のスロットで受ける。URL のある行だけを採用し、
+ * 残り（媒体・見出し・要点）の妥当性は VO `Source.of()`（ユースケース側）に委ねる。
+ * @param body - `parseBody()` の戻り（`source0Outlet`/`source0Url`/… を含む）。
+ * @returns 入力された出典コマンド（{@link SourceCommand}）の配列。URL が空の行は捨てる。
+ */
+export function parseSourceCommands(body: Record<string, string | File>): SourceCommand[] {
+  const sources: SourceCommand[] = [];
+  for (let i = 0; i < MAX_SOURCE_SLOTS; i += 1) {
+    const url = formValue(body, `source${i}Url`).trim();
+    if (url === "") continue;
+    sources.push({
+      outlet: formValue(body, `source${i}Outlet`).trim(),
+      title: formValue(body, `source${i}Title`).trim(),
+      url,
+      note: {
+        en: formValue(body, `source${i}NoteEn`).trim(),
+        ja: formValue(body, `source${i}NoteJa`).trim(),
+      },
+    });
+  }
+  return sources;
+}
 
 /**
  * Issue メタ（作成・メタタブ更新の両方）の HTTP 入力スキーマ。

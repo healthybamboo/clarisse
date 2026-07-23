@@ -171,6 +171,59 @@ export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
             </div>
           </div>
 
+          <div className="field">
+            <label htmlFor="source0Url">出典（この主張の根拠になる記事）</label>
+            <div className="hint">
+              URL のある行だけ保存する。媒体・見出し・要点（英語）は必須。AI 生成時は自動で埋まる。
+            </div>
+            {[...node.sources, undefined].map((source, index) => (
+              <fieldset
+                key={source ? source.url : "new-source-slot"}
+                style={{
+                  border: "1px solid var(--hairline)",
+                  borderRadius: "8px",
+                  padding: "8px",
+                  margin: "0 0 8px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "6px",
+                }}
+              >
+                <input
+                  className="input"
+                  name={`source${index}Outlet`}
+                  placeholder="媒体名（例: Reuters / 日経）"
+                  defaultValue={source?.outlet ?? ""}
+                />
+                <input
+                  className="input"
+                  id={index === 0 ? "source0Url" : undefined}
+                  name={`source${index}Url`}
+                  placeholder="https://… 記事の URL"
+                  defaultValue={source?.url ?? ""}
+                />
+                <input
+                  className="input"
+                  name={`source${index}Title`}
+                  placeholder="記事見出し"
+                  defaultValue={source?.title ?? ""}
+                />
+                <input
+                  className="input"
+                  name={`source${index}NoteJa`}
+                  placeholder="要点（日本語）"
+                  defaultValue={source?.note.ja ?? ""}
+                />
+                <input
+                  className="input"
+                  name={`source${index}NoteEn`}
+                  placeholder="Note in English"
+                  defaultValue={source?.note.en ?? ""}
+                />
+              </fieldset>
+            ))}
+          </div>
+
           <button className="btn btn--primary" type="submit">
             ノードを保存
           </button>

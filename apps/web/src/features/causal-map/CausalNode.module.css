@@ -99,3 +99,54 @@
   height: var(--stroke, 2px);
   background: var(--line);
 }
+
+/* 出典（ディープリサーチで見つけた実在記事）。控えめな引用リストで出す。 */
+.sources {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sourceLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.sourceOutlet {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sourceTitle {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sourceLink:hover .sourceTitle {
+  text-decoration: underline;
+}
+
+.sourceNote {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
