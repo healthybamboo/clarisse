@@ -76,6 +76,15 @@ export interface IssueAiDeps {
 const LIST_PAGE = { title: "コンテンツ", nav: "issues", crumbs: <b>コンテンツ</b> } as const;
 
 /**
+ * フォーム値（`string | File`）を文字列として読む。
+ * @param value - `parseBody()` の値。
+ * @returns 文字列。未指定・ファイルなら空文字。
+ */
+function asString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+/**
  * クエリ文字列の `tab` を既知のタブへ解決する。
  * @param value - `?tab=` の値。
  * @returns 既知なら該当タブ、それ以外は `meta`。
@@ -385,7 +394,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
   router.post("/issues/:id/edges", async (c) => {
     const id = c.req.param("id");
     const body = await c.req.parseBody();
-    const from = String(body.fromNodeId ?? "");
+    const from = asString(body.fromNodeId);
     try {
       const edge = CausalEdgeInputSchema.parse(body);
       await deps.saveCausalEdge.execute(id, edge);
@@ -402,9 +411,11 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
 
   router.post("/issues/:id/edges/:edgeId/delete", async (c) => {
     const id = c.req.param("id");
+    const body = await c.req.parseBody();
+    const from = asString(body.fromNodeId);
     try {
       await deps.deleteCausalEdge.execute(id, c.req.param("edgeId"));
-      return c.redirect(`/issues/${id}/edit?tab=causal&flash=エッジを外しました`);
+      return c.redirect(`/issues/${id}/edit?tab=causal&node=${from}&flash=エッジを外しました`);
     } catch (error) {
       const { html } = await renderEditor(id, { tab: "causal", error: formatError(error) });
       return c.html(html, 400);

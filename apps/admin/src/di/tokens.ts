@@ -11,7 +11,7 @@ import type {
   TopicCardMapper,
   TopicInsertMapper,
 } from "@clarisse/db";
-import type { D1Target, WranglerD1Publisher } from "@clarisse/db/node";
+import type { D1HttpPublisher, D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import type { InjectionToken } from "tsyringe";
 import type { AiCredentialRepository } from "../application/ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../application/ports/aiSettingsRepository.ts";
@@ -35,6 +35,7 @@ import type { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/gene
 import type { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import type { AiConfig } from "../infrastructure/config/types.ts";
 import type { SecretBox } from "../infrastructure/crypto/secretBox.ts";
+import type { D1StatementSink } from "../infrastructure/d1/d1StatementSink.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
@@ -115,7 +116,10 @@ export const TOKENS = {
   // publish（編集元 → D1）: 配信ポート・投影・wrangler 実行・反映先。
   ISSUE_PUBLISHER: Symbol("IssuePublisher") as InjectionToken<IssuePublisher>,
   ISSUE_PROJECTOR: Symbol("IssueProjector") as InjectionToken<IssueProjector>,
+  // SQL 文列を D1 へ流す口（実行手段）。ローカルは wrangler、remote は REST API に切り替わる。
+  D1_STATEMENT_SINK: Symbol("D1StatementSink") as InjectionToken<D1StatementSink>,
   WRANGLER_D1_PUBLISHER: Symbol("WranglerD1Publisher") as InjectionToken<WranglerD1Publisher>,
+  D1_HTTP_PUBLISHER: Symbol("D1HttpPublisher") as InjectionToken<D1HttpPublisher>,
   D1_TARGET: Symbol("D1Target") as InjectionToken<D1Target>,
 
   // 投影に使う @clarisse/db マッパー（DI で解決）。

@@ -21,14 +21,18 @@ export interface MariaDbConfig {
  *
  * 値は environment スコープの vars/secrets（k3s の env）から解決し、prod/staging を分離する。
  * publisher（ドメイン配信）の実装は別スコープのため、本設定は「解決できる」だけで未消費でよい。
- * @property env publish 対象環境。wrangler の `--env` に渡す（`production` / `staging`）。
+ * remote publish は wrangler を使わず D1 の REST API（`/query`）を直接叩くので、データベースの
+ * **UUID**（名前ではない）も要る。`env` は将来の使い分け・表示のために残す。
+ * @property env publish 対象環境（`production` / `staging`）。
  * @property accountId Cloudflare アカウント ID（機密でない。Variables 由来）。
  * @property apiToken Cloudflare API トークン（機密。Secrets 由来）。
+ * @property databaseId 反映先 D1 データベースの UUID（REST API に渡す。Variables 由来）。
  */
 export interface CloudflarePublishConfig {
   env: "production" | "staging";
   accountId: string;
   apiToken: string;
+  databaseId: string;
 }
 
 /**
@@ -73,7 +77,8 @@ export interface SecretConfig {
  * admin 全体の設定。
  * @property port HTTP サーバのポート。
  * @property mariadb MariaDB 接続設定。
- * @property cloudflare D1 publish 用の Cloudflare 設定。未設定（ローカル publish）なら `null`。
+ * @property cloudflare D1 の REST API で remote publish するための Cloudflare 設定。未設定（ローカル
+ *   wrangler publish）なら `null`。
  * @property d1 publish 先 D1 と wrangler 実行設定。
  * @property ai AI オーサリング支援の API キー（env フォールバック）。
  * @property secret DB に置く機密値のマスタ鍵。

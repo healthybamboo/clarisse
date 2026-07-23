@@ -5,7 +5,6 @@ import {
   epistemicTagClass,
   NODE_POSITION_LABELS,
 } from "../domainLabels.ts";
-import styles from "../ui.module.css";
 import { NodeInspector } from "./NodeInspector.tsx";
 
 /**
@@ -99,9 +98,9 @@ function NodeList({
   const rows = childrenOf(nodes, parentId);
   if (rows.length === 0) return null;
   return (
-    <div className={`nlist${parentId === null ? "" : ` ${styles.subList}`}`}>
+    <div className={`nlist${parentId === null ? "" : " sub"}`}>
       {rows.map((node) => (
-        <div key={node.id}>
+        <div className="nrow" key={node.id}>
           <NodeCard
             issue={issue}
             node={node}
@@ -220,7 +219,7 @@ export function CausalTab({ issue, selectedNodeId, newNodeIds, newEdgeId }: Caus
           >
             <div className="nb">
               <div className="rt">{t(focal.title, "ja")}</div>
-              <div className="meta mono">role: focus · マップの根</div>
+              <div className="meta">原因と未来が集まる、このイシューの中心</div>
             </div>
             <span className="tag tag--focus">注目</span>
           </a>

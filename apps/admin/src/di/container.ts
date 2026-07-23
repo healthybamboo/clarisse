@@ -12,7 +12,7 @@ import {
   TopicCardMapper,
   TopicInsertMapper,
 } from "@clarisse/db";
-import { type D1Target, WranglerD1Publisher } from "@clarisse/db/node";
+import { D1HttpPublisher, type D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import { type DependencyContainer, container as rootContainer } from "tsyringe";
 import { DeleteAiCredential } from "../application/usecases/aiSettings/deleteAiCredential.ts";
 import { GetAiSettings } from "../application/usecases/aiSettings/getAiSettings.ts";
@@ -28,9 +28,11 @@ import { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generated
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
+import { HttpD1StatementSink } from "../infrastructure/d1/httpD1StatementSink.ts";
 import { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
 import { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
+import { WranglerD1StatementSink } from "../infrastructure/d1/wranglerD1StatementSink.ts";
 import { MariaDbAiCredentialRepository } from "../infrastructure/mariadb/aiCredentialRepository.ts";
 import { MariaDbAiSettingsRepository } from "../infrastructure/mariadb/aiSettingsRepository.ts";
 import { MariaDbCategoryRepository } from "../infrastructure/mariadb/categoryRepository.ts";
@@ -67,13 +69,28 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.MARIA_DB, { useValue: createMariaDb(pool) });
   c.register(TOKENS.SERVER_PORT, { useValue: cfg.port });
 
-  const d1Target: D1Target = {
-    databaseName: cfg.d1.databaseName,
-    mode: cfg.cloudflare ? "remote" : "local",
-    env: cfg.cloudflare?.env,
-    cwd: cfg.d1.wranglerCwd ?? undefined,
-  };
-  c.register(TOKENS.D1_TARGET, { useValue: d1Target });
+  // publish の実行手段は環境で分ける。remote（Cloudflare 認証あり）は wrangler を使わず D1 の
+  // REST API を叩く（Pod の PATH に wrangler が無くても確実に届く）。ローカルは wrangler の
+  // `--local` で web の .wrangler/state（miniflare）に書く。
+  if (cfg.cloudflare) {
+    c.register(TOKENS.D1_HTTP_PUBLISHER, {
+      useValue: new D1HttpPublisher({
+        accountId: cfg.cloudflare.accountId,
+        databaseId: cfg.cloudflare.databaseId,
+        apiToken: cfg.cloudflare.apiToken,
+      }),
+    });
+    c.register(TOKENS.D1_STATEMENT_SINK, { useClass: HttpD1StatementSink });
+  } else {
+    const d1Target: D1Target = {
+      databaseName: cfg.d1.databaseName,
+      mode: "local",
+      cwd: cfg.d1.wranglerCwd ?? undefined,
+    };
+    c.register(TOKENS.D1_TARGET, { useValue: d1Target });
+    c.register(TOKENS.WRANGLER_D1_PUBLISHER, { useClass: WranglerD1Publisher });
+    c.register(TOKENS.D1_STATEMENT_SINK, { useClass: WranglerD1StatementSink });
+  }
 
   // 運用系ポート → アダプタ
   c.register(TOKENS.HEALTH_PROBE, { useClass: MariaDbHealthProbe });
@@ -112,8 +129,7 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.OUTLET_REPOSITORY, { useClass: MariaDbOutletRepository });
   c.register(TOKENS.REGION_REPOSITORY, { useClass: MariaDbRegionRepository });
 
-  // publish（編集元 → D1）
-  c.register(TOKENS.WRANGLER_D1_PUBLISHER, { useClass: WranglerD1Publisher });
+  // publish（編集元 → D1）。実行手段（D1_STATEMENT_SINK）は上で環境ごとに配線済み。
   c.register(TOKENS.ISSUE_PROJECTOR, { useClass: IssueProjector });
   c.register(TOKENS.ISSUE_PUBLISHER, { useClass: D1IssuePublisher });
 

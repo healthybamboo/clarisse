@@ -16,6 +16,8 @@ const EnvSchema = z
     CLARISSE_PUBLISH_ENV: z.enum(["production", "staging"]).optional(),
     CLOUDFLARE_ACCOUNT_ID: z.string().min(1).optional(),
     CLOUDFLARE_API_TOKEN: z.string().min(1).optional(),
+    // remote publish は D1 の REST API を叩くので、データベースの UUID も要る（名前ではない）。
+    CLOUDFLARE_D1_DATABASE_ID: z.string().min(1).optional(),
     // publish 先 D1（wrangler）。ローカルは web の wrangler.toml/.wrangler/state を使うため cwd を渡す。
     CLARISSE_D1_DATABASE: z.string().default("clarisse"),
     CLARISSE_WRANGLER_CWD: z.string().optional(),
@@ -39,12 +41,13 @@ const EnvSchema = z
       env.CLARISSE_PUBLISH_ENV,
       env.CLOUDFLARE_ACCOUNT_ID,
       env.CLOUDFLARE_API_TOKEN,
+      env.CLOUDFLARE_D1_DATABASE_ID,
     ].filter(Boolean).length;
-    if (present !== 0 && present !== 3) {
+    if (present !== 0 && present !== 4) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message:
-          "CLARISSE_PUBLISH_ENV / CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN must be set together (all or none).",
+          "CLARISSE_PUBLISH_ENV / CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN / CLOUDFLARE_D1_DATABASE_ID must be set together (all or none).",
       });
     }
   });
@@ -53,8 +56,9 @@ const EnvSchema = z
  * process.env を検証して admin 設定へ組み立てる。
  *
  * Cloudflare publish 設定（`CLARISSE_PUBLISH_ENV` / `CLOUDFLARE_ACCOUNT_ID` /
- * `CLOUDFLARE_API_TOKEN`）は 3 つ揃っていれば解決し、1 つも無ければ `cloudflare: null`
- * （環境セットアップのみ）。一部だけの設定は誤設定として `ZodError` で落とす。
+ * `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_D1_DATABASE_ID`）は 4 つ揃っていれば remote publish
+ * （D1 REST API）を有効にし、1 つも無ければ `cloudflare: null`（ローカル wrangler publish）。
+ * 一部だけの設定は誤設定として `ZodError` で落とす。
  * @returns 解決済みの {@link AdminConfig}。
  * @throws {z.ZodError} 環境変数が不正・publish 設定が部分的な場合（起動時に落とす）。
  */
@@ -70,11 +74,15 @@ export function loadConfig(): AdminConfig {
       database: env.MARIADB_DATABASE,
     },
     cloudflare:
-      env.CLARISSE_PUBLISH_ENV && env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN
+      env.CLARISSE_PUBLISH_ENV &&
+      env.CLOUDFLARE_ACCOUNT_ID &&
+      env.CLOUDFLARE_API_TOKEN &&
+      env.CLOUDFLARE_D1_DATABASE_ID
         ? {
             env: env.CLARISSE_PUBLISH_ENV,
             accountId: env.CLOUDFLARE_ACCOUNT_ID,
             apiToken: env.CLOUDFLARE_API_TOKEN,
+            databaseId: env.CLOUDFLARE_D1_DATABASE_ID,
           }
         : null,
     d1: {

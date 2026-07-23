@@ -66,9 +66,20 @@ admin が AI の API キーを封緘するマスタ鍵。**GitHub secret は不�
 （鍵が変わると DB の暗号文を開けなくなるため上書きしない）。自分で決めた値を使いたいときだけ
 `CLARISSE_SECRET_KEY` を env で渡す。鍵を失うと、admin の設定画面から API キーを登録し直すことになる。
 
-> Cloudflare 認証（`CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`）と `CLARISSE_PUBLISH_ENV` は
-> まだ注入していない（`base/admin.yaml` のコメント参照）。publisher を有効化するときに同じ
-> `admin-secret` へ足す。
+### `admin-publish-secret`（D1 publish：admin → reader の配信キャッシュ）
+admin の「配信キャッシュへ publish」は、remote では **Cloudflare D1 の REST API** を直接叩く
+（wrangler バイナリに依存しない）。`provision-secrets.sh` は下の 4 つが**揃ったときだけ**
+`admin-publish-secret` を作り、admin はそれを `envFrom`（`optional: true`）で受けて remote publish になる。
+1 つでも欠ければ secret を作らず、admin は local publish のフォールバックのまま起動する。
+
+| 値 | スコープ | 用途 |
+|---|---|---|
+| `CLARISSE_PUBLISH_ENV` | deploy ジョブが環境名から自動設定 | production / staging の区別 |
+| `vars.CLOUDFLARE_ACCOUNT_ID` | environment | Cloudflare アカウント ID（reader と共用） |
+| `vars.CLOUDFLARE_D1_DATABASE_ID` | environment | 配信先 D1 の UUID（reader と共用） |
+| `secrets.CLOUDFLARE_API_TOKEN` | environment | D1:Edit 権限の API トークン（reader と共用） |
+
+いずれも reader のデプロイで既に使っている値なので、admin 用に追加登録するものは無い。
 
 ## 3) デプロイ
 - **CI（推奨）**: `deploy-admin.yml` の deploy ジョブ（runner `[self-hosted, k3s]`）が overlay を

@@ -86,6 +86,11 @@ jobs:
           MARIADB_PASSWORD: ${{ secrets.MARIADB_PASSWORD }}
           GHCR_PULL_PAT: ${{ secrets.GHCR_PULL_PAT }}
           GHCR_USER: ${{ github.repository_owner }}
+          # D1 publish 認証（4 つ揃えば remote publish 有効。欠ければ local publish のまま）。
+          CLARISSE_PUBLISH_ENV: staging
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_D1_DATABASE_ID: ${{ vars.CLOUDFLARE_D1_DATABASE_ID }}
         run: bash infra/k3s/provision-secrets.sh clarisse-stg
 
       - name: Apply overlay and roll out (staging)
@@ -115,6 +120,11 @@ jobs:
           MARIADB_PASSWORD: ${{ secrets.MARIADB_PASSWORD }}
           GHCR_PULL_PAT: ${{ secrets.GHCR_PULL_PAT }}
           GHCR_USER: ${{ github.repository_owner }}
+          # D1 publish 認証（4 つ揃えば remote publish 有効。欠ければ local publish のまま）。
+          CLARISSE_PUBLISH_ENV: production
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_D1_DATABASE_ID: ${{ vars.CLOUDFLARE_D1_DATABASE_ID }}
         run: bash infra/k3s/provision-secrets.sh clarisse
 
       - name: Apply overlay and roll out (production)

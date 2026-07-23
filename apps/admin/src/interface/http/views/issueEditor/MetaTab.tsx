@@ -133,7 +133,7 @@ export function MetaTab({ issue, categories }: { issue: Issue; categories: reado
                 disabled
               />
               <div className="hint">
-                role = focus のノードはちょうど 1 つ。「因果マップ」タブで編集する。
+                注目ノードはイシューにちょうど 1 つ。「因果マップ」タブで編集する。
               </div>
             </div>
           </div>

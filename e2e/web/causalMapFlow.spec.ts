@@ -119,8 +119,11 @@ async function addNode(page: Page, spec: NodeSpec): Promise<void> {
   await page.getByRole("button", { name: `＋ ${spec.position}を追加` }).click();
   await expect(inspector).toContainText("ノード詳細");
 
-  await inspector.locator('input[name="titleEn"]').fill(spec.en);
+  // 見出しは日本語・英語を CSS タブで切り替える。既定は日本語タブ。
   await inspector.locator('input[name="titleJa"]').fill(spec.ja);
+  await inspector.locator(".langtabs-tab--en").click();
+  await inspector.locator('input[name="titleEn"]').fill(spec.en);
+  await inspector.locator(".langtabs-tab--ja").click();
   await inspector.locator('select[name="label"]').selectOption(spec.label);
   await inspector.locator('input[name="confidence"]').fill(String(spec.confidence));
   if (spec.parentJa) {

@@ -5,6 +5,9 @@
 #   要 env: MARIADB_ROOT_PASSWORD, MARIADB_PASSWORD, GHCR_PULL_PAT, GHCR_USER
 #   任意 env: MARIADB_USER(=clarisse), MARIADB_DATABASE(=clarisse_admin),
 #             CLARISSE_SECRET_KEY(未指定なら初回に自動生成し、以降は既存値を維持)
+#   任意 env（D1 publish。4 つ揃ったときだけ admin-publish-secret を作る＝remote publish 有効）:
+#     CLARISSE_PUBLISH_ENV(production|staging), CLOUDFLARE_ACCOUNT_ID,
+#     CLOUDFLARE_API_TOKEN, CLOUDFLARE_D1_DATABASE_ID
 set -euo pipefail
 
 NS="${1:?usage: provision-secrets.sh <namespace>}"
@@ -55,4 +58,17 @@ fi
   --docker-password="$GHCR_PULL_PAT" \
   --dry-run=client -o yaml | "${K[@]}" apply -f -
 
-echo "provisioned secrets in namespace '$NS' (mariadb-secret, admin-secret, ghcr-pull)"
+# D1 publish 認証（admin → D1 REST API）。4 つ揃ったときだけ作る（admin の config は all-or-none で、
+# 半端だと起動時に落ちるため）。1 つでも欠ければ作らず、admin は local publish のフォールバックになる。
+if [ -n "${CLARISSE_PUBLISH_ENV:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] &&
+  [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_D1_DATABASE_ID:-}" ]; then
+  "${K[@]}" -n "$NS" create secret generic admin-publish-secret \
+    --from-literal=CLARISSE_PUBLISH_ENV="$CLARISSE_PUBLISH_ENV" \
+    --from-literal=CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT_ID" \
+    --from-literal=CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_TOKEN" \
+    --from-literal=CLOUDFLARE_D1_DATABASE_ID="$CLOUDFLARE_D1_DATABASE_ID" \
+    --dry-run=client -o yaml | "${K[@]}" apply -f -
+  echo "provisioned secrets in namespace '$NS' (mariadb-secret, admin-secret, admin-publish-secret, ghcr-pull)"
+else
+  echo "provisioned secrets in namespace '$NS' (mariadb-secret, admin-secret, ghcr-pull); D1 publish creds not set → local publish"
+fi
