@@ -6,6 +6,7 @@ function clearPublishEnv(): void {
   delete process.env.CLARISSE_PUBLISH_ENV;
   delete process.env.CLOUDFLARE_ACCOUNT_ID;
   delete process.env.CLOUDFLARE_API_TOKEN;
+  delete process.env.CLOUDFLARE_D1_DATABASE_ID;
 }
 
 /** AI 系の env をまとめて消す。 */
@@ -31,15 +32,17 @@ describe("loadConfig", () => {
     expect(loadConfig().cloudflare).toBeNull();
   });
 
-  it("正常系: publish 系 3 つが揃えば cloudflare を解決する", () => {
+  it("正常系: publish 系 4 つが揃えば cloudflare を解決する", () => {
     process.env.CLARISSE_PUBLISH_ENV = "staging";
     process.env.CLOUDFLARE_ACCOUNT_ID = "acc-123";
     process.env.CLOUDFLARE_API_TOKEN = "tok-456";
+    process.env.CLOUDFLARE_D1_DATABASE_ID = "db-789";
 
     expect(loadConfig().cloudflare).toEqual({
       env: "staging",
       accountId: "acc-123",
       apiToken: "tok-456",
+      databaseId: "db-789",
     });
   });
 
@@ -64,7 +67,7 @@ describe("loadConfig", () => {
 
   it("異常系: publish 設定が一部だけなら例外を投げる", () => {
     process.env.CLARISSE_PUBLISH_ENV = "production";
-    // account id / api token を欠いた誤設定。
+    // account id / api token / database id を欠いた誤設定。
     expect(() => loadConfig()).toThrow();
   });
 });
