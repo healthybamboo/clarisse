@@ -11,8 +11,9 @@ test.describe("日本語ブラウザ（Accept-Language: ja）", () => {
   test("PR #61: 日本からのアクセスは既定で日本語になる", async ({ page }) => {
     await page.goto(`${WEB}/`);
     // ?lang を付けなくても Accept-Language: ja で日本語に解決される。
+    // 公開データの有無に依存しない、常に出る UI 文言（ダーク切替）で言語を確認する。
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-    await expect(page.getByRole("heading", { name: "いま追うべき出来事" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /ダーク/ })).toBeVisible();
   });
 });
 
@@ -38,7 +39,7 @@ test.describe("英語ブラウザ（Accept-Language: en）", () => {
     // cookie に記憶されるので、?lang を付けずに別ページへ遷移しても日本語のまま。
     await page.goto(`${WEB}/`);
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-    await expect(page.getByRole("heading", { name: "いま追うべき出来事" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /ダーク/ })).toBeVisible();
   });
 });
 
