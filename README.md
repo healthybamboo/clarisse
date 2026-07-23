@@ -161,5 +161,11 @@ admin は Cloudflare には載せず、自宅 k3s で運用（MariaDB も同じ 
   environment secret として登録済み。
 - イメージは GHCR（`ghcr.io/healthybamboo/clarisse-admin`、arm64 を含む multi-arch）。
 
-> D1 への publish（admin → D1）は publisher 実装時に有効化する。現状 admin は編集元 MariaDB の
-> 死活表示（`/` と `/health`）のみで、起動に Cloudflare 認証は不要。
+### D1 への publish（admin → D1）
+admin の「配信キャッシュへ publish」は編集元(MariaDB) の Issue を D1 に反映する。実行手段は環境で分かれる:
+- **ローカル / e2e**: wrangler の `--local` で web の `.wrangler/state`（miniflare の SQLite）へ書く。
+- **staging / production**: wrangler を使わず **Cloudflare D1 の REST API**（`/query`）を直接叩く
+  （Pod に wrangler バイナリが無くても届く）。`CLARISSE_PUBLISH_ENV` / `CLOUDFLARE_ACCOUNT_ID` /
+  `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_D1_DATABASE_ID` の 4 つが揃うと remote publish が有効になる
+  （k3s では `admin-publish-secret` として provision。`infra/k3s/README.md` 参照）。1 つでも欠ければ
+  local publish にフォールバックする。

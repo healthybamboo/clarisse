@@ -36,16 +36,16 @@ spec:
               value: mariadb
             - name: MARIADB_PORT
               value: "3306"
-            # publisher 実装時に有効化（CLARISSE_PUBLISH_ENV + CLOUDFLARE_* を 3 つ揃える）:
-            # - name: CLARISSE_PUBLISH_ENV
-            #   value: production   # staging overlay では staging
           envFrom:
             - secretRef:
                 name: mariadb-secret # MARIADB_USER / MARIADB_PASSWORD / MARIADB_DATABASE
             - secretRef:
                 name: admin-secret # CLARISSE_SECRET_KEY（AI の API キーを封緘するマスタ鍵）
-            # publisher 実装時は CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID を
-            # admin-secret に足す（provision-secrets.sh）。
+            # D1 publish 認証（admin → D1 REST API）。provision-secrets.sh が 4 値揃ったときだけ作る。
+            # optional=true なので未作成でも起動でき、その場合 admin は local publish になる。
+            - secretRef:
+                name: admin-publish-secret # CLARISSE_PUBLISH_ENV / CLOUDFLARE_ACCOUNT_ID / _API_TOKEN / _D1_DATABASE_ID
+                optional: true
           readinessProbe:
             httpGet:
               path: /health
