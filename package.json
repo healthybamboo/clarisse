@@ -25,6 +25,7 @@
     "e2e:pr": "bash e2e/scripts/prVerify.sh",
     "agents": "apm compile --target claude,agents",
     "cf:init": "node infra/cloudflare/init.mjs",
+    "cf:r2-init": "node infra/cloudflare/r2-init.mjs",
     "deploy:staging": "pnpm --filter clarisse-web deploy:staging",
     "deploy:production": "pnpm --filter clarisse-web deploy:production"
   },

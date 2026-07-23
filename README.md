@@ -170,9 +170,12 @@ admin の「コンテンツ → ✨ AI で作る」は、主題からイシュ�
 | `R2_SECRET_ACCESS_KEY` | Secrets | R2 シークレットアクセスキー |
 | `R2_PUBLIC_BASE_URL` | Variables | 公開配信の基底 URL（公開バケット/カスタムドメイン） |
 
-- **セットアップ（Cloudflare 側・手動）**: R2 でバケットを作り、**Public Development URL か
-  カスタムドメイン**で公開にする → その URL を `R2_PUBLIC_BASE_URL` に。R2 の **API トークン
-  （Object Read & Write）** を作り、アクセスキー ID / シークレットを取得。
+- **セットアップ（バケット作成＋公開 URL は自動化）**:
+  `CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… pnpm cf:r2-init`
+  （`infra/cloudflare/r2-init.mjs`。冪等。バケットを作り Public Development URL を有効化して
+  `R2_PUBLIC_BASE_URL` を表示し、GitHub Environment へ流し込む `gh` コマンドも出す）。
+  **S3 アクセスキー（`R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`）だけは Cloudflare 側で手動発行**する
+  （R2 → Manage R2 API Tokens → Create・Object Read & Write。作成時に 1 度だけ表示される機密）。
 - k3s では `admin-r2-secret` として provision する（`infra/k3s/README.md`）。ローカルで試すなら 5 つを
   env で渡して admin を起動する（未設定なら入稿ボタンは出ず、既存画像の表示だけ動く）。
 
