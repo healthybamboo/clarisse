@@ -12,6 +12,7 @@ import type { PublishIssues } from "../../../application/usecases/issue/publishI
 import type { SaveCausalEdge } from "../../../application/usecases/issue/saveCausalEdge.ts";
 import type { SaveCausalNode } from "../../../application/usecases/issue/saveCausalNode.ts";
 import type { SearchIssues } from "../../../application/usecases/issue/searchIssues.ts";
+import type { SetIssueHeroImage } from "../../../application/usecases/issue/setIssueHeroImage.ts";
 import type { UpdateIssueMeta } from "../../../application/usecases/issue/updateIssueMeta.ts";
 import { formatError } from "../errorMessage.ts";
 import {
@@ -42,6 +43,8 @@ import { renderPage } from "../views/render.tsx";
  * @property saveCausalEdge 因果エッジの upsert。
  * @property deleteCausalEdge 因果エッジの削除。
  * @property publishIssues 配信キャッシュ（D1）へ publish。
+ * @property setHeroImage ヒーロー画像の入稿/削除。
+ * @property canUploadImage 画像保管（R2）が設定済みで入稿できるか。
  * @property ai AI オーサリング支援。使えるかどうかは**リクエストごと**に解決する
  *   （API キーは設定画面から登録・削除できるので、起動時の判定を固定できない）。
  */
@@ -56,6 +59,8 @@ export interface IssueRouteDeps {
   saveCausalEdge: SaveCausalEdge;
   deleteCausalEdge: DeleteCausalEdge;
   publishIssues: PublishIssues;
+  setHeroImage: SetIssueHeroImage;
+  canUploadImage: boolean;
   ai: IssueAiDeps;
 }
 
@@ -143,6 +148,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         selectedNodeId={query.node}
         newNodeIds={{ cause: crypto.randomUUID(), future: crypto.randomUUID() }}
         newEdgeId={crypto.randomUUID()}
+        canUploadImage={deps.canUploadImage}
         flash={query.flash}
         error={query.error}
       />,
@@ -418,6 +424,38 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       return c.redirect(`/issues/${id}/edit?tab=causal&node=${from}&flash=エッジを外しました`);
     } catch (error) {
       const { html } = await renderEditor(id, { tab: "causal", error: formatError(error) });
+      return c.html(html, 400);
+    }
+  });
+
+  router.post("/issues/:id/hero", async (c) => {
+    const id = c.req.param("id");
+    try {
+      const body = await c.req.parseBody();
+      const file = body.image;
+      if (!(file instanceof File) || file.size === 0) {
+        const { html } = await renderEditor(id, {
+          tab: "meta",
+          error: "画像ファイルを選んでください。",
+        });
+        return c.html(html, 400);
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      await deps.setHeroImage.upload(id, { bytes, contentType: file.type });
+      return c.redirect(`/issues/${id}/edit?tab=meta&flash=ヒーロー画像を保存しました`);
+    } catch (error) {
+      const { html } = await renderEditor(id, { tab: "meta", error: formatError(error) });
+      return c.html(html, 400);
+    }
+  });
+
+  router.post("/issues/:id/hero/delete", async (c) => {
+    const id = c.req.param("id");
+    try {
+      await deps.setHeroImage.remove(id);
+      return c.redirect(`/issues/${id}/edit?tab=meta&flash=ヒーロー画像を外しました`);
+    } catch (error) {
+      const { html } = await renderEditor(id, { tab: "meta", error: formatError(error) });
       return c.html(html, 400);
     }
   });
