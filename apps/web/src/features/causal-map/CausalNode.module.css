@@ -61,7 +61,8 @@
   margin: 5px 0 0;
 }
 
-/* 入れ子の子ノード。左に接続の縦線（太さ = 各子の edge weight）を引く。 */
+/* 入れ子の子ノード。左に接続の縦線（太さ = 各子の確信度）＋エルボーを引く。
+   縦線は上下の隙間（margin/gap の 10px）を跨いで前後の子と繋ぎ、連続した 1 本のレールに見せる。 */
 .children {
   list-style: none;
   margin: 10px 0 0;
@@ -71,17 +72,25 @@
   gap: 10px;
 }
 
+/* 縦線: 自分の枠の上下 10px（＝親との margin / 兄弟間の gap）まで伸ばし、隣の子と隙間なく繋ぐ。 */
 .children > .item::before {
   content: "";
   position: absolute;
   left: calc(-20px + 8px);
-  top: 0;
-  bottom: 50%;
+  top: -10px;
+  bottom: -10px;
   width: var(--stroke, 2px);
   background: var(--line);
   border-radius: 2px;
 }
 
+/* 最後の子は下に伸ばさず、エルボー（top:20px）で止める（レールの尾を垂らさない）。 */
+.children > .item:last-child::before {
+  bottom: auto;
+  height: 30px;
+}
+
+/* エルボー（縦線 → ノードへ横に接続）。太さは確信度。 */
 .children > .item::after {
   content: "";
   position: absolute;
