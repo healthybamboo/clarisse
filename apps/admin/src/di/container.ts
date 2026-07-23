@@ -146,8 +146,10 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.GET_AI_SETTINGS, { useClass: GetAiSettings });
 
   // API キーの保管。マスタ鍵が無い環境でも起動はでき、画面には「登録できない」と出る（平文保存はしない）。
+  // useFactory を使う（useValue: null だと tsyringe が「未登録」とみなし、null を注入する側で
+  // TypeInfo エラーになる）。マスタ鍵が無い環境でも起動できるよう、ここは null を返せる形にする。
   c.register(TOKENS.SECRET_BOX, {
-    useValue: cfg.secret.masterKey ? new SecretBox(cfg.secret.masterKey) : null,
+    useFactory: () => (cfg.secret.masterKey ? new SecretBox(cfg.secret.masterKey) : null),
   });
   c.register(TOKENS.AI_CREDENTIAL_MAPPER, { useClass: AiCredentialMapper });
   c.register(TOKENS.AI_CREDENTIAL_REPOSITORY, { useClass: MariaDbAiCredentialRepository });
