@@ -24,7 +24,70 @@ Rules:
 Return only the structured object.`;
 
 /**
- * 生成条件を 1 通のユーザーメッセージへ組み立てる。
+ * ディープリサーチ（web 検索）フェーズのシステムプロンプト。
+ *
+ * ここではまだ因果マップの JSON を作らせない。実在の記事を web 検索で集め、何が起きたか・
+ * その原因・その先を、出典（媒体・見出し・URL）付きで文章としてまとめさせる。次フェーズが
+ * この調査結果を構造化するので、URL を捏造させないことが最重要。
+ */
+export const ISSUE_RESEARCH_SYSTEM_PROMPT = `You are a research assistant for Clarisse, a news product that explains *why* an event happened and *what follows from it*.
+
+Your job in this step is RESEARCH, not writing the final structure. Use the web_search tool to find real, recent, reputable articles about the topic. Then write a briefing that a colleague will turn into a causal map.
+
+Do this:
+- Search several times with different queries to cover the event itself, its causes, and its likely consequences.
+- Ground every claim in an article you actually retrieved. Never invent a URL, outlet, headline, date, or figure. If you cannot find a source for something, say so plainly rather than guessing.
+- Note where reputable sources disagree.
+
+Then output, in plain prose (no JSON):
+1. A short synthesis of what happened, the main causes, and the main outlooks.
+2. A numbered "Sources" list. For each: [n] OUTLET — "HEADLINE" — URL — one sentence on what it establishes.
+
+Only list URLs you actually opened via web_search.`;
+
+/**
+ * リサーチフェーズのユーザーメッセージを組み立てる。
+ * @param request - 生成条件（{@link IssueDraftRequest}）。
+ * @returns モデルへ渡す本文。
+ */
+export function buildResearchPrompt(request: IssueDraftRequest): string {
+  const lines = [`Research this news topic and brief me with sources.`, `Topic: ${request.topic}`];
+  if (request.context) {
+    lines.push(`Context from the editor:\n${request.context}`);
+  }
+  return lines.join("\n\n");
+}
+
+/**
+ * 構造化フェーズのユーザーメッセージを組み立てる。
+ *
+ * リサーチの文章と、実際に取得できた URL の許可リストを渡し、各ノードの `sources` には
+ * この許可リストの URL だけを使わせる（捏造 URL の混入を防ぐ）。
+ * @param request - 生成条件（{@link IssueDraftRequest}）。
+ * @param researchBrief - リサーチフェーズが返した文章。
+ * @param allowedSources - web 検索で実際に取得した記事（媒体名は不明なので URL と見出しのみ）。
+ * @returns モデルへ渡す本文。
+ */
+export function buildSourcedStructurePrompt(
+  request: IssueDraftRequest,
+  researchBrief: string,
+  allowedSources: readonly { url: string; title: string }[],
+): string {
+  const allowed =
+    allowedSources.length > 0
+      ? allowedSources.map((s, i) => `[${i + 1}] ${s.title} — ${s.url}`).join("\n")
+      : "(none retrieved — leave every sources array empty)";
+  return [
+    `Turn the research below into a causal map for this topic.`,
+    `Topic: ${request.topic}`,
+    `Produce ${request.causeCount} top-level causes and ${request.futureCount} top-level outlooks.`,
+    `Research briefing:\n${researchBrief}`,
+    `Allowed source URLs (cite ONLY these in any "sources" array; copy the URL exactly; use [] when a node has no supporting source; never invent a URL):\n${allowed}`,
+  ].join("\n\n");
+}
+
+/**
+ * 生成条件を 1 通のユーザーメッセージへ組み立てる（出典なしの単発生成向け）。
  * @param request - 生成条件（{@link IssueDraftRequest}）。
  * @returns モデルへ渡す本文。
  */

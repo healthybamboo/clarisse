@@ -6,6 +6,7 @@ import {
   Issue,
   type Mapper,
   Slug,
+  Source,
   Weight,
 } from "@clarisse/domain";
 import { injectable } from "tsyringe";
@@ -48,6 +49,9 @@ export class IssueInputMapper implements Mapper<NewIssueCommand, Issue> {
               label: n.label,
               parentId: n.parentId,
               order: n.order,
+              sources: (n.sources ?? []).map((s) =>
+                Source.of({ outlet: s.outlet, title: s.title, url: s.url, note: s.note }),
+              ),
             }),
         ),
         edges: input.causalMap.edges.map(

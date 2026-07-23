@@ -66,6 +66,7 @@ export class GenerateIssueDraft {
         label: draft.focal.label,
         parentId: null,
         order: 0,
+        sources: draft.focal.sources,
       },
     ];
     const edges: CausalEdgeCommand[] = [];
@@ -124,6 +125,7 @@ export class GenerateIssueDraft {
         label: source.label,
         parentId,
         order: nodes.filter((n) => n.position === position).length,
+        sources: source.sources,
       });
       edges.push(
         position === NodePosition.Cause
