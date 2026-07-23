@@ -81,6 +81,19 @@ admin の「配信キャッシュへ publish」は、remote では **Cloudflare 
 
 いずれも reader のデプロイで既に使っている値なので、admin 用に追加登録するものは無い。
 
+### `admin-r2-secret`（画像入稿：admin → R2）
+ヒーロー画像を R2 へ入稿するための S3 互換認証。`provision-secrets.sh` は下の 5 つが**揃ったときだけ**
+`admin-r2-secret` を作り、admin は `envFrom`（`optional: true`）で受ける。欠ければ入稿は無効
+（画面に「未設定」と出るだけで、起動や既存画像の表示には影響しない）。
+
+| 値 | スコープ | 用途 |
+|---|---|---|
+| `R2_ACCOUNT_ID`（=`vars.CLOUDFLARE_ACCOUNT_ID`） | environment | R2 の S3 エンドポイント |
+| `vars.R2_BUCKET` | environment | バケット名 |
+| `secrets.R2_ACCESS_KEY_ID` | environment | R2 アクセスキー ID |
+| `secrets.R2_SECRET_ACCESS_KEY` | environment | R2 シークレットアクセスキー |
+| `vars.R2_PUBLIC_BASE_URL` | environment | 公開配信の基底 URL |
+
 ## 3) デプロイ
 - **CI（推奨）**: `deploy-admin.yml` の deploy ジョブ（runner `[self-hosted, k3s]`）が overlay を
   `kubectl apply -k` → `rollout` する。
