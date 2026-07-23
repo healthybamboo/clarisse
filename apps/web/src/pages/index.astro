@@ -16,7 +16,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadHomeData } from "../server/loaders/home.loader";
 import styles from "./index.module.css";
 
-const locale: Locale = Astro.url.searchParams.get("lang") === "ja" ? "ja" : "en";
+const locale: Locale = Astro.locals.locale;
 const { env } = Astro.locals.runtime;
 const { hero, breaking, stories, categoryGroups, ranking, contestedPoints, categories, error } =
   await loadHomeData(env.DB, locale);

@@ -10,10 +10,15 @@ interface Props {
 }
 const { locale, dateLabel } = Astro.props;
 
-// 言語トグルは同一ページの ?lang を差し替えるだけ（SSR で解決）。
+// 言語トグルは「いま見ているページ」の ?lang を差し替えるだけ（/ に飛ばさない）。他のクエリは保つ。
+// middleware が ?lang を cookie に記憶するので、以降のページ遷移でも選択が保たれる。
 const otherLang: Locale = locale === "ja" ? "en" : "ja";
 const otherLabel = otherLang === "ja" ? "日本語" : "English";
 const darkLabel = t({ en: "Dark", ja: "ダーク" }, locale);
+
+const langUrl = new URL(Astro.url);
+langUrl.searchParams.set("lang", otherLang);
+const langHref = `${langUrl.pathname}${langUrl.search}`;
 ---
 
 <div class={styles.util}>
@@ -22,7 +27,7 @@ const darkLabel = t({ en: "Dark", ja: "ダーク" }, locale);
     <div class={styles.right}>
       <button type="button" id="darktoggle" class={styles.toggle}>🌙 {darkLabel}</button>
       <span class={styles.sep}>|</span>
-      <a href={`/?lang=${otherLang}`}>{otherLabel}</a>
+      <a href={langHref} rel="nofollow">{otherLabel}</a>
     </div>
   </div>
 </div>

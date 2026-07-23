@@ -1,5 +1,5 @@
 ---
-// 脚注（濃色で締める、媒体らしい重いフッター）＋コロフォン（Fahrenheit 451 の香り）。
+// 脚注（濃色で締める、媒体らしい重いフッター）。ブランドのタグライン＋法務リンク＋著作権表示。
 import { t, type Locale } from "@clarisse/i18n";
 import styles from "./SiteFooter.module.css";
 
@@ -14,17 +14,11 @@ const tagline = t(
   },
   locale,
 );
-const named = t(
-  { en: 'Named for the girl who asked "why?"', ja: "“なぜ?” と問うた少女に、名を借りて。" },
-  locale,
-);
-const dedication = t(
-  {
-    en: "For Fahrenheit 451° — the temperature at which paper burns, and curiosity ignites.",
-    ja: "Fahrenheit 451° に捧ぐ — 紙が燃え、好奇心が灯る温度。",
-  },
-  locale,
-);
+const termsLabel = t({ en: "Terms", ja: "利用規約" }, locale);
+const privacyLabel = t({ en: "Privacy", ja: "プライバシーポリシー" }, locale);
+const legalLabel = t({ en: "Legal", ja: "規約" }, locale);
+const rights = t({ en: "All rights reserved.", ja: "無断転載を禁じます。" }, locale);
+const year = new Date().getUTCFullYear();
 ---
 
 <footer class={styles.footer}>
@@ -43,10 +37,15 @@ const dedication = t(
       </svg>
       <div>
         <div class={styles.disp}>Clarisse</div>
-        <div class={styles.named}>{named}</div>
         <div class={styles.tagline}>{tagline}</div>
       </div>
     </div>
-    <div class={styles.sig}>{dedication}</div>
+    <div class={styles.meta}>
+      <nav class={styles.links} aria-label={legalLabel}>
+        <a class={styles.link} href="/terms">{termsLabel}</a>
+        <a class={styles.link} href="/privacy">{privacyLabel}</a>
+      </nav>
+      <div class={styles.copyright}>© {year} Clarisse. {rights}</div>
+    </div>
   </div>
 </footer>

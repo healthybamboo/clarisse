@@ -1,0 +1,41 @@
+---
+// 法務など静的なプロ―ズ用の軽い外枠。ヘッダ（ブランド）＋本文（slot）＋フッターだけ。
+// D1 を引かない（カテゴリナビは出さない）。本文はページ側が locale 解決済みで渡す。
+import { t, type Locale } from "@clarisse/i18n";
+import Brand from "./Brand.astro";
+import SiteFooter from "./SiteFooter.astro";
+import UtilBar from "./UtilBar.astro";
+import styles from "./LegalPage.module.css";
+
+interface Props {
+  locale: Locale;
+  /** ページ見出し（解決済み文字列）。 */
+  heading: string;
+  /** 最終更新日の表示（ISO 8601 の日付部分など、解決済み文字列）。 */
+  updated: string;
+}
+const { locale, heading, updated } = Astro.props;
+const now = new Date();
+const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
+const homeLabel = t({ en: "← Back to top", ja: "← トップへ戻る" }, locale);
+const updatedLabel = t({ en: "Last updated", ja: "最終更新" }, locale);
+---
+
+<UtilBar locale={locale} dateLabel={dateLabel} />
+
+<header class={styles.head}>
+  <div class={styles.headIn}>
+    <a href="/" class={styles.brandLink}><Brand /></a>
+  </div>
+</header>
+
+<main class={styles.wrap}>
+  <a href="/" class={styles.back}>{homeLabel}</a>
+  <h1 class={styles.title}>{heading}</h1>
+  <p class={styles.updated}>{updatedLabel}: {updated}</p>
+  <div class={styles.prose}>
+    <slot />
+  </div>
+</main>
+
+<SiteFooter locale={locale} />

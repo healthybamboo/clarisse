@@ -12,7 +12,7 @@ import { loadCausalMapView } from "../../server/loaders/causalMap.loader";
 import { loadOpinionViews } from "../../server/loaders/opinion.loader";
 
 const { slug } = Astro.params;
-const locale: Locale = Astro.url.searchParams.get("lang") === "ja" ? "ja" : "en";
+const locale: Locale = Astro.locals.locale;
 const { env } = Astro.locals.runtime;
 const view = slug ? await loadCausalMapView(env.DB, slug, locale) : null;
 

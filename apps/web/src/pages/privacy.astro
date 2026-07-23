@@ -1,0 +1,110 @@
+---
+// プライバシーポリシー（軽め）。静的プロ―ズなので LegalPage の外枠に日英どちらかの本文を流す。
+import { t, type Locale } from "@clarisse/i18n";
+import LegalPage from "../components/LegalPage.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const locale: Locale = Astro.locals.locale;
+/** ポリシー本文の改訂日（ISO 8601 UTC の日付部分）。 */
+const UPDATED = "2026-07-23";
+const heading = t({ en: "Privacy Policy", ja: "プライバシーポリシー" }, locale);
+const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポリシー — Clarisse" }, locale);
+---
+
+<BaseLayout title={title} description="Clarisse — Privacy Policy." lang={locale}>
+  <LegalPage locale={locale} heading={heading} updated={UPDATED}>
+    {
+      locale === "ja" ? (
+        <Fragment>
+          <p>
+            本ポリシーは、Clarisse（以下「本サービス」）における情報の取り扱いについて説明します。
+          </p>
+
+          <h2>1. 取得する情報</h2>
+          <p>
+            本サービスはアカウント登録を必要とせず、氏名やメールアドレス等の個人情報を積極的には
+            取得しません。閲覧に伴う標準的なアクセス情報（IP アドレス・ユーザーエージェント等）が、
+            配信基盤の運用のため記録されることがあります。
+          </p>
+
+          <h2>2. Cookie の利用</h2>
+          <p>本サービスは、表示に関する設定を保持するために次の Cookie を使用します。</p>
+          <ul>
+            <li>
+              <strong>clarisse-lang</strong>: 選択した表示言語（日本語／English）を記憶します。
+            </li>
+            <li>
+              <strong>clarisse-theme</strong>: ライト／ダークの表示テーマを記憶します。
+            </li>
+          </ul>
+          <p>
+            これらは機能目的のみで、広告やトラッキングには使用しません。ブラウザの設定で Cookie を
+            無効化・削除できます。
+          </p>
+
+          <h2>3. 第三者サービス</h2>
+          <p>
+            本サービスは配信基盤・CDN として Cloudflare を利用します。これに伴い、通信の処理に必要な
+            範囲でアクセス情報が Cloudflare により処理されることがあります。
+          </p>
+
+          <h2>4. 外部リンク</h2>
+          <p>
+            本サービスは各報道機関等へのリンクを含みます。リンク先での情報の取り扱いについては、
+            各サイトのプライバシーポリシーをご確認ください。
+          </p>
+
+          <h2>5. ポリシーの変更</h2>
+          <p>本ポリシーは、必要に応じて予告なく変更することがあります。</p>
+
+          <h2>6. お問い合わせ</h2>
+          <p>本ポリシーに関するお問い合わせは、運営者までご連絡ください。</p>
+        </Fragment>
+      ) : (
+        <Fragment>
+          <p>This Policy explains how Clarisse (the “Service”) handles information.</p>
+
+          <h2>1. Information we collect</h2>
+          <p>
+            The Service does not require an account and does not actively collect personal
+            information such as your name or email address. Standard access data (such as IP address
+            and user agent) may be logged as part of operating the delivery infrastructure.
+          </p>
+
+          <h2>2. Cookies</h2>
+          <p>The Service uses the following cookies to remember your display preferences:</p>
+          <ul>
+            <li>
+              <strong>clarisse-lang</strong>: remembers your chosen language (Japanese / English).
+            </li>
+            <li>
+              <strong>clarisse-theme</strong>: remembers your light / dark theme.
+            </li>
+          </ul>
+          <p>
+            These are used for functionality only, not for advertising or tracking. You can disable
+            or delete cookies in your browser settings.
+          </p>
+
+          <h2>3. Third-party services</h2>
+          <p>
+            The Service uses Cloudflare for hosting and content delivery. As a result, access data
+            may be processed by Cloudflare to the extent necessary to handle requests.
+          </p>
+
+          <h2>4. External links</h2>
+          <p>
+            The Service links to news outlets and other sites. For how those sites handle
+            information, please refer to their own privacy policies.
+          </p>
+
+          <h2>5. Changes to this Policy</h2>
+          <p>We may change this Policy as needed, without prior notice.</p>
+
+          <h2>6. Contact</h2>
+          <p>For questions about this Policy, please contact the operator.</p>
+        </Fragment>
+      )
+    }
+  </LegalPage>
+</BaseLayout>
