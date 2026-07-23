@@ -10,5 +10,8 @@ interface Env {
 type Runtime = import("@astrojs/cloudflare").Runtime<Env>;
 
 declare namespace App {
-  interface Locals extends Runtime {}
+  interface Locals extends Runtime {
+    // middleware が解決した表示ロケール（?lang > cookie > Accept-Language > 既定 en）。
+    locale: import("@clarisse/i18n").Locale;
+  }
 }

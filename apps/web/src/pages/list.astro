@@ -10,7 +10,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadListData } from "../server/loaders/list.loader";
 import styles from "./list.module.css";
 
-const locale: Locale = Astro.url.searchParams.get("lang") === "ja" ? "ja" : "en";
+const locale: Locale = Astro.locals.locale;
 const query = Astro.url.searchParams.get("q") ?? "";
 const categoryId = Astro.url.searchParams.get("category");
 const { env } = Astro.locals.runtime;
