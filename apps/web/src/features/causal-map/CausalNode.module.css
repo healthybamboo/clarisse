@@ -69,7 +69,7 @@
   margin: 5px 0 0;
 }
 
-/* 入れ子の子ノード。左に接続の縦線（太さ = 各子の edge weight）を引く。 */
+/* 入れ子の子ノード。左に接続の縦幹（太さ = 各子の edge weight）＋各ノードへの横枝を引く。 */
 .children {
   list-style: none;
   margin: 10px 0 0;
@@ -79,25 +79,35 @@
   gap: 10px;
 }
 
+/* 縦幹: 各子は「自分の上のすき間ぶん上」から「自分の下端」まで引く。
+   兄弟どうしで区間が連続するので線が途切れない（gap ぶん上に伸ばして親側にもつなぐ）。 */
 .children > .item::before {
   content: "";
   position: absolute;
   left: calc(-20px + 8px);
-  top: 0;
-  bottom: 50%;
+  top: -10px;
+  bottom: 0;
   width: var(--stroke, 2px);
   background: var(--line);
   border-radius: 2px;
 }
 
+/* 末尾の子は横枝までで止める（最後のノードの下に線を垂らさない）。 */
+.children > .item:last-child::before {
+  bottom: auto;
+  height: 34px;
+}
+
+/* 横枝: 縦幹から各ノードの見出し付近へ分岐する。 */
 .children > .item::after {
   content: "";
   position: absolute;
   left: calc(-20px + 8px);
-  top: 20px;
+  top: 24px;
   width: 12px;
   height: var(--stroke, 2px);
   background: var(--line);
+  border-radius: 2px;
 }
 
 /* 出典（ディープリサーチで見つけた実在記事）。控えめな引用リストで出す。 */
