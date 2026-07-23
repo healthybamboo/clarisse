@@ -82,6 +82,7 @@ export class GenerateIssueDraft {
       lead: draft.lead,
       status: PublishStatus.Draft,
       publishedAt: null,
+      heroImageUrl: null,
       causalMap: { nodes, edges },
     });
     if (!issue.isValid()) {

@@ -21,6 +21,7 @@ export class TopicInsertMapper implements Mapper<Issue, PTopicInsert> {
       categoryId: issue.categoryId,
       title: packI18n(issue.title),
       lead: packI18n(issue.lead),
+      heroImageUrl: issue.heroImageUrl,
       publishedAt: issue.publishedAt,
     };
   }

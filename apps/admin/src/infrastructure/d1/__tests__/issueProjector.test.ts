@@ -60,6 +60,7 @@ function issue(): Issue {
     lead: { en: "", ja: "" },
     status: PublishStatus.Published,
     publishedAt: "2026-07-15T00:00:00Z",
+    heroImageUrl: null,
     causalMap: new CausalMap({
       // わざと子（cause）を先に並べても、投影は親（focal）を先に出す
       nodes: [node("cause", NodePosition.Cause, "focal"), node("focal", NodePosition.Focal, null)],

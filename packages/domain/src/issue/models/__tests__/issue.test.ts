@@ -37,6 +37,7 @@ function issueWith(slug: Slug, map: CausalMap): Issue {
     lead: { en: "", ja: "" },
     status: PublishStatus.Draft,
     publishedAt: null,
+    heroImageUrl: null,
     causalMap: map,
   });
 }

@@ -33,6 +33,7 @@ export class IssueRowSetMapper implements Mapper<Issue, IssueRowSetInsert> {
         lead: packI18n(issue.lead),
         publishStatus: issue.status,
         publishedAt: issue.publishedAt,
+        heroImageUrl: issue.heroImageUrl,
       },
       causalMap: {
         id: causalMapId,

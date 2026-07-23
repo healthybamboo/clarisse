@@ -17,6 +17,7 @@ import type { AiCredentialRepository } from "../application/ports/aiCredentialRe
 import type { AiSettingsRepository } from "../application/ports/aiSettingsRepository.ts";
 import type { CategoryRepository } from "../application/ports/categoryRepository.ts";
 import type { IdGenerator } from "../application/ports/idGenerator.ts";
+import type { ImageStore } from "../application/ports/imageStore.ts";
 import type { IssueDraftGeneratorRegistry } from "../application/ports/issueDraftGeneratorRegistry.ts";
 import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
@@ -29,6 +30,7 @@ import type { CategoryInputMapper } from "../application/usecases/category/mappe
 import type { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import type { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
+import type { SetIssueHeroImage } from "../application/usecases/issue/setIssueHeroImage.ts";
 import type { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
 import type { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
 import type { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generatedIssueDraft.mapper.ts";
@@ -94,6 +96,9 @@ export const TOKENS = {
   ISSUE_INPUT_MAPPER: Symbol("IssueInputMapper") as InjectionToken<IssueInputMapper>,
   ISSUE_COMMAND_MAPPER: Symbol("IssueCommandMapper") as InjectionToken<IssueCommandMapper>,
   ISSUE_DRAFT_MAPPER: Symbol("IssueDraftMapper") as InjectionToken<IssueDraftMapper>,
+  // ヒーロー画像: 公開ストレージ（R2）へ入稿するポートと、URL を差し替えるユースケース。
+  IMAGE_STORE: Symbol("ImageStore") as InjectionToken<ImageStore>,
+  SET_ISSUE_HERO_IMAGE: Symbol("SetIssueHeroImage") as InjectionToken<SetIssueHeroImage>,
 
   // 共有マスタ Category（記事カテゴリ）: CRUD リポジトリと、行↔ドメイン・コマンド→ドメインのマッパー。
   CATEGORY_REPOSITORY: Symbol("CategoryRepository") as InjectionToken<CategoryRepository>,

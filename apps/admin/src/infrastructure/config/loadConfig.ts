@@ -26,6 +26,12 @@ const EnvSchema = z
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     OPENAI_API_KEY: z.string().min(1).optional(),
     GEMINI_API_KEY: z.string().min(1).optional(),
+    // 画像の公開ストレージ（R2）。5 つ揃ったときだけ入稿を有効化（all-or-none）。
+    R2_ACCOUNT_ID: z.string().min(1).optional(),
+    R2_BUCKET: z.string().min(1).optional(),
+    R2_ACCESS_KEY_ID: z.string().min(1).optional(),
+    R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    R2_PUBLIC_BASE_URL: z.string().url().optional(),
     // DB に置く機密値のマスタ鍵（base64 の 32 バイト）。`openssl rand -base64 32` で作る。
     // 長さが違えば誤設定として起動時に落とす（黙って平文保存や復号失敗にしない）。
     CLARISSE_SECRET_KEY: z
@@ -43,6 +49,20 @@ const EnvSchema = z
       env.CLOUDFLARE_API_TOKEN,
       env.CLOUDFLARE_D1_DATABASE_ID,
     ].filter(Boolean).length;
+    const r2Present = [
+      env.R2_ACCOUNT_ID,
+      env.R2_BUCKET,
+      env.R2_ACCESS_KEY_ID,
+      env.R2_SECRET_ACCESS_KEY,
+      env.R2_PUBLIC_BASE_URL,
+    ].filter(Boolean).length;
+    if (r2Present !== 0 && r2Present !== 5) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "R2_ACCOUNT_ID / R2_BUCKET / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_PUBLIC_BASE_URL must be set together (all or none).",
+      });
+    }
     if (present !== 0 && present !== 4) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -97,5 +117,19 @@ export function loadConfig(): AdminConfig {
     secret: {
       masterKey: env.CLARISSE_SECRET_KEY ? Buffer.from(env.CLARISSE_SECRET_KEY, "base64") : null,
     },
+    r2:
+      env.R2_ACCOUNT_ID &&
+      env.R2_BUCKET &&
+      env.R2_ACCESS_KEY_ID &&
+      env.R2_SECRET_ACCESS_KEY &&
+      env.R2_PUBLIC_BASE_URL
+        ? {
+            accountId: env.R2_ACCOUNT_ID,
+            bucket: env.R2_BUCKET,
+            accessKeyId: env.R2_ACCESS_KEY_ID,
+            secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+            publicBaseUrl: env.R2_PUBLIC_BASE_URL.replace(/\/+$/, ""),
+          }
+        : null,
   };
 }

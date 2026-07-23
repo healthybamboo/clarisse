@@ -45,6 +45,7 @@ function sampleIssue(): Issue {
     lead: { en: "lead", ja: "リード" },
     status: PublishStatus.Draft,
     publishedAt: null,
+    heroImageUrl: null,
     causalMap: new CausalMap({
       nodes: [
         node("n-focal", NodePosition.Focal, null, 0),
@@ -97,6 +98,7 @@ describe("IssueRowSetMapper (Issue → 挿入行一式)", () => {
       lead: { en: "", ja: "" },
       status: PublishStatus.Draft,
       publishedAt: null,
+      heroImageUrl: null,
       causalMap: new CausalMap({ nodes: [node("n1", NodePosition.Cause, null, 0)], edges: [] }),
     });
     expect(() => toRows.map(noFocal)).toThrow(/FOCAL/);
@@ -111,6 +113,7 @@ describe("Issue 往復（RowSet ⇄ Issue）", () => {
     const issueReadRow: IssueRow = {
       ...rows.issue,
       publishedAt: rows.issue.publishedAt ?? null,
+      heroImageUrl: rows.issue.heroImageUrl ?? null,
       editorNote: null,
       createdAt: "2026-07-15 00:00:00",
       updatedAt: "2026-07-15 00:00:00",

@@ -25,6 +25,7 @@ export class IssueCommandMapper implements Mapper<Issue, NewIssueCommand> {
       lead: { ...issue.lead },
       status: issue.status,
       publishedAt: issue.publishedAt,
+      heroImageUrl: issue.heroImageUrl,
       causalMap: {
         nodes: issue.causalMap.nodes.map((node) => ({
           id: node.id,

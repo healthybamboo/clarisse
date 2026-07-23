@@ -21,6 +21,7 @@ import { CategoryInputMapper } from "../application/usecases/category/mapper/cat
 import { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
+import { SetIssueHeroImage } from "../application/usecases/issue/setIssueHeroImage.ts";
 import { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
 import { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
 import { AiGeneratorRegistry } from "../infrastructure/ai/aiGeneratorRegistry.ts";
@@ -53,6 +54,7 @@ import { RegionRowMapper } from "../infrastructure/mariadb/mapper/regionRow.mapp
 import { MariaDbOutletRepository } from "../infrastructure/mariadb/outletRepository.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
 import { MariaDbRegionRepository } from "../infrastructure/mariadb/regionRepository.ts";
+import { R2ImageStore } from "../infrastructure/r2/r2ImageStore.ts";
 import { UuidIdGenerator } from "../infrastructure/uuidIdGenerator.ts";
 import { TOKENS } from "./tokens.ts";
 
@@ -132,6 +134,10 @@ export function buildContainer(): DependencyContainer {
   // publish（編集元 → D1）。実行手段（D1_STATEMENT_SINK）は上で環境ごとに配線済み。
   c.register(TOKENS.ISSUE_PROJECTOR, { useClass: IssueProjector });
   c.register(TOKENS.ISSUE_PUBLISHER, { useClass: D1IssuePublisher });
+
+  // ヒーロー画像: R2 設定が無ければ canStore()=false（画面に「未設定」）。usecase は常に登録。
+  c.register(TOKENS.IMAGE_STORE, { useValue: new R2ImageStore(cfg.r2) });
+  c.register(TOKENS.SET_ISSUE_HERO_IMAGE, { useClass: SetIssueHeroImage });
 
   // AI オーサリング支援。registry は常に登録し、鍵が入っているプロバイダだけを内部で組み立てる
   // （「使えるプロバイダ 0 件」を interface 側が見て導線を出さない）。

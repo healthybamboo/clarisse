@@ -18,6 +18,7 @@ export type IssueEditorTab = "meta" | "causal";
  * @property selectedNodeId - 因果マップタブで選択中のノード ID。
  * @property newNodeIds - ノード追加で採番する ID（UUID 文字列）。
  * @property newEdgeId - エッジ追加で採番する ID（UUID 文字列）。
+ * @property canUploadImage - ヒーロー画像の入稿（R2）が使えるなら `true`。
  * @property flash - 直前の操作結果メッセージ。
  * @property error - 直前の失敗理由。
  */
@@ -28,6 +29,7 @@ export interface IssueEditorPageProps {
   selectedNodeId?: string;
   newNodeIds: { cause: string; future: string };
   newEdgeId: string;
+  canUploadImage: boolean;
   flash?: string;
   error?: string;
 }
@@ -48,6 +50,7 @@ export function IssueEditorPage({
   selectedNodeId,
   newNodeIds,
   newEdgeId,
+  canUploadImage,
   flash,
   error,
 }: IssueEditorPageProps) {
@@ -106,7 +109,7 @@ export function IssueEditorPage({
       </div>
 
       {tab === "meta" ? (
-        <MetaTab issue={issue} categories={categories} />
+        <MetaTab issue={issue} categories={categories} canUploadImage={canUploadImage} />
       ) : (
         <CausalTab
           issue={issue}

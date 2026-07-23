@@ -35,6 +35,7 @@ export class IssueInputMapper implements Mapper<NewIssueCommand, Issue> {
       lead: input.lead,
       status: input.status,
       publishedAt: input.publishedAt,
+      heroImageUrl: input.heroImageUrl,
       causalMap: new CausalMap({
         nodes: input.causalMap.nodes.map(
           (n) =>

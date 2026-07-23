@@ -8,6 +8,8 @@
 #   任意 env（D1 publish。4 つ揃ったときだけ admin-publish-secret を作る＝remote publish 有効）:
 #     CLARISSE_PUBLISH_ENV(production|staging), CLOUDFLARE_ACCOUNT_ID,
 #     CLOUDFLARE_API_TOKEN, CLOUDFLARE_D1_DATABASE_ID
+#   任意 env（画像入稿。5 つ揃ったときだけ admin-r2-secret を作る＝R2 入稿有効）:
+#     R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_BASE_URL
 set -euo pipefail
 
 NS="${1:?usage: provision-secrets.sh <namespace>}"
@@ -50,6 +52,19 @@ fi
 "${K[@]}" -n "$NS" create secret generic admin-secret \
   --from-literal=CLARISSE_SECRET_KEY="$SECRET_KEY" \
   --dry-run=client -o yaml | "${K[@]}" apply -f -
+
+# 画像入稿（admin → R2）。5 つ揃ったときだけ作る（admin の config は all-or-none）。欠ければ作らず、
+# 入稿は無効（画面に「未設定」と出る）。optional な envFrom で受けるので未作成でも admin は起動する。
+if [ -n "${R2_ACCOUNT_ID:-}" ] && [ -n "${R2_BUCKET:-}" ] && [ -n "${R2_ACCESS_KEY_ID:-}" ] &&
+  [ -n "${R2_SECRET_ACCESS_KEY:-}" ] && [ -n "${R2_PUBLIC_BASE_URL:-}" ]; then
+  "${K[@]}" -n "$NS" create secret generic admin-r2-secret \
+    --from-literal=R2_ACCOUNT_ID="$R2_ACCOUNT_ID" \
+    --from-literal=R2_BUCKET="$R2_BUCKET" \
+    --from-literal=R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" \
+    --from-literal=R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
+    --from-literal=R2_PUBLIC_BASE_URL="$R2_PUBLIC_BASE_URL" \
+    --dry-run=client -o yaml | "${K[@]}" apply -f -
+fi
 
 # GHCR pull（private イメージ用）。docker-username は owner、password は read:packages の PAT。
 "${K[@]}" -n "$NS" create secret docker-registry ghcr-pull \

@@ -9,6 +9,7 @@
  * @property categoryId カテゴリ ID。
  * @property categoryName カテゴリ表示名（ロケール解決済み）。
  * @property categoryColorToken カテゴリ配色トークン（テーマ変数名、例 `--cat-econ`）。
+ * @property heroImageUrl ヒーロー画像の公開 URL（Cloudflare R2）。無ければ `null`。
  * @property leadCauseConfidence 代表的な原因の確信度（0–100）。無ければ `null`。
  * @property leadFutureConfidence 代表的な未来の確信度（0–100）。無ければ `null`。
  * @property isBreaking 速報か。
@@ -21,6 +22,7 @@ export interface TopicCardView {
   categoryId: string;
   categoryName: string;
   categoryColorToken: string;
+  heroImageUrl: string | null;
   leadCauseConfidence: number | null;
   leadFutureConfidence: number | null;
   isBreaking: boolean;

@@ -18,6 +18,7 @@ export const vTopicCard = sqliteTable("v_topic_card", {
   categoryId: text("category_id").notNull(),
   categoryName: text("category_name").notNull(),
   categoryColorToken: text("category_color_token").notNull(),
+  heroImageUrl: text("hero_image_url"),
   leadCauseConfidence: integer("lead_cause_confidence"),
   leadFutureConfidence: integer("lead_future_confidence"),
   isBreaking: integer("is_breaking").notNull(),

@@ -151,6 +151,31 @@ admin の「コンテンツ → ✨ AI で作る」は、主題からイシュ�
 > 現状 admin にログインは無い（k3s の内側で運用）。**認証が入るまでは、admin に到達できる人は
 > 誰でもキーを登録・削除できる**。暗号化が守るのは「DB のダンプやバックアップに平文が残らないこと」。
 
+## 画像（ヒーロー画像）と Cloudflare R2
+イシューには**ヒーロー画像を 1 枚**持たせられる。admin の「メタ」タブから入稿し、reader のトップ
+（ヒーロー/カード）に出る。
+
+- **保管先は Cloudflare R2**（オブジェクトストレージ）。admin は Node なので Worker バインディングでは
+  なく **S3 互換 API（SigV4）** で直接 PUT する（`aws4fetch`）。保存後は公開バケット/カスタムドメインの
+  **公開 URL を編集元(MariaDB) に持たせ**、publish で D1（`p_topic`/`v_topic_card`）へ写す。reader はその
+  URL を `<img src>` で読むだけ（R2 バインディング不要）。
+- 受け付けは **JPEG / PNG / WebP / AVIF / GIF・5 MiB まで**。
+- 必要な env（5 つ揃ったときだけ入稿有効。欠ければ画面に「未設定」と出る）:
+
+| env | 種別 | 用途 |
+|---|---|---|
+| `R2_ACCOUNT_ID` | Variables | Cloudflare アカウント ID（R2 の S3 エンドポイント） |
+| `R2_BUCKET` | Variables | バケット名 |
+| `R2_ACCESS_KEY_ID` | Secrets | R2 アクセスキー ID |
+| `R2_SECRET_ACCESS_KEY` | Secrets | R2 シークレットアクセスキー |
+| `R2_PUBLIC_BASE_URL` | Variables | 公開配信の基底 URL（公開バケット/カスタムドメイン） |
+
+- **セットアップ（Cloudflare 側・手動）**: R2 でバケットを作り、**Public Development URL か
+  カスタムドメイン**で公開にする → その URL を `R2_PUBLIC_BASE_URL` に。R2 の **API トークン
+  （Object Read & Write）** を作り、アクセスキー ID / シークレットを取得。
+- k3s では `admin-r2-secret` として provision する（`infra/k3s/README.md`）。ローカルで試すなら 5 つを
+  env で渡して admin を起動する（未設定なら入稿ボタンは出ず、既存画像の表示だけ動く）。
+
 ## admin のデプロイ（自宅 k3s）
 admin は Cloudflare には載せず、自宅 k3s で運用（MariaDB も同じ namespace）。詳細は `infra/k3s/README.md`。
 

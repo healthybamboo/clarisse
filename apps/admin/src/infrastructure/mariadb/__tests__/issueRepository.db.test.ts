@@ -55,6 +55,7 @@ function sampleIssue(): Issue {
     lead: { en: "lead", ja: "リード" },
     status: PublishStatus.Draft,
     publishedAt: null,
+    heroImageUrl: null,
     causalMap: new CausalMap({
       nodes: [focal, cause],
       edges: [

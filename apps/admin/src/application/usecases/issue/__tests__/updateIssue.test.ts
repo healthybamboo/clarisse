@@ -18,6 +18,7 @@ function input(): NewIssueCommand {
     lead: { en: "lead", ja: "リード" },
     status: PublishStatus.Draft,
     publishedAt: null,
+    heroImageUrl: null,
     causalMap: {
       nodes: [
         {

@@ -9,6 +9,15 @@ function clearPublishEnv(): void {
   delete process.env.CLOUDFLARE_D1_DATABASE_ID;
 }
 
+/** R2 系の env をまとめて消す。 */
+function clearR2Env(): void {
+  delete process.env.R2_ACCOUNT_ID;
+  delete process.env.R2_BUCKET;
+  delete process.env.R2_ACCESS_KEY_ID;
+  delete process.env.R2_SECRET_ACCESS_KEY;
+  delete process.env.R2_PUBLIC_BASE_URL;
+}
+
 /** AI 系の env をまとめて消す。 */
 function clearAiEnv(): void {
   delete process.env.ANTHROPIC_API_KEY;
@@ -22,6 +31,7 @@ describe("loadConfig", () => {
   beforeEach(() => {
     clearPublishEnv();
     clearAiEnv();
+    clearR2Env();
   });
 
   afterEach(() => {
@@ -68,6 +78,32 @@ describe("loadConfig", () => {
   it("異常系: publish 設定が一部だけなら例外を投げる", () => {
     process.env.CLARISSE_PUBLISH_ENV = "production";
     // account id / api token / database id を欠いた誤設定。
+    expect(() => loadConfig()).toThrow();
+  });
+
+  it("正常系: R2 系 env が未設定なら r2 は null になる", () => {
+    expect(loadConfig().r2).toBeNull();
+  });
+
+  it("正常系: R2 系 5 つが揃えば r2 を解決し、公開 URL 末尾のスラッシュを落とす", () => {
+    process.env.R2_ACCOUNT_ID = "acct1";
+    process.env.R2_BUCKET = "clarisse-images";
+    process.env.R2_ACCESS_KEY_ID = "AKIA";
+    process.env.R2_SECRET_ACCESS_KEY = "secret";
+    process.env.R2_PUBLIC_BASE_URL = "https://img.clarisse.example/";
+
+    expect(loadConfig().r2).toEqual({
+      accountId: "acct1",
+      bucket: "clarisse-images",
+      accessKeyId: "AKIA",
+      secretAccessKey: "secret",
+      publicBaseUrl: "https://img.clarisse.example",
+    });
+  });
+
+  it("異常系: R2 設定が一部だけなら例外を投げる", () => {
+    process.env.R2_ACCOUNT_ID = "acct1";
+    // 残り 4 つを欠いた誤設定。
     expect(() => loadConfig()).toThrow();
   });
 });

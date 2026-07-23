@@ -46,6 +46,10 @@ spec:
             - secretRef:
                 name: admin-publish-secret # CLARISSE_PUBLISH_ENV / CLOUDFLARE_ACCOUNT_ID / _API_TOKEN / _D1_DATABASE_ID
                 optional: true
+            # 画像入稿（admin → R2）。provision-secrets.sh が 5 値揃ったときだけ作る。optional=true。
+            - secretRef:
+                name: admin-r2-secret # R2_ACCOUNT_ID / R2_BUCKET / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_PUBLIC_BASE_URL
+                optional: true
           readinessProbe:
             httpGet:
               path: /health

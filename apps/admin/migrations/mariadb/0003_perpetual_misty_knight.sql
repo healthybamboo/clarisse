@@ -1,0 +1,1 @@
+ALTER TABLE `issues` ADD `hero_image_url` varchar(1024);

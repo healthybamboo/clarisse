@@ -74,6 +74,26 @@ export interface SecretConfig {
 }
 
 /**
+ * 画像の公開ストレージ（Cloudflare R2）の接続設定。
+ *
+ * admin は Node なので Worker バインディングではなく S3 互換 API（SigV4）で put する。5 値が揃った
+ * ときだけ入稿を有効化し、欠ければ画面に「未設定」と出す。`publicBaseUrl` は公開バケット/カスタム
+ * ドメインの基底 URL で、reader はここ + キーで画像を読む。
+ * @property accountId - Cloudflare アカウント ID（R2 の S3 エンドポイントに使う）。
+ * @property bucket - バケット名。
+ * @property accessKeyId - R2 アクセスキー ID。
+ * @property secretAccessKey - R2 シークレットアクセスキー。
+ * @property publicBaseUrl - 公開配信の基底 URL（末尾スラッシュ無し）。
+ */
+export interface R2Config {
+  accountId: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  publicBaseUrl: string;
+}
+
+/**
  * admin 全体の設定。
  * @property port HTTP サーバのポート。
  * @property mariadb MariaDB 接続設定。
@@ -90,4 +110,5 @@ export interface AdminConfig {
   d1: D1PublishConfig;
   ai: AiConfig;
   secret: SecretConfig;
+  r2: R2Config | null;
 }

@@ -10,6 +10,7 @@ function topicRow(over: Partial<HomeRows["topicCards"][number]> = {}) {
     categoryId: "c-econ",
     categoryName: '{"en":"Economy","ja":"経済"}',
     categoryColorToken: "--cat-econ",
+    heroImageUrl: null,
     leadCauseConfidence: 78,
     leadFutureConfidence: 72,
     isBreaking: 0,
@@ -43,6 +44,21 @@ describe("buildHomeData", () => {
     expect(data.stories.map((s) => s.topicId)).toEqual(["i-2"]);
   });
 
+  it("正常系: ヒーロー画像 URL を hero/カードのビューモデルへ写す", () => {
+    const url = "https://img.clarisse.example/hero/i-1/a.jpg";
+    const data = buildHomeData(
+      {
+        topicCards: [topicRow({ heroImageUrl: url }), topicRow({ topicId: "i-2", slug: "s2" })],
+        contestedPoints: [],
+        rankingEntries: [],
+      },
+      "en",
+    );
+    expect(data.hero?.heroImageUrl).toBe(url);
+    // 未設定の行は null のまま。
+    expect(data.stories[0]?.heroImageUrl).toBeNull();
+  });
+
   it("正常系: isBreaking の先頭を breaking に入れ、無ければ null", () => {
     const withBreaking = buildHomeData(
       {
@@ -71,6 +87,7 @@ describe("buildHomeData", () => {
           categoryId: "c-world",
           categoryName: '{"en":"World","ja":"海外"}',
           categoryColorToken: "--cat-world",
+          heroImageUrl: null,
         }),
         topicRow({ topicId: "i-3", categoryId: "c-econ" }),
       ],
