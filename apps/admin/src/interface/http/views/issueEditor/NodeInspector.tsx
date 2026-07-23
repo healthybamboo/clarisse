@@ -22,12 +22,16 @@ export interface NodeInspectorProps {
  * 選択中の因果ノードを編集する右ペイン（インスペクタ）。
  *
  * 位置づけ（原因/注目/未来）は所属リストで決まるので変更させない。認識ラベル・見出し・説明・
- * 確からしさ・親ノード・エッジをここで編集する。
+ * 確からしさ・親ノード・エッジをここで編集する。見出し/説明は日本語・英語を CSS だけのタブで
+ * 切り替える（両方 DOM にあり同時に保存されるので、タブを切り替えても入力は消えない。クライアント
+ * JS は出さない）。
  * @param props - 表示情報（{@link NodeInspectorProps}）。
  * @returns インスペクタの React 要素。
  */
 export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
   const isFocal = node.position === NodePosition.Focal;
+  // CSS タブのラジオ名はノードごとに一意にする（同一ページに複数フォームがあっても干渉しない）。
+  const tabName = `lang-${node.id}`;
   // reader は焦点ノードの子から原因/未来ツリーを組み立てるので、最上位のノードは焦点にぶら下げる。
   // 同じ位置づけの他ノードを親にすると入れ子（子ノード）になる。
   const parentCandidates = issue.causalMap.nodes.filter(
@@ -69,40 +73,60 @@ export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
             <div className="hint">「諸説あり」は reader 側で破線・Disputed 表示になる。</div>
           </div>
 
-          <div className="field">
-            <label htmlFor="titleEn">タイトル (i18n)</label>
-            <div className="i18n">
-              <div className="lc">
-                <input className="input" id="titleEn" name="titleEn" defaultValue={node.title.en} />
-                <span className="lg">EN</span>
-              </div>
-              <div className="lc">
-                <input className="input" id="titleJa" name="titleJa" defaultValue={node.title.ja} />
-                <span className="lg">JA</span>
-              </div>
+          {/* CSS だけの言語タブ: ラジオの :checked で下のパネルを出し分ける（JS なし）。
+              日本語・英語の入力は両方 DOM にあり、常にまとめて保存される。 */}
+          <div className="langtabs">
+            <input
+              type="radio"
+              name={tabName}
+              id={`${tabName}-ja`}
+              className="langtabs-radio langtabs-radio--ja"
+              defaultChecked
+            />
+            <input
+              type="radio"
+              name={tabName}
+              id={`${tabName}-en`}
+              className="langtabs-radio langtabs-radio--en"
+            />
+            <div className="langtabs-nav">
+              <label htmlFor={`${tabName}-ja`} className="langtabs-tab langtabs-tab--ja">
+                日本語
+              </label>
+              <label htmlFor={`${tabName}-en`} className="langtabs-tab langtabs-tab--en">
+                English
+              </label>
             </div>
-          </div>
 
-          <div className="field">
-            <label htmlFor="descriptionEn">説明 (i18n)</label>
-            <div className="i18n">
-              <div className="lc">
-                <textarea
-                  className="textarea"
-                  id="descriptionEn"
-                  name="descriptionEn"
-                  defaultValue={node.description.en}
-                />
-                <span className="lg">EN</span>
+            <div className="langtabs-panel langtabs-panel--ja">
+              <div className="field">
+                <label htmlFor="titleJa">見出し（日本語）</label>
+                <input className="input" id="titleJa" name="titleJa" defaultValue={node.title.ja} />
               </div>
-              <div className="lc">
+              <div className="field">
+                <label htmlFor="descriptionJa">説明（日本語）</label>
                 <textarea
-                  className="textarea"
+                  className="textarea textarea--tall"
                   id="descriptionJa"
                   name="descriptionJa"
                   defaultValue={node.description.ja}
                 />
-                <span className="lg">JA</span>
+              </div>
+            </div>
+
+            <div className="langtabs-panel langtabs-panel--en">
+              <div className="field">
+                <label htmlFor="titleEn">見出し（English）</label>
+                <input className="input" id="titleEn" name="titleEn" defaultValue={node.title.en} />
+              </div>
+              <div className="field">
+                <label htmlFor="descriptionEn">説明（English）</label>
+                <textarea
+                  className="textarea textarea--tall"
+                  id="descriptionEn"
+                  name="descriptionEn"
+                  defaultValue={node.description.en}
+                />
               </div>
             </div>
           </div>
@@ -164,6 +188,7 @@ export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
                 {nodeTitle.get(edge.toNodeId) ?? edge.toNodeId}
                 <span className="w">w {edge.weight.value.toFixed(2)}</span>
                 <form method="post" action={`/issues/${issue.id}/edges/${edge.id}/delete`}>
+                  <input type="hidden" name="fromNodeId" value={node.id} />
                   <button className="btn btn--sm btn--danger" type="submit">
                     外す
                   </button>

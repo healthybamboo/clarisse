@@ -600,6 +600,53 @@ body {
   min-height: 78px;
   line-height: 1.6;
 }
+/* 1 言語ぶんを幅いっぱいで書く欄（言語タブで切り替える説明文など）。 */
+.textarea--tall {
+  min-height: 148px;
+}
+
+/* ── インスペクタの言語タブ（CSS だけ / JS なし） ─────────────
+   ラジオを隠し、:checked に応じてパネルを出し分ける。日本語・英語の入力は両方 DOM に
+   あり同時に送信されるので、タブを切り替えても未保存の入力は消えない。 */
+.langtabs {
+  margin-bottom: 4px;
+}
+.langtabs-radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.langtabs-nav {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.langtabs-tab {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 7px 12px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+.langtabs-tab:hover {
+  color: var(--ink);
+}
+/* 選択中のタブを強調し、対応するパネルだけ表示する。 */
+.langtabs-radio--ja:checked ~ .langtabs-nav .langtabs-tab--ja,
+.langtabs-radio--en:checked ~ .langtabs-nav .langtabs-tab--en {
+  color: var(--ink);
+  border-bottom-color: var(--ember);
+}
+.langtabs-panel {
+  display: none;
+}
+.langtabs-radio--ja:checked ~ .langtabs-panel--ja,
+.langtabs-radio--en:checked ~ .langtabs-panel--en {
+  display: block;
+}
 .frow {
   display: flex;
   gap: 14px;
@@ -903,6 +950,36 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+/* 入れ子（子ノード）は tree コマンドのように、縦のガイド線＋各カードへのエルボーで親子を示す。
+   最後の子だけ縦線をエルボーで止める（└）ので、どこで枝が終わるかが目で分かる。 */
+.nlist.sub {
+  margin: 8px 0 0 24px;
+}
+.nlist.sub > .nrow {
+  position: relative;
+  padding-left: 18px;
+}
+.nlist.sub > .nrow::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--line);
+}
+.nlist.sub > .nrow:last-child::before {
+  height: 21px;
+}
+.nlist.sub > .nrow::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 19px;
+  width: 14px;
+  height: 2px;
+  background: var(--line);
 }
 .ncard {
   display: flex;

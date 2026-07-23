@@ -179,6 +179,30 @@ describe("IssueEditorPage", () => {
     expect(html).toContain("w 0.90");
   });
 
+  it("正常系: インスペクタは日英を CSS タブで切り替え、両言語の入力を同時に持つ", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[]}
+        tab="causal"
+        selectedNodeId="cause1"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+      />,
+    );
+    // CSS だけのタブ（ラジオ + パネル）。JS なしで切り替えるためのラジオがある。
+    expect(html).toContain("日本語");
+    expect(html).toContain("English");
+    expect(html).toContain('class="langtabs-radio langtabs-radio--ja"');
+    // 日英の入力は両方 DOM にあり、どちらも通常の（hidden でない）入力として送信される。
+    expect(html).toContain('name="titleJa"');
+    expect(html).toContain('name="descriptionJa"');
+    expect(html).toContain('name="titleEn"');
+    expect(html).toContain('name="descriptionEn"');
+    // URL 駆動ではないので lang クエリは使わない。
+    expect(html).not.toContain("lang=en");
+  });
+
   it("正常系: 焦点ノードは削除フォームを出さない", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
