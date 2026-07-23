@@ -29,6 +29,13 @@
       "when": 1784813345341,
       "tag": "0003_perpetual_misty_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1784822558950,
+      "tag": "0004_rich_aaron_stack",
+      "breakpoints": true
     }
   ]
 }

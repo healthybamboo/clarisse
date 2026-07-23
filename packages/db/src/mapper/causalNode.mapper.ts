@@ -4,9 +4,18 @@ import {
   type EpistemicLabel,
   type Mapper,
   type NodePosition,
+  Source,
 } from "@clarisse/domain";
-import { parseI18n } from "@clarisse/i18n";
+import { type I18nText, parseI18n } from "@clarisse/i18n";
 import type { PCausalNodeRow } from "../schema/d1";
+
+/** `sources` JSON 列 1 要素の形（{@link Source} と対応）。 */
+interface SourceJson {
+  outlet: string;
+  title: string;
+  url: string;
+  note: I18nText;
+}
 
 /**
  * D1 行 → ドメイン {@link CausalNode}（T = CausalNode）。
@@ -31,6 +40,20 @@ export class CausalNodeMapper implements Mapper<PCausalNodeRow, CausalNode> {
       label: row.epistemicLabel as EpistemicLabel,
       parentId: row.parentId,
       order: row.sortOrder,
+      sources: this.parseSources(row.sources),
     });
+  }
+
+  /**
+   * `sources` JSON 列をドメイン {@link Source} の配列へ展開する。
+   * @param raw - `sources` 列（JSON 文字列 or `null`）。
+   * @returns 出典の配列。列が空・`null` なら空配列。
+   */
+  private parseSources(raw: string | null): Source[] {
+    if (!raw) return [];
+    const items = JSON.parse(raw) as SourceJson[];
+    return items.map(
+      (s) => new Source({ outlet: s.outlet, title: s.title, url: s.url, note: s.note }),
+    );
   }
 }

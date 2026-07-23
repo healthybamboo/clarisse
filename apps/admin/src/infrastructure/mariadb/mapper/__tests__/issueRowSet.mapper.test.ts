@@ -8,6 +8,7 @@ import {
   NodePosition,
   PublishStatus,
   Slug,
+  Source,
   Weight,
 } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
@@ -89,6 +90,48 @@ describe("IssueRowSetMapper (Issue → 挿入行一式)", () => {
     expect(rows.edges[0]?.weight).toBe(0.7);
   });
 
+  it("正常系: 出典を sources 列の JSON へ畳む（無ければ NULL）", () => {
+    const withSource = new Issue({
+      id: "i2",
+      slug: new Slug("sourced"),
+      categoryId: "c1",
+      title: { en: "t", ja: "t" },
+      lead: { en: "", ja: "" },
+      status: PublishStatus.Draft,
+      publishedAt: null,
+      heroImageUrl: null,
+      causalMap: new CausalMap({
+        nodes: [
+          new CausalNode({
+            id: "n-focal",
+            position: NodePosition.Focal,
+            title: { en: "f", ja: "f" },
+            description: { en: "", ja: "" },
+            confidence: new Confidence(80),
+            label: EpistemicLabel.Fact,
+            parentId: null,
+            order: 0,
+            sources: [
+              new Source({
+                outlet: "Reuters",
+                title: "Yen 160",
+                url: "https://reuters.com/a",
+                note: { en: "note", ja: "注" },
+              }),
+            ],
+          }),
+        ],
+        edges: [],
+      }),
+    });
+    const focalRow = toRows.map(withSource).nodes.find((n) => n.id === "n-focal");
+    expect(focalRow?.sources).toBe(
+      '[{"outlet":"Reuters","title":"Yen 160","url":"https://reuters.com/a","note":{"en":"note","ja":"注"}}]',
+    );
+    // 出典なしのサンプルは NULL。
+    expect(toRows.map(sampleIssue()).nodes.every((n) => n.sources === null)).toBe(true);
+  });
+
   it("異常系: FOCAL ノードが無いと focal_node_id 導出で送出する", () => {
     const noFocal = new Issue({
       id: "i2",
@@ -121,6 +164,7 @@ describe("Issue 往復（RowSet ⇄ Issue）", () => {
     const nodeReadRows: CausalNodeRow[] = rows.nodes.map((n) => ({
       ...n,
       parentId: n.parentId ?? null,
+      sources: n.sources ?? null,
     }));
     const readSet: IssueRowSet = { issue: issueReadRow, nodes: nodeReadRows, edges: rows.edges };
     const back = toDomain.map(readSet);
