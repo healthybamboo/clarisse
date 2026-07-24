@@ -1,0 +1,1 @@
+ALTER TABLE `p_topic` ADD `focal_event_id` text;

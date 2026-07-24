@@ -15,6 +15,13 @@ export class Issue extends EntityBase {
   readonly slug: Slug;
   /** 分類する {@link Category} の ID（参照）。 */
   readonly categoryId: string;
+  /**
+   * 地図の中心に据える {@link Event} の ID（参照）。
+   *
+   * 事象グラフへの反転（design/EVENT_GRAPH.md）で導入した「いま注目している点」。旧構造から移行中の
+   * あいだは `null` を許す（内包する {@link CausalMap} が消えた時点で必須化する）。
+   */
+  readonly focalEventId: string | null;
   /** 見出し（{@link I18nText}）。 */
   readonly title: I18nText;
   /** リード文（{@link I18nText}）。 */
@@ -33,6 +40,7 @@ export class Issue extends EntityBase {
    * @param params.id - 一意な ID（UUID 文字列）。
    * @param params.slug - URL 用の {@link Slug}。
    * @param params.categoryId - 分類する {@link Category} の ID。
+   * @param params.focalEventId - 中心に据える {@link Event} の ID。移行中は `null` 可。
    * @param params.title - 見出し（{@link I18nText}）。
    * @param params.lead - リード文（{@link I18nText}）。
    * @param params.status - 公開状態（{@link PublishStatus}）。
@@ -44,6 +52,7 @@ export class Issue extends EntityBase {
     id: string;
     slug: Slug;
     categoryId: string;
+    focalEventId?: string | null;
     title: I18nText;
     lead: I18nText;
     status: PublishStatus;
@@ -54,6 +63,7 @@ export class Issue extends EntityBase {
     super(params.id);
     this.slug = params.slug;
     this.categoryId = params.categoryId;
+    this.focalEventId = params.focalEventId ?? null;
     this.title = params.title;
     this.lead = params.lead;
     this.status = params.status;

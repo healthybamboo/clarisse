@@ -1,5 +1,5 @@
 import { getTableColumns, getTableName } from "drizzle-orm";
-import type { SQLiteTable } from "drizzle-orm/sqlite-core";
+import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { SqlStatement, SqlValue } from "./sqlValue";
 
 /**
@@ -11,7 +11,7 @@ import type { SqlStatement, SqlValue } from "./sqlValue";
  * **`INSERT OR REPLACE` は使わない**: 競合行を「削除してから挿入」するため、その行を参照する
  * 既存行があると削除の時点で外部キー制約に引っかかる（2 回目以降の publish が必ず失敗する）。
  * `ON CONFLICT DO UPDATE` は行を消さずに更新するので、参照されていても安全。
- * @param table - 対象の D1 テーブル（drizzle `sqliteTable`）。主キー列を持つ必要がある。
+ * @param table - 対象の D1 テーブル（drizzle `sqliteTable`）。主キー（列単位でも複合でも可）を持つ必要がある。
  * @param row - 挿入行（camelCase キー）。値は文字列/数値/`null`。
  * @returns 位置パラメータ化された upsert 文。
  * @throws {Error} テーブルに主キー列が無く、競合対象を決められない場合。
@@ -26,9 +26,14 @@ export function buildUpsert(
   const params = keys.map((key) => row[key] as SqlValue);
   const placeholders = keys.map(() => "?").join(", ");
 
-  const conflictNames = Object.keys(columns)
+  // 主キーは列単位（`.primaryKey()`）と複合（`primaryKey({ columns })`）の両方がありうる。
+  const columnPrimaries = Object.keys(columns)
     .filter((key) => columns[key].primary)
     .map((key) => columns[key].name);
+  const compositePrimaries = getTableConfig(table).primaryKeys.flatMap((pk) =>
+    pk.columns.map((column) => column.name),
+  );
+  const conflictNames = columnPrimaries.length > 0 ? columnPrimaries : compositePrimaries;
   if (conflictNames.length === 0) {
     throw new Error(`table ${getTableName(table)} has no primary key column for upsert`);
   }

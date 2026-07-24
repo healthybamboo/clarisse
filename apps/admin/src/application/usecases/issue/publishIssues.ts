@@ -1,11 +1,17 @@
+import type { Issue } from "@clarisse/domain";
 import { PublishStatus } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { CategoryRepository } from "../../ports/categoryRepository.ts";
+import type { EventGraphPublisher } from "../../ports/eventGraphPublisher.ts";
+import type { EventGraphRepository } from "../../ports/eventGraphRepository.ts";
 import type { IssuePublisher } from "../../ports/issuePublisher.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
 import { IssueValidationError } from "./issueValidationError.ts";
 import { PublishClosureError } from "./publishClosureError.ts";
+
+/** 焦点から展開する深さ（配信キャッシュに載せる枝の上限）。 */
+const GRAPH_DEPTH = 3;
 
 /**
  * Issue を配信キャッシュ(D1) へ公開するユースケース。
@@ -20,6 +26,8 @@ export class PublishIssues {
     @inject(TOKENS.ISSUE_REPOSITORY) private readonly issues: IssueRepository,
     @inject(TOKENS.CATEGORY_REPOSITORY) private readonly categories: CategoryRepository,
     @inject(TOKENS.ISSUE_PUBLISHER) private readonly publisher: IssuePublisher,
+    @inject(TOKENS.EVENT_GRAPH_REPOSITORY) private readonly graphs: EventGraphRepository,
+    @inject(TOKENS.EVENT_GRAPH_PUBLISHER) private readonly graphPublisher: EventGraphPublisher,
   ) {}
 
   /**
@@ -59,5 +67,20 @@ export class PublishIssues {
     }
 
     await this.publisher.publish(issue, category);
+    await this.publishGraph(issue);
+  }
+
+  /**
+   * 焦点まわりの事象グラフを配信キャッシュへ写す。
+   *
+   * 焦点が未設定（旧構造から移行中の Issue）なら何もしない。事象グラフはトピックの所有物ではないので、
+   * publish は「焦点から深さ {@link GRAPH_DEPTH} の近傍」を切り出して反映する
+   * （設計: design/EVENT_GRAPH.md）。
+   * @param issue - 公開する {@link Issue}。
+   */
+  private async publishGraph(issue: Issue): Promise<void> {
+    if (issue.focalEventId === null) return;
+    const graph = await this.graphs.findGraphAround(issue.focalEventId, GRAPH_DEPTH);
+    await this.graphPublisher.publish(issue.focalEventId, graph, GRAPH_DEPTH);
   }
 }

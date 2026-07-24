@@ -30,6 +30,7 @@ export class IssueRowSetMapper implements Mapper<Issue, IssueRowSetInsert> {
         id: issue.id,
         slug: issue.slug.value,
         categoryId: issue.categoryId,
+        focalEventId: issue.focalEventId,
         title: packI18n(issue.title),
         lead: packI18n(issue.lead),
         publishStatus: issue.status,

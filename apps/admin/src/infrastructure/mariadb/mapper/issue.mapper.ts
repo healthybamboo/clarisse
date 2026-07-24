@@ -41,6 +41,7 @@ export class IssueMapper implements Mapper<IssueRowSet, Issue> {
       id: rows.issue.id,
       slug: new Slug(rows.issue.slug),
       categoryId: rows.issue.categoryId,
+      focalEventId: rows.issue.focalEventId,
       title: parseI18n(rows.issue.title) ?? EMPTY,
       lead: parseI18n(rows.issue.lead) ?? EMPTY,
       status: rows.issue.publishStatus,

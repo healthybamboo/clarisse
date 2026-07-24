@@ -3,8 +3,10 @@
 import {
   CategoryInsertMapper,
   CausalEdgeInsertMapper,
+  CausalLinkInsertMapper,
   CausalNodeInsertMapper,
   ContestedPointMapper,
+  EventInsertMapper,
   OpinionMapInsertMapper,
   OpinionStanceViewMapper,
   OutletInsertMapper,
@@ -33,6 +35,8 @@ import { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/gene
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
+import { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
+import { D1EventGraphPublisher } from "../infrastructure/d1/eventGraphPublisher.ts";
 import { HttpD1StatementSink } from "../infrastructure/d1/httpD1StatementSink.ts";
 import { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
@@ -113,6 +117,8 @@ export function buildContainer(): DependencyContainer {
   // マッパー（定義側でインスタンス化せず DI で解決）
   c.register(TOKENS.ISSUE_MAPPER, { useClass: IssueMapper });
   c.register(TOKENS.EVENT_MAPPER, { useClass: MariaDbEventMapper });
+  c.register(TOKENS.EVENT_INSERT_MAPPER, { useClass: EventInsertMapper });
+  c.register(TOKENS.CAUSAL_LINK_INSERT_MAPPER, { useClass: CausalLinkInsertMapper });
   c.register(TOKENS.EVENT_ROW_MAPPER, { useClass: EventRowMapper });
   c.register(TOKENS.CAUSAL_LINK_MAPPER, { useClass: MariaDbCausalLinkMapper });
   c.register(TOKENS.CAUSAL_LINK_ROW_MAPPER, { useClass: CausalLinkRowMapper });
@@ -145,6 +151,8 @@ export function buildContainer(): DependencyContainer {
   // リポジトリ（admin-only の単一ポート）
   c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
   c.register(TOKENS.EVENT_GRAPH_REPOSITORY, { useClass: MariaDbEventGraphRepository });
+  c.register(TOKENS.EVENT_GRAPH_PUBLISHER, { useClass: D1EventGraphPublisher });
+  c.register(TOKENS.EVENT_GRAPH_PROJECTOR, { useClass: EventGraphProjector });
   c.register(TOKENS.CATEGORY_REPOSITORY, { useClass: MariaDbCategoryRepository });
   c.register(TOKENS.OUTLET_REPOSITORY, { useClass: MariaDbOutletRepository });
   c.register(TOKENS.REGION_REPOSITORY, { useClass: MariaDbRegionRepository });
