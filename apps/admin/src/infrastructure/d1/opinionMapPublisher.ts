@@ -1,18 +1,18 @@
 import type { D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import type { OpinionMap, Outlet } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
+import type { OpinionMapPublisher } from "../../application/ports/opinionMapPublisher.ts";
 import { TOKENS } from "../../di/tokens.ts";
 import type { OpinionMapProjector } from "./opinionMapProjector.ts";
 
 /**
- * OpinionMap 集約の D1 配信実装。
+ * OpinionMap 集約の D1 配信実装（{@link OpinionMapPublisher}）。
  *
  * {@link OpinionMapProjector} で SQL 文列に写し、`@clarisse/db/node` の WranglerD1Publisher へ委譲して
- * wrangler で反映する。admin-local な単一消費者（当面 seed）なのでポート I/F は設けず、クラスで直接
- * 解決する（read-only の共有消費者が現れたらポート化を検討）。
+ * wrangler で反映する。publish ユースケースがコンストラクタ注入で受け取る（ポート経由）。
  */
 @injectable()
-export class D1OpinionMapPublisher {
+export class D1OpinionMapPublisher implements OpinionMapPublisher {
   constructor(
     @inject(TOKENS.OPINION_MAP_PROJECTOR) private readonly projector: OpinionMapProjector,
     @inject(TOKENS.WRANGLER_D1_PUBLISHER) private readonly wrangler: WranglerD1Publisher,

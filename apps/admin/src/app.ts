@@ -23,6 +23,9 @@ import { SaveCausalNode } from "./application/usecases/issue/saveCausalNode.ts";
 import { SearchIssues } from "./application/usecases/issue/searchIssues.ts";
 import { SetIssueHeroImage } from "./application/usecases/issue/setIssueHeroImage.ts";
 import { UpdateIssueMeta } from "./application/usecases/issue/updateIssueMeta.ts";
+import { GenerateOpinionMapDraft } from "./application/usecases/opinionMap/generateOpinionMapDraft.ts";
+import { GetOpinionMaps } from "./application/usecases/opinionMap/getOpinionMaps.ts";
+import { PublishOpinionMap } from "./application/usecases/opinionMap/publishOpinionMap.ts";
 import { CreateOutlet } from "./application/usecases/outlet/createOutlet.ts";
 import { GetOutlet } from "./application/usecases/outlet/getOutlet.ts";
 import { GetOutlets } from "./application/usecases/outlet/getOutlets.ts";
@@ -91,6 +94,14 @@ const app: Hono = createServer({
       generateIssueDraft: c.resolve(GenerateIssueDraft),
       getAiSettings: c.resolve(GetAiSettings),
     },
+  },
+  opinionMaps: {
+    getTopics: c.resolve(GetIssues),
+    getRegions: c.resolve(GetRegions),
+    getOpinionMaps: c.resolve(GetOpinionMaps),
+    generate: c.resolve(GenerateOpinionMapDraft),
+    publish: c.resolve(PublishOpinionMap),
+    registry: c.resolve(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY),
   },
   outlets: {
     getOutlets: c.resolve(GetOutlets),

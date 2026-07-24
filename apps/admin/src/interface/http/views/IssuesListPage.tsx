@@ -90,6 +90,9 @@ export function IssuesListPage({
                 ✨ AI で作る
               </a>
             ) : null}
+            <a className="btn" href="/opinion-maps/generate">
+              🗳 意見マップ
+            </a>
           </>
         }
       />

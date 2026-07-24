@@ -4,6 +4,7 @@ import { type CategoryRouteDeps, categoriesRoutes } from "./routes/categories.ts
 import { healthRoutes } from "./routes/health.ts";
 import { type HomeRouteDeps, homeRoutes } from "./routes/home.tsx";
 import { type IssueRouteDeps, issuesRoutes } from "./routes/issues.tsx";
+import { type OpinionMapRouteDeps, opinionMapsRoutes } from "./routes/opinionMaps.tsx";
 import { type OutletRouteDeps, outletsRoutes } from "./routes/outlets.tsx";
 import { type RegionRouteDeps, regionsRoutes } from "./routes/regions.tsx";
 import { type SettingsRouteDeps, settingsRoutes } from "./routes/settings.tsx";
@@ -13,6 +14,7 @@ import { type SettingsRouteDeps, settingsRoutes } from "./routes/settings.tsx";
  * @property health 死活確認。
  * @property home ダッシュボードが要求する依存束。
  * @property issues Issue オーサリングのユースケース束。
+ * @property opinionMaps 意見マップ オーサリング/生成のユースケース束。
  * @property outlets Outlet（媒体マスタ）オーサリングのユースケース束。
  * @property regions Region（配信国/地域）オーサリングのユースケース束。
  * @property settings 設定画面（AI）のユースケース束。
@@ -22,6 +24,7 @@ export interface ServerDeps {
   health: HealthProbe;
   home: HomeRouteDeps;
   issues: IssueRouteDeps;
+  opinionMaps: OpinionMapRouteDeps;
   outlets: OutletRouteDeps;
   regions: RegionRouteDeps;
   settings: SettingsRouteDeps;
@@ -41,6 +44,7 @@ export function createServer(deps: ServerDeps): Hono {
   app.route("/", homeRoutes(deps.home));
   app.route("/", healthRoutes(deps.health));
   app.route("/", issuesRoutes(deps.issues));
+  app.route("/", opinionMapsRoutes(deps.opinionMaps));
   app.route("/", outletsRoutes(deps.outlets));
   app.route("/", regionsRoutes(deps.regions));
   app.route("/", settingsRoutes(deps.settings));
