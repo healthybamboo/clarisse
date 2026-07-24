@@ -36,6 +36,13 @@
       "when": 1784822558950,
       "tag": "0004_rich_aaron_stack",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1784898385344,
+      "tag": "0005_salty_vector",
+      "breakpoints": true
     }
   ]
 }

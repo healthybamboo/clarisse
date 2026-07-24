@@ -18,6 +18,8 @@ export const issues = mysqlTable(
       .references(() => categories.id),
     title: text("title").notNull(),
     lead: text("lead").notNull(),
+    /** 地図の中心に据える {@link Event} の ID。移行のあいだは NULL 可（1-f で必須化する）。 */
+    focalEventId: varchar("focal_event_id", { length: 36 }),
     publishStatus: varchar("publish_status", { length: 16 }).$type<PublishStatus>().notNull(),
     publishedAt: varchar("published_at", { length: 32 }),
     heroImageUrl: varchar("hero_image_url", { length: 1024 }),
