@@ -1,5 +1,7 @@
 import "reflect-metadata";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { PublishIssues } from "../../application/usecases/issue/publishIssues.ts";
+import { PublishOpinionMap } from "../../application/usecases/opinionMap/publishOpinionMap.ts";
 import { buildContainer } from "../container.ts";
 import { TOKENS } from "../tokens.ts";
 
@@ -29,5 +31,18 @@ describe("buildContainer", () => {
     process.env.CLARISSE_SECRET_KEY = Buffer.alloc(32, 7).toString("base64");
     const c = buildContainer();
     expect(c.resolve(TOKENS.AI_CREDENTIAL_REPOSITORY).canStore()).toBe(true);
+  });
+
+  // remote(Cloudflare) publish 構成では WranglerD1Publisher/D1Target を登録しない（HTTP 経路になる）。
+  // publisher が sink 抽象でなく WranglerD1Publisher を直接注入していると、この構成で起動時に DI が
+  // 落ちる（過去 staging admin の rollout タイムアウトの原因）。両 publish ユースケースの解決で担保する。
+  it("正常系: remote(Cloudflare) 構成でも publish ユースケースを解決できる（起動時 DI 落ち防止）", () => {
+    process.env.CLARISSE_PUBLISH_ENV = "staging";
+    process.env.CLOUDFLARE_ACCOUNT_ID = "acc";
+    process.env.CLOUDFLARE_API_TOKEN = "tok";
+    process.env.CLOUDFLARE_D1_DATABASE_ID = "db";
+    const c = buildContainer();
+    expect(() => c.resolve(PublishOpinionMap)).not.toThrow();
+    expect(() => c.resolve(PublishIssues)).not.toThrow();
   });
 });
