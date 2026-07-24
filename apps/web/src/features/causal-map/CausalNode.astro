@@ -1,6 +1,7 @@
 ---
-// 因果ツリーの 1 ノード（再帰）。認識ラベル・確信度・見出し・説明を出し、子を入れ子で描く。
-// 親との接続線の太さはエッジの weight（0.0–1.0 → 1..4px）で表す。諸説ありは破線。
+// 因果ツリーの 1 ノード（再帰）。認識ラベル・見出し・説明を出し、子を入れ子で描く。
+// 確信度は数値では出さず、親との接続線の太さ（confidence 0–100 → 1..6px）で表す（目安なので
+// 定量表示は避け、グラフィカルに）。諸説ありは破線。
 import type { CausalNodeView } from "../../server/loaders/causalMap.viewModel";
 import styles from "./CausalNode.module.css";
 
@@ -9,8 +10,8 @@ interface Props {
   variant: "cause" | "future";
 }
 const { node, variant } = Astro.props;
-// エッジ weight（0–1）→ 接続線の太さ(px)。エッジが無ければ既定 2px。
-const stroke = node.edgeWeight === null ? 2 : Math.max(1, Math.round(node.edgeWeight * 4));
+// 確信度（0–100）→ 接続線の太さ(px)。高いほど太い。数値そのものは表示しない（あくまで目安）。
+const stroke = Math.max(1, Math.round((node.confidence / 100) * 6));
 ---
 
 <li class={styles.item} style={`--stroke:${stroke}px`}>
@@ -19,7 +20,6 @@ const stroke = node.edgeWeight === null ? 2 : Math.max(1, Math.round(node.edgeWe
   >
     <div class={styles.head}>
       <span class={styles.kind}>{node.kindLabel}</span>
-      <span class={styles.prob}>{node.confidence}%</span>
     </div>
     <div class={styles.title}>{node.title}</div>
     {node.description && <p class={styles.desc}>{node.description}</p>}

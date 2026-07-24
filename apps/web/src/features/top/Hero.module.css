@@ -141,3 +141,24 @@
     height: 170px;
   }
 }
+
+/* 確信度バー（数値の代わり。太さ＝目安で、根拠を問われる定量表示は避ける）。 */
+.bar {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  background: var(--hairline);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.cause .fill {
+  background: var(--cause);
+}
+.future .fill {
+  background: var(--future);
+}

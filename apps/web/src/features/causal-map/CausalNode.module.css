@@ -46,14 +46,6 @@
   color: var(--future);
 }
 
-.prob {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-  margin-left: auto;
-}
-
 .title {
   font-size: 14px;
   font-weight: 600;
@@ -69,7 +61,7 @@
   margin: 5px 0 0;
 }
 
-/* 入れ子の子ノード。左に接続の縦幹（太さ = 各子の edge weight）＋各ノードへの横枝を引く。 */
+/* 入れ子の子ノード。左に接続の縦幹（太さ = 各子の確信度）＋各ノードへの横枝を引く。 */
 .children {
   list-style: none;
   margin: 10px 0 0;
@@ -98,7 +90,7 @@
   height: 34px;
 }
 
-/* 横枝: 縦幹から各ノードの見出し付近へ分岐する。 */
+/* 横枝: 縦幹から各ノードの見出し付近へ分岐する。太さは確信度。 */
 .children > .item::after {
   content: "";
   position: absolute;

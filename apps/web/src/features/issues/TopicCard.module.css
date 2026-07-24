@@ -65,3 +65,30 @@
   object-fit: cover;
   border-radius: var(--r-md) var(--r-md) 0 0;
 }
+
+/* 確信度は数値ではなくバーで（目安なので定量表示は避ける）。 */
+.gauge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bar {
+  display: inline-block;
+  width: 44px;
+  height: 4px;
+  background: var(--hairline);
+  border-radius: 999px;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.fill.cause {
+  background: var(--cause);
+}
+.fill.future {
+  background: var(--future);
+}
