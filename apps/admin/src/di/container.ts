@@ -43,6 +43,7 @@ import { MariaDbAiCredentialRepository } from "../infrastructure/mariadb/aiCrede
 import { MariaDbAiSettingsRepository } from "../infrastructure/mariadb/aiSettingsRepository.ts";
 import { MariaDbCategoryRepository } from "../infrastructure/mariadb/categoryRepository.ts";
 import { createMariaDb } from "../infrastructure/mariadb/db.ts";
+import { MariaDbEventGraphRepository } from "../infrastructure/mariadb/eventGraphRepository.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import { MariaDbIssueRepository } from "../infrastructure/mariadb/issueRepository.ts";
 import { AiCredentialMapper } from "../infrastructure/mariadb/mapper/aiCredential.mapper.ts";
@@ -50,6 +51,10 @@ import { AiSettingsMapper } from "../infrastructure/mariadb/mapper/aiSettings.ma
 import { AiSettingsRowMapper } from "../infrastructure/mariadb/mapper/aiSettingsRow.mapper.ts";
 import { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper.ts";
 import { CategoryRowMapper } from "../infrastructure/mariadb/mapper/categoryRow.mapper.ts";
+import { CausalLinkMapper as MariaDbCausalLinkMapper } from "../infrastructure/mariadb/mapper/causalLink.mapper.ts";
+import { CausalLinkRowMapper } from "../infrastructure/mariadb/mapper/causalLinkRow.mapper.ts";
+import { EventMapper as MariaDbEventMapper } from "../infrastructure/mariadb/mapper/event.mapper.ts";
+import { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
 import { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
 import { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
 import { OpinionMapMapper } from "../infrastructure/mariadb/mapper/opinionMap.mapper.ts";
@@ -107,6 +112,10 @@ export function buildContainer(): DependencyContainer {
 
   // マッパー（定義側でインスタンス化せず DI で解決）
   c.register(TOKENS.ISSUE_MAPPER, { useClass: IssueMapper });
+  c.register(TOKENS.EVENT_MAPPER, { useClass: MariaDbEventMapper });
+  c.register(TOKENS.EVENT_ROW_MAPPER, { useClass: EventRowMapper });
+  c.register(TOKENS.CAUSAL_LINK_MAPPER, { useClass: MariaDbCausalLinkMapper });
+  c.register(TOKENS.CAUSAL_LINK_ROW_MAPPER, { useClass: CausalLinkRowMapper });
   c.register(TOKENS.ISSUE_ROW_SET_MAPPER, { useClass: IssueRowSetMapper });
   c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
   c.register(TOKENS.ISSUE_COMMAND_MAPPER, { useClass: IssueCommandMapper });
@@ -135,6 +144,7 @@ export function buildContainer(): DependencyContainer {
 
   // リポジトリ（admin-only の単一ポート）
   c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
+  c.register(TOKENS.EVENT_GRAPH_REPOSITORY, { useClass: MariaDbEventGraphRepository });
   c.register(TOKENS.CATEGORY_REPOSITORY, { useClass: MariaDbCategoryRepository });
   c.register(TOKENS.OUTLET_REPOSITORY, { useClass: MariaDbOutletRepository });
   c.register(TOKENS.REGION_REPOSITORY, { useClass: MariaDbRegionRepository });
