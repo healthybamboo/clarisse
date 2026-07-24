@@ -5,6 +5,20 @@ import type { EpistemicLabel, NodePosition, PublishStatus } from "@clarisse/doma
 import type { I18nText } from "@clarisse/i18n";
 
 /**
+ * 出典の入力コマンド（{@link Source} に対応する素の値）。
+ * @property outlet - 媒体名。
+ * @property title - 記事見出し。
+ * @property url - 記事 URL（許可形は VO `Source` が担う）。
+ * @property note - 要点（{@link I18nText}）。
+ */
+export interface SourceCommand {
+  outlet: string;
+  title: string;
+  url: string;
+  note: I18nText;
+}
+
+/**
  * 因果ノードの入力コマンド。
  * @property id - ノード ID。
  * @property position - 位置づけ（{@link NodePosition}）。
@@ -14,6 +28,7 @@ import type { I18nText } from "@clarisse/i18n";
  * @property label - 認識ラベル（{@link EpistemicLabel}）。
  * @property parentId - 親ノード ID。ルートは `null`。
  * @property order - 兄弟間の表示順。
+ * @property sources - 出典（{@link SourceCommand}）。省略時は出典なし。
  */
 export interface CausalNodeCommand {
   id: string;
@@ -24,6 +39,7 @@ export interface CausalNodeCommand {
   label: EpistemicLabel;
   parentId: string | null;
   order: number;
+  sources?: SourceCommand[];
 }
 
 /**

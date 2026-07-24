@@ -1,4 +1,4 @@
-import { CausalNode, Confidence, EpistemicLabel, NodePosition } from "@clarisse/domain";
+import { CausalNode, Confidence, EpistemicLabel, NodePosition, Source } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import type { PCausalNodeRow } from "../../schema/d1";
 import { CausalNodeMapper } from "../causalNode.mapper";
@@ -17,10 +17,14 @@ const row: PCausalNodeRow = {
   epistemicLabel: "FACT",
   parentId: null,
   sortOrder: 2,
+  sources: null,
 };
 
-function sample(parentId: string | null = null): CausalNode {
-  return new CausalNode({
+const sourceJson =
+  '[{"outlet":"Reuters","title":"Yen 160","url":"https://reuters.com/a","note":{"en":"note","ja":"注"}}]';
+
+function sampleParams(parentId: string | null = null) {
+  return {
     id: "n1",
     position: NodePosition.Cause,
     title: { en: "Rate gap", ja: "金利差" },
@@ -29,7 +33,11 @@ function sample(parentId: string | null = null): CausalNode {
     label: EpistemicLabel.Fact,
     parentId,
     order: 2,
-  });
+  };
+}
+
+function sample(parentId: string | null = null): CausalNode {
+  return new CausalNode(sampleParams(parentId));
 }
 
 describe("CausalNodeMapper (行 → ドメイン)", () => {
@@ -52,6 +60,18 @@ describe("CausalNodeMapper (行 → ドメイン)", () => {
     expect(causalNodeMapper.map({ ...row, confidence: 0 }).confidence.value).toBe(0);
     expect(causalNodeMapper.map({ ...row, confidence: 100 }).confidence.value).toBe(100);
   });
+
+  it("正常系: sources が NULL なら空配列にする", () => {
+    expect(causalNodeMapper.map(row).sources).toEqual([]);
+  });
+
+  it("正常系: sources JSON を Source 配列へ展開する", () => {
+    const sources = causalNodeMapper.map({ ...row, sources: sourceJson }).sources;
+    expect(sources).toHaveLength(1);
+    expect(sources[0]).toBeInstanceOf(Source);
+    expect(sources[0].outlet).toBe("Reuters");
+    expect(sources[0].note.ja).toBe("注");
+  });
 });
 
 describe("CausalNodeInsertMapper (ドメイン + 親ID → 挿入行)", () => {
@@ -64,6 +84,25 @@ describe("CausalNodeInsertMapper (ドメイン + 親ID → 挿入行)", () => {
     expect(insert.sortOrder).toBe(2);
     expect(insert.title).toBe('{"en":"Rate gap","ja":"金利差"}');
   });
+
+  it("正常系: 出典なしのノードは sources 列を NULL にする", () => {
+    expect(causalNodeInsertMapper.map(sample(), "m1").sources).toBeNull();
+  });
+
+  it("正常系: 出典を JSON へ畳んで sources 列に入れる", () => {
+    const node = new CausalNode({
+      ...sampleParams(),
+      sources: [
+        new Source({
+          outlet: "Reuters",
+          title: "Yen 160",
+          url: "https://reuters.com/a",
+          note: { en: "note", ja: "注" },
+        }),
+      ],
+    });
+    expect(causalNodeInsertMapper.map(node, "m1").sources).toBe(sourceJson);
+  });
 });
 
 describe("CausalNode 往復", () => {
@@ -71,5 +110,12 @@ describe("CausalNode 往復", () => {
     expect(causalNodeInsertMapper.map(causalNodeMapper.map(row), "m1")).toEqual(row);
     const withParent = { ...row, parentId: "root" };
     expect(causalNodeInsertMapper.map(causalNodeMapper.map(withParent), "m1")).toEqual(withParent);
+  });
+
+  it("正常系: 出典つきの行も往復で保たれる", () => {
+    const withSources = { ...row, sources: sourceJson };
+    expect(causalNodeInsertMapper.map(causalNodeMapper.map(withSources), "m1")).toEqual(
+      withSources,
+    );
   });
 });

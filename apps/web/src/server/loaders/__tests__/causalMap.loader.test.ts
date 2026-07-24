@@ -13,6 +13,7 @@ function node(over: Partial<CausalMapRows["nodes"][number]>): CausalMapRows["nod
     epistemicLabel: "FACT",
     parentId: "focal",
     sortOrder: 0,
+    sources: null,
     ...over,
   };
 }
@@ -97,6 +98,44 @@ describe("buildCausalMapView", () => {
     expect(view.categoryName).toBe("経済");
     expect(view.causeRoots[0].kindLabel).toBe("事実");
     expect(view.futureRoots[0].kindLabel).toBe("予測");
+  });
+
+  it("正常系: sources 列を解決し note をロケール解決する（NULL は空配列）", () => {
+    const sources =
+      '[{"outlet":"Reuters","title":"Yen 160","url":"https://reuters.com/a","note":{"en":"It crossed 160.","ja":"160円を超えた。"}}]';
+    const view = buildCausalMapView(
+      rows({
+        nodes: [
+          node({ id: "focal", position: "FOCAL", parentId: null }),
+          node({ id: "c", position: "CAUSE", parentId: "focal", sources }),
+        ],
+      }),
+      "ja",
+    );
+    const cause = view.causeRoots[0];
+    expect(cause.sources).toEqual([
+      {
+        outlet: "Reuters",
+        title: "Yen 160",
+        url: "https://reuters.com/a",
+        note: "160円を超えた。",
+      },
+    ]);
+    // 出典なしの焦点は空配列。
+    expect(view.futureRoots).toEqual([]);
+  });
+
+  it("異常系: 壊れた sources JSON は空配列にフォールバックする", () => {
+    const view = buildCausalMapView(
+      rows({
+        nodes: [
+          node({ id: "focal", position: "FOCAL", parentId: null }),
+          node({ id: "c", position: "CAUSE", parentId: "focal", sources: "{not json" }),
+        ],
+      }),
+      "en",
+    );
+    expect(view.causeRoots[0].sources).toEqual([]);
   });
 
   it("正常系: カテゴリが無ければ色トークンは --muted", () => {

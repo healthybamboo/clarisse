@@ -36,6 +36,12 @@ export class IssueCommandMapper implements Mapper<Issue, NewIssueCommand> {
           label: node.label,
           parentId: node.parentId,
           order: node.order,
+          sources: node.sources.map((s) => ({
+            outlet: s.outlet,
+            title: s.title,
+            url: s.url,
+            note: { ...s.note },
+          })),
         })),
         edges: issue.causalMap.edges.map((edge) => ({
           id: edge.id,

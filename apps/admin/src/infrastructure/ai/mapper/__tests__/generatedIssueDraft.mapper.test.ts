@@ -12,6 +12,7 @@ function node(overrides: Partial<AiIssueDraftPayload["causes"][number]> = {}) {
     confidence: 78,
     label: EpistemicLabel.Fact,
     weight: 0.9,
+    sources: [],
     children: [],
     ...overrides,
   };
@@ -28,6 +29,7 @@ function payload(overrides: Partial<AiIssueDraftPayload> = {}): AiIssueDraftPayl
     focalDescriptionJa: "円が160円を超えた。",
     focalConfidence: 95,
     focalLabel: EpistemicLabel.Fact,
+    focalSources: [],
     causes: [node()],
     futures: [node({ label: EpistemicLabel.Prediction, weight: 0.5 })],
     ...overrides,
@@ -79,6 +81,50 @@ describe("GeneratedIssueDraftMapper", () => {
     expect(draft.focal.confidence).toBe(100);
     expect(draft.causes[0].confidence).toBe(0);
     expect(draft.causes[1].confidence).toBe(62);
+  });
+
+  it("正常系: 出典の平坦フィールドを I18nText 付きの Source へ畳む", () => {
+    const draft = mapper.map(
+      payload({
+        focalSources: [
+          {
+            outlet: "Reuters",
+            title: "Yen 160",
+            url: "https://reuters.com/a",
+            noteEn: "It crossed 160.",
+            noteJa: "160円を超えた。",
+          },
+        ],
+        causes: [
+          node({
+            sources: [
+              {
+                outlet: "Nikkei",
+                title: "Rate gap",
+                url: "https://nikkei.com/b",
+                noteEn: "Rates diverge.",
+                noteJa: "金利が開く。",
+              },
+            ],
+          }),
+        ],
+      }),
+    );
+    expect(draft.focal.sources).toEqual([
+      {
+        outlet: "Reuters",
+        title: "Yen 160",
+        url: "https://reuters.com/a",
+        note: { en: "It crossed 160.", ja: "160円を超えた。" },
+      },
+    ]);
+    expect(draft.causes[0].sources[0].note).toEqual({ en: "Rates diverge.", ja: "金利が開く。" });
+  });
+
+  it("正常系: 出典が無いノードは空配列になる", () => {
+    const draft = mapper.map(payload());
+    expect(draft.focal.sources).toEqual([]);
+    expect(draft.causes[0].sources).toEqual([]);
   });
 
   it("異常系: 範囲外の重みを 0.0–1.0 へ丸める", () => {

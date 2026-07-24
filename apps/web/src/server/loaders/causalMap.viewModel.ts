@@ -2,6 +2,20 @@
 // page/features が受け取って描画するだけの presentation 契約で、I/O も業務ルールも持たない。
 
 /**
+ * 因果ノードの出典 1 件（読者向けに解決済み）。
+ * @property outlet 媒体名。
+ * @property title 記事見出し。
+ * @property url 記事 URL。
+ * @property note 要点（ロケール解決済み）。
+ */
+export interface SourceView {
+  outlet: string;
+  title: string;
+  url: string;
+  note: string;
+}
+
+/**
  * 因果ツリー上の 1 ノード（原因側 or 未来側。再帰的に子を持つ）。
  * @property id ノード ID。
  * @property title 見出し（ロケール解決済み）。
@@ -10,6 +24,7 @@
  * @property kindLabel 認識ラベルの表示名（事実/背景/予測/諸説あり、ロケール解決済み）。
  * @property isContested 「諸説あり」か（破線表示などに使う）。
  * @property edgeWeight 親との接続エッジの重み（0.0–1.0、線の太さ）。無ければ `null`。
+ * @property sources この節の主張を裏づける出典（ロケール解決済み）。無ければ空配列。
  * @property children 子ノード（さらに上流の原因／さらに先の未来）。
  */
 export interface CausalNodeView {
@@ -20,6 +35,7 @@ export interface CausalNodeView {
   kindLabel: string;
   isContested: boolean;
   edgeWeight: number | null;
+  sources: SourceView[];
   children: CausalNodeView[];
 }
 

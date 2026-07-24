@@ -20,6 +20,7 @@ import {
   CausalNodeInputSchema,
   IssueFilterInputSchema,
   IssueMetaInputSchema,
+  parseSourceCommands,
 } from "../schemas/issueEditorInput.schema.ts";
 import {
   IssueGenerationInputSchema,
@@ -356,7 +357,8 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
   router.post("/issues/:id/nodes", async (c) => {
     const id = c.req.param("id");
     try {
-      const node = CausalNodeInputSchema.parse(await c.req.parseBody());
+      const body = await c.req.parseBody();
+      const node = { ...CausalNodeInputSchema.parse(body), sources: parseSourceCommands(body) };
       await deps.saveCausalNode.execute(id, node);
       return c.redirect(`/issues/${id}/edit?tab=causal&node=${node.id}&flash=ノードを追加しました`);
     } catch (error) {
@@ -369,7 +371,8 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     const id = c.req.param("id");
     const nodeId = c.req.param("nodeId");
     try {
-      const node = CausalNodeInputSchema.parse(await c.req.parseBody());
+      const body = await c.req.parseBody();
+      const node = { ...CausalNodeInputSchema.parse(body), sources: parseSourceCommands(body) };
       await deps.saveCausalNode.execute(id, node);
       return c.redirect(`/issues/${id}/edit?tab=causal&node=${nodeId}&flash=ノードを保存しました`);
     } catch (error) {
