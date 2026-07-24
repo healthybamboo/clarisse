@@ -22,6 +22,20 @@ export interface IssueDraftRequest {
 }
 
 /**
+ * AI がディープリサーチで見つけた出典 1 件（ID なし）。
+ * @property outlet - 媒体名。
+ * @property title - 記事見出し。
+ * @property url - 記事 URL。
+ * @property note - 要点（{@link I18nText}）。
+ */
+export interface GeneratedSource {
+  outlet: string;
+  title: string;
+  url: string;
+  note: I18nText;
+}
+
+/**
  * AI が生成した因果ノード 1 件（ID なし）。
  *
  * `children` は 1 段だけの入れ子（原因の原因 / 未来の未来）を表す。
@@ -31,6 +45,7 @@ export interface IssueDraftRequest {
  * @property label - 認識ラベル（{@link EpistemicLabel}）。
  * @property weight - 親へ向かうエッジの強さ（0.0–1.0）。
  * @property children - ぶら下がる子ノード。無ければ空配列。
+ * @property sources - 出典（{@link GeneratedSource}）。web 検索を使わない実装では空配列。
  */
 export interface GeneratedCausalNode {
   title: I18nText;
@@ -39,6 +54,7 @@ export interface GeneratedCausalNode {
   label: EpistemicLabel;
   weight: number;
   children: GeneratedCausalNode[];
+  sources: GeneratedSource[];
 }
 
 /**
@@ -58,6 +74,7 @@ export interface GeneratedIssueDraft {
     description: I18nText;
     confidence: number;
     label: EpistemicLabel;
+    sources: GeneratedSource[];
   };
   causes: GeneratedCausalNode[];
   futures: GeneratedCausalNode[];

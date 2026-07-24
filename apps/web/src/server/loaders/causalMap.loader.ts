@@ -7,7 +7,36 @@ import type { I18nText, Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
 import type { D1Database } from "@cloudflare/workers-types";
 import { type CausalMapRows, fetchCausalMapRows } from "../gateways/causalMap.gateway";
-import type { CausalMapView, CausalNodeView } from "./causalMap.viewModel";
+import type { CausalMapView, CausalNodeView, SourceView } from "./causalMap.viewModel";
+
+/** `p_causal_node.sources` 列 1 要素の形（publish が書いた JSON）。 */
+interface SourceJson {
+  outlet: string;
+  title: string;
+  url: string;
+  note: I18nText;
+}
+
+/**
+ * `sources` JSON 列を読者向けの {@link SourceView} 配列へ解決する。
+ * @param raw - `p_causal_node.sources`（JSON 文字列 or `null`）。
+ * @param locale - 解決するロケール。
+ * @returns 解決済みの出典配列。列が空・壊れていれば空配列。
+ */
+function resolveSources(raw: string | null, locale: Locale): SourceView[] {
+  if (!raw) return [];
+  try {
+    const items = JSON.parse(raw) as SourceJson[];
+    return items.map((s) => ({
+      outlet: s.outlet,
+      title: s.title,
+      url: s.url,
+      note: t(s.note, locale),
+    }));
+  } catch {
+    return [];
+  }
+}
 
 /** 認識ラベル（{@link EpistemicLabel}）→ 表示名。 */
 const KIND_LABEL: Readonly<Record<EpistemicLabel, I18nText>> = {
@@ -66,6 +95,7 @@ export function buildCausalMapView(rows: CausalMapRows, locale: Locale): CausalM
     kindLabel: kindLabel(node.epistemicLabel, locale),
     isContested: node.epistemicLabel === EpistemicLabel.Disputed,
     edgeWeight: weightBetween(parentId, node.id),
+    sources: resolveSources(node.sources, locale),
     children: (childrenByParent.get(node.id) ?? []).map((child) => toView(child, node.id)),
   });
 

@@ -1,4 +1,4 @@
-import type { CausalNode, DualMapper } from "@clarisse/domain";
+import type { CausalNode, DualMapper, Source } from "@clarisse/domain";
 import { packI18n } from "@clarisse/i18n";
 import type { PCausalNodeInsert } from "../schema/d1";
 
@@ -26,6 +26,16 @@ export class CausalNodeInsertMapper implements DualMapper<CausalNode, string, PC
       epistemicLabel: node.label,
       parentId: node.parentId,
       sortOrder: node.order,
+      sources: this.packSources(node.sources),
     };
+  }
+
+  /**
+   * 出典（{@link Source}）配列を `sources` 列の JSON へ畳む。
+   * @param sources - 出典の配列。
+   * @returns JSON 文字列。空配列なら `null`（列を持たせない）。
+   */
+  private packSources(sources: readonly Source[]): string | null {
+    return sources.length > 0 ? JSON.stringify(sources) : null;
   }
 }

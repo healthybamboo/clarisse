@@ -3,11 +3,14 @@ import { injectable } from "tsyringe";
 import type {
   GeneratedCausalNode,
   GeneratedIssueDraft,
+  GeneratedSource,
 } from "../../../application/ports/issueDraftGenerator.ts";
 import type { AiIssueDraftPayload } from "../issueDraft.schema.ts";
 
 /** 検証済みペイロードのノード 1 件（`AiIssueDraftPayload` の要素型）。 */
 type AiNode = AiIssueDraftPayload["causes"][number];
+/** 検証済みペイロードの出典 1 件。 */
+type AiSource = AiIssueDraftPayload["focalSources"][number];
 
 /**
  * Claude の検証済み出力 → ポートの下書き（T = GeneratedIssueDraft）。
@@ -31,6 +34,7 @@ export class GeneratedIssueDraftMapper implements Mapper<AiIssueDraftPayload, Ge
         description: { en: payload.focalDescriptionEn, ja: payload.focalDescriptionJa },
         confidence: this.toConfidence(payload.focalConfidence),
         label: payload.focalLabel,
+        sources: this.toSources(payload.focalSources),
       },
       causes: payload.causes.map((node) => this.toNode(node)),
       futures: payload.futures.map((node) => this.toNode(node)),
@@ -49,15 +53,31 @@ export class GeneratedIssueDraftMapper implements Mapper<AiIssueDraftPayload, Ge
       confidence: this.toConfidence(node.confidence),
       label: node.label,
       weight: this.toWeight(node.weight),
+      sources: this.toSources(node.sources),
       children: (node.children ?? []).map((child) => ({
         title: { en: child.titleEn, ja: child.titleJa },
         description: { en: child.descriptionEn, ja: child.descriptionJa },
         confidence: this.toConfidence(child.confidence),
         label: child.label,
         weight: this.toWeight(child.weight),
+        sources: this.toSources(child.sources),
         children: [],
       })),
     };
+  }
+
+  /**
+   * 平坦な出典フィールド（noteEn/noteJa）を {@link GeneratedSource} へ畳む。
+   * @param sources - 検証済みの出典配列。
+   * @returns 下書きの出典（{@link GeneratedSource}）配列。
+   */
+  private toSources(sources: readonly AiSource[]): GeneratedSource[] {
+    return sources.map((s) => ({
+      outlet: s.outlet,
+      title: s.title,
+      url: s.url,
+      note: { en: s.noteEn, ja: s.noteJa },
+    }));
   }
 
   /**

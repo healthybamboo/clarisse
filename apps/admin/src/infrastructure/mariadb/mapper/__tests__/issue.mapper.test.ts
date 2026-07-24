@@ -29,6 +29,7 @@ const focalRow: CausalNodeRow = {
   epistemicLabel: EpistemicLabel.Fact,
   parentId: null,
   sortOrder: 0,
+  sources: null,
 };
 
 const causeRow: CausalNodeRow = {
@@ -41,6 +42,8 @@ const causeRow: CausalNodeRow = {
   epistemicLabel: EpistemicLabel.Fact,
   parentId: "n-focal",
   sortOrder: 1,
+  sources:
+    '[{"outlet":"Reuters","title":"Yen 160","url":"https://reuters.com/a","note":{"en":"note","ja":"注"}}]',
 };
 
 const edgeRow: CausalEdgeRow = {
@@ -78,6 +81,16 @@ describe("IssueMapper (行セット → Issue)", () => {
     expect(cause?.parentId).toBe("n-focal");
     expect(cause?.order).toBe(1);
     expect(cause?.title).toEqual({ en: "Cause", ja: "原因" });
+  });
+
+  it("正常系: sources 列を Source 配列へ展開する（NULL は空配列）", () => {
+    const nodes = mapper.map(rowSet()).causalMap.nodes;
+    const focal = nodes.find((n) => n.id === "n-focal");
+    const cause = nodes.find((n) => n.id === "n-cause");
+    expect(focal?.sources).toEqual([]);
+    expect(cause?.sources).toHaveLength(1);
+    expect(cause?.sources[0].outlet).toBe("Reuters");
+    expect(cause?.sources[0].note.ja).toBe("注");
   });
 
   it("正常系: エッジの weight を VO に復元する", () => {

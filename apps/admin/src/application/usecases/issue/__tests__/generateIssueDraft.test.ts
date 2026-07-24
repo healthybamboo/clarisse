@@ -78,13 +78,18 @@ class FakeAiSettingsRepository implements AiSettingsRepository {
   async save(): Promise<void> {}
 }
 
-function node(titleEn: string, children: GeneratedCausalNode[] = []): GeneratedCausalNode {
+function node(
+  titleEn: string,
+  children: GeneratedCausalNode[] = [],
+  sources: GeneratedCausalNode["sources"] = [],
+): GeneratedCausalNode {
   return {
     title: { en: titleEn, ja: `${titleEn}（日本語）` },
     description: { en: "d", ja: "説明" },
     confidence: 70,
     label: EpistemicLabel.Fact,
     weight: 0.8,
+    sources,
     children,
   };
 }
@@ -98,6 +103,7 @@ function draft(overrides: Partial<GeneratedIssueDraft> = {}): GeneratedIssueDraf
       description: { en: "focal", ja: "焦点" },
       confidence: 95,
       label: EpistemicLabel.Fact,
+      sources: [],
     },
     causes: [node("Rate gap")],
     futures: [node("Import prices")],
@@ -176,6 +182,23 @@ describe("GenerateIssueDraft", () => {
     expect(issue.causalMap.edges).toContainEqual(
       expect.objectContaining({ fromNodeId: focal?.id, toNodeId: future?.id }),
     );
+  });
+
+  it("正常系: 生成された出典をノードへ引き継ぐ", async () => {
+    const source = {
+      outlet: "Reuters",
+      title: "Yen 160",
+      url: "https://reuters.com/a",
+      note: { en: "It crossed 160.", ja: "160円を超えた。" },
+    };
+    const issue = await build(draft({ causes: [node("Rate gap", [], [source])] })).execute(
+      command(),
+    );
+    const cause = issue.causalMap.nodes.find((n) => n.title.en === "Rate gap");
+    expect(cause?.sources).toHaveLength(1);
+    expect(cause?.sources[0].outlet).toBe("Reuters");
+    expect(cause?.sources[0].note.ja).toBe("160円を超えた。");
+    expect(issue.isValid()).toBe(true);
   });
 
   it("正常系: 1 段の子ノードを親にぶら下げる", async () => {

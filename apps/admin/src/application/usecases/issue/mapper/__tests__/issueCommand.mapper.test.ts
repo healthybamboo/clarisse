@@ -8,6 +8,7 @@ import {
   NodePosition,
   PublishStatus,
   Slug,
+  Source,
   Weight,
 } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
@@ -35,6 +36,14 @@ function sample(): Issue {
           label: EpistemicLabel.Fact,
           parentId: null,
           order: 0,
+          sources: [
+            new Source({
+              outlet: "Reuters",
+              title: "Yen 160",
+              url: "https://reuters.com/a",
+              note: { en: "It crossed 160.", ja: "160円を超えた。" },
+            }),
+          ],
         }),
         new CausalNode({
           id: "cause",
@@ -87,6 +96,21 @@ describe("IssueCommandMapper", () => {
     expect(restored.causalMap.nodes.map((n) => n.id)).toEqual(["focal", "cause"]);
     expect(restored.causalMap.nodes[1].confidence.value).toBe(78);
     expect(restored.causalMap.edges[0].weight.value).toBe(0.9);
+  });
+
+  it("正常系: 出典をコマンドへ写し、再保存で落とさない（往復で保たれる）", () => {
+    const command = mapper.map(sample());
+    expect(command.causalMap.nodes[0].sources).toEqual([
+      {
+        outlet: "Reuters",
+        title: "Yen 160",
+        url: "https://reuters.com/a",
+        note: { en: "It crossed 160.", ja: "160円を超えた。" },
+      },
+    ]);
+    const restored = new IssueInputMapper().map(command);
+    expect(restored.causalMap.nodes[0].sources[0].outlet).toBe("Reuters");
+    expect(restored.causalMap.nodes[0].sources[0].note.ja).toBe("160円を超えた。");
   });
 
   it("正常系: 未公開（publishedAt が null）をそのまま写す", () => {

@@ -1,0 +1,1 @@
+ALTER TABLE `p_causal_node` ADD `sources` text;

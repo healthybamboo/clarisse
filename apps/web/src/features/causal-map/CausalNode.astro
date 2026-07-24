@@ -23,6 +23,26 @@ const stroke = Math.max(1, Math.round((node.confidence / 100) * 6));
     </div>
     <div class={styles.title}>{node.title}</div>
     {node.description && <p class={styles.desc}>{node.description}</p>}
+    {
+      node.sources.length > 0 && (
+        <ul class={styles.sources}>
+          {node.sources.map((source) => (
+            <li class={styles.source}>
+              <a
+                class={styles.sourceLink}
+                href={source.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class={styles.sourceOutlet}>{source.outlet}</span>
+                <span class={styles.sourceTitle}>{source.title}</span>
+              </a>
+              {source.note && <span class={styles.sourceNote}>{source.note}</span>}
+            </li>
+          ))}
+        </ul>
+      )
+    }
   </div>
   {
     node.children.length > 0 && (

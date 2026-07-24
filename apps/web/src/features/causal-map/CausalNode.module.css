@@ -61,8 +61,7 @@
   margin: 5px 0 0;
 }
 
-/* 入れ子の子ノード。左に接続の縦線（太さ = 各子の確信度）＋エルボーを引く。
-   縦線は上下の隙間（margin/gap の 10px）を跨いで前後の子と繋ぎ、連続した 1 本のレールに見せる。 */
+/* 入れ子の子ノード。左に接続の縦幹（太さ = 各子の確信度）＋各ノードへの横枝を引く。 */
 .children {
   list-style: none;
   margin: 10px 0 0;
@@ -72,31 +71,84 @@
   gap: 10px;
 }
 
-/* 縦線: 自分の枠の上下 10px（＝親との margin / 兄弟間の gap）まで伸ばし、隣の子と隙間なく繋ぐ。 */
+/* 縦幹: 各子は「自分の上のすき間ぶん上」から「自分の下端」まで引く。
+   兄弟どうしで区間が連続するので線が途切れない（gap ぶん上に伸ばして親側にもつなぐ）。 */
 .children > .item::before {
   content: "";
   position: absolute;
   left: calc(-20px + 8px);
   top: -10px;
-  bottom: -10px;
+  bottom: 0;
   width: var(--stroke, 2px);
   background: var(--line);
   border-radius: 2px;
 }
 
-/* 最後の子は下に伸ばさず、エルボー（top:20px）で止める（レールの尾を垂らさない）。 */
+/* 末尾の子は横枝までで止める（最後のノードの下に線を垂らさない）。 */
 .children > .item:last-child::before {
   bottom: auto;
-  height: 30px;
+  height: 34px;
 }
 
-/* エルボー（縦線 → ノードへ横に接続）。太さは確信度。 */
+/* 横枝: 縦幹から各ノードの見出し付近へ分岐する。太さは確信度。 */
 .children > .item::after {
   content: "";
   position: absolute;
   left: calc(-20px + 8px);
-  top: 20px;
+  top: 24px;
   width: 12px;
   height: var(--stroke, 2px);
   background: var(--line);
+  border-radius: 2px;
+}
+
+/* 出典（ディープリサーチで見つけた実在記事）。控えめな引用リストで出す。 */
+.sources {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sourceLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.sourceOutlet {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sourceTitle {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sourceLink:hover .sourceTitle {
+  text-decoration: underline;
+}
+
+.sourceNote {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
 }

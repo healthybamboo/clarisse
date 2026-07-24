@@ -22,10 +22,14 @@ import { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCo
 import { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import { SetIssueHeroImage } from "../application/usecases/issue/setIssueHeroImage.ts";
+import { GenerateOpinionMapDraft } from "../application/usecases/opinionMap/generateOpinionMapDraft.ts";
+import { PublishOpinionMap } from "../application/usecases/opinionMap/publishOpinionMap.ts";
 import { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
 import { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
 import { AiGeneratorRegistry } from "../infrastructure/ai/aiGeneratorRegistry.ts";
+import { AiOpinionMapGeneratorRegistry } from "../infrastructure/ai/aiOpinionMapGeneratorRegistry.ts";
 import { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generatedIssueDraft.mapper.ts";
+import { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/generatedOpinionMapDraft.mapper.ts";
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
@@ -33,6 +37,7 @@ import { HttpD1StatementSink } from "../infrastructure/d1/httpD1StatementSink.ts
 import { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
 import { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
+import { D1OpinionMapPublisher } from "../infrastructure/d1/opinionMapPublisher.ts";
 import { WranglerD1StatementSink } from "../infrastructure/d1/wranglerD1StatementSink.ts";
 import { MariaDbAiCredentialRepository } from "../infrastructure/mariadb/aiCredentialRepository.ts";
 import { MariaDbAiSettingsRepository } from "../infrastructure/mariadb/aiSettingsRepository.ts";
@@ -47,10 +52,13 @@ import { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper
 import { CategoryRowMapper } from "../infrastructure/mariadb/mapper/categoryRow.mapper.ts";
 import { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
 import { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
+import { OpinionMapMapper } from "../infrastructure/mariadb/mapper/opinionMap.mapper.ts";
+import { OpinionMapRowSetMapper } from "../infrastructure/mariadb/mapper/opinionMapRowSet.mapper.ts";
 import { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
 import { OutletRowMapper } from "../infrastructure/mariadb/mapper/outletRow.mapper.ts";
 import { RegionMapper } from "../infrastructure/mariadb/mapper/region.mapper.ts";
 import { RegionRowMapper } from "../infrastructure/mariadb/mapper/regionRow.mapper.ts";
+import { MariaDbOpinionMapRepository } from "../infrastructure/mariadb/opinionMapRepository.ts";
 import { MariaDbOutletRepository } from "../infrastructure/mariadb/outletRepository.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
 import { MariaDbRegionRepository } from "../infrastructure/mariadb/regionRepository.ts";
@@ -161,6 +169,20 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.AI_CREDENTIAL_REPOSITORY, { useClass: MariaDbAiCredentialRepository });
   c.register(TOKENS.SAVE_AI_CREDENTIAL, { useClass: SaveAiCredential });
   c.register(TOKENS.DELETE_AI_CREDENTIAL, { useClass: DeleteAiCredential });
+
+  // 意見マップ オーサリング/生成（§7）: 編集元リポジトリ・行マッパー・publish・AI 生成・ユースケース。
+  c.register(TOKENS.OPINION_MAP_MAPPER, { useClass: OpinionMapMapper });
+  c.register(TOKENS.OPINION_MAP_ROW_SET_MAPPER, { useClass: OpinionMapRowSetMapper });
+  c.register(TOKENS.OPINION_MAP_REPOSITORY, { useClass: MariaDbOpinionMapRepository });
+  c.register(TOKENS.OPINION_MAP_PUBLISHER, { useClass: D1OpinionMapPublisher });
+  c.register(TOKENS.GENERATED_OPINION_MAP_DRAFT_MAPPER, {
+    useClass: GeneratedOpinionMapDraftMapper,
+  });
+  c.register(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY, {
+    useClass: AiOpinionMapGeneratorRegistry,
+  });
+  c.register(TOKENS.GENERATE_OPINION_MAP_DRAFT, { useClass: GenerateOpinionMapDraft });
+  c.register(TOKENS.PUBLISH_OPINION_MAP, { useClass: PublishOpinionMap });
 
   return c;
 }
