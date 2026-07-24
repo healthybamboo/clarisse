@@ -65,8 +65,11 @@
     transition: transform 0.28s ease;
   }
 
-  /* シートの中では意見マップ自身の枠を消す（枠の二重を避ける）。 */
-  .rail > * {
+  /* シートの中では枠を重ねない。シート自体が「その論点の枠」なので、
+     意見マップのカード枠（.wrap）と論点パネルの枠（.panel）を両方はずし、
+     左右はシートのガターぶんだけ空けて横幅を使い切る。 */
+  .rail > *,
+  .rail > * > * {
     background: transparent;
     border: 0;
     box-shadow: none;
