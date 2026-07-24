@@ -1,6 +1,8 @@
+import type { schema } from "@clarisse/db";
+import { EpistemicLabel, EventDirection } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import type { CausalMapRows } from "../../gateways/causalMap.gateway";
-import { buildCausalMapView } from "../causalMap.loader";
+import { buildCausalGraphView, buildCausalMapView } from "../causalMap.loader";
 
 function node(over: Partial<CausalMapRows["nodes"][number]>): CausalMapRows["nodes"][number] {
   return {
@@ -143,5 +145,120 @@ describe("buildCausalMapView", () => {
 
     expect(view.categoryColorToken).toBe("--muted");
     expect(view.categoryName).toBe("");
+  });
+});
+
+describe("buildCausalGraphView（事象グラフ経由）", () => {
+  const topic: schema.PTopicRow = {
+    id: "t1",
+    slug: "yen-160",
+    categoryId: "c1",
+    title: '{"en":"Yen 160","ja":"円160円突破"}',
+    lead: '{"en":"lead","ja":"リード"}',
+    focalEventId: "ev-focal",
+    heroImageUrl: null,
+    publishedAt: "2026-07-15T00:00:00Z",
+  };
+  const category: schema.PCategoryRow = {
+    id: "c1",
+    slug: "economy",
+    name: '{"en":"Economy","ja":"経済"}',
+    colorToken: "cat-economy",
+  };
+  const event = (id: string, label = EpistemicLabel.Fact, sources: string | null = null) => ({
+    id,
+    slug: id,
+    title: `{"en":"${id}","ja":"${id}"}`,
+    description: '{"en":"","ja":""}',
+    confidence: 70,
+    epistemicLabel: label,
+    sources,
+    occurredAt: null,
+  });
+  const branch = (
+    eventId: string,
+    direction: EventDirection,
+    depth: number,
+    parentEventId: string,
+    weight = 0.5,
+    sortOrder = 0,
+  ) => ({ focalEventId: "ev-focal", eventId, direction, depth, parentEventId, weight, sortOrder });
+
+  const rows = {
+    topic,
+    category,
+    focalEventId: "ev-focal",
+    branches: [
+      branch("ev-cause", EventDirection.Cause, 1, "ev-focal", 0.8),
+      branch("ev-future", EventDirection.Future, 1, "ev-focal", 0.4),
+      branch("ev-deep", EventDirection.Cause, 2, "ev-cause", 0.6),
+    ],
+    events: [
+      event("ev-focal"),
+      event("ev-cause"),
+      event("ev-deep"),
+      event("ev-future", EpistemicLabel.Disputed),
+    ],
+  };
+
+  it("正常系: 向きで原因/未来に振り分け、parent_event_id で入れ子にする", () => {
+    const view = buildCausalGraphView(rows, "ja");
+    expect(view.causeRoots.map((n) => n.id)).toEqual(["ev-cause"]);
+    expect(view.causeRoots[0].children.map((n) => n.id)).toEqual(["ev-deep"]);
+    expect(view.futureRoots.map((n) => n.id)).toEqual(["ev-future"]);
+    expect(view.causeCount).toBe(2);
+    expect(view.futureCount).toBe(1);
+  });
+
+  it("正常系: 線の太さは枝の重みをそのまま使う", () => {
+    const view = buildCausalGraphView(rows, "ja");
+    expect(view.causeRoots[0].edgeWeight).toBe(0.8);
+    expect(view.causeRoots[0].children[0].edgeWeight).toBe(0.6);
+  });
+
+  it("正常系: 諸説ありのラベルを立て、i18n をロケールで解決する", () => {
+    const view = buildCausalGraphView(rows, "ja");
+    expect(view.futureRoots[0].isContested).toBe(true);
+    expect(view.topicTitle).toBe("円160円突破");
+    expect(view.categoryName).toBe("経済");
+  });
+
+  it("正常系: 出典 JSON を解決する", () => {
+    const withSource = {
+      ...rows,
+      events: [
+        event("ev-focal"),
+        event(
+          "ev-cause",
+          EpistemicLabel.Fact,
+          JSON.stringify([
+            {
+              outlet: "Reuters",
+              title: "Yen slides",
+              url: "https://www.reuters.com/markets/yen",
+              note: { en: "note", ja: "メモ" },
+            },
+          ]),
+        ),
+        event("ev-deep"),
+        event("ev-future"),
+      ],
+    };
+    const view = buildCausalGraphView(withSource, "ja");
+    expect(view.causeRoots[0].sources).toEqual([
+      {
+        outlet: "Reuters",
+        title: "Yen slides",
+        url: "https://www.reuters.com/markets/yen",
+        note: "メモ",
+      },
+    ]);
+  });
+
+  it("異常系: 事象行が欠けている枝は落とす（描画を壊さない）", () => {
+    const missing = { ...rows, events: [event("ev-focal"), event("ev-future")] };
+    const view = buildCausalGraphView(missing, "ja");
+    expect(view.causeRoots).toEqual([]);
+    expect(view.futureRoots.map((n) => n.id)).toEqual(["ev-future"]);
   });
 });
