@@ -87,11 +87,12 @@
   background: var(--future);
 }
 
-/* 両方あるときは 1 本に通し、色は焦点の中で滑らかに渡す（上下端は隣の縦幹と同じ色で揃える）。 */
+/* 両方あるときは 1 本に通す。色の渡しは中央の短い区間だけにする
+   （長い距離で混ぜると中間色がくすんで、そこだけ線が消えたように見えるため）。 */
 .focalFromCauses.focalToFutures::before {
   top: -20px;
   bottom: -20px;
-  background: linear-gradient(180deg, var(--cause) 32%, var(--future) 68%);
+  background: linear-gradient(180deg, var(--cause) 46%, var(--future) 54%);
 }
 
 .focalTitle {
