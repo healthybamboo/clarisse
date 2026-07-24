@@ -3,6 +3,13 @@
   position: relative;
 }
 
+/* 接続線は既定では CSS（矩形）で描くが、これは JS が無い場合のフォールバック。
+   rails.ts が動く環境では SVG のパスで描くので、こちらは消す（二重描画を避ける）。 */
+[data-rails="svg"] .item::before,
+[data-rails="svg"] .item::after {
+  display: none;
+}
+
 /* 接続線の色は原因＝琥珀 / 未来＝ティール（帯ごとに読み取れるようにする）。 */
 .causeRail {
   --rail: var(--cause-line);

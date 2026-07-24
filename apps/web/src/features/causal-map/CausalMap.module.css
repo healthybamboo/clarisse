@@ -12,6 +12,7 @@
 }
 
 .map {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -22,10 +23,36 @@
   --band-gap: 14px;
 }
 
+/* 接続線のレイヤー（rails.ts が描く SVG）。カードの下に敷き、操作の邪魔をしない。 */
+.rails {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.railCauseStop {
+  stop-color: var(--cause);
+}
+
+.railFutureStop {
+  stop-color: var(--future);
+}
+
 .band {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* SVG で描くときは CSS のフォールバック線（矩形の継ぎ足し）を消す。 */
+[data-rails="svg"] .focal::before {
+  display: none;
 }
 
 .label {

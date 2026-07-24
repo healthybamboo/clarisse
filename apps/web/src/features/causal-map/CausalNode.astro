@@ -20,9 +20,12 @@ const rootVariant = variant === "cause" ? styles.rootCause : styles.rootFuture;
 <li
   class:list={[styles.item, styles[`${variant}Rail`], root && styles.rootItem, root && rootVariant]}
   style={`--stroke:${stroke}px`}
+  data-rail-node
+  data-confidence={node.confidence}
 >
   <div
     class:list={[styles.node, styles[variant], node.isContested && styles.contested]}
+    data-rail-card
   >
     <div class={styles.head}>
       <span class={styles.kind}>{node.kindLabel}</span>
@@ -52,7 +55,7 @@ const rootVariant = variant === "cause" ? styles.rootCause : styles.rootFuture;
   </div>
   {
     node.children.length > 0 && (
-      <ul class={styles.children}>
+      <ul class={styles.children} data-rail-children>
         {node.children.map((child) => (
           <Astro.self node={child} variant={variant} />
         ))}
