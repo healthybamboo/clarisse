@@ -1,11 +1,12 @@
 import "reflect-metadata";
-import type { Category, Issue } from "@clarisse/domain";
+import type { Category, Event, Issue } from "@clarisse/domain";
 import {
   Category as CategoryClass,
   CausalMap,
   CausalNode,
   Confidence,
   EpistemicLabel,
+  EventGraph,
   Issue as IssueClass,
   NodePosition,
   PublishStatus,
@@ -15,6 +16,8 @@ import { container } from "tsyringe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
 import type { CategoryRepository } from "../../../ports/categoryRepository.ts";
+import type { EventGraphPublisher } from "../../../ports/eventGraphPublisher.ts";
+import type { EventGraphRepository } from "../../../ports/eventGraphRepository.ts";
 import type { IssuePublisher } from "../../../ports/issuePublisher.ts";
 import type { IssueRepository } from "../../../ports/issueRepository.ts";
 import { PublishClosureError } from "../publishClosureError.ts";
@@ -82,6 +85,34 @@ class FakeCategoryRepository implements CategoryRepository {
   async delete(): Promise<void> {}
 }
 
+class SpyGraphRepository implements EventGraphRepository {
+  constructor(private readonly graph: EventGraph) {}
+  async findEvent(): Promise<Event | null> {
+    return null;
+  }
+  async findEventBySlug(): Promise<Event | null> {
+    return null;
+  }
+  async findRecentEvents(): Promise<Event[]> {
+    return [];
+  }
+  async findGraphAround(): Promise<EventGraph> {
+    return this.graph;
+  }
+  async saveEvent(): Promise<void> {}
+  async deleteEvent(): Promise<void> {}
+  async saveLink(): Promise<void> {}
+  async deleteLink(): Promise<void> {}
+}
+
+class SpyGraphPublisher implements EventGraphPublisher {
+  published: string[] = [];
+  async publish(focalEventId: string): Promise<void> {
+    this.published.push(focalEventId);
+  }
+  async unpublish(): Promise<void> {}
+}
+
 class SpyPublisher implements IssuePublisher {
   published: Array<{ issueId: string; categoryId: string }> = [];
   async publish(issue: Issue, category: Category): Promise<void> {
@@ -92,11 +123,16 @@ class SpyPublisher implements IssuePublisher {
 
 function build(issue: Issue | null, category: Category | null) {
   const publisher = new SpyPublisher();
+  const graphPublisher = new SpyGraphPublisher();
   const c = container.createChildContainer();
   c.register(TOKENS.ISSUE_REPOSITORY, { useValue: new FakeIssueRepository(issue) });
   c.register(TOKENS.CATEGORY_REPOSITORY, { useValue: new FakeCategoryRepository(category) });
   c.register(TOKENS.ISSUE_PUBLISHER, { useValue: publisher });
-  return { usecase: c.resolve(PublishIssues), publisher };
+  c.register(TOKENS.EVENT_GRAPH_REPOSITORY, {
+    useValue: new SpyGraphRepository(new EventGraph({ events: [], links: [] })),
+  });
+  c.register(TOKENS.EVENT_GRAPH_PUBLISHER, { useValue: graphPublisher });
+  return { usecase: c.resolve(PublishIssues), publisher, graphPublisher };
 }
 
 describe("PublishIssues", () => {
@@ -138,5 +174,18 @@ describe("PublishIssues", () => {
   it("異常系: 参照 Category が存在しないと PublishClosureError", async () => {
     const { usecase } = build(published, null);
     await expect(usecase.execute("i1")).rejects.toBeInstanceOf(PublishClosureError);
+  });
+
+  it("正常系: 焦点が設定されていれば事象グラフも配信へ写す", async () => {
+    const focused = new IssueClass({ ...published, focalEventId: "ev-focal" });
+    const { usecase, graphPublisher } = build(focused, publishedCategory);
+    await usecase.execute("i1");
+    expect(graphPublisher.published).toEqual(["ev-focal"]);
+  });
+
+  it("正常系: 焦点が未設定（移行中）なら事象グラフは写さない", async () => {
+    const { usecase, graphPublisher } = build(published, publishedCategory);
+    await usecase.execute("i1");
+    expect(graphPublisher.published).toEqual([]);
   });
 });

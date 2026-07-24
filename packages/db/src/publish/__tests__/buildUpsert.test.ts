@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pCategory, pCausalNode, pTopic } from "../../schema/d1";
+import { pCategory, pCausalNode, pTopic, vEventBranch } from "../../schema/d1";
 import { buildSetColumnWhere, buildUpsert } from "../buildUpsert";
 import { renderStatement } from "../renderStatements";
 
@@ -76,5 +76,21 @@ describe("buildSetColumnWhere", () => {
     expect(renderStatement(stmt)).toBe(
       "UPDATE p_causal_node SET parent_id = NULL WHERE causal_map_id = 'm''1'",
     );
+  });
+});
+
+describe("buildUpsert（複合主キー）", () => {
+  it("正常系: 複合主キーのテーブルでも競合対象を解決できる", () => {
+    const statement = buildUpsert(vEventBranch, {
+      focalEventId: "focal",
+      eventId: "cause",
+      direction: "CAUSE",
+      depth: 1,
+      parentEventId: "focal",
+      weight: 0.8,
+      sortOrder: 0,
+    });
+    expect(statement.sql).toContain("ON CONFLICT(focal_event_id, event_id, direction)");
+    expect(statement.params).toEqual(["focal", "cause", "CAUSE", 1, "focal", 0.8, 0]);
   });
 });

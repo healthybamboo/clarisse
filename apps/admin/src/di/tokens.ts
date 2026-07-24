@@ -2,8 +2,10 @@
 import type {
   CategoryInsertMapper,
   CausalEdgeInsertMapper,
+  CausalLinkInsertMapper,
   CausalNodeInsertMapper,
   ContestedPointMapper,
+  EventInsertMapper,
   OpinionMapInsertMapper,
   OpinionStanceViewMapper,
   OutletInsertMapper,
@@ -16,6 +18,7 @@ import type { InjectionToken } from "tsyringe";
 import type { AiCredentialRepository } from "../application/ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../application/ports/aiSettingsRepository.ts";
 import type { CategoryRepository } from "../application/ports/categoryRepository.ts";
+import type { EventGraphPublisher } from "../application/ports/eventGraphPublisher.ts";
 import type { EventGraphRepository } from "../application/ports/eventGraphRepository.ts";
 import type { IdGenerator } from "../application/ports/idGenerator.ts";
 import type { ImageStore } from "../application/ports/imageStore.ts";
@@ -45,6 +48,7 @@ import type { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJ
 import type { AiConfig } from "../infrastructure/config/types.ts";
 import type { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import type { D1StatementSink } from "../infrastructure/d1/d1StatementSink.ts";
+import type { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
@@ -105,6 +109,12 @@ export const TOKENS = {
   // Issue 集約: リポジトリ（admin-only の単一ポート）と、行↔ドメインのマッパー（DI で解決）。
   ISSUE_REPOSITORY: Symbol("IssueRepository") as InjectionToken<IssueRepository>,
   EVENT_GRAPH_REPOSITORY: Symbol("EventGraphRepository") as InjectionToken<EventGraphRepository>,
+  EVENT_GRAPH_PUBLISHER: Symbol("EventGraphPublisher") as InjectionToken<EventGraphPublisher>,
+  EVENT_GRAPH_PROJECTOR: Symbol("EventGraphProjector") as InjectionToken<EventGraphProjector>,
+  EVENT_INSERT_MAPPER: Symbol("EventInsertMapper") as InjectionToken<EventInsertMapper>,
+  CAUSAL_LINK_INSERT_MAPPER: Symbol(
+    "CausalLinkInsertMapper",
+  ) as InjectionToken<CausalLinkInsertMapper>,
   EVENT_MAPPER: Symbol("MariaDbEventMapper") as InjectionToken<EventMapper>,
   EVENT_ROW_MAPPER: Symbol("EventRowMapper") as InjectionToken<EventRowMapper>,
   CAUSAL_LINK_MAPPER: Symbol("MariaDbCausalLinkMapper") as InjectionToken<CausalLinkMapper>,

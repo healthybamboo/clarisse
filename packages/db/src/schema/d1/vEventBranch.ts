@@ -4,6 +4,7 @@ import {
   type AnySQLiteColumn,
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -39,7 +40,11 @@ export const vEventBranch = sqliteTable(
     weight: real("weight").notNull(),
     sortOrder: integer("sort_order").notNull(),
   },
-  (t) => [index("ix_v_event_branch_focal").on(t.focalEventId, t.direction, t.depth)],
+  (t) => [
+    // 1 つの焦点・向きにつき同じ事象は 1 行（publish で作り直すので upsert できる形にする）。
+    primaryKey({ columns: [t.focalEventId, t.eventId, t.direction] }),
+    index("ix_v_event_branch_focal").on(t.focalEventId, t.direction, t.depth),
+  ],
 );
 
 /** `v_event_branch` の SELECT 行型（{@link vEventBranch} から派生）。 */

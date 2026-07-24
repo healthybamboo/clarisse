@@ -27,6 +27,7 @@ describe("TopicInsertMapper (Issue → p_topic 挿入行)", () => {
       categoryId: "c1",
       title: '{"en":"Yen 160","ja":"円160円"}',
       lead: '{"en":"lead","ja":"リード"}',
+      focalEventId: null,
       heroImageUrl: null,
       publishedAt: "2026-07-15T00:00:00Z",
     });

@@ -19,6 +19,7 @@ export const pTopic = sqliteTable(
       .references(() => pCategory.id),
     title: text("title").notNull(),
     lead: text("lead").notNull(),
+    focalEventId: text("focal_event_id"),
     heroImageUrl: text("hero_image_url"),
     publishedAt: text("published_at"),
   },
