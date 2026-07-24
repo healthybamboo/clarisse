@@ -107,6 +107,18 @@ jobs:
           $K -n clarisse-stg rollout restart deploy/clarisse-admin
           $K -n clarisse-stg rollout status deploy/clarisse-admin --timeout=300s
 
+      # rollout が失敗したときだけ Pod の状態・イベント・（クラッシュ前含む）ログを CI ログに出す。
+      # これが無いと「なぜ Ready にならないか」が分からず切り分けできない（OOMKilled / 接続 / クラッシュ等）。
+      - name: Diagnose rollout failure (staging)
+        if: failure()
+        run: |
+          if command -v kubectl >/dev/null 2>&1; then K="kubectl"; else K="k3s kubectl"; fi
+          echo "::group::pods"; $K -n clarisse-stg get pods -o wide || true; echo "::endgroup::"
+          echo "::group::describe admin"; $K -n clarisse-stg describe pod -l app=clarisse-admin || true; echo "::endgroup::"
+          echo "::group::admin logs (current)"; $K -n clarisse-stg logs -l app=clarisse-admin --tail=120 --prefix || true; echo "::endgroup::"
+          echo "::group::admin logs (previous/crashed)"; $K -n clarisse-stg logs -l app=clarisse-admin --previous --tail=120 --prefix || true; echo "::endgroup::"
+          echo "::group::mariadb pods"; $K -n clarisse-stg get pods -l app=mariadb -o wide || true; echo "::endgroup::"
+
   # 本番: tag（vX.Y.Z）push で namespace clarisse へ。workflow_dispatch でも手動デプロイ可。
   deploy-production:
     needs: build-push
@@ -147,3 +159,14 @@ jobs:
           $K -n clarisse set image deploy/clarisse-admin \
             admin="${IMAGE}:${GITHUB_REF_NAME}"
           $K -n clarisse rollout status deploy/clarisse-admin --timeout=300s
+
+      # rollout が失敗したときだけ Pod の状態・イベント・（クラッシュ前含む）ログを CI ログに出す。
+      - name: Diagnose rollout failure (production)
+        if: failure()
+        run: |
+          if command -v kubectl >/dev/null 2>&1; then K="kubectl"; else K="k3s kubectl"; fi
+          echo "::group::pods"; $K -n clarisse get pods -o wide || true; echo "::endgroup::"
+          echo "::group::describe admin"; $K -n clarisse describe pod -l app=clarisse-admin || true; echo "::endgroup::"
+          echo "::group::admin logs (current)"; $K -n clarisse logs -l app=clarisse-admin --tail=120 --prefix || true; echo "::endgroup::"
+          echo "::group::admin logs (previous/crashed)"; $K -n clarisse logs -l app=clarisse-admin --previous --tail=120 --prefix || true; echo "::endgroup::"
+          echo "::group::mariadb pods"; $K -n clarisse get pods -l app=mariadb -o wide || true; echo "::endgroup::"

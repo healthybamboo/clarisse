@@ -56,9 +56,11 @@ spec:
               port: 8787
             initialDelaySeconds: 5
             periodSeconds: 10
+          # Node（dist/main.js）＋ prod 依存のバンドル起動に余裕を持たせる。requests は据え置きで
+          # スケジューリングは変えず、limit だけ上げて起動時 OOM（→ readiness 未達→rollout タイムアウト）を防ぐ。
           resources:
             requests: { cpu: "25m", memory: "128Mi" }
-            limits: { cpu: "500m", memory: "512Mi" }
+            limits: { cpu: "500m", memory: "768Mi" }
 ---
 apiVersion: v1
 kind: Service
