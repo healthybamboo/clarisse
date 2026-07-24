@@ -29,6 +29,13 @@
       "when": 1784822568933,
       "tag": "0003_little_network",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1784897974907,
+      "tag": "0004_high_spectrum",
+      "breakpoints": true
     }
   ]
 }
