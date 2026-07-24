@@ -15,14 +15,17 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* 接続線の共通寸法。ノード側（CausalNode）も継承して使う。
+     --branch-y: 横枝を通す高さ（ノード上端から）。--rail-w: 縦幹の太さ。--band-gap: 帯と焦点の間。 */
+  --branch-y: 26px;
+  --rail-w: 4px;
+  --band-gap: 14px;
 }
 
-/* 左の 20px は接続線（縦幹）のみぞ。焦点ノードも同じだけ寄せて縦位置を揃える。 */
 .band {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-left: 20px;
 }
 
 .label {
@@ -31,6 +34,8 @@
   font-weight: 700;
   letter-spacing: 0.4px;
   padding: 8px 0;
+  /* カードと同じみぞ（20px）ぶん寄せる。みぞ自体はツリー側の padding が作る。 */
+  padding-left: 20px;
 }
 
 .causeLabel {
@@ -41,13 +46,31 @@
   color: var(--future);
 }
 
+/* ツリー。左 20px が接続線のみぞ（ここに縦幹と横枝が入る）。
+   **縦幹は 1 本の要素**（先頭 or 末尾ノードが引く）で、はみ出しをこの箱で切り落とす。
+   区間を継ぎ足さないので、継ぎ目のズレ・段差が原理的に発生しない。 */
 .tree {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 原因（焦点の上）: 幹は先頭ノードの枝から下へ伸ばし、焦点との間（--band-gap）まで見せる。
+   padding と negative margin が同量なので帯の高さは変わらない（切り取り範囲だけ下へ広げる）。 */
+.causeTree {
+  padding-bottom: var(--band-gap);
+  margin-bottom: calc(-1 * var(--band-gap));
+}
+
+/* 未来（焦点の下）: 幹は末尾ノードの枝から上へ伸ばし、焦点との間まで見せる。 */
+.futureTree {
+  padding-top: var(--band-gap);
+  margin-top: calc(-1 * var(--band-gap));
 }
 
 /* 焦点ノード（主役・濃色パネルで中央を締める） */
