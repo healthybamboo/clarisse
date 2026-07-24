@@ -1,4 +1,4 @@
-import { type Category, type Issue, NodePosition } from "@clarisse/domain";
+import { type Category, type Issue, NodePosition, PublishStatus } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
@@ -192,11 +192,23 @@ export function IssuesListPage({
                         <a className="btn btn--sm" href={`/issues/${issue.id}/edit`}>
                           編集
                         </a>
-                        <form method="post" action={`/issues/${issue.id}/publish`}>
-                          <button className="btn btn--sm btn--primary" type="submit">
-                            配信
-                          </button>
-                        </form>
+                        {issue.status === PublishStatus.Published ? (
+                          <form method="post" action={`/issues/${issue.id}/publish`}>
+                            <button className="btn btn--sm btn--primary" type="submit">
+                              配信
+                            </button>
+                          </form>
+                        ) : (
+                          // 未公開のまま押しても publish は必ず拒否される（公開状態の遷移はメタで行う）。
+                          // 押せないボタンで理由を伝えるのではなく、次の操作（メタタブ）へ直接誘導する。
+                          <a
+                            className="btn btn--sm"
+                            href={`/issues/${issue.id}/edit?tab=meta`}
+                            title="配信するには「メタ」タブで公開状態を「公開」にして保存する。"
+                          >
+                            公開設定
+                          </a>
+                        )}
                       </div>
                     </td>
                   </tr>

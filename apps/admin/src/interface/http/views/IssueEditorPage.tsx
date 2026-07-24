@@ -1,4 +1,4 @@
-import { type Category, type Issue, NodePosition } from "@clarisse/domain";
+import { type Category, type Issue, NodePosition, PublishStatus } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
@@ -76,11 +76,17 @@ export function IssueEditorPage({
         actions={
           <>
             <StatusPill status={issue.status} />
-            <form method="post" action={`/issues/${issue.id}/publish`}>
-              <button className="btn btn--primary" type="submit">
-                配信キャッシュへ publish
-              </button>
-            </form>
+            {issue.status === PublishStatus.Published ? (
+              <form method="post" action={`/issues/${issue.id}/publish`}>
+                <button className="btn btn--primary" type="submit">
+                  配信キャッシュへ publish
+                </button>
+              </form>
+            ) : (
+              // 未公開のうちは publish が必ず拒否される。押せる導線を置かず、下の「メタ」タブで
+              // 公開状態を切り替える手順を示す（公開状態の遷移は publish の責務ではない）。
+              <span className={styles.publishHint}>「メタ」タブで公開にすると配信できる</span>
+            )}
           </>
         }
       />
