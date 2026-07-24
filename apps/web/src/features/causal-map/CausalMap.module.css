@@ -64,9 +64,10 @@
 
 /* 背骨: 原因ツリー（上）と未来ツリー（下）の縦幹を焦点ノードで貫通させ、
    「原因 → 中心 → 未来」が 1 本の線でつながって見えるようにする。
-   帯が無い側は線を出さない（宙ぶらりんの線を作らない）ので、上下を別々に引く。 */
+   太さ（4px）は 1 階層目の縦幹と揃え、継ぎ目に段差を作らない。
+   帯が無い側は線を出さない（宙ぶらりんの線を作らない）ので、片側だけの場合を分けて書く。 */
 .focalFromCauses::before,
-.focalToFutures::after {
+.focalToFutures::before {
   content: "";
   position: absolute;
   left: -12px;
@@ -80,10 +81,17 @@
   background: var(--cause);
 }
 
-.focalToFutures::after {
+.focalToFutures::before {
   top: 50%;
   bottom: -20px;
   background: var(--future);
+}
+
+/* 両方あるときは 1 本に通し、色は焦点の中で滑らかに渡す（上下端は隣の縦幹と同じ色で揃える）。 */
+.focalFromCauses.focalToFutures::before {
+  top: -20px;
+  bottom: -20px;
+  background: linear-gradient(180deg, var(--cause) 32%, var(--future) 68%);
 }
 
 .focalTitle {

@@ -70,7 +70,9 @@
   margin: 5px 0 0;
 }
 
-/* 入れ子の子ノード。左に接続の縦幹（太さ = 各子の確信度）＋各ノードへの横枝を引く。 */
+/* 入れ子の子ノード。左に接続の縦幹＋各ノードへの横枝を引く。
+   縦幹は 1 本の線として読ませたいので**太さを階層ごとに一定**にし（兄弟ごとに太さが変わると
+   継ぎ目が段差になる）、確信度は各ノードへ分岐する横枝の太さで表す。 */
 .children {
   list-style: none;
   margin: 10px 0 0;
@@ -81,25 +83,27 @@
 }
 
 /* 縦幹: 各子は「自分の上のすき間ぶん上」から「自分の下端」まで引く。
-   兄弟どうしで区間が連続するので線が途切れない（gap ぶん上に伸ばして親側にもつなぐ）。 */
+   兄弟どうしで区間が連続するので線が途切れない（gap ぶん上に伸ばして親側にもつなぐ）。
+   継ぎ目を段差にしないため、太さは一定・角丸なしで突き合わせる。 */
 .children > .item::before {
   content: "";
   position: absolute;
   left: calc(-20px + 8px);
   top: -10px;
   bottom: 0;
-  width: var(--stroke, 2px);
+  width: 2px;
   background: var(--rail, var(--line));
-  border-radius: 2px;
 }
 
-/* 末尾の子は横枝までで止める（最後のノードの下に線を垂らさない）。 */
+/* 末尾の子は横枝の下端までで止める（最後のノードの下に線を垂らさない）。
+   横枝の太さ（確信度）ぶんまで伸ばさないと、曲がり角が枝の手前で切れる。 */
 .children > .item:last-child::before {
   bottom: auto;
-  height: 34px;
+  height: calc(34px + var(--stroke, 2px));
 }
 
-/* 横枝: 縦幹から各ノードの見出し付近へ分岐する。太さは確信度。 */
+/* 横枝: 縦幹から各ノードの見出し付近へ分岐する。太さは確信度。
+   右端（ノード側）だけ丸め、根元は幹に食い込ませて角を埋める。 */
 .children > .item::after {
   content: "";
   position: absolute;
@@ -108,7 +112,7 @@
   width: 12px;
   height: var(--stroke, 2px);
   background: var(--rail, var(--line));
-  border-radius: 2px;
+  border-radius: 0 2px 2px 0;
 }
 
 /* ── 焦点ノード（中心）と 1 階層目のつながり ─────────────────────────
@@ -121,7 +125,6 @@
   position: absolute;
   left: calc(-20px + 8px);
   background: var(--rail, var(--line));
-  border-radius: 2px;
 }
 
 /* 1 階層目は焦点ノードへ直接つながる幹なので、入れ子の枝より濃い色で背骨に合わせる。 */
@@ -133,18 +136,20 @@
   --rail: var(--future);
 }
 
-/* 縦幹: 兄弟どうしで区間が連続するよう、上のすき間（.tree の gap）ぶん伸ばす。 */
+/* 縦幹: 兄弟どうしで区間が連続するよう、上のすき間（.tree の gap）ぶん伸ばす。
+   太さは焦点ノードの背骨と同じ 4px 固定（節ごとに太さが変わると継ぎ目が段差になる）。 */
 .rootItem::before {
   top: -12px;
   bottom: 0;
-  width: var(--stroke, 2px);
+  width: 4px;
 }
 
-/* 横枝: 見出しの高さで各ノードへ分岐する。太さは確信度。 */
+/* 横枝: 見出しの高さで各ノードへ分岐する。太さは確信度。右端だけ丸める。 */
 .rootItem::after {
   top: 24px;
   width: 12px;
   height: var(--stroke, 2px);
+  border-radius: 0 2px 2px 0;
 }
 
 /* 原因（焦点の上）: 先頭は自分の枝から始める（一番上に線を垂らさない）。
@@ -153,10 +158,11 @@
   top: 24px;
 }
 
-/* 未来（焦点の下）: 先頭は焦点の背骨から受け、末尾は枝で止める（一番下に垂らさない）。 */
+/* 未来（焦点の下）: 先頭は焦点の背骨から受け、末尾は枝の下端で止める（一番下に垂らさない）。
+   `top:-12px` 起点なので、枝（top:24px・太さ = 確信度）の下端に届く高さまで伸ばす。 */
 .rootFuture:last-child::before {
   bottom: auto;
-  height: 34px;
+  height: calc(36px + var(--stroke, 2px));
 }
 
 /* 出典（ディープリサーチで見つけた実在記事）。控えめな引用リストで出す。 */
