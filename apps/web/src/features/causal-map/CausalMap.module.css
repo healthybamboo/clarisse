@@ -85,36 +85,39 @@
   border: 1px solid var(--line);
 }
 
-/* 背骨: 原因ツリー（上）と未来ツリー（下）の縦幹を焦点ノードで貫通させ、
-   「原因 → 中心 → 未来」が 1 本の線でつながって見えるようにする。
-   太さ（4px）は 1 階層目の縦幹と揃え、継ぎ目に段差を作らない。
+/* 背骨: 焦点ノードの高さちょうどを受け持つ区間。上はツリーの縦幹が焦点の上端まで、
+   下は焦点の下端からツリーの縦幹が受ける（**重ねずに突き合わせる**）。
+   線どうしを重ねると、端数座標の縁が二重に合成されてその区間だけ太く・濃く見える
+   ＝「2 本が重なってズレている」ように見えるため、重なりは作らない。
+   継ぎ目は焦点カードの上端／下端に一致し、両側は同じ色・同じ太さ・同じ位置で接する。
    帯が無い側は線を出さない（宙ぶらりんの線を作らない）ので、片側だけの場合を分けて書く。 */
 .focalFromCauses::before,
 .focalToFutures::before {
   content: "";
   position: absolute;
   left: -12px;
-  width: 4px;
-  border-radius: 2px;
+  width: var(--rail-w);
 }
 
+/* 疑似要素の基準は .focal の**パディングボックス**なので、`0` だと枠線（1px）ぶん内側で
+   止まってツリー側の縦幹との間に 1px のすき間ができる。枠線ぶん外へ出して端を一致させる。 */
 .focalFromCauses::before {
-  top: -20px;
+  top: -1px;
   bottom: 50%;
   background: var(--cause);
 }
 
 .focalToFutures::before {
   top: 50%;
-  bottom: -20px;
+  bottom: -1px;
   background: var(--future);
 }
 
-/* 両方あるときは 1 本に通す。色の渡しは中央の短い区間だけにする
+/* 両方あるときは焦点の高さを 1 本で通す。色の渡しは中央の短い区間だけにする
    （長い距離で混ぜると中間色がくすんで、そこだけ線が消えたように見えるため）。 */
 .focalFromCauses.focalToFutures::before {
-  top: -20px;
-  bottom: -20px;
+  top: -1px;
+  bottom: -1px;
   background: linear-gradient(180deg, var(--cause) 46%, var(--future) 54%);
 }
 

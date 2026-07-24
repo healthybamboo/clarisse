@@ -83,6 +83,8 @@
   gap: 10px;
   position: relative;
   overflow: hidden;
+  /* 入れ子の縦幹は細くして階層を出す。横枝の起点もこの値から決まる。 */
+  --rail-w: 2px;
 }
 
 /* 縦幹（子ツリー唯一の 1 本）: 下端は末尾の子の横枝に合わせ、上は親カードの下端まで。 */
@@ -92,18 +94,18 @@
   left: calc(-20px + 8px);
   top: -9999px;
   bottom: calc(100% - var(--branch-y, 26px) - var(--stroke, 2px) / 2);
-  width: 2px;
+  width: var(--rail-w);
   background: var(--rail, var(--line));
 }
 
-/* 横枝: 縦幹から各ノードの見出しへ分岐する。太さは確信度、**中心を軸に合わせる**。
-   右端（ノード側）だけ丸め、根元は幹に食い込ませて角を埋める。 */
+/* 横枝: 縦幹の右端から各ノードの見出しへ分岐する。太さは確信度、**中心を軸に合わせる**。
+   幹には重ねず（重なると縁が二重に合成されてそこだけ濃く見える）、右端だけ丸める。 */
 .children > .item::after {
   content: "";
   position: absolute;
-  left: calc(-20px + 8px);
+  left: calc(-20px + 8px + var(--rail-w));
   top: calc(var(--branch-y, 26px) - var(--stroke, 2px) / 2);
-  width: 12px;
+  width: calc(12px - var(--rail-w));
   height: var(--stroke, 2px);
   background: var(--rail, var(--line));
   border-radius: 0 2px 2px 0;
@@ -116,9 +118,9 @@
 .rootItem::after {
   content: "";
   position: absolute;
-  left: calc(-20px + 8px);
+  left: calc(-20px + 8px + var(--rail-w, 4px));
   top: calc(var(--branch-y, 26px) - var(--stroke, 2px) / 2);
-  width: 12px;
+  width: calc(12px - var(--rail-w, 4px));
   height: var(--stroke, 2px);
   background: var(--rail, var(--line));
   border-radius: 0 2px 2px 0;
