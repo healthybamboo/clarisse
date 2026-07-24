@@ -25,17 +25,21 @@ export class PublishIssues {
   /**
    * Issue を D1 へ公開する。
    * @param issueId - 公開する Issue の ID。
-   * @throws {Error} Issue が存在しない、または公開状態でない場合。
+   * @throws {Error} Issue が存在しない、または公開状態でない場合。メッセージは編集者がそのまま
+   *   次に取るべき操作（メタタブで公開状態を変える等）を読めるように日本語で書く。
    * @throws {IssueValidationError} ドメイン不変条件を満たさない場合。
    * @throws {PublishClosureError} 参照する Category が未公開（閉包違反）の場合。
    */
   async execute(issueId: string): Promise<void> {
     const issue = await this.issues.findById(issueId);
     if (!issue) {
-      throw new Error(`issue not found: ${issueId}`);
+      throw new Error(`イシューが見つかりません（id: ${issueId}）。`);
     }
     if (issue.status !== PublishStatus.Published) {
-      throw new Error(`issue is not published (set status first): ${issueId}`);
+      throw new Error(
+        "公開状態が「公開」ではないため配信できません。" +
+          "エディタの「メタ」タブで公開状態を「公開」にして保存してから、もう一度配信してください。",
+      );
     }
     if (!issue.isValid()) {
       throw new IssueValidationError(issue);
@@ -43,10 +47,15 @@ export class PublishIssues {
 
     const category = await this.categories.findById(issue.categoryId);
     if (!category) {
-      throw new PublishClosureError([`referenced category not found: ${issue.categoryId}`]);
+      throw new PublishClosureError([
+        `参照しているカテゴリが見つかりません（id: ${issue.categoryId}）。`,
+      ]);
     }
     if (category.status !== PublishStatus.Published) {
-      throw new PublishClosureError([`referenced category is not published: ${category.id}`]);
+      throw new PublishClosureError([
+        `参照しているカテゴリ「${category.slug.value}」が未公開です。` +
+          "先にカテゴリを公開してから、もう一度配信してください。",
+      ]);
     }
 
     await this.publisher.publish(issue, category);

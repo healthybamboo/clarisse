@@ -116,13 +116,16 @@ describe("PublishIssues", () => {
 
   it("異常系: Issue が存在しないと拒否する", async () => {
     const { usecase, publisher } = build(null, publishedCategory);
-    await expect(usecase.execute("i1")).rejects.toThrow(/not found/);
+    await expect(usecase.execute("i1")).rejects.toThrow(/イシューが見つかりません/);
     expect(publisher.published).toHaveLength(0);
   });
 
-  it("異常系: Issue が公開状態でないと拒否する", async () => {
+  it("異常系: Issue が公開状態でないと、次の操作が分かる日本語の理由で拒否する", async () => {
     const { usecase, publisher } = build(makeIssue(PublishStatus.Draft), publishedCategory);
-    await expect(usecase.execute("i1")).rejects.toThrow(/not published/);
+    // 編集者はフラッシュに出た文だけで次の操作（メタタブで公開にして保存）へ辿り着ける必要がある。
+    await expect(usecase.execute("i1")).rejects.toThrow(
+      /「メタ」タブで公開状態を「公開」にして保存/,
+    );
     expect(publisher.published).toHaveLength(0);
   });
 

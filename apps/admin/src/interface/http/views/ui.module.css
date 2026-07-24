@@ -52,6 +52,12 @@
   max-width: 62ch;
 }
 
+/* 未公開のとき publish ボタンの代わりに出す案内（見出し行に置くので本文サイズへ落とす） */
+.publishHint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
 /* 準備中のタブ（リンクにしないので .tabs a と同じ高さだけ合わせる） */
 .tabSoon {
   padding: 11px 16px;

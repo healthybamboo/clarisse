@@ -84,6 +84,17 @@ describe("IssuesListPage", () => {
     expect(html).toContain("/issues/new");
   });
 
+  it("正常系: 未公開のイシューは配信ボタンを出さず、公開設定（メタタブ）へ誘導する", () => {
+    const draft = new Issue({ ...sample(), status: PublishStatus.Draft, publishedAt: null });
+    const html = renderToStaticMarkup(
+      <IssuesListPage issues={[draft]} total={1} categories={[category()]} filter={NO_FILTER} />,
+    );
+    // 未公開のまま押せると publish が必ず失敗する（公開状態の遷移はメタタブの担当）。
+    expect(html).not.toContain('action="/issues/i1/publish"');
+    expect(html).toContain("/issues/i1/edit?tab=meta");
+    expect(html).toContain("公開設定");
+  });
+
   it("正常系: 因果マップのノード内訳を副見出しに出す", () => {
     const html = renderToStaticMarkup(
       <IssuesListPage issues={[sample()]} total={1} categories={[]} filter={NO_FILTER} />,
