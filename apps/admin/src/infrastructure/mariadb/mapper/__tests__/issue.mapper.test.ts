@@ -11,6 +11,7 @@ const issueRow: IssueRow = {
   categoryId: "c1",
   title: '{"en":"Yen 160","ja":"円160円"}',
   lead: '{"en":"lead","ja":"リード"}',
+  focalEventId: null,
   publishStatus: PublishStatus.Draft,
   publishedAt: null,
   heroImageUrl: null,

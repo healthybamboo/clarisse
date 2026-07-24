@@ -157,6 +157,7 @@ describe("Issue 往復（RowSet ⇄ Issue）", () => {
       ...rows.issue,
       publishedAt: rows.issue.publishedAt ?? null,
       heroImageUrl: rows.issue.heroImageUrl ?? null,
+      focalEventId: rows.issue.focalEventId ?? null,
       editorNote: null,
       createdAt: "2026-07-15 00:00:00",
       updatedAt: "2026-07-15 00:00:00",
