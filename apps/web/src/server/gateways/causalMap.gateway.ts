@@ -6,6 +6,8 @@ import {
   readCausalEdges,
   readCausalMapByTopic,
   readCausalNodes,
+  readEventBranches,
+  readEventsByIds,
   readTopicBySlug,
   type schema,
 } from "@clarisse/db";
@@ -44,4 +46,39 @@ export async function fetchCausalMapRows(
     readCausalEdges(db, map.id),
   ]);
   return { topic, category, map, nodes, edges };
+}
+
+/** 事象グラフ（焦点ごとの展開済みの枝）から描画に必要な D1 の生行。 */
+export interface CausalGraphRows {
+  topic: schema.PTopicRow;
+  category: schema.PCategoryRow | null;
+  focalEventId: string;
+  branches: schema.VEventBranchRow[];
+  events: schema.PEventRow[];
+}
+
+/**
+ * slug から**事象グラフ経由**で描画に必要な行を読む（設計: design/EVENT_GRAPH.md）。
+ *
+ * 焦点が未設定、または枝がまだ publish されていないトピックでは `null` を返す。呼び出し側は
+ * 旧因果マップ（{@link fetchCausalMapRows}）へフォールバックする。
+ * @param d1 - Workers の D1 バインディング。
+ * @param slug - トピックの slug。
+ * @returns 束ねた {@link CausalGraphRows}。焦点・枝が無ければ `null`。
+ */
+export async function fetchCausalGraphRows(
+  d1: D1Database,
+  slug: string,
+): Promise<CausalGraphRows | null> {
+  const db = createReaderDb(d1);
+  const topic = await readTopicBySlug(db, slug);
+  if (!topic?.focalEventId) return null;
+  const branches = await readEventBranches(db, topic.focalEventId);
+  if (branches.length === 0) return null;
+  const ids = [topic.focalEventId, ...branches.map((b) => b.eventId)];
+  const [category, events] = await Promise.all([
+    readCategoryById(db, topic.categoryId),
+    readEventsByIds(db, ids),
+  ]);
+  return { topic, category, focalEventId: topic.focalEventId, branches, events };
 }

@@ -2,11 +2,16 @@
 // parentId と position から原因ツリー（上）／未来ツリー（下）を組み立て、i18n をサーバ解決する。
 // ビューモデルの型は causalMap.viewModel.ts に分離（ロジックと型定義を混ぜない）。
 import type { schema } from "@clarisse/db";
-import { EpistemicLabel, NodePosition } from "@clarisse/domain";
+import { EpistemicLabel, EventDirection, NodePosition } from "@clarisse/domain";
 import type { I18nText, Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
 import type { D1Database } from "@cloudflare/workers-types";
-import { type CausalMapRows, fetchCausalMapRows } from "../gateways/causalMap.gateway";
+import {
+  type CausalGraphRows,
+  type CausalMapRows,
+  fetchCausalGraphRows,
+  fetchCausalMapRows,
+} from "../gateways/causalMap.gateway";
 import type { CausalMapView, CausalNodeView, SourceView } from "./causalMap.viewModel";
 
 /** `p_causal_node.sources` 列 1 要素の形（publish が書いた JSON）。 */
@@ -123,6 +128,66 @@ export function buildCausalMapView(rows: CausalMapRows, locale: Locale): CausalM
 }
 
 /**
+ * 事象グラフの行から因果マップのビューモデルを組み立てる（純粋・DB 非依存）。
+ *
+ * 枝（`v_event_branch`）は publish 時に焦点から展開済みなので、ここでは `parent_event_id` で
+ * 入れ子にし直すだけでよい。原因/未来の振り分けは行の `direction`（＝中心から見た向き）に従う。
+ * @param rows - {@link CausalGraphRows}。
+ * @param locale - 解決するロケール。
+ * @returns 解決済みの {@link CausalMapView}。
+ */
+export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): CausalMapView {
+  const { topic, category, focalEventId, branches, events } = rows;
+  const eventById = new Map(events.map((event) => [event.id, event]));
+
+  const childrenByParent = new Map<string, schema.VEventBranchRow[]>();
+  for (const branch of branches) {
+    const list = childrenByParent.get(branch.parentEventId) ?? [];
+    list.push(branch);
+    childrenByParent.set(branch.parentEventId, list);
+  }
+
+  const toView = (branch: schema.VEventBranchRow): CausalNodeView | null => {
+    const event = eventById.get(branch.eventId);
+    if (!event) return null;
+    return {
+      id: event.id,
+      title: t(event.title, locale),
+      description: t(event.description, locale),
+      confidence: event.confidence,
+      kindLabel: kindLabel(event.epistemicLabel, locale),
+      isContested: event.epistemicLabel === EpistemicLabel.Disputed,
+      edgeWeight: branch.weight,
+      sources: resolveSources(event.sources, locale),
+      children: (childrenByParent.get(event.id) ?? [])
+        .filter((child) => child.direction === branch.direction)
+        .map(toView)
+        .filter((child): child is CausalNodeView => child !== null),
+    };
+  };
+
+  const roots = childrenByParent.get(focalEventId) ?? [];
+  const byDirection = (direction: string): CausalNodeView[] =>
+    roots
+      .filter((branch) => branch.direction === direction)
+      .map(toView)
+      .filter((view): view is CausalNodeView => view !== null);
+
+  return {
+    slug: topic.slug,
+    topicId: topic.id,
+    topicTitle: t(topic.title, locale),
+    lead: t(topic.lead, locale),
+    categoryName: category ? t(category.name, locale) : "",
+    categoryColorToken: category?.colorToken ?? "--muted",
+    causeRoots: byDirection(EventDirection.Cause),
+    futureRoots: byDirection(EventDirection.Future),
+    causeCount: branches.filter((b) => b.direction === EventDirection.Cause).length,
+    futureCount: branches.filter((b) => b.direction === EventDirection.Future).length,
+  };
+}
+
+/**
  * slug から因果マップページ用データを取得して解決する。
  *
  * トピック/マップが見つからない、または D1 に到達できない場合は `null`（ページは 404 にする）。
@@ -137,6 +202,9 @@ export async function loadCausalMapView(
   locale: Locale = "en",
 ): Promise<CausalMapView | null> {
   try {
+    // 事象グラフ（新）を優先し、まだ publish されていないトピックは旧因果マップにフォールバックする。
+    const graph = await fetchCausalGraphRows(d1, slug);
+    if (graph) return buildCausalGraphView(graph, locale);
     const rows = await fetchCausalMapRows(d1, slug);
     return rows ? buildCausalMapView(rows, locale) : null;
   } catch {
