@@ -4,6 +4,7 @@ import {
   branchPath,
   branchWidth,
   CORNER,
+  focalPath,
   NESTED_TRUNK_WIDTH,
   ROOT_TRUNK_WIDTH,
   trunkPath,
@@ -47,6 +48,12 @@ describe("branchPath", () => {
     const trunkX = 42;
     const d = branchPath(trunkX, { x: 60, y: 10 }, true);
     expect(d.startsWith(`M ${trunkX} `)).toBe(true);
+  });
+});
+
+describe("focalPath", () => {
+  it("正常系: 焦点は曲げずに幹から水平につなぐ（ここが上下への分岐点になる）", () => {
+    expect(focalPath(8, { x: 20, y: 500 })).toBe("M 8 500 L 20 500");
   });
 });
 

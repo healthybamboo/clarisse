@@ -8,6 +8,7 @@ import {
   BRANCH_Y,
   branchPath,
   branchWidth,
+  focalPath,
   NESTED_OPACITY,
   NESTED_TRUNK_WIDTH,
   type Point,
@@ -24,6 +25,8 @@ interface RailPath {
   width: number;
   /** 不透明度（0–1）。 */
   opacity: number;
+  /** 線の色。省略時はレール共通のグラデーション。 */
+  stroke?: string;
 }
 
 /**
@@ -124,6 +127,15 @@ function drawMap(map: HTMLElement): void {
         opacity: 1,
       });
     }
+
+    // 焦点ノードも幹へつなぐ。ここが分岐点になり、幹は上（原因）と下（未来）へ二股に伸びる。
+    // 分岐点はちょうど原因色と未来色の境目で中間色になるため、色はブランドのアクセントで固定する。
+    paths.push({
+      d: focalPath(trunkX, { x: relativeRect(origin, focal).left, y: focalMiddle }),
+      width: ROOT_TRUNK_WIDTH - 1,
+      opacity: 1,
+      stroke: "var(--ember)",
+    });
   }
 
   // ── 入れ子: 親カードの下端から末尾の子の枝までを 1 本の幹で結ぶ ──
@@ -177,7 +189,7 @@ function render(group: SVGGElement, paths: readonly RailPath[], stroke: string):
     const path = group.childNodes[index] as SVGPathElement;
     path.setAttribute("d", spec.d);
     path.setAttribute("fill", "none");
-    path.setAttribute("stroke", stroke);
+    path.setAttribute("stroke", spec.stroke ?? stroke);
     path.setAttribute("stroke-width", String(spec.width));
     path.setAttribute("stroke-linecap", "round");
     path.setAttribute("stroke-linejoin", "round");

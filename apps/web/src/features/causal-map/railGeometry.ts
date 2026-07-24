@@ -60,6 +60,19 @@ export function branchPath(trunk: number, anchor: Point, fromAbove: boolean): st
 }
 
 /**
+ * 焦点ノードと幹をつなぐ横棒（直線）の SVG パス記述を組み立てる。
+ *
+ * 焦点は幹の途中に位置するので、枝のように曲げず水平にまっすぐ入れる。幹はこの点から
+ * 上（原因）と下（未来）へ二股に伸びる形になる。
+ * @param trunk - 幹の x 座標（マップ基準・px）。
+ * @param anchor - 焦点カードの左端・高さ中央の点。
+ * @returns SVG の `d` 属性に入れるパス記述。
+ */
+export function focalPath(trunk: number, anchor: Point): string {
+  return `M ${trunk} ${anchor.y} L ${anchor.x} ${anchor.y}`;
+}
+
+/**
  * 縦幹（直線）の SVG パス記述を組み立てる。
  * @param x - 幹の x 座標（マップ基準・px）。
  * @param top - 上端の y 座標（px）。

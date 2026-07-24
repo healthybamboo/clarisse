@@ -1,7 +1,9 @@
+/* 左右の余白はページ側（.detail のガター）が持つので、ここでは重ねない。
+   狭い画面ではカードの横幅を最大限使いたいため、内側の余白は 0。 */
 .wrap {
   max-width: 760px;
   margin: 0 auto;
-  padding: 0 30px 10px;
+  padding: 0 0 10px;
 }
 
 .lead {
