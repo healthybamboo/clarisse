@@ -34,14 +34,20 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
           <div class={`${styles.label} ${styles.causeLabel}`}>{causeLabel}</div>
           <ul class={styles.tree}>
             {view.causeRoots.map((node) => (
-              <CausalNode node={node} variant="cause" />
+              <CausalNode node={node} variant="cause" root />
             ))}
           </ul>
         </section>
       )
     }
 
-    <div class={styles.focal}>
+    <div
+      class:list={[
+        styles.focal,
+        view.causeRoots.length > 0 && styles.focalFromCauses,
+        view.futureRoots.length > 0 && styles.focalToFutures,
+      ]}
+    >
       <div class={styles.focalTitle}>{view.topicTitle}</div>
       <div class={styles.focalMeta}>{counts}</div>
     </div>
@@ -51,7 +57,7 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
         <section class={styles.band}>
           <ul class={styles.tree}>
             {view.futureRoots.map((node) => (
-              <CausalNode node={node} variant="future" />
+              <CausalNode node={node} variant="future" root />
             ))}
           </ul>
           <div class={`${styles.label} ${styles.futureLabel}`}>{futureLabel}</div>

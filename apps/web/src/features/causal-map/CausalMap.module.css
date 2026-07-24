@@ -17,10 +17,12 @@
   gap: 14px;
 }
 
+/* 左の 20px は接続線（縦幹）のみぞ。焦点ノードも同じだけ寄せて縦位置を揃える。 */
 .band {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding-left: 20px;
 }
 
 .label {
@@ -50,12 +52,38 @@
 
 /* 焦点ノード（主役・濃色パネルで中央を締める） */
 .focal {
+  position: relative;
+  margin-left: 20px;
   background: linear-gradient(135deg, var(--night) 0%, var(--night-2) 100%);
   color: var(--on-night);
   border-radius: var(--r-lg);
   box-shadow: var(--sh-2);
   padding: 20px 22px;
   border: 1px solid var(--line);
+}
+
+/* 背骨: 原因ツリー（上）と未来ツリー（下）の縦幹を焦点ノードで貫通させ、
+   「原因 → 中心 → 未来」が 1 本の線でつながって見えるようにする。
+   帯が無い側は線を出さない（宙ぶらりんの線を作らない）ので、上下を別々に引く。 */
+.focalFromCauses::before,
+.focalToFutures::after {
+  content: "";
+  position: absolute;
+  left: -12px;
+  width: 4px;
+  border-radius: 2px;
+}
+
+.focalFromCauses::before {
+  top: -20px;
+  bottom: 50%;
+  background: var(--cause);
+}
+
+.focalToFutures::after {
+  top: 50%;
+  bottom: -20px;
+  background: var(--future);
 }
 
 .focalTitle {
