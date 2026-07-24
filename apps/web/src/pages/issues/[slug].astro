@@ -1,7 +1,7 @@
 ---
 // 因果マップページ（MVP の主役）。/issues/[slug] で publish 済み issue の因果グラフを表示する。
 // ページは薄く: loader で取得 → features/causal-map で描画。トップ/カテゴリからの導線先。
-import type { Locale } from "@clarisse/i18n";
+import { t, type Locale } from "@clarisse/i18n";
 import SiteFooter from "../../components/SiteFooter.astro";
 import UtilBar from "../../components/UtilBar.astro";
 import CausalMap from "../../features/causal-map/CausalMap.astro";
@@ -25,6 +25,9 @@ if (!view) {
 // 意見マップ（§7）: トピックに紐づく各論点の立場スペクトラム。無ければ非表示。
 const opinions = await loadOpinionViews(env.DB, view.topicId, locale);
 
+const openLabel = t({ en: "Where the outlets stand", ja: "各メディアの立場" }, locale);
+const closeLabel = t({ en: "Close", ja: "閉じる" }, locale);
+
 const now = new Date();
 const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
 const title = `${view.topicTitle} — Clarisse`;
@@ -45,9 +48,20 @@ const title = `${view.topicTitle} — Clarisse`;
       </div>
       {
         opinions.length > 0 && (
-          <aside class={styles.rail}>
-            <OpinionSection locale={locale} views={opinions} />
-          </aside>
+          <>
+            {/* 狭い画面では意見マップを下からのボトムシートで開く（モック sp/screens/map.html）。
+                開閉はチェックボックス＋label で行い、クライアント JS を増やさない。 */}
+            <input class={styles.sheetToggle} type="checkbox" id="opinion-sheet" />
+            <label class={styles.sheetBackdrop} for="opinion-sheet" aria-hidden="true" />
+            <label class={styles.sheetOpener} for="opinion-sheet">
+              <span aria-hidden="true">🗳</span>
+              {openLabel}
+            </label>
+            <aside class={styles.rail}>
+              <label class={styles.sheetGrip} for="opinion-sheet" aria-label={closeLabel} />
+              <OpinionSection locale={locale} views={opinions} />
+            </aside>
+          </>
         )
       }
     </div>

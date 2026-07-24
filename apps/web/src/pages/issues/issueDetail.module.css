@@ -1,10 +1,10 @@
 /* 因果マップページの 2 カラムレイアウト（モック map.html の .detail に対応）。
    左＝フォーカスマップ（原因↑／焦点／未来↓の縦）、右＝意見マップの sticky レール。
-   意見が無いトピックや狭い画面では 1 カラム（意見は下）に畳む。 */
+   狭い画面（モック sp/screens/map.html）では 1 カラムにし、意見マップは**ボトムシート**で開く。 */
 .detail {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 0 30px;
+  padding: 0 var(--gutter);
 }
 
 .twoCol {
@@ -27,13 +27,137 @@
   align-self: start;
 }
 
+/* 開閉用の隠しチェックボックス。label から操作するのでクライアント JS は要らない。 */
+.sheetToggle {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ボトムシートの部品は広い画面では出さない（右レールで足りるため）。 */
+.sheetOpener,
+.sheetBackdrop,
+.sheetGrip {
+  display: none;
+}
+
 @media (max-width: 980px) {
   .twoCol {
     grid-template-columns: 1fr;
     gap: 0;
   }
 
+  /* 右レール → 下からせり上がるシート。閉じているあいだは画面外へ逃がす。 */
   .rail {
-    position: static;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 51;
+    max-height: 86dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -14px 44px rgb(0 0 0 / 30%);
+    padding: 0 var(--gutter) calc(18px + env(safe-area-inset-bottom));
+    transform: translateY(100%);
+    transition: transform 0.28s ease;
+  }
+
+  /* シートの中では枠を重ねない。シート自体が「その論点の枠」なので、
+     意見マップのカード枠（.wrap）と論点パネルの枠（.panel）を両方はずし、
+     左右はシートのガターぶんだけ空けて横幅を使い切る。 */
+  .rail > *,
+  .rail > * > * {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  /* つまみ（タップで閉じる）。 */
+  .sheetGrip {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 10px 0 8px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+
+  .sheetGrip::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 3px;
+    background: var(--line);
+  }
+
+  /* 開くボタン（画面下に固定）。 */
+  .sheetOpener {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 40;
+    transform: translateX(-50%);
+    padding: 11px 20px;
+    border-radius: 999px;
+    background: var(--night);
+    color: var(--on-night);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
+    cursor: pointer;
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .sheetBackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgb(15 19 14 / 44%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease;
+  }
+
+  .sheetToggle:checked ~ .rail {
+    transform: translateY(0);
+  }
+
+  .sheetToggle:checked ~ .sheetBackdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sheetToggle:checked ~ .sheetOpener {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 12px);
+  }
+
+  /* キーボード操作でも開けるよう、隠しチェックボックスのフォーカスをボタンに映す。 */
+  .sheetToggle:focus-visible ~ .sheetOpener {
+    outline: 2px solid var(--ember);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail,
+  .sheetOpener,
+  .sheetBackdrop {
+    transition: none;
   }
 }

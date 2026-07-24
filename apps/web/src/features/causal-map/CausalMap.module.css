@@ -1,7 +1,9 @@
+/* 左右の余白はページ側（.detail のガター）が持つので、ここでは重ねない。
+   狭い画面ではカードの横幅を最大限使いたいため、内側の余白は 0。 */
 .wrap {
   max-width: 760px;
   margin: 0 auto;
-  padding: 0 30px 10px;
+  padding: 0 0 10px;
 }
 
 .lead {
@@ -12,17 +14,47 @@
 }
 
 .map {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* 接続線の共通寸法。ノード側（CausalNode）も継承して使う。
+     --branch-y: 横枝を通す高さ（ノード上端から）。--rail-w: 縦幹の太さ。--band-gap: 帯と焦点の間。 */
+  --branch-y: 26px;
+  --rail-w: 4px;
+  --band-gap: 14px;
 }
 
-/* 左の 20px は接続線（縦幹）のみぞ。焦点ノードも同じだけ寄せて縦位置を揃える。 */
+/* 接続線のレイヤー（rails.ts が描く SVG）。カードの下に敷き、操作の邪魔をしない。 */
+.rails {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.railCauseStop {
+  stop-color: var(--cause);
+}
+
+.railFutureStop {
+  stop-color: var(--future);
+}
+
 .band {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-left: 20px;
+}
+
+/* SVG で描くときは CSS のフォールバック線（矩形の継ぎ足し）を消す。 */
+[data-rails="svg"] .focal::before {
+  display: none;
 }
 
 .label {
@@ -31,6 +63,8 @@
   font-weight: 700;
   letter-spacing: 0.4px;
   padding: 8px 0;
+  /* カードと同じみぞ（20px）ぶん寄せる。みぞ自体はツリー側の padding が作る。 */
+  padding-left: 20px;
 }
 
 .causeLabel {
@@ -41,13 +75,31 @@
   color: var(--future);
 }
 
+/* ツリー。左 20px が接続線のみぞ（ここに縦幹と横枝が入る）。
+   **縦幹は 1 本の要素**（先頭 or 末尾ノードが引く）で、はみ出しをこの箱で切り落とす。
+   区間を継ぎ足さないので、継ぎ目のズレ・段差が原理的に発生しない。 */
 .tree {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 原因（焦点の上）: 幹は先頭ノードの枝から下へ伸ばし、焦点との間（--band-gap）まで見せる。
+   padding と negative margin が同量なので帯の高さは変わらない（切り取り範囲だけ下へ広げる）。 */
+.causeTree {
+  padding-bottom: var(--band-gap);
+  margin-bottom: calc(-1 * var(--band-gap));
+}
+
+/* 未来（焦点の下）: 幹は末尾ノードの枝から上へ伸ばし、焦点との間まで見せる。 */
+.futureTree {
+  padding-top: var(--band-gap);
+  margin-top: calc(-1 * var(--band-gap));
 }
 
 /* 焦点ノード（主役・濃色パネルで中央を締める） */
@@ -62,28 +114,40 @@
   border: 1px solid var(--line);
 }
 
-/* 背骨: 原因ツリー（上）と未来ツリー（下）の縦幹を焦点ノードで貫通させ、
-   「原因 → 中心 → 未来」が 1 本の線でつながって見えるようにする。
-   帯が無い側は線を出さない（宙ぶらりんの線を作らない）ので、上下を別々に引く。 */
+/* 背骨: 焦点ノードの高さちょうどを受け持つ区間。上はツリーの縦幹が焦点の上端まで、
+   下は焦点の下端からツリーの縦幹が受ける（**重ねずに突き合わせる**）。
+   線どうしを重ねると、端数座標の縁が二重に合成されてその区間だけ太く・濃く見える
+   ＝「2 本が重なってズレている」ように見えるため、重なりは作らない。
+   継ぎ目は焦点カードの上端／下端に一致し、両側は同じ色・同じ太さ・同じ位置で接する。
+   帯が無い側は線を出さない（宙ぶらりんの線を作らない）ので、片側だけの場合を分けて書く。 */
 .focalFromCauses::before,
-.focalToFutures::after {
+.focalToFutures::before {
   content: "";
   position: absolute;
   left: -12px;
-  width: 4px;
-  border-radius: 2px;
+  width: var(--rail-w);
 }
 
+/* 疑似要素の基準は .focal の**パディングボックス**なので、`0` だと枠線（1px）ぶん内側で
+   止まってツリー側の縦幹との間に 1px のすき間ができる。枠線ぶん外へ出して端を一致させる。 */
 .focalFromCauses::before {
-  top: -20px;
+  top: -1px;
   bottom: 50%;
   background: var(--cause);
 }
 
-.focalToFutures::after {
+.focalToFutures::before {
   top: 50%;
-  bottom: -20px;
+  bottom: -1px;
   background: var(--future);
+}
+
+/* 両方あるときは焦点の高さを 1 本で通す。色の渡しは中央の短い区間だけにする
+   （長い距離で混ぜると中間色がくすんで、そこだけ線が消えたように見えるため）。 */
+.focalFromCauses.focalToFutures::before {
+  top: -1px;
+  bottom: -1px;
+  background: linear-gradient(180deg, var(--cause) 46%, var(--future) 54%);
 }
 
 .focalTitle {

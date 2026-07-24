@@ -1,6 +1,10 @@
 ---
 // フォーカスマップ本体: 原因ツリー（上・▲）→ 焦点ノード（中央）→ 未来ツリー（下・▼）。
 // DAG のスパニング木（parentId）を上下に描く。ノードは CausalNode（再帰）が描画する。
+//
+// 接続線は **SVG のパス 1 本ずつ**で描く（rails.ts）。矩形を上下に継ぎ足す方式だと、
+// 継ぎ目でどうしても段差・にじみが出るため。JS が動かない場合だけ CSS のフォールバック線を出す
+// （`data-rails` が `svg` になるとフォールバックは消える）。
 import { t, type Locale } from "@clarisse/i18n";
 import type { CausalMapView } from "../../server/loaders/causalMap.viewModel";
 import CausalNode from "./CausalNode.astro";
@@ -27,12 +31,22 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
 <div class={styles.wrap}>
   <p class={styles.lead}>{view.lead}</p>
 
-  <div class={styles.map}>
+  <div class={styles.map} data-causal-map data-rails="css">
+    <svg class={styles.rails} data-rails-svg aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient data-rail-gradient gradientUnits="userSpaceOnUse" x1="0" x2="0">
+          <stop class={styles.railCauseStop} offset="0"></stop>
+          <stop class={styles.railFutureStop} offset="1"></stop>
+        </linearGradient>
+      </defs>
+      <g data-rail-paths></g>
+    </svg>
+
     {
       view.causeRoots.length > 0 && (
         <section class={styles.band}>
           <div class={`${styles.label} ${styles.causeLabel}`}>{causeLabel}</div>
-          <ul class={styles.tree}>
+          <ul class={`${styles.tree} ${styles.causeTree}`} data-rail-roots="cause">
             {view.causeRoots.map((node) => (
               <CausalNode node={node} variant="cause" root />
             ))}
@@ -47,6 +61,7 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
         view.causeRoots.length > 0 && styles.focalFromCauses,
         view.futureRoots.length > 0 && styles.focalToFutures,
       ]}
+      data-rail-focal
     >
       <div class={styles.focalTitle}>{view.topicTitle}</div>
       <div class={styles.focalMeta}>{counts}</div>
@@ -55,7 +70,7 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
     {
       view.futureRoots.length > 0 && (
         <section class={styles.band}>
-          <ul class={styles.tree}>
+          <ul class={`${styles.tree} ${styles.futureTree}`} data-rail-roots="future">
             {view.futureRoots.map((node) => (
               <CausalNode node={node} variant="future" root />
             ))}
@@ -67,4 +82,17 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
 
     {!hasMap && <p class={styles.empty}>{emptyMsg}</p>}
   </div>
+  {/* 解析中に CSS フォールバック線が一瞬見えないよう、SVG 描画へ切り替える印を先に付ける。 */}
+  <script is:inline>
+    (function () {
+      var map = document.currentScript.previousElementSibling;
+      if (map && map.hasAttribute("data-causal-map")) map.dataset.rails = "svg";
+    })();
+  </script>
 </div>
+
+<script>
+  import { mountCausalRails } from "./rails";
+
+  mountCausalRails();
+</script>

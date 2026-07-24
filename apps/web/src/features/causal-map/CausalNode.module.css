@@ -3,6 +3,13 @@
   position: relative;
 }
 
+/* 接続線は既定では CSS（矩形）で描くが、これは JS が無い場合のフォールバック。
+   rails.ts が動く環境では SVG のパスで描くので、こちらは消す（二重描画を避ける）。 */
+[data-rails="svg"] .item::before,
+[data-rails="svg"] .item::after {
+  display: none;
+}
+
 /* 接続線の色は原因＝琥珀 / 未来＝ティール（帯ごとに読み取れるようにする）。 */
 .causeRail {
   --rail: var(--cause-line);
@@ -70,58 +77,60 @@
   margin: 5px 0 0;
 }
 
-/* 入れ子の子ノード。左に接続の縦幹（太さ = 各子の確信度）＋各ノードへの横枝を引く。 */
+/* 入れ子の子ノード。左 20px が接続線のみぞ。
+   **縦幹はリストにつき 1 本の要素**（末尾の子が引き、上へ 9999px 伸ばして親側のリスト箱で
+   切り落とす）。区間を継ぎ足さないので継ぎ目が存在せず、ズレ・段差が原理的に起きない。
+   `margin-top` ではなく `padding-top` で親カードとの間を空け、その間も切り取り範囲に含める。 */
 .children {
   list-style: none;
-  margin: 10px 0 0;
-  padding: 0 0 0 20px;
+  margin: 0;
+  padding: 10px 0 0 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  position: relative;
+  overflow: hidden;
+  /* 入れ子の縦幹は細くして階層を出す。横枝の起点もこの値から決まる。 */
+  --rail-w: 2px;
 }
 
-/* 縦幹: 各子は「自分の上のすき間ぶん上」から「自分の下端」まで引く。
-   兄弟どうしで区間が連続するので線が途切れない（gap ぶん上に伸ばして親側にもつなぐ）。 */
-.children > .item::before {
+/* 縦幹（子ツリー唯一の 1 本）: 下端は末尾の子の横枝に合わせ、上は親カードの下端まで。 */
+.children > .item:last-child::before {
   content: "";
   position: absolute;
   left: calc(-20px + 8px);
-  top: -10px;
-  bottom: 0;
-  width: var(--stroke, 2px);
+  top: -9999px;
+  bottom: calc(100% - var(--branch-y, 26px) - var(--stroke, 2px) / 2);
+  width: var(--rail-w);
   background: var(--rail, var(--line));
-  border-radius: 2px;
 }
 
-/* 末尾の子は横枝までで止める（最後のノードの下に線を垂らさない）。 */
-.children > .item:last-child::before {
-  bottom: auto;
-  height: 34px;
-}
-
-/* 横枝: 縦幹から各ノードの見出し付近へ分岐する。太さは確信度。 */
+/* 横枝: 縦幹の右端から各ノードの見出しへ分岐する。太さは確信度、**中心を軸に合わせる**。
+   幹には重ねず（重なると縁が二重に合成されてそこだけ濃く見える）、右端だけ丸める。 */
 .children > .item::after {
   content: "";
   position: absolute;
-  left: calc(-20px + 8px);
-  top: 24px;
-  width: 12px;
+  left: calc(-20px + 8px + var(--rail-w));
+  top: calc(var(--branch-y, 26px) - var(--stroke, 2px) / 2);
+  width: calc(12px - var(--rail-w));
   height: var(--stroke, 2px);
   background: var(--rail, var(--line));
-  border-radius: 2px;
+  border-radius: 0 2px 2px 0;
 }
 
 /* ── 焦点ノード（中心）と 1 階層目のつながり ─────────────────────────
-   1 階層目は入れ子ではないので子ノードの規則が当たらず、線が無いまま浮いていた。
-   同じ「縦幹＋横枝」を root 用に引き、幹の端を焦点ノード側の背骨（CausalMap の .focal）へ
-   突き当てて連続させる。左のみぞ（20px）は帯側の padding で確保している。 */
-.rootItem::before,
+   1 階層目も同じ考え方で、**帯ごとに縦幹は 1 本だけ**引く。原因側は先頭ノードが下へ、
+   未来側は末尾ノードが上へ伸ばし、はみ出しはツリー（CausalMap の .tree）が切り落とす。
+   その先（焦点との間）は .focal の背骨が同じ太さ・同じ位置で受ける。 */
 .rootItem::after {
   content: "";
   position: absolute;
-  left: calc(-20px + 8px);
+  left: calc(-20px + 8px + var(--rail-w, 4px));
+  top: calc(var(--branch-y, 26px) - var(--stroke, 2px) / 2);
+  width: calc(12px - var(--rail-w, 4px));
+  height: var(--stroke, 2px);
   background: var(--rail, var(--line));
-  border-radius: 2px;
+  border-radius: 0 2px 2px 0;
 }
 
 /* 1 階層目は焦点ノードへ直接つながる幹なので、入れ子の枝より濃い色で背骨に合わせる。 */
@@ -133,30 +142,26 @@
   --rail: var(--future);
 }
 
-/* 縦幹: 兄弟どうしで区間が連続するよう、上のすき間（.tree の gap）ぶん伸ばす。 */
-.rootItem::before {
-  top: -12px;
-  bottom: 0;
-  width: var(--stroke, 2px);
-}
-
-/* 横枝: 見出しの高さで各ノードへ分岐する。太さは確信度。 */
-.rootItem::after {
-  top: 24px;
-  width: 12px;
-  height: var(--stroke, 2px);
-}
-
-/* 原因（焦点の上）: 先頭は自分の枝から始める（一番上に線を垂らさない）。
-   末尾は自分の下端まで伸ばし、その先は焦点ノードの背骨が受ける。 */
+/* 原因（焦点の上）: 先頭ノードの横枝から下へ 9999px。ツリー箱の下端（＝焦点との間）で切れる。 */
 .rootCause:first-child::before {
-  top: 24px;
+  content: "";
+  position: absolute;
+  left: calc(-20px + 8px);
+  top: calc(var(--branch-y, 26px) - var(--stroke, 2px) / 2);
+  bottom: -9999px;
+  width: var(--rail-w, 4px);
+  background: var(--rail, var(--line));
 }
 
-/* 未来（焦点の下）: 先頭は焦点の背骨から受け、末尾は枝で止める（一番下に垂らさない）。 */
+/* 未来（焦点の下）: 末尾ノードの横枝から上へ 9999px。ツリー箱の上端（＝焦点との間）で切れる。 */
 .rootFuture:last-child::before {
-  bottom: auto;
-  height: 34px;
+  content: "";
+  position: absolute;
+  left: calc(-20px + 8px);
+  top: -9999px;
+  bottom: calc(100% - var(--branch-y, 26px) - var(--stroke, 2px) / 2);
+  width: var(--rail-w, 4px);
+  background: var(--rail, var(--line));
 }
 
 /* 出典（ディープリサーチで見つけた実在記事）。控えめな引用リストで出す。 */

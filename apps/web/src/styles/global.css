@@ -1,5 +1,16 @@
 /* reader 固有のグローバル。テーマトークン（:root）とリセットは @clarisse/ui/theme.css に集約。
    ページは全幅の帯＋中央 wrap を自分で組むので、ここでは body のベースだけを敷く（中央寄せしない）。 */
+/* ページ左右の余白（帯の内側の共通ガター）。狭い画面では画面幅を使い切りたいので詰める。 */
+:root {
+  --gutter: 30px;
+}
+
+@media (max-width: 700px) {
+  :root {
+    --gutter: 14px;
+  }
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
