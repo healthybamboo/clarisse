@@ -21,6 +21,9 @@ import type { ImageStore } from "../application/ports/imageStore.ts";
 import type { IssueDraftGeneratorRegistry } from "../application/ports/issueDraftGeneratorRegistry.ts";
 import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
+import type { OpinionMapDraftGeneratorRegistry } from "../application/ports/opinionMapDraftGeneratorRegistry.ts";
+import type { OpinionMapPublisher } from "../application/ports/opinionMapPublisher.ts";
+import type { OpinionMapRepository } from "../application/ports/opinionMapRepository.ts";
 import type { OutletRepository } from "../application/ports/outletRepository.ts";
 import type { RegionRepository } from "../application/ports/regionRepository.ts";
 import type { DeleteAiCredential } from "../application/usecases/aiSettings/deleteAiCredential.ts";
@@ -31,9 +34,12 @@ import type { IssueCommandMapper } from "../application/usecases/issue/mapper/is
 import type { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import type { SetIssueHeroImage } from "../application/usecases/issue/setIssueHeroImage.ts";
+import type { GenerateOpinionMapDraft } from "../application/usecases/opinionMap/generateOpinionMapDraft.ts";
+import type { PublishOpinionMap } from "../application/usecases/opinionMap/publishOpinionMap.ts";
 import type { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
 import type { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
 import type { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generatedIssueDraft.mapper.ts";
+import type { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/generatedOpinionMapDraft.mapper.ts";
 import type { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import type { AiConfig } from "../infrastructure/config/types.ts";
 import type { SecretBox } from "../infrastructure/crypto/secretBox.ts";
@@ -49,6 +55,8 @@ import type { CategoryMapper } from "../infrastructure/mariadb/mapper/category.m
 import type { CategoryRowMapper } from "../infrastructure/mariadb/mapper/categoryRow.mapper.ts";
 import type { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
 import type { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
+import type { OpinionMapMapper } from "../infrastructure/mariadb/mapper/opinionMap.mapper.ts";
+import type { OpinionMapRowSetMapper } from "../infrastructure/mariadb/mapper/opinionMapRowSet.mapper.ts";
 import type { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
 import type { OutletRowMapper } from "../infrastructure/mariadb/mapper/outletRow.mapper.ts";
 import type { RegionMapper } from "../infrastructure/mariadb/mapper/region.mapper.ts";
@@ -149,4 +157,22 @@ export const TOKENS = {
     "OpinionStanceViewMapper",
   ) as InjectionToken<OpinionStanceViewMapper>,
   CONTESTED_POINT_MAPPER: Symbol("ContestedPointMapper") as InjectionToken<ContestedPointMapper>,
+
+  // 意見マップ オーサリング/生成（§7）: 編集元リポジトリ・行マッパー・publish ポート・AI 生成・ユースケース。
+  OPINION_MAP_REPOSITORY: Symbol("OpinionMapRepository") as InjectionToken<OpinionMapRepository>,
+  OPINION_MAP_MAPPER: Symbol("OpinionMapMapper") as InjectionToken<OpinionMapMapper>,
+  OPINION_MAP_ROW_SET_MAPPER: Symbol(
+    "OpinionMapRowSetMapper",
+  ) as InjectionToken<OpinionMapRowSetMapper>,
+  OPINION_MAP_PUBLISHER: Symbol("OpinionMapPublisher") as InjectionToken<OpinionMapPublisher>,
+  OPINION_MAP_DRAFT_GENERATOR_REGISTRY: Symbol(
+    "OpinionMapDraftGeneratorRegistry",
+  ) as InjectionToken<OpinionMapDraftGeneratorRegistry>,
+  GENERATED_OPINION_MAP_DRAFT_MAPPER: Symbol(
+    "GeneratedOpinionMapDraftMapper",
+  ) as InjectionToken<GeneratedOpinionMapDraftMapper>,
+  GENERATE_OPINION_MAP_DRAFT: Symbol(
+    "GenerateOpinionMapDraft",
+  ) as InjectionToken<GenerateOpinionMapDraft>,
+  PUBLISH_OPINION_MAP: Symbol("PublishOpinionMap") as InjectionToken<PublishOpinionMap>,
 } as const;
