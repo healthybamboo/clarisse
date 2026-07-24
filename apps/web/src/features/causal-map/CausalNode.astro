@@ -8,13 +8,19 @@ import styles from "./CausalNode.module.css";
 interface Props {
   node: CausalNodeView;
   variant: "cause" | "future";
+  /** 焦点ノードに直接つながる 1 階層目なら `true`（幹を焦点側の背骨へ突き当てる）。既定は `false`。 */
+  root?: boolean;
 }
-const { node, variant } = Astro.props;
+const { node, variant, root = false } = Astro.props;
 // 確信度（0–100）→ 接続線の太さ(px)。高いほど太い。数値そのものは表示しない（あくまで目安）。
 const stroke = Math.max(1, Math.round((node.confidence / 100) * 6));
+const rootVariant = variant === "cause" ? styles.rootCause : styles.rootFuture;
 ---
 
-<li class={styles.item} style={`--stroke:${stroke}px`}>
+<li
+  class:list={[styles.item, styles[`${variant}Rail`], root && styles.rootItem, root && rootVariant]}
+  style={`--stroke:${stroke}px`}
+>
   <div
     class:list={[styles.node, styles[variant], node.isContested && styles.contested]}
   >

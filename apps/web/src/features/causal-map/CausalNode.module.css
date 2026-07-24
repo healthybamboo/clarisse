@@ -3,6 +3,15 @@
   position: relative;
 }
 
+/* 接続線の色は原因＝琥珀 / 未来＝ティール（帯ごとに読み取れるようにする）。 */
+.causeRail {
+  --rail: var(--cause-line);
+}
+
+.futureRail {
+  --rail: var(--future-line);
+}
+
 .node {
   border-radius: var(--r-md);
   padding: 12px 14px;
@@ -80,7 +89,7 @@
   top: -10px;
   bottom: 0;
   width: var(--stroke, 2px);
-  background: var(--line);
+  background: var(--rail, var(--line));
   border-radius: 2px;
 }
 
@@ -98,8 +107,56 @@
   top: 24px;
   width: 12px;
   height: var(--stroke, 2px);
-  background: var(--line);
+  background: var(--rail, var(--line));
   border-radius: 2px;
+}
+
+/* ── 焦点ノード（中心）と 1 階層目のつながり ─────────────────────────
+   1 階層目は入れ子ではないので子ノードの規則が当たらず、線が無いまま浮いていた。
+   同じ「縦幹＋横枝」を root 用に引き、幹の端を焦点ノード側の背骨（CausalMap の .focal）へ
+   突き当てて連続させる。左のみぞ（20px）は帯側の padding で確保している。 */
+.rootItem::before,
+.rootItem::after {
+  content: "";
+  position: absolute;
+  left: calc(-20px + 8px);
+  background: var(--rail, var(--line));
+  border-radius: 2px;
+}
+
+/* 1 階層目は焦点ノードへ直接つながる幹なので、入れ子の枝より濃い色で背骨に合わせる。 */
+.rootCause {
+  --rail: var(--cause);
+}
+
+.rootFuture {
+  --rail: var(--future);
+}
+
+/* 縦幹: 兄弟どうしで区間が連続するよう、上のすき間（.tree の gap）ぶん伸ばす。 */
+.rootItem::before {
+  top: -12px;
+  bottom: 0;
+  width: var(--stroke, 2px);
+}
+
+/* 横枝: 見出しの高さで各ノードへ分岐する。太さは確信度。 */
+.rootItem::after {
+  top: 24px;
+  width: 12px;
+  height: var(--stroke, 2px);
+}
+
+/* 原因（焦点の上）: 先頭は自分の枝から始める（一番上に線を垂らさない）。
+   末尾は自分の下端まで伸ばし、その先は焦点ノードの背骨が受ける。 */
+.rootCause:first-child::before {
+  top: 24px;
+}
+
+/* 未来（焦点の下）: 先頭は焦点の背骨から受け、末尾は枝で止める（一番下に垂らさない）。 */
+.rootFuture:last-child::before {
+  bottom: auto;
+  height: 34px;
 }
 
 /* 出典（ディープリサーチで見つけた実在記事）。控えめな引用リストで出す。 */
