@@ -140,6 +140,20 @@ export const LinkExistingEventInputSchema = z.object({
   direction: z.union([z.literal(NodePosition.Cause), z.literal(NodePosition.Future)]),
 });
 
+/** AI で広げるときに一度に生成する最上位ノード数の上限（多すぎる生成＝タイムアウトを防ぐ）。 */
+const EXPAND_MAX_COUNT = 6;
+
+/**
+ * 焦点事象を起点に AI で原因/未来を広げる HTTP 入力スキーマ。
+ *
+ * `direction` は原因（{@link NodePosition.Cause}）か未来（{@link NodePosition.Future}）のみ。
+ * `count` は 1–{@link EXPAND_MAX_COUNT} に収め、未指定は 3。
+ */
+export const ExpandEventInputSchema = z.object({
+  direction: z.union([z.literal(NodePosition.Cause), z.literal(NodePosition.Future)]),
+  count: z.coerce.number().int().min(1).max(EXPAND_MAX_COUNT).default(3),
+});
+
 /**
  * 一覧の絞り込み条件（クエリ文字列）の HTTP 入力スキーマ。
  *

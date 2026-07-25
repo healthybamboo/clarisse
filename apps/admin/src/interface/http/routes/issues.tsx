@@ -1,4 +1,4 @@
-import { PublishStatus } from "@clarisse/domain";
+import { NodePosition, PublishStatus } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { Hono } from "hono";
 import type { GetAiSettings } from "../../../application/usecases/aiSettings/getAiSettings.ts";
@@ -6,6 +6,7 @@ import type { GetCategories } from "../../../application/usecases/category/getCa
 import type { CreateIssueDraft } from "../../../application/usecases/issue/createIssueDraft.ts";
 import type { DeleteCausalEdge } from "../../../application/usecases/issue/deleteCausalEdge.ts";
 import type { DeleteCausalNode } from "../../../application/usecases/issue/deleteCausalNode.ts";
+import type { ExpandEvent } from "../../../application/usecases/issue/expandEvent.ts";
 import type { GenerateIssueDraft } from "../../../application/usecases/issue/generateIssueDraft.ts";
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
 import type { LinkExistingEvent } from "../../../application/usecases/issue/linkExistingEvent.ts";
@@ -21,6 +22,7 @@ import { formatError } from "../errorMessage.ts";
 import {
   CausalEdgeInputSchema,
   CausalNodeInputSchema,
+  ExpandEventInputSchema,
   IssueFilterInputSchema,
   IssueMetaInputSchema,
   LinkExistingEventInputSchema,
@@ -46,6 +48,7 @@ import { renderPage } from "../views/render.tsx";
  * @property saveCausalNode 因果ノードの upsert。
  * @property searchEvents 既存事象の検索（リンク候補の提示）。
  * @property linkExistingEvent 既存事象を原因/未来としてリンク。
+ * @property expandEvent 焦点事象を起点に AI で原因/未来を広げる。
  * @property deleteCausalNode 因果ノードの削除。
  * @property saveCausalEdge 因果エッジの upsert。
  * @property deleteCausalEdge 因果エッジの削除。
@@ -65,6 +68,7 @@ export interface IssueRouteDeps {
   saveCausalNode: SaveCausalNode;
   searchEvents: SearchEvents;
   linkExistingEvent: LinkExistingEvent;
+  expandEvent: ExpandEvent;
   deleteCausalNode: DeleteCausalNode;
   saveCausalEdge: SaveCausalEdge;
   deleteCausalEdge: DeleteCausalEdge;
@@ -147,7 +151,10 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       );
       return { html, status: 404 };
     }
-    const categories = await deps.getCategories.execute();
+    const [categories, settings] = await Promise.all([
+      deps.getCategories.execute(),
+      deps.ai.getAiSettings.execute(),
+    ]);
     // 「既存事象を検索してリンク」は linkQuery があるときだけ検索する（既にこの地図にある事象は除く）。
     const linkResults =
       query.linkQuery !== undefined
@@ -173,6 +180,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         newNodeIds={{ cause: crypto.randomUUID(), future: crypto.randomUUID() }}
         newEdgeId={crypto.randomUUID()}
         canUploadImage={deps.canUploadImage}
+        aiEnabled={settings.effective !== null}
         linkQuery={query.linkQuery}
         linkResults={linkResults}
         flash={query.flash}
@@ -409,6 +417,19 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         linkQuery: asString(body.linkQuery),
         error: formatError(error),
       });
+      return c.html(html, 400);
+    }
+  });
+
+  router.post("/issues/:id/expand", async (c) => {
+    const id = c.req.param("id");
+    try {
+      const { direction, count } = ExpandEventInputSchema.parse(await c.req.parseBody());
+      await deps.expandEvent.execute(id, direction, count);
+      const label = direction === NodePosition.Cause ? "原因" : "未来";
+      return c.redirect(`/issues/${id}/edit?tab=causal&flash=AI が${label}を広げました`);
+    } catch (error) {
+      const { html } = await renderEditor(id, { tab: "causal", error: formatError(error) });
       return c.html(html, 400);
     }
   });

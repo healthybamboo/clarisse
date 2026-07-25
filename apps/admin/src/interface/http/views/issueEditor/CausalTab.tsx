@@ -19,6 +19,7 @@ import { NodeInspector } from "./NodeInspector.tsx";
  * @property selectedNodeId - インスペクタで開いているノード ID。未選択なら `undefined`。
  * @property newNodeIds - 「原因/未来を追加」で採番するノード ID（UUID 文字列）。
  * @property newEdgeId - 「エッジを追加」で採番するエッジ ID（UUID 文字列）。
+ * @property aiEnabled - AI が使えるなら `true`。「AI で広げる」ボタンの出し分けに使う。
  * @property linkQuery - 「既存事象を検索してリンク」の検索語。検索していないなら `undefined`。
  * @property linkResults - 検索にヒットした既存事象（この地図に無いもの）。検索前は `undefined`。
  */
@@ -27,6 +28,7 @@ export interface CausalTabProps {
   selectedNodeId?: string;
   newNodeIds: { cause: string; future: string };
   newEdgeId: string;
+  aiEnabled: boolean;
   linkQuery?: string;
   linkResults?: readonly Event[];
 }
@@ -188,6 +190,36 @@ function AddNodeForm({
   );
 }
 
+/** 「AI で広げる」1 回で追加生成する最上位ノード数の目安。 */
+const EXPAND_COUNT = 3;
+
+/**
+ * 「AI で原因/未来を広げる」ボタン（焦点事象を起点に AI 生成して追記する）。
+ *
+ * AI が使えるとき（プロバイダ＋モデルあり）だけ描く。生成には時間がかかるので、押した後の
+ * 二度押しを避けるため送信で無効化する余地はあるが、admin は静的 SSR なのでここでは素の submit。
+ * @param props.issue - 編集中の Issue。
+ * @param props.direction - 広げる向き（原因 or 未来）。
+ * @returns 広げるフォームの React 要素。
+ */
+function ExpandForm({
+  issue,
+  direction,
+}: {
+  issue: Issue;
+  direction: NodePosition.Cause | NodePosition.Future;
+}) {
+  return (
+    <form method="post" action={`/issues/${issue.id}/expand`}>
+      <input type="hidden" name="direction" value={direction} />
+      <input type="hidden" name="count" value={EXPAND_COUNT} />
+      <button className="btn btn--sm btn--ghost" type="submit">
+        ✨ AI で{NODE_POSITION_LABELS[direction]}を広げる
+      </button>
+    </form>
+  );
+}
+
 /**
  * 検索結果の 1 件を、原因/未来どちらの向きでもリンクできるカード。
  * @param props.issue - 編集中の Issue（POST 先の組み立てに使う）。
@@ -296,6 +328,7 @@ export function CausalTab({
   selectedNodeId,
   newNodeIds,
   newEdgeId,
+  aiEnabled,
   linkQuery,
   linkResults,
 }: CausalTabProps) {
@@ -311,6 +344,7 @@ export function CausalTab({
         <div className="rolehd cause">
           ▲ 原因 — なぜ起きたか
           <span className="add">
+            {aiEnabled ? <ExpandForm issue={issue} direction={NodePosition.Cause} /> : null}
             <AddNodeForm issue={issue} position={NodePosition.Cause} nodeId={newNodeIds.cause} />
           </span>
         </div>
@@ -346,6 +380,7 @@ export function CausalTab({
         <div className="rolehd future">
           ▼ 未来 — この先
           <span className="add">
+            {aiEnabled ? <ExpandForm issue={issue} direction={NodePosition.Future} /> : null}
             <AddNodeForm issue={issue} position={NodePosition.Future} nodeId={newNodeIds.future} />
           </span>
         </div>

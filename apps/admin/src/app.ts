@@ -14,6 +14,7 @@ import { UpdateCategory } from "./application/usecases/category/updateCategory.t
 import { CreateIssueDraft } from "./application/usecases/issue/createIssueDraft.ts";
 import { DeleteCausalEdge } from "./application/usecases/issue/deleteCausalEdge.ts";
 import { DeleteCausalNode } from "./application/usecases/issue/deleteCausalNode.ts";
+import { ExpandEvent } from "./application/usecases/issue/expandEvent.ts";
 import { GenerateIssueDraft } from "./application/usecases/issue/generateIssueDraft.ts";
 import { GetIssue } from "./application/usecases/issue/getIssue.ts";
 import { GetIssues } from "./application/usecases/issue/getIssues.ts";
@@ -88,6 +89,7 @@ const app: Hono = createServer({
     saveCausalNode: c.resolve(SaveCausalNode),
     searchEvents: c.resolve(SearchEvents),
     linkExistingEvent: c.resolve(LinkExistingEvent),
+    expandEvent: c.resolve(ExpandEvent),
     deleteCausalNode: c.resolve(DeleteCausalNode),
     saveCausalEdge: c.resolve(SaveCausalEdge),
     deleteCausalEdge: c.resolve(DeleteCausalEdge),

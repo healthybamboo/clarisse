@@ -2,10 +2,10 @@ import { type Issue, NodePosition, PublishStatus } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
-import type { GeneratedCausalNode } from "../../ports/issueDraftGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
+import { appendGeneratedBranch } from "./generatedCausalTree.ts";
 import type { IssueGenerationCommand } from "./issueGenerationCommand.ts";
 import { IssueValidationError } from "./issueValidationError.ts";
 import type { IssueInputMapper } from "./mapper/issueInput.mapper.ts";
@@ -71,8 +71,9 @@ export class GenerateIssueDraft {
     ];
     const edges: CausalEdgeCommand[] = [];
 
-    this.collect(draft.causes, NodePosition.Cause, focalId, nodes, edges);
-    this.collect(draft.futures, NodePosition.Future, focalId, nodes, edges);
+    const nextId = (): string => this.ids.next();
+    appendGeneratedBranch(nextId, draft.causes, NodePosition.Cause, focalId, nodes, edges);
+    appendGeneratedBranch(nextId, draft.futures, NodePosition.Future, focalId, nodes, edges);
 
     const existing = await this.repository.findAll();
     const issue = this.inputMapper.map({
@@ -94,46 +95,6 @@ export class GenerateIssueDraft {
     }
     await this.repository.save(issue);
     return issue;
-  }
-
-  /**
-   * 生成された入れ子ノードを平坦なコマンド列へ展開し、親へ向かうエッジを張る。
-   *
-   * 因果の向きは「原因 → 注目 → 未来」。原因ノードは親（注目 or 親原因）へ向けて張り、
-   * 未来ノードは親（注目 or 親未来）から自分へ向けて張る。
-   * @param sources - 生成されたノード群（同じ位置づけ・同じ階層）。
-   * @param position - 付与する位置づけ。
-   * @param parentId - 親ノードの ID。
-   * @param nodes - 追記先のノードコマンド配列。
-   * @param edges - 追記先のエッジコマンド配列。
-   */
-  private collect(
-    sources: readonly GeneratedCausalNode[],
-    position: NodePosition.Cause | NodePosition.Future,
-    parentId: string,
-    nodes: CausalNodeCommand[],
-    edges: CausalEdgeCommand[],
-  ): void {
-    for (const source of sources) {
-      const id = this.ids.next();
-      nodes.push({
-        id,
-        position,
-        title: source.title,
-        description: source.description,
-        confidence: source.confidence,
-        label: source.label,
-        parentId,
-        order: nodes.filter((n) => n.position === position).length,
-        sources: source.sources,
-      });
-      edges.push(
-        position === NodePosition.Cause
-          ? { id: this.ids.next(), fromNodeId: id, toNodeId: parentId, weight: source.weight }
-          : { id: this.ids.next(), fromNodeId: parentId, toNodeId: id, weight: source.weight },
-      );
-      this.collect(source.children, position, id, nodes, edges);
-    }
   }
 
   /**
