@@ -15,6 +15,22 @@ export async function readTopicBySlug(db: ReaderDb, slug: string): Promise<PTopi
 }
 
 /**
+ * 焦点事象を中心に据えている代表トピックを 1 件読む（事象中心ページのパンくず・カテゴリに使う）。
+ *
+ * 1 つの事象を複数のトピックが焦点にしうるが、`/map` ではカテゴリ表示のために代表を 1 つ引く。
+ * @param db - {@link ReaderDb}。
+ * @param eventId - 焦点に据えられている事象の ID。
+ * @returns 該当する `p_topic` 行。無ければ `null`。
+ */
+export async function readTopicByFocalEvent(
+  db: ReaderDb,
+  eventId: string,
+): Promise<PTopicRow | null> {
+  const rows = await db.select().from(pTopic).where(eq(pTopic.focalEventId, eventId)).limit(1);
+  return rows[0] ?? null;
+}
+
+/**
  * カテゴリ ID からカテゴリ 1 件を読む（パンくず等の表示名・配色に使う）。
  * @param db - {@link ReaderDb}。
  * @param id - カテゴリ ID。
