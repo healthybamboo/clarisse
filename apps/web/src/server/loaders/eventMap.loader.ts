@@ -33,6 +33,7 @@ export function buildEventMapView(rows: EventMapRows, locale: Locale): CausalMap
 
   const toView = (branch: EventBranch): CausalNodeView => ({
     id: branch.event.id,
+    slug: branch.event.slug.value,
     title: t(branch.event.title, locale),
     description: t(branch.event.description, locale),
     confidence: branch.event.confidence.value,
