@@ -1,13 +1,16 @@
 ---
-// 事象中心ページ。/map/<slug> で、その事象を中心に据えた因果マップを描く（設計: design/EVENT_GRAPH.md）。
-// 因果マップのノードから「この事象を中心に見る」で辿り着く。意見マップは出さない（因果マップ専用）。
+// 事象中心ページ。/map/<slug> で、その事象を中心に据えた因果マップと、その事象の意見マップを描く
+// （設計: design/EVENT_GRAPH.md）。因果マップのノードから「この事象を中心に見る」で辿り着く。
+// 意見マップの構造（右レール／狭い画面はボトムシート）は /issues と共通（issueDetail.module.css）。
 import { t, type Locale } from "@clarisse/i18n";
 import SiteFooter from "../../components/SiteFooter.astro";
 import UtilBar from "../../components/UtilBar.astro";
 import CausalMap from "../../features/causal-map/CausalMap.astro";
 import MapHeader from "../../features/causal-map/MapHeader.astro";
+import OpinionSection from "../../features/opinion-map/OpinionSection.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { loadEventMapView } from "../../server/loaders/eventMap.loader";
+import { loadOpinionViews } from "../../server/loaders/opinion.loader";
 import styles from "../issues/issueDetail.module.css";
 
 const { slug } = Astro.params;
@@ -20,9 +23,11 @@ if (!view) {
   return new Response("Not found", { status: 404 });
 }
 
-const now = new Date();
-const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
-const title = `${view.topicTitle} — Clarisse`;
+// 中心の事象に紐づく意見マップ（各論点の立場スペクトラム）。無ければ非表示。
+const opinions = await loadOpinionViews(env.DB, view.focalEventId, locale);
+
+const openLabel = t({ en: "Where the outlets stand", ja: "各メディアの立場" }, locale);
+const closeLabel = t({ en: "Close", ja: "閉じる" }, locale);
 const lead = t(
   {
     en: "Centered on this event — trace its causes and what may follow.",
@@ -30,6 +35,10 @@ const lead = t(
   },
   locale,
 );
+
+const now = new Date();
+const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
+const title = `${view.topicTitle} — Clarisse`;
 ---
 
 <BaseLayout title={title} description={view.lead} lang={locale}>
@@ -41,10 +50,27 @@ const lead = t(
     topicTitle={view.topicTitle}
   />
   <main>
-    <div class={styles.detail}>
+    <div class:list={[styles.detail, opinions.length > 0 && styles.twoCol]}>
       <div class={styles.mapCol}>
         <CausalMap locale={locale} view={{ ...view, lead }} />
       </div>
+      {
+        opinions.length > 0 && (
+          <>
+            {/* 狭い画面では意見マップを下からのボトムシートで開く（/issues と共通の構造）。 */}
+            <input class={styles.sheetToggle} type="checkbox" id="opinion-sheet" />
+            <label class={styles.sheetBackdrop} for="opinion-sheet" aria-hidden="true" />
+            <label class={styles.sheetOpener} for="opinion-sheet">
+              <span aria-hidden="true">🗳</span>
+              {openLabel}
+            </label>
+            <aside class={styles.rail}>
+              <label class={styles.sheetGrip} for="opinion-sheet" aria-label={closeLabel} />
+              <OpinionSection locale={locale} views={opinions} />
+            </aside>
+          </>
+        )
+      }
     </div>
   </main>
   <SiteFooter locale={locale} />
