@@ -60,8 +60,8 @@ import type { CausalLinkMapper } from "../infrastructure/mariadb/mapper/causalLi
 import type { CausalLinkRowMapper } from "../infrastructure/mariadb/mapper/causalLinkRow.mapper.ts";
 import type { EventMapper } from "../infrastructure/mariadb/mapper/event.mapper.ts";
 import type { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
-import type { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
-import type { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
+import type { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
+import type { IssueRowMapper } from "../infrastructure/mariadb/mapper/issueRow.mapper.ts";
 import type { OpinionMapMapper } from "../infrastructure/mariadb/mapper/opinionMap.mapper.ts";
 import type { OpinionMapRowSetMapper } from "../infrastructure/mariadb/mapper/opinionMapRowSet.mapper.ts";
 import type { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
@@ -117,8 +117,8 @@ export const TOKENS = {
   EVENT_ROW_MAPPER: Symbol("EventRowMapper") as InjectionToken<EventRowMapper>,
   CAUSAL_LINK_MAPPER: Symbol("MariaDbCausalLinkMapper") as InjectionToken<CausalLinkMapper>,
   CAUSAL_LINK_ROW_MAPPER: Symbol("CausalLinkRowMapper") as InjectionToken<CausalLinkRowMapper>,
-  ISSUE_MAPPER: Symbol("IssueMapper") as InjectionToken<IssueMapper>,
-  ISSUE_ROW_SET_MAPPER: Symbol("IssueRowSetMapper") as InjectionToken<IssueRowSetMapper>,
+  ISSUE_GRAPH_MAPPER: Symbol("IssueGraphMapper") as InjectionToken<IssueGraphMapper>,
+  ISSUE_ROW_MAPPER: Symbol("IssueRowMapper") as InjectionToken<IssueRowMapper>,
   ISSUE_INPUT_MAPPER: Symbol("IssueInputMapper") as InjectionToken<IssueInputMapper>,
   ISSUE_COMMAND_MAPPER: Symbol("IssueCommandMapper") as InjectionToken<IssueCommandMapper>,
   ISSUE_DRAFT_MAPPER: Symbol("IssueDraftMapper") as InjectionToken<IssueDraftMapper>,

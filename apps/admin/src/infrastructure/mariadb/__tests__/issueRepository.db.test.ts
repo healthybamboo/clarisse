@@ -11,16 +11,21 @@ import {
   Slug,
   Weight,
 } from "@clarisse/domain";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../../config/loadConfig.ts";
 import { createMariaDb, type MariaDb, migrateMariaDb } from "../db.ts";
+import { MariaDbEventGraphRepository } from "../eventGraphRepository.ts";
 import { MariaDbIssueRepository } from "../issueRepository.ts";
-import { IssueMapper } from "../mapper/issue.mapper.ts";
-import { IssueRowSetMapper } from "../mapper/issueRowSet.mapper.ts";
+import { CausalLinkMapper } from "../mapper/causalLink.mapper.ts";
+import { CausalLinkRowMapper } from "../mapper/causalLinkRow.mapper.ts";
+import { EventMapper } from "../mapper/event.mapper.ts";
+import { EventRowMapper } from "../mapper/eventRow.mapper.ts";
+import { IssueGraphMapper } from "../mapper/issueGraph.mapper.ts";
+import { IssueRowMapper } from "../mapper/issueRow.mapper.ts";
 import { createPool } from "../pool.ts";
-import { categories } from "../schema/index.ts";
+import { categories, causalLinks, events } from "../schema/index.ts";
 
 const RUN_DB = process.env.RUN_DB_TESTS === "1";
 const CATEGORY_ID = "cat-repo-test";
@@ -49,7 +54,7 @@ function sampleIssue(): Issue {
   });
   return new Issue({
     id: ISSUE_ID,
-    slug: new Slug("yen-160"),
+    slug: new Slug("yen-160-repo-test"),
     categoryId: CATEGORY_ID,
     title: { en: "Yen breaks 160", ja: "円160円突破" },
     lead: { en: "lead", ja: "リード" },
@@ -79,7 +84,21 @@ describe.skipIf(!RUN_DB)("MariaDbIssueRepository (db)", () => {
     pool = createPool(loadConfig().mariadb);
     db = createMariaDb(pool);
     await migrateMariaDb(db);
-    repo = new MariaDbIssueRepository(db, new IssueMapper(), new IssueRowSetMapper());
+    const graphs = new MariaDbEventGraphRepository(
+      db,
+      new EventMapper(),
+      new EventRowMapper(),
+      new CausalLinkMapper(),
+      new CausalLinkRowMapper(),
+    );
+    repo = new MariaDbIssueRepository(
+      db,
+      graphs,
+      new IssueGraphMapper(),
+      new IssueRowMapper(),
+      new EventRowMapper(),
+      new CausalLinkRowMapper(),
+    );
   });
 
   afterAll(async () => {
@@ -88,6 +107,9 @@ describe.skipIf(!RUN_DB)("MariaDbIssueRepository (db)", () => {
 
   beforeEach(async () => {
     await repo.delete(ISSUE_ID);
+    // 前回の実行が中断して残した事象・リンクを掃除する（リンク → 事象の順）。
+    await db.delete(causalLinks).where(inArray(causalLinks.id, ["ln-n-focal", "ln-n-cause"]));
+    await db.delete(events).where(inArray(events.id, ["n-focal", "n-cause"]));
     await db.delete(categories).where(eq(categories.id, CATEGORY_ID));
     await db.insert(categories).values({
       id: CATEGORY_ID,
@@ -104,7 +126,7 @@ describe.skipIf(!RUN_DB)("MariaDbIssueRepository (db)", () => {
 
     const back = await repo.findById(ISSUE_ID);
     expect(back).not.toBeNull();
-    expect(back?.slug.value).toBe("yen-160");
+    expect(back?.slug.value).toBe("yen-160-repo-test");
     expect(back?.status).toBe(PublishStatus.Draft);
     expect(back?.title).toEqual({ en: "Yen breaks 160", ja: "円160円突破" });
     expect(back?.causalMap.nodes).toHaveLength(2);

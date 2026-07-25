@@ -57,8 +57,8 @@ import { CausalLinkMapper as MariaDbCausalLinkMapper } from "../infrastructure/m
 import { CausalLinkRowMapper } from "../infrastructure/mariadb/mapper/causalLinkRow.mapper.ts";
 import { EventMapper as MariaDbEventMapper } from "../infrastructure/mariadb/mapper/event.mapper.ts";
 import { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
-import { IssueMapper } from "../infrastructure/mariadb/mapper/issue.mapper.ts";
-import { IssueRowSetMapper } from "../infrastructure/mariadb/mapper/issueRowSet.mapper.ts";
+import { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
+import { IssueRowMapper } from "../infrastructure/mariadb/mapper/issueRow.mapper.ts";
 import { OpinionMapMapper } from "../infrastructure/mariadb/mapper/opinionMap.mapper.ts";
 import { OpinionMapRowSetMapper } from "../infrastructure/mariadb/mapper/opinionMapRowSet.mapper.ts";
 import { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
@@ -113,14 +113,14 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.HEALTH_PROBE, { useClass: MariaDbHealthProbe });
 
   // マッパー（定義側でインスタンス化せず DI で解決）
-  c.register(TOKENS.ISSUE_MAPPER, { useClass: IssueMapper });
+  c.register(TOKENS.ISSUE_GRAPH_MAPPER, { useClass: IssueGraphMapper });
   c.register(TOKENS.EVENT_MAPPER, { useClass: MariaDbEventMapper });
   c.register(TOKENS.EVENT_INSERT_MAPPER, { useClass: EventInsertMapper });
   c.register(TOKENS.CAUSAL_LINK_INSERT_MAPPER, { useClass: CausalLinkInsertMapper });
   c.register(TOKENS.EVENT_ROW_MAPPER, { useClass: EventRowMapper });
   c.register(TOKENS.CAUSAL_LINK_MAPPER, { useClass: MariaDbCausalLinkMapper });
   c.register(TOKENS.CAUSAL_LINK_ROW_MAPPER, { useClass: CausalLinkRowMapper });
-  c.register(TOKENS.ISSUE_ROW_SET_MAPPER, { useClass: IssueRowSetMapper });
+  c.register(TOKENS.ISSUE_ROW_MAPPER, { useClass: IssueRowMapper });
   c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
   c.register(TOKENS.ISSUE_COMMAND_MAPPER, { useClass: IssueCommandMapper });
   c.register(TOKENS.ISSUE_DRAFT_MAPPER, { useClass: IssueDraftMapper });
