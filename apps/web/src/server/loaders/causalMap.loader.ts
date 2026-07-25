@@ -107,6 +107,7 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
   return {
     slug: topic.slug,
     topicId: topic.id,
+    focalEventId,
     topicTitle: t(topic.title, locale),
     lead: t(topic.lead, locale),
     categoryName: category ? t(category.name, locale) : "",

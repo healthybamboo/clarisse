@@ -50,17 +50,17 @@ export function buildOpinionViews(rows: OpinionRows, locale: Locale): OpinionMap
 /**
  * トピックの意見マップを取得して解決する。到達不能などの例外は握って空配列を返す。
  * @param d1 - Workers の D1 バインディング（`Astro.locals.runtime.env.DB`）。
- * @param topicId - 対象トピックの ID。
+ * @param eventId - 対象事象の ID。
  * @param locale - 解決するロケール（既定は `en`）。
  * @returns 解決済みの {@link OpinionMapView} 配列。無ければ空。
  */
 export async function loadOpinionViews(
   d1: D1Database,
-  topicId: string,
+  eventId: string,
   locale: Locale = "en",
 ): Promise<OpinionMapView[]> {
   try {
-    return buildOpinionViews(await fetchOpinionMaps(d1, topicId), locale);
+    return buildOpinionViews(await fetchOpinionMaps(d1, eventId), locale);
   } catch {
     return [];
   }

@@ -29,7 +29,7 @@ export class OpinionMapMapper implements Mapper<OpinionMapRowSet, OpinionMap> {
   map(rows: OpinionMapRowSet): OpinionMap {
     return new OpinionMap({
       id: rows.opinionMap.id,
-      topicId: rows.opinionMap.topicId,
+      eventId: rows.opinionMap.eventId,
       regionId: rows.opinionMap.regionId,
       question: parseI18n(rows.opinionMap.question) ?? EMPTY,
       axis: new OpinionAxis({

@@ -26,13 +26,13 @@ export interface OpinionMapViolation {
 /**
  * トピックの 1 論点についての意見マップ（各媒体の立場をスペクトラムに配置）。
  *
- * Topic とは独立した公開ライフサイクルを持つ別集約（アグリゲーション）で、`topicId` で
- * トピックを、`regionId` で配信国スコープを参照する。集約不変条件は {@link validate} が全件返し、
+ * Topic とは独立した公開ライフサイクルを持つ別集約（アグリゲーション）で、`eventId` で
+ * 事象を、`regionId` で配信国スコープを参照する。集約不変条件は {@link validate} が全件返し、
  * {@link isValid} はそれと子要素の妥当性から真偽を返す。
  */
 export class OpinionMap extends EntityBase {
-  /** 属する {@link Issue}（Topic）の ID（参照）。 */
-  readonly topicId: string;
+  /** 論点が紐づく {@link Event} の ID（参照）。 */
+  readonly eventId: string;
   /** スコープする {@link Region} の ID（参照）。 */
   readonly regionId: string;
   /** 論点の問い（{@link I18nText}）。 */
@@ -47,7 +47,7 @@ export class OpinionMap extends EntityBase {
   /**
    * @param params - 生成パラメータ。
    * @param params.id - 一意な ID（UUID 文字列）。
-   * @param params.topicId - 属する Topic の ID。
+   * @param params.eventId - 論点が紐づく {@link Event} の ID。
    * @param params.regionId - スコープする Region の ID。
    * @param params.question - 論点の問い（{@link I18nText}）。
    * @param params.axis - 意見軸（{@link OpinionAxis}）。
@@ -56,7 +56,7 @@ export class OpinionMap extends EntityBase {
    */
   constructor(params: {
     id: string;
-    topicId: string;
+    eventId: string;
     regionId: string;
     question: I18nText;
     axis: OpinionAxis;
@@ -64,7 +64,7 @@ export class OpinionMap extends EntityBase {
     status: PublishStatus;
   }) {
     super(params.id);
-    this.topicId = params.topicId;
+    this.eventId = params.eventId;
     this.regionId = params.regionId;
     this.question = params.question;
     this.axis = params.axis;

@@ -14,10 +14,10 @@ export class GetOpinionMaps {
 
   /**
    * トピックに紐づく意見マップをすべて取得する。
-   * @param topicId - 対象トピック（Issue）の ID。
+   * @param eventId - 対象事象の ID。
    * @returns 意見マップの配列。1 件も無ければ空配列。
    */
-  async execute(topicId: string): Promise<OpinionMap[]> {
-    return this.repository.findByTopic(topicId);
+  async execute(eventId: string): Promise<OpinionMap[]> {
+    return this.repository.findByEvent(eventId);
   }
 }

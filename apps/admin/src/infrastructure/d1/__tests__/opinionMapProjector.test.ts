@@ -52,7 +52,7 @@ function stance(id: string, outletId: string, value: number, bucket: StanceBucke
 function opinionMap(): OpinionMap {
   return new OpinionMap({
     id: "om1",
-    topicId: "t1",
+    eventId: "t1",
     regionId: "r-jp",
     question: { en: "How to view it?", ja: "どう見る？" },
     axis: new OpinionAxis({

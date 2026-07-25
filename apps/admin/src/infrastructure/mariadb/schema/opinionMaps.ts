@@ -1,6 +1,6 @@
 import type { OpinionMap, PublishStatus } from "@clarisse/domain";
 import { index, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
-import { issues } from "./issues.ts";
+import { events } from "./events.ts";
 import { regions } from "./regions.ts";
 
 /**
@@ -13,9 +13,9 @@ export const opinionMaps = mysqlTable(
   "opinion_maps",
   {
     id: varchar("id", { length: 36 }).primaryKey(),
-    topicId: varchar("topic_id", { length: 36 })
+    eventId: varchar("event_id", { length: 36 })
       .notNull()
-      .references(() => issues.id),
+      .references(() => events.id),
     regionId: varchar("region_id", { length: 36 })
       .notNull()
       .references(() => regions.id),
@@ -27,5 +27,5 @@ export const opinionMaps = mysqlTable(
     createdAt: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow().onUpdateNow().notNull(),
   },
-  (t) => [index("ix_opinion_maps_topic").on(t.topicId)],
+  (t) => [index("ix_opinion_maps_event").on(t.eventId)],
 );

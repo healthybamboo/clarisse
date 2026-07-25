@@ -62,6 +62,9 @@ export class GenerateOpinionMapDraft {
     if (!issue) {
       throw new Error(`トピックが見つかりません: ${command.topicId}`);
     }
+    if (issue.focalEventId === null) {
+      throw new Error(`トピックに焦点事象が設定されていません: ${command.topicId}`);
+    }
 
     const { effective } = await this.settings.execute();
     const model =
@@ -103,7 +106,7 @@ export class GenerateOpinionMapDraft {
 
     const opinionMap = new OpinionMap({
       id: command.id,
-      topicId: command.topicId,
+      eventId: issue.focalEventId,
       regionId: command.regionId,
       question: draft.question,
       axis: new OpinionAxis({ leftPole: draft.leftPole, rightPole: draft.rightPole }),

@@ -23,7 +23,7 @@ if (!view) {
 }
 
 // 意見マップ（§7）: トピックに紐づく各論点の立場スペクトラム。無ければ非表示。
-const opinions = await loadOpinionViews(env.DB, view.topicId, locale);
+const opinions = await loadOpinionViews(env.DB, view.focalEventId, locale);
 
 const openLabel = t({ en: "Where the outlets stand", ja: "各メディアの立場" }, locale);
 const closeLabel = t({ en: "Close", ja: "閉じる" }, locale);

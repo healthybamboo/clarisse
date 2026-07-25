@@ -11,14 +11,14 @@ import type { ReaderDb } from "./readerDb";
 /**
  * トピックに紐づく意見マップ本体（軸の両極・問い）を読む。
  * @param db - {@link ReaderDb}（`createReaderDb(env.DB)`）。
- * @param topicId - 対象トピックの ID。
+ * @param eventId - 対象事象の ID。
  * @returns `p_opinion_map` の行配列。無ければ空配列。
  */
-export async function readOpinionMapsByTopic(
+export async function readOpinionMapsByEvent(
   db: ReaderDb,
-  topicId: string,
+  eventId: string,
 ): Promise<POpinionMapRow[]> {
-  return db.select().from(pOpinionMap).where(eq(pOpinionMap.topicId, topicId));
+  return db.select().from(pOpinionMap).where(eq(pOpinionMap.eventId, eventId));
 }
 
 /**

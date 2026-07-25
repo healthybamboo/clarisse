@@ -2,7 +2,7 @@
 // トピックに紐づく意見マップ本体と、各媒体の立場（ビュー）を束ねて読む。
 import {
   createReaderDb,
-  readOpinionMapsByTopic,
+  readOpinionMapsByEvent,
   readOpinionStancesByMap,
   type schema,
 } from "@clarisse/db";
@@ -22,12 +22,12 @@ export interface OpinionRows {
 /**
  * トピックの意見マップ（本体＋各媒体の立場）を D1 から型付きで読む。
  * @param d1 - Workers の D1 バインディング（`Astro.locals.runtime.env.DB`）。
- * @param topicId - 対象トピックの ID。
+ * @param eventId - 対象事象の ID。
  * @returns 意見マップごとに本体と立場を束ねた {@link OpinionRows}。無ければ空。
  */
-export async function fetchOpinionMaps(d1: D1Database, topicId: string): Promise<OpinionRows> {
+export async function fetchOpinionMaps(d1: D1Database, eventId: string): Promise<OpinionRows> {
   const db = createReaderDb(d1);
-  const maps = await readOpinionMapsByTopic(db, topicId);
+  const maps = await readOpinionMapsByEvent(db, eventId);
   const withStances = await Promise.all(
     maps.map(async (map) => ({ map, stances: await readOpinionStancesByMap(db, map.id) })),
   );
