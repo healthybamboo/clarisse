@@ -50,6 +50,13 @@
       "when": 1784899754139,
       "tag": "0006_awesome_wrecker",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1784938689676,
+      "tag": "0007_fluffy_hobgoblin",
+      "breakpoints": true
     }
   ]
 }

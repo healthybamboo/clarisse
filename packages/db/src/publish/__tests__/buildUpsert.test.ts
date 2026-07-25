@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pCategory, pCausalNode, pTopic, vEventBranch } from "../../schema/d1";
+import { pCategory, pTopic, vEventBranch } from "../../schema/d1";
 import { buildSetColumnWhere, buildUpsert } from "../buildUpsert";
 import { renderStatement } from "../renderStatements";
 
@@ -54,27 +54,15 @@ describe("buildUpsert", () => {
 
 describe("buildSetColumnWhere", () => {
   it("正常系: 1 列を更新する UPDATE を列名解決して作る", () => {
-    const stmt = buildSetColumnWhere(
-      pCausalNode,
-      pCausalNode.parentId,
-      null,
-      pCausalNode.causalMapId,
-      "m1",
-    );
-    expect(stmt.sql).toBe("UPDATE p_causal_node SET parent_id = ? WHERE causal_map_id = ?");
-    expect(stmt.params).toEqual([null, "m1"]);
+    const stmt = buildSetColumnWhere(pTopic, pTopic.focalEventId, null, pTopic.id, "t1");
+    expect(stmt.sql).toBe("UPDATE p_topic SET focal_event_id = ? WHERE id = ?");
+    expect(stmt.params).toEqual([null, "t1"]);
   });
 
   it("正常系: 描画すると値がリテラルへ埋め込まれる", () => {
-    const stmt = buildSetColumnWhere(
-      pCausalNode,
-      pCausalNode.parentId,
-      null,
-      pCausalNode.causalMapId,
-      "m'1",
-    );
+    const stmt = buildSetColumnWhere(pTopic, pTopic.focalEventId, null, pTopic.id, "t'1");
     expect(renderStatement(stmt)).toBe(
-      "UPDATE p_causal_node SET parent_id = NULL WHERE causal_map_id = 'm''1'",
+      "UPDATE p_topic SET focal_event_id = NULL WHERE id = 't''1'",
     );
   });
 });
