@@ -1,4 +1,4 @@
-import type { Category, Issue } from "@clarisse/domain";
+import type { Category, EventGraph, Issue } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import type { IssuePublisher } from "../../application/ports/issuePublisher.ts";
 import { TOKENS } from "../../di/tokens.ts";
@@ -23,9 +23,10 @@ export class D1IssuePublisher implements IssuePublisher {
    * Issue（と参照 Category）を D1 へ反映する。
    * @param issue - 公開する {@link Issue}。
    * @param category - 参照する公開済み {@link Category}。
+   * @param graph - 焦点近傍の {@link EventGraph}（代表確率の導出に使う）。
    */
-  async publish(issue: Issue, category: Category): Promise<void> {
-    await this.sink.apply(this.projector.publishStatements(issue, category));
+  async publish(issue: Issue, category: Category, graph: EventGraph): Promise<void> {
+    await this.sink.apply(this.projector.publishStatements(issue, category, graph));
   }
 
   /**

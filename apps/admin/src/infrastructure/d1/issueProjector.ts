@@ -7,7 +7,7 @@ import {
   type TopicCardMapper,
   type TopicInsertMapper,
 } from "@clarisse/db";
-import type { Category, Issue } from "@clarisse/domain";
+import type { Category, EventGraph, Issue } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../di/tokens.ts";
 
@@ -33,14 +33,15 @@ export class IssueProjector {
    * publish 用の SQL 文列を作る（依存順）。
    * @param issue - 公開する {@link Issue}。
    * @param category - 参照する公開済み {@link Category}。
+   * @param graph - 焦点近傍の {@link EventGraph}（トップカードの代表確率の導出に使う）。
    * @returns 反映する {@link SqlStatement} の列。
    */
-  publishStatements(issue: Issue, category: Category): SqlStatement[] {
+  publishStatements(issue: Issue, category: Category, graph: EventGraph): SqlStatement[] {
     return [
       // 参照先マスタ → トピック → 派生ビュー
       buildUpsert(pCategory, this.categoryMapper.map(category)),
       buildUpsert(pTopic, this.topicMapper.map(issue)),
-      buildUpsert(vTopicCard, this.cardMapper.map(issue, category)),
+      buildUpsert(vTopicCard, this.cardMapper.map({ issue, category, graph })),
     ];
   }
 

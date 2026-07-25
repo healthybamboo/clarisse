@@ -16,9 +16,9 @@ const TABLES = [
   "categories",
   "outlets",
   "issues",
-  "causal_maps",
-  "causal_nodes",
-  "causal_edges",
+  // 因果グラフは共有の events + causal_links に一本化済み（旧 causal_maps/nodes/edges は撤去）。
+  "events",
+  "causal_links",
   "opinion_maps",
   "stances",
   "articles",
