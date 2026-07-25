@@ -148,6 +148,7 @@ describe("IssueEditorPage", () => {
         tab="meta"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={false}
       />,
     );
@@ -166,6 +167,7 @@ describe("IssueEditorPage", () => {
         tab="meta"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={true}
       />,
     );
@@ -183,6 +185,7 @@ describe("IssueEditorPage", () => {
         tab="meta"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={false}
       />,
     );
@@ -198,6 +201,7 @@ describe("IssueEditorPage", () => {
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={false}
       />,
     );
@@ -209,6 +213,41 @@ describe("IssueEditorPage", () => {
     expect(html).toContain("new-future");
   });
 
+  it("正常系: AI が使えるとき因果マップタブに「AI で広げる」を原因/未来に出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[]}
+        tab="causal"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        aiEnabled={true}
+        canUploadImage={false}
+      />,
+    );
+    expect(html).toContain('action="/issues/i1/expand"');
+    expect(html).toContain("AI で原因を広げる");
+    expect(html).toContain("AI で未来を広げる");
+    expect(html).toContain(`value="${NodePosition.Cause}"`);
+    expect(html).toContain(`value="${NodePosition.Future}"`);
+  });
+
+  it("正常系: AI が使えないときは「AI で広げる」を出さない", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[]}
+        tab="causal"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        aiEnabled={false}
+        canUploadImage={false}
+      />,
+    );
+    expect(html).not.toContain('action="/issues/i1/expand"');
+    expect(html).not.toContain("AI で原因を広げる");
+  });
+
   it("正常系: 因果マップタブは既存事象を検索する GET フォームを出す", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
@@ -217,6 +256,7 @@ describe("IssueEditorPage", () => {
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={false}
       />,
     );
@@ -243,6 +283,7 @@ describe("IssueEditorPage", () => {
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={false}
         linkQuery="shared"
         linkResults={[found]}
@@ -265,6 +306,7 @@ describe("IssueEditorPage", () => {
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={false}
         linkQuery="zzz"
         linkResults={[]}
@@ -282,6 +324,7 @@ describe("IssueEditorPage", () => {
         selectedNodeId="cause1"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={false}
       />,
     );
@@ -300,6 +343,7 @@ describe("IssueEditorPage", () => {
         selectedNodeId="cause1"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={false}
       />,
     );
@@ -325,6 +369,7 @@ describe("IssueEditorPage", () => {
         selectedNodeId="focal"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={false}
       />,
     );
@@ -339,6 +384,7 @@ describe("IssueEditorPage", () => {
         tab="meta"
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
+        aiEnabled={false}
         canUploadImage={false}
         error="focal-count"
       />,
