@@ -8,10 +8,12 @@ import type { DeleteCausalEdge } from "../../../application/usecases/issue/delet
 import type { DeleteCausalNode } from "../../../application/usecases/issue/deleteCausalNode.ts";
 import type { GenerateIssueDraft } from "../../../application/usecases/issue/generateIssueDraft.ts";
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
+import type { LinkExistingEvent } from "../../../application/usecases/issue/linkExistingEvent.ts";
 import type { PublishIssues } from "../../../application/usecases/issue/publishIssues.ts";
 import type { RepublishIssues } from "../../../application/usecases/issue/republishIssues.ts";
 import type { SaveCausalEdge } from "../../../application/usecases/issue/saveCausalEdge.ts";
 import type { SaveCausalNode } from "../../../application/usecases/issue/saveCausalNode.ts";
+import type { SearchEvents } from "../../../application/usecases/issue/searchEvents.ts";
 import type { SearchIssues } from "../../../application/usecases/issue/searchIssues.ts";
 import type { SetIssueHeroImage } from "../../../application/usecases/issue/setIssueHeroImage.ts";
 import type { UpdateIssueMeta } from "../../../application/usecases/issue/updateIssueMeta.ts";
@@ -21,6 +23,7 @@ import {
   CausalNodeInputSchema,
   IssueFilterInputSchema,
   IssueMetaInputSchema,
+  LinkExistingEventInputSchema,
   parseSourceCommands,
 } from "../schemas/issueEditorInput.schema.ts";
 import {
@@ -41,6 +44,8 @@ import { renderPage } from "../views/render.tsx";
  * @property createIssueDraft メタだけの下書き作成。
  * @property updateIssueMeta メタ更新。
  * @property saveCausalNode 因果ノードの upsert。
+ * @property searchEvents 既存事象の検索（リンク候補の提示）。
+ * @property linkExistingEvent 既存事象を原因/未来としてリンク。
  * @property deleteCausalNode 因果ノードの削除。
  * @property saveCausalEdge 因果エッジの upsert。
  * @property deleteCausalEdge 因果エッジの削除。
@@ -58,6 +63,8 @@ export interface IssueRouteDeps {
   createIssueDraft: CreateIssueDraft;
   updateIssueMeta: UpdateIssueMeta;
   saveCausalNode: SaveCausalNode;
+  searchEvents: SearchEvents;
+  linkExistingEvent: LinkExistingEvent;
   deleteCausalNode: DeleteCausalNode;
   saveCausalEdge: SaveCausalEdge;
   deleteCausalEdge: DeleteCausalEdge;
@@ -118,7 +125,13 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
    */
   const renderEditor = async (
     issueId: string,
-    query: { tab?: string; node?: string; flash?: string; error?: string },
+    query: {
+      tab?: string;
+      node?: string;
+      flash?: string;
+      error?: string;
+      linkQuery?: string;
+    },
   ): Promise<{ html: string; status: 200 | 404 }> => {
     const issue = await deps.getIssue.execute(issueId);
     if (!issue) {
@@ -135,6 +148,13 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       return { html, status: 404 };
     }
     const categories = await deps.getCategories.execute();
+    // 「既存事象を検索してリンク」は linkQuery があるときだけ検索する（既にこの地図にある事象は除く）。
+    const linkResults =
+      query.linkQuery !== undefined
+        ? (await deps.searchEvents.execute(query.linkQuery)).filter(
+            (event) => !issue.causalMap.nodes.some((node) => node.id === event.id),
+          )
+        : undefined;
     const html = renderPage(
       {
         title: t(issue.title, "ja") || issue.slug.value,
@@ -153,6 +173,8 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         newNodeIds={{ cause: crypto.randomUUID(), future: crypto.randomUUID() }}
         newEdgeId={crypto.randomUUID()}
         canUploadImage={deps.canUploadImage}
+        linkQuery={query.linkQuery}
+        linkResults={linkResults}
         flash={query.flash}
         error={query.error}
       />,
@@ -341,6 +363,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       node: c.req.query("node"),
       flash: c.req.query("flash"),
       error: c.req.query("error"),
+      linkQuery: c.req.query("linkQuery"),
     });
     return c.html(html, status);
   });
@@ -366,6 +389,26 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       return c.redirect(`/issues/${id}/edit?tab=causal&node=${node.id}&flash=ノードを追加しました`);
     } catch (error) {
       const { html } = await renderEditor(id, { tab: "causal", error: formatError(error) });
+      return c.html(html, 400);
+    }
+  });
+
+  router.post("/issues/:id/link-event", async (c) => {
+    const id = c.req.param("id");
+    const body = await c.req.parseBody();
+    try {
+      const { eventId, direction } = LinkExistingEventInputSchema.parse(body);
+      await deps.linkExistingEvent.execute(id, eventId, direction);
+      return c.redirect(
+        `/issues/${id}/edit?tab=causal&node=${eventId}&flash=既存の事象をリンクしました`,
+      );
+    } catch (error) {
+      // 失敗しても検索結果は残す（もう一度別の向きでリンクし直せるように linkQuery を持ち回る）。
+      const { html } = await renderEditor(id, {
+        tab: "causal",
+        linkQuery: asString(body.linkQuery),
+        error: formatError(error),
+      });
       return c.html(html, 400);
     }
   });

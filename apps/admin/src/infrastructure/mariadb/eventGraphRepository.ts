@@ -1,6 +1,6 @@
 import type { CausalLink, Event } from "@clarisse/domain";
 import { EventGraph } from "@clarisse/domain";
-import { desc, eq, inArray, or } from "drizzle-orm";
+import { desc, eq, inArray, like, or } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
 import type { EventGraphRepository } from "../../application/ports/eventGraphRepository.ts";
 import { TOKENS } from "../../di/tokens.ts";
@@ -55,6 +55,25 @@ export class MariaDbEventGraphRepository implements EventGraphRepository {
    */
   async findRecentEvents(limit: number): Promise<Event[]> {
     const rows = await this.db.select().from(events).orderBy(desc(events.updatedAt)).limit(limit);
+    return rows.map((row) => this.toEvent.map(row));
+  }
+
+  /**
+   * 見出し・slug の部分一致で事象を探す。
+   * @param query - 検索語。空・空白のみなら直近の事象を返す。
+   * @param limit - 最大件数。
+   * @returns 一致した {@link Event} 配列（更新が新しい順）。
+   */
+  async searchEvents(query: string, limit: number): Promise<Event[]> {
+    const trimmed = query.trim();
+    if (trimmed === "") return this.findRecentEvents(limit);
+    const needle = `%${trimmed}%`;
+    const rows = await this.db
+      .select()
+      .from(events)
+      .where(or(like(events.title, needle), like(events.slug, needle)))
+      .orderBy(desc(events.updatedAt))
+      .limit(limit);
     return rows.map((row) => this.toEvent.map(row));
   }
 

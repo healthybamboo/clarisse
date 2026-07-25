@@ -34,6 +34,14 @@ export interface EventGraphRepository {
   findRecentEvents(limit: number): Promise<Event[]>;
 
   /**
+   * 見出し・slug の部分一致で事象を探す（エディタで既存事象を検索してリンクする用途）。
+   * @param query - 検索語。空・空白のみなら直近の事象を返す。
+   * @param limit - 最大件数。
+   * @returns 一致した {@link Event} 配列（更新が新しい順）。
+   */
+  searchEvents(query: string, limit: number): Promise<Event[]>;
+
+  /**
    * 焦点から深さ N までの近傍グラフを切り出す（原因側・未来側の両方向）。
    * @param focalEventId - 中心に据える事象の ID。
    * @param depth - たどる深さ（焦点の直下が 1）。

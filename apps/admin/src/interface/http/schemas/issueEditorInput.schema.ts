@@ -130,6 +130,17 @@ export const CausalEdgeInputSchema = z.object({
 }) satisfies z.ZodType<CausalEdgeCommand>;
 
 /**
+ * 既存事象のリンク（検索結果からの「原因/未来としてリンク」）の HTTP 入力スキーマ。
+ *
+ * `direction` は焦点から見た向きなので原因（{@link NodePosition.Cause}）か
+ * 未来（{@link NodePosition.Future}）のみ受け付ける（焦点自体は張り替えない）。
+ */
+export const LinkExistingEventInputSchema = z.object({
+  eventId: z.string().min(1),
+  direction: z.union([z.literal(NodePosition.Cause), z.literal(NodePosition.Future)]),
+});
+
+/**
  * 一覧の絞り込み条件（クエリ文字列）の HTTP 入力スキーマ。
  *
  * すべて任意で、未指定・空文字は `null`（＝すべて）に畳む。`parse` すると
