@@ -110,6 +110,22 @@ describe.skipIf(!RUN_DB)("MariaDbEventGraphRepository (db)", () => {
     expect((await repo.findEventBySlug("ev-test-cause"))?.id).toBe("ev-test-cause");
   });
 
+  it("正常系: searchEvents は slug の部分一致で拾う", async () => {
+    const hits = await repo.searchEvents("ev-test-deep", 10);
+    expect(hits.map((e) => e.id)).toContain("ev-test-deep");
+    expect(hits.every((e) => e.id !== "ev-test-focal")).toBe(true);
+  });
+
+  it("正常系: searchEvents は見出しの部分一致でも拾う", async () => {
+    const hits = await repo.searchEvents("Deep", 10);
+    expect(hits.map((e) => e.id)).toContain("ev-test-deep");
+  });
+
+  it("正常系: searchEvents は空文字なら直近の事象を返す", async () => {
+    const hits = await repo.searchEvents("   ", 50);
+    expect(hits.map((e) => e.id)).toEqual(expect.arrayContaining([...IDS]));
+  });
+
   it("正常系: 焦点から深さ 2 の近傍を切り出す（原因側・未来側の両方向）", async () => {
     const graph = await repo.findGraphAround("ev-test-focal", 2);
     expect(graph.events.map((e) => e.id).sort()).toEqual([...IDS].sort());

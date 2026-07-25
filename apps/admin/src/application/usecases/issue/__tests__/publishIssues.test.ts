@@ -96,6 +96,9 @@ class SpyGraphRepository implements EventGraphRepository {
   async findRecentEvents(): Promise<Event[]> {
     return [];
   }
+  async searchEvents(): Promise<Event[]> {
+    return [];
+  }
   async findGraphAround(): Promise<EventGraph> {
     return this.graph;
   }

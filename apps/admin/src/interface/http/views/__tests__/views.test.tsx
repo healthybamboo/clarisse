@@ -5,6 +5,7 @@ import {
   CausalNode,
   Confidence,
   EpistemicLabel,
+  Event,
   Issue,
   NodePosition,
   PublishStatus,
@@ -206,6 +207,70 @@ describe("IssueEditorPage", () => {
     expect(html).toContain('action="/issues/i1/nodes"');
     expect(html).toContain("new-cause");
     expect(html).toContain("new-future");
+  });
+
+  it("正常系: 因果マップタブは既存事象を検索する GET フォームを出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[]}
+        tab="causal"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        canUploadImage={false}
+      />,
+    );
+    expect(html).toContain("既存の事象をリンク");
+    expect(html).toContain('action="/issues/i1/edit"');
+    expect(html).toContain('name="linkQuery"');
+  });
+
+  it("正常系: 検索結果は原因/未来どちらでもリンクできる POST を出す", () => {
+    const found = new Event({
+      id: "ev-shared",
+      slug: new Slug("ev-shared"),
+      title: { en: "Shared event", ja: "共有事象" },
+      description: { en: "", ja: "" },
+      confidence: new Confidence(66),
+      label: EpistemicLabel.Fact,
+      status: PublishStatus.Draft,
+      occurredAt: null,
+    });
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[]}
+        tab="causal"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        canUploadImage={false}
+        linkQuery="shared"
+        linkResults={[found]}
+      />,
+    );
+    expect(html).toContain("共有事象");
+    expect(html).toContain('action="/issues/i1/link-event"');
+    expect(html).toContain('value="ev-shared"');
+    expect(html).toContain(`value="${NodePosition.Cause}"`);
+    expect(html).toContain(`value="${NodePosition.Future}"`);
+    expect(html).toContain("原因にリンク");
+    expect(html).toContain("未来にリンク");
+  });
+
+  it("正常系: 検索して 0 件なら一致なしの案内を出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        categories={[]}
+        tab="causal"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        canUploadImage={false}
+        linkQuery="zzz"
+        linkResults={[]}
+      />,
+    );
+    expect(html).toContain("一致する事象がありません");
   });
 
   it("正常系: ノードを選ぶとインスペクタに編集フォームとエッジを出す", () => {

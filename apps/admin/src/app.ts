@@ -17,10 +17,12 @@ import { DeleteCausalNode } from "./application/usecases/issue/deleteCausalNode.
 import { GenerateIssueDraft } from "./application/usecases/issue/generateIssueDraft.ts";
 import { GetIssue } from "./application/usecases/issue/getIssue.ts";
 import { GetIssues } from "./application/usecases/issue/getIssues.ts";
+import { LinkExistingEvent } from "./application/usecases/issue/linkExistingEvent.ts";
 import { PublishIssues } from "./application/usecases/issue/publishIssues.ts";
 import { RepublishIssues } from "./application/usecases/issue/republishIssues.ts";
 import { SaveCausalEdge } from "./application/usecases/issue/saveCausalEdge.ts";
 import { SaveCausalNode } from "./application/usecases/issue/saveCausalNode.ts";
+import { SearchEvents } from "./application/usecases/issue/searchEvents.ts";
 import { SearchIssues } from "./application/usecases/issue/searchIssues.ts";
 import { SetIssueHeroImage } from "./application/usecases/issue/setIssueHeroImage.ts";
 import { UpdateIssueMeta } from "./application/usecases/issue/updateIssueMeta.ts";
@@ -84,6 +86,8 @@ const app: Hono = createServer({
     createIssueDraft: c.resolve(CreateIssueDraft),
     updateIssueMeta: c.resolve(UpdateIssueMeta),
     saveCausalNode: c.resolve(SaveCausalNode),
+    searchEvents: c.resolve(SearchEvents),
+    linkExistingEvent: c.resolve(LinkExistingEvent),
     deleteCausalNode: c.resolve(DeleteCausalNode),
     saveCausalEdge: c.resolve(SaveCausalEdge),
     deleteCausalEdge: c.resolve(DeleteCausalEdge),

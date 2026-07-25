@@ -1,4 +1,10 @@
-import { type Category, type Issue, NodePosition, PublishStatus } from "@clarisse/domain";
+import {
+  type Category,
+  type Event,
+  type Issue,
+  NodePosition,
+  PublishStatus,
+} from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
@@ -19,6 +25,8 @@ export type IssueEditorTab = "meta" | "causal";
  * @property newNodeIds - ノード追加で採番する ID（UUID 文字列）。
  * @property newEdgeId - エッジ追加で採番する ID（UUID 文字列）。
  * @property canUploadImage - ヒーロー画像の入稿（R2）が使えるなら `true`。
+ * @property linkQuery - 「既存事象を検索してリンク」の検索語。検索していないなら `undefined`。
+ * @property linkResults - 検索にヒットした既存事象（この地図に無いものだけ）。検索前は `undefined`。
  * @property flash - 直前の操作結果メッセージ。
  * @property error - 直前の失敗理由。
  */
@@ -30,6 +38,8 @@ export interface IssueEditorPageProps {
   newNodeIds: { cause: string; future: string };
   newEdgeId: string;
   canUploadImage: boolean;
+  linkQuery?: string;
+  linkResults?: readonly Event[];
   flash?: string;
   error?: string;
 }
@@ -51,6 +61,8 @@ export function IssueEditorPage({
   newNodeIds,
   newEdgeId,
   canUploadImage,
+  linkQuery,
+  linkResults,
   flash,
   error,
 }: IssueEditorPageProps) {
@@ -122,6 +134,8 @@ export function IssueEditorPage({
           selectedNodeId={selectedNodeId}
           newNodeIds={newNodeIds}
           newEdgeId={newEdgeId}
+          linkQuery={linkQuery}
+          linkResults={linkResults}
         />
       )}
     </>

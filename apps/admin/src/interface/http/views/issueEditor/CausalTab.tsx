@@ -1,4 +1,10 @@
-import { type CausalNode, EpistemicLabel, type Issue, NodePosition } from "@clarisse/domain";
+import {
+  type CausalNode,
+  EpistemicLabel,
+  type Event,
+  type Issue,
+  NodePosition,
+} from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import {
   EPISTEMIC_LABEL_LABELS,
@@ -13,12 +19,16 @@ import { NodeInspector } from "./NodeInspector.tsx";
  * @property selectedNodeId - インスペクタで開いているノード ID。未選択なら `undefined`。
  * @property newNodeIds - 「原因/未来を追加」で採番するノード ID（UUID 文字列）。
  * @property newEdgeId - 「エッジを追加」で採番するエッジ ID（UUID 文字列）。
+ * @property linkQuery - 「既存事象を検索してリンク」の検索語。検索していないなら `undefined`。
+ * @property linkResults - 検索にヒットした既存事象（この地図に無いもの）。検索前は `undefined`。
  */
 export interface CausalTabProps {
   issue: Issue;
   selectedNodeId?: string;
   newNodeIds: { cause: string; future: string };
   newEdgeId: string;
+  linkQuery?: string;
+  linkResults?: readonly Event[];
 }
 
 /**
@@ -179,13 +189,116 @@ function AddNodeForm({
 }
 
 /**
+ * 検索結果の 1 件を、原因/未来どちらの向きでもリンクできるカード。
+ * @param props.issue - 編集中の Issue（POST 先の組み立てに使う）。
+ * @param props.event - リンク候補の既存事象。
+ * @param props.query - いま入力されている検索語（失敗時に持ち回るため hidden で送る）。
+ * @returns 検索結果カードの React 要素。
+ */
+function LinkResultCard({ issue, event, query }: { issue: Issue; event: Event; query: string }) {
+  return (
+    <div className="ncard">
+      <div className="nb">
+        <div className="r1">
+          <span className="tt">{t(event.title, "ja") || t(event.title, "en")}</span>
+        </div>
+        <div className="meta">
+          {event.slug.value} · {event.confidence.value}%
+        </div>
+      </div>
+      <span className="add">
+        {[NodePosition.Cause, NodePosition.Future].map((direction) => (
+          <form key={direction} method="post" action={`/issues/${issue.id}/link-event`}>
+            <input type="hidden" name="eventId" value={event.id} />
+            <input type="hidden" name="direction" value={direction} />
+            <input type="hidden" name="linkQuery" value={query} />
+            <button className="btn btn--sm" type="submit">
+              {direction === NodePosition.Cause ? "原因にリンク" : "未来にリンク"}
+            </button>
+          </form>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * 「既存の事象を検索してリンク」パネル。
+ *
+ * 事象はイシューをまたいで共有されるので（設計: design/EVENT_GRAPH.md, approach B）、新規に作らず
+ * 既存事象を検索して原因/未来に足せる。admin は静的 SSR なので、検索は GET フォームで編集画面を
+ * 再描画して結果を出す（`?linkQuery=`）。
+ * @param props.issue - 編集中の Issue。
+ * @param props.query - 現在の検索語。未検索なら `undefined`。
+ * @param props.results - ヒットした既存事象（この地図に無いもの）。未検索なら `undefined`。
+ * @returns 検索リンクパネルの React 要素。
+ */
+function LinkExistingPanel({
+  issue,
+  query,
+  results,
+}: {
+  issue: Issue;
+  query?: string;
+  results?: readonly Event[];
+}) {
+  return (
+    <>
+      <div className="spine" />
+      <div className="rolehd">🔗 既存の事象をリンク</div>
+      <form className="linkform" method="get" action={`/issues/${issue.id}/edit`}>
+        <input type="hidden" name="tab" value="causal" />
+        <input
+          type="search"
+          name="linkQuery"
+          defaultValue={query ?? ""}
+          placeholder="見出し・slug で検索"
+          aria-label="既存の事象を検索"
+        />
+        <button className="btn btn--sm" type="submit">
+          検索
+        </button>
+      </form>
+      {results === undefined ? (
+        <div className="panel">
+          <div className="panel-b hint">
+            検索すると、他のイシューでも使われている既存の事象を原因/未来として足せます。
+          </div>
+        </div>
+      ) : results.length === 0 ? (
+        <div className="panel">
+          <div className="panel-b hint">
+            一致する事象がありません（既にこの地図にある事象は出ません）。
+          </div>
+        </div>
+      ) : (
+        <div className="nlist">
+          {results.map((event) => (
+            <div className="nrow" key={event.id}>
+              <LinkResultCard issue={issue} event={event} query={query ?? ""} />
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
  * 「因果マップ」タブ。原因 → 注目 → 未来の縦の背骨と、右のノードインスペクタで構成する。
  *
  * クライアント JS を出さないため、ノードの選択は URL（`?node=`）で表す。
  * @param props - 表示情報（{@link CausalTabProps}）。
  * @returns 因果マップタブの React 要素。
  */
-export function CausalTab({ issue, selectedNodeId, newNodeIds, newEdgeId }: CausalTabProps) {
+export function CausalTab({
+  issue,
+  selectedNodeId,
+  newNodeIds,
+  newEdgeId,
+  linkQuery,
+  linkResults,
+}: CausalTabProps) {
   const nodes = issue.causalMap.nodes;
   const causes = nodes.filter((n) => n.position === NodePosition.Cause);
   const futures = nodes.filter((n) => n.position === NodePosition.Future);
@@ -243,6 +356,8 @@ export function CausalTab({ issue, selectedNodeId, newNodeIds, newEdgeId }: Caus
         ) : (
           <NodeList issue={issue} nodes={futures} parentId={null} selectedNodeId={selectedNodeId} />
         )}
+
+        <LinkExistingPanel issue={issue} query={linkQuery} results={linkResults} />
       </div>
 
       {selected ? (

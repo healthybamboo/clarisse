@@ -94,6 +94,9 @@ class NoopGraphRepository implements EventGraphRepository {
   async findRecentEvents(): Promise<Event[]> {
     return [];
   }
+  async searchEvents(): Promise<Event[]> {
+    return [];
+  }
   async findGraphAround(): Promise<EventGraphType> {
     return new EventGraph({ events: [], links: [] });
   }
