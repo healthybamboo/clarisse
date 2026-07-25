@@ -29,7 +29,7 @@ function stance(id: string, value: number, bucket: StanceBucket): Stance {
 function opinionMap(stances: Stance[]): OpinionMap {
   return new OpinionMap({
     id: "om1",
-    topicId: "t1",
+    eventId: "t1",
     regionId: "r-jp",
     question: { en: "Should the BOJ intervene?", ja: "日銀は介入すべきか？" },
     axis: new OpinionAxis({
@@ -46,7 +46,7 @@ describe("OpinionMapInsertMapper", () => {
     const insert = new OpinionMapInsertMapper().map(opinionMap([]));
     expect(insert).toEqual({
       id: "om1",
-      topicId: "t1",
+      eventId: "t1",
       regionId: "r-jp",
       question: '{"en":"Should the BOJ intervene?","ja":"日銀は介入すべきか？"}',
       leftPole: '{"en":"Fix","ja":"是正"}',
@@ -95,7 +95,7 @@ describe("ContestedPointMapper", () => {
     const insert = new ContestedPointMapper().map(map);
     expect(insert).toEqual({
       opinionMapId: "om1",
-      topicId: "t1",
+      eventId: "t1",
       question: '{"en":"Should the BOJ intervene?","ja":"日銀は介入すべきか？"}',
       leftRatio: 0.5,
       neutralRatio: 0.25,

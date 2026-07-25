@@ -13,10 +13,10 @@ import type { OpinionMap } from "@clarisse/domain";
 export interface OpinionMapRepository {
   /**
    * トピックに紐づく意見マップをすべて取得する。
-   * @param topicId - 属する Topic（Issue）の ID。
+   * @param eventId - 紐づく Event の ID。
    * @returns 意見マップの配列。1 件も無ければ空配列。
    */
-  findByTopic(topicId: string): Promise<OpinionMap[]>;
+  findByEvent(eventId: string): Promise<OpinionMap[]>;
 
   /**
    * ID で 1 件の意見マップを取得する。

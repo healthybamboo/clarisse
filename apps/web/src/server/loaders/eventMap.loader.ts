@@ -57,6 +57,7 @@ export function buildEventMapView(rows: EventMapRows, locale: Locale): CausalMap
   return {
     slug: rows.focal.slug,
     topicId: rows.topic?.id ?? "",
+    focalEventId: rows.focal.id,
     topicTitle: t(rows.focal.title, locale),
     lead: t(rows.focal.description, locale),
     categoryName: rows.category ? t(rows.category.name, locale) : "",

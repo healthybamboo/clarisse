@@ -19,7 +19,7 @@ export class ContestedPointMapper implements Mapper<OpinionMap, VContestedPointI
     const total = stances.length;
     return {
       opinionMapId: opinionMap.id,
-      topicId: opinionMap.topicId,
+      eventId: opinionMap.eventId,
       question: packI18n(opinionMap.question),
       leftRatio: this.ratio(stances, StanceBucket.Left, total),
       neutralRatio: this.ratio(stances, StanceBucket.Neutral, total),

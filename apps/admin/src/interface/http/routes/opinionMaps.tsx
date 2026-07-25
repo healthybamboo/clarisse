@@ -63,7 +63,9 @@ export function opinionMapsRoutes(deps: OpinionMapRouteDeps): Hono {
       deps.registry.find(),
     ]);
     const topicId = query.topicId ?? topics[0]?.id ?? "";
-    const opinionMaps = topicId ? await deps.getOpinionMaps.execute(topicId) : [];
+    // 意見マップは事象に紐づくので、選択中トピックの焦点事象で一覧する（design/EVENT_GRAPH.md）。
+    const focalEventId = topics.find((topic) => topic.id === topicId)?.focalEventId ?? null;
+    const opinionMaps = focalEventId ? await deps.getOpinionMaps.execute(focalEventId) : [];
     return renderPage(
       PAGE,
       <OpinionMapGeneratePage
@@ -97,7 +99,7 @@ export function opinionMapsRoutes(deps: OpinionMapRouteDeps): Hono {
       topicId = command.topicId;
       const map = await deps.generate.execute(command);
       return c.redirect(
-        `/opinion-maps/generate?topicId=${map.topicId}&flash=${encodeURIComponent(
+        `/opinion-maps/generate?topicId=${topicId}&flash=${encodeURIComponent(
           `意見マップを生成しました（立場 ${map.stances.length} 件）`,
         )}`,
       );
@@ -110,8 +112,10 @@ export function opinionMapsRoutes(deps: OpinionMapRouteDeps): Hono {
     const id = c.req.param("id");
     try {
       const map = await deps.publish.execute(id);
+      const topics = await deps.getTopics.execute();
+      const backTopicId = topics.find((topic) => topic.focalEventId === map.eventId)?.id ?? "";
       return c.redirect(
-        `/opinion-maps/generate?topicId=${map.topicId}&flash=${encodeURIComponent("配信しました")}`,
+        `/opinion-maps/generate?topicId=${backTopicId}&flash=${encodeURIComponent("配信しました")}`,
       );
     } catch (error) {
       return c.html(await renderGenerate({ error: formatError(error) }), 400);

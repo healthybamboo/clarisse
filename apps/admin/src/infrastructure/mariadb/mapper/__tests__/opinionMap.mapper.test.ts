@@ -17,7 +17,7 @@ const toDomain = new OpinionMapMapper();
 function sample(): OpinionMap {
   return new OpinionMap({
     id: "om1",
-    topicId: "t1",
+    eventId: "t1",
     regionId: "r-jp",
     question: { en: "How to judge the weak yen?", ja: "円安をどう評価すべきか？" },
     axis: new OpinionAxis({
@@ -53,7 +53,7 @@ describe("OpinionMapRowSetMapper (OpinionMap → 挿入行一式)", () => {
     const rows = toRows.map(sample());
     expect(rows.opinionMap).toMatchObject({
       id: "om1",
-      topicId: "t1",
+      eventId: "t1",
       regionId: "r-jp",
       question: '{"en":"How to judge the weak yen?","ja":"円安をどう評価すべきか？"}',
       leftPole: '{"en":"Should correct","ja":"是正すべき"}',

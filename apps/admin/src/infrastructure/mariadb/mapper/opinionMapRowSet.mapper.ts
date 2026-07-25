@@ -20,7 +20,7 @@ export class OpinionMapRowSetMapper implements Mapper<OpinionMap, OpinionMapRowS
     return {
       opinionMap: {
         id: opinionMap.id,
-        topicId: opinionMap.topicId,
+        eventId: opinionMap.eventId,
         regionId: opinionMap.regionId,
         question: packI18n(opinionMap.question),
         leftPole: packI18n(opinionMap.axis.leftPole),

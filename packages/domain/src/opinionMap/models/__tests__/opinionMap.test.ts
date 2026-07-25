@@ -24,7 +24,7 @@ function stance(id: string, outletId: string, value: number, bucket: StanceBucke
 function mapWith(stances: Stance[]): OpinionMap {
   return new OpinionMap({
     id: "om1",
-    topicId: "t1",
+    eventId: "t1",
     regionId: "INTL",
     question: { en: "q", ja: "問" },
     axis: new OpinionAxis({

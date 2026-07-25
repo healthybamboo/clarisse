@@ -27,11 +27,11 @@ export class MariaDbOpinionMapRepository implements OpinionMapRepository {
 
   /**
    * トピックに紐づく意見マップをすべて取得する（各々の立場を復元する）。
-   * @param topicId - 属する Topic の ID。
+   * @param eventId - 紐づく Event の ID。
    * @returns 意見マップの配列。1 件も無ければ空配列。
    */
-  async findByTopic(topicId: string): Promise<OpinionMap[]> {
-    const rows = await this.db.select().from(opinionMaps).where(eq(opinionMaps.topicId, topicId));
+  async findByEvent(eventId: string): Promise<OpinionMap[]> {
+    const rows = await this.db.select().from(opinionMaps).where(eq(opinionMaps.eventId, eventId));
     return Promise.all(rows.map((row) => this.assemble(row)));
   }
 
@@ -70,7 +70,7 @@ export class MariaDbOpinionMapRepository implements OpinionMapRepository {
         .values(rows.opinionMap)
         .onDuplicateKeyUpdate({
           set: {
-            topicId: rows.opinionMap.topicId,
+            eventId: rows.opinionMap.eventId,
             regionId: rows.opinionMap.regionId,
             question: rows.opinionMap.question,
             leftPole: rows.opinionMap.leftPole,

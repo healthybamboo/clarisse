@@ -278,7 +278,7 @@ const OUTLETS = [
 
 const OPINION = new OpinionMap({
   id: "opinion-yen-160",
-  topicId: SAMPLE.id,
+  eventId: "yen-focal",
   regionId: "region-jp",
   question: { en: "How should we view the weak yen?", ja: "円安をどう評価すべきか？" },
   axis: new OpinionAxis({
@@ -336,7 +336,7 @@ await wrangler.apply(
   [
     buildUpsert(schema.vRankingEntry, {
       id: "rank-yen-160",
-      topicId: SAMPLE.id,
+      eventId: "yen-focal",
       rank: 1,
       title: packI18n(SAMPLE.title),
       sourceName: packI18n(CATEGORY.name),

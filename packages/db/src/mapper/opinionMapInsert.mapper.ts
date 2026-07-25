@@ -16,7 +16,7 @@ export class OpinionMapInsertMapper implements Mapper<OpinionMap, POpinionMapIns
   map(opinionMap: OpinionMap): POpinionMapInsert {
     return {
       id: opinionMap.id,
-      topicId: opinionMap.topicId,
+      eventId: opinionMap.eventId,
       regionId: opinionMap.regionId,
       question: packI18n(opinionMap.question),
       leftPole: packI18n(opinionMap.axis.leftPole),
