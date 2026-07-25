@@ -48,7 +48,7 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
           <div class={`${styles.label} ${styles.causeLabel}`}>{causeLabel}</div>
           <ul class={`${styles.tree} ${styles.causeTree}`} data-rail-roots="cause">
             {view.causeRoots.map((node) => (
-              <CausalNode node={node} variant="cause" root />
+              <CausalNode node={node} variant="cause" locale={locale} root />
             ))}
           </ul>
         </section>
@@ -72,7 +72,7 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
         <section class={styles.band}>
           <ul class={`${styles.tree} ${styles.futureTree}`} data-rail-roots="future">
             {view.futureRoots.map((node) => (
-              <CausalNode node={node} variant="future" root />
+              <CausalNode node={node} variant="future" locale={locale} root />
             ))}
           </ul>
           <div class={`${styles.label} ${styles.futureLabel}`}>{futureLabel}</div>

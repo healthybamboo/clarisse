@@ -29,6 +29,8 @@ export interface SourceView {
  */
 export interface CausalNodeView {
   id: string;
+  /** 事象の slug。この事象を中心に据えた地図 `/map/<slug>` への遷移に使う。 */
+  slug: string;
   title: string;
   description: string;
   confidence: number;

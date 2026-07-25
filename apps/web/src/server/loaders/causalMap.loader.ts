@@ -82,6 +82,7 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
     if (!event) return null;
     return {
       id: event.id,
+      slug: event.slug,
       title: t(event.title, locale),
       description: t(event.description, locale),
       confidence: event.confidence,

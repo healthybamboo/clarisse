@@ -2,19 +2,24 @@
 // 因果ツリーの 1 ノード（再帰）。認識ラベル・見出し・説明を出し、子を入れ子で描く。
 // 確信度は数値では出さず、親との接続線の太さ（confidence 0–100 → 1..6px）で表す（目安なので
 // 定量表示は避け、グラフィカルに）。諸説ありは破線。
+import { t, type Locale } from "@clarisse/i18n";
 import type { CausalNodeView } from "../../server/loaders/causalMap.viewModel";
 import styles from "./CausalNode.module.css";
 
 interface Props {
   node: CausalNodeView;
   variant: "cause" | "future";
+  locale: Locale;
   /** 焦点ノードに直接つながる 1 階層目なら `true`（幹を焦点側の背骨へ突き当てる）。既定は `false`。 */
   root?: boolean;
 }
-const { node, variant, root = false } = Astro.props;
+const { node, variant, locale, root = false } = Astro.props;
 // 確信度（0–100）→ 接続線の太さ(px)。高いほど太い。数値そのものは表示しない（あくまで目安）。
 const stroke = Math.max(1, Math.round((node.confidence / 100) * 6));
 const rootVariant = variant === "cause" ? styles.rootCause : styles.rootFuture;
+// この事象を中心に据えた地図へ。現在の言語を引き継ぐ（既定 en では付けない）。
+const centerHref = locale === "ja" ? `/map/${node.slug}?lang=ja` : `/map/${node.slug}`;
+const centerLabel = t({ en: "Center on this →", ja: "この事象を中心に見る →" }, locale);
 ---
 
 <li
@@ -32,6 +37,7 @@ const rootVariant = variant === "cause" ? styles.rootCause : styles.rootFuture;
     </div>
     <div class={styles.title}>{node.title}</div>
     {node.description && <p class={styles.desc}>{node.description}</p>}
+    <a class={styles.center} href={centerHref}>{centerLabel}</a>
     {
       node.sources.length > 0 && (
         <ul class={styles.sources}>
@@ -57,7 +63,7 @@ const rootVariant = variant === "cause" ? styles.rootCause : styles.rootFuture;
     node.children.length > 0 && (
       <ul class={styles.children} data-rail-children>
         {node.children.map((child) => (
-          <Astro.self node={child} variant={variant} />
+          <Astro.self node={child} variant={variant} locale={locale} />
         ))}
       </ul>
     )
