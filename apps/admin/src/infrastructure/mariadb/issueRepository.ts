@@ -79,7 +79,11 @@ export class MariaDbIssueRepository implements IssueRepository {
   }
 
   /**
-   * Issue を upsert する。因果マップを事象・リンクへ分解し、旧グラフを消してから置き換える。
+   * Issue を保存する。因果マップを事象・リンクへ分解し、**事象は upsert（決して削除しない）**、
+   * リンクは差分（この焦点の旧近傍にあって新集合に無いものだけ削除）で反映する。
+   *
+   * 事象は複数のイシューから共有されうるので（設計: design/EVENT_GRAPH.md, approach B）、あるイシューの
+   * 保存で事象を消してはならない。編集から外れた事象は孤立事象として残る（配信の枝には出ない）。
    * @param issue - 保存する {@link Issue}。
    */
   async save(issue: Issue): Promise<void> {
@@ -87,16 +91,17 @@ export class MariaDbIssueRepository implements IssueRepository {
     const issueRow = this.rowMapper.map(issue, parts.focalEventId);
     const eventRows = parts.events.map((event) => this.eventRowMapper.map(event));
     const linkRows = parts.links.map((link) => this.linkRowMapper.map(link));
+    const nextLinkIds = new Set(linkRows.map((row) => row.id));
 
-    // 旧グラフ（現在の焦点から到達できる事象・リンク）を集めて置換する。共有はまだ無い（approach A）ので、
-    // このイシューの焦点近傍＝このイシューのグラフとみなせる。
+    // 旧近傍のリンクのうち、今回の因果マップに無いものだけを外す（事象は消さない）。
     const [existing] = await this.db.select().from(issues).where(eq(issues.id, issue.id));
     const stale =
       existing?.focalEventId != null
         ? await this.graphs.findGraphAround(existing.focalEventId, ISSUE_GRAPH_DEPTH)
         : null;
-    const staleLinkIds = stale?.links.map((link) => link.id) ?? [];
-    const staleEventIds = stale?.events.map((event) => event.id) ?? [];
+    const removedLinkIds = (stale?.links ?? [])
+      .map((link) => link.id)
+      .filter((id) => !nextLinkIds.has(id));
 
     await this.db.transaction(async (tx) => {
       await tx
@@ -114,24 +119,23 @@ export class MariaDbIssueRepository implements IssueRepository {
             heroImageUrl: issueRow.heroImageUrl,
           },
         });
-      // リンク → 事象 の順に消す（causal_links が events を参照する FK のため）。
-      if (staleLinkIds.length > 0) {
-        await tx.delete(causalLinks).where(inArray(causalLinks.id, staleLinkIds));
+      // 外れたリンクを消す（事象は FK 先なので残す。孤立事象は配信に出ない）。
+      if (removedLinkIds.length > 0) {
+        await tx.delete(causalLinks).where(inArray(causalLinks.id, removedLinkIds));
       }
-      if (staleEventIds.length > 0) {
-        await tx.delete(events).where(inArray(events.id, staleEventIds));
+      // 事象・リンクは upsert（共有事象を壊さない）。
+      for (const row of eventRows) {
+        await tx.insert(events).values(row).onDuplicateKeyUpdate({ set: row });
       }
-      if (eventRows.length > 0) {
-        await tx.insert(events).values(eventRows);
-      }
-      if (linkRows.length > 0) {
-        await tx.insert(causalLinks).values(linkRows);
+      for (const row of linkRows) {
+        await tx.insert(causalLinks).values(row).onDuplicateKeyUpdate({ set: row });
       }
     });
   }
 
   /**
-   * Issue を削除する（焦点近傍の事象・リンクごと）。
+   * Issue を削除する。焦点近傍のリンクは外すが、**事象は残す**（共有されうるので消さない。
+   * 設計: design/EVENT_GRAPH.md, approach B）。孤立した事象は配信の枝に出ない。
    * @param id - 削除する Issue の ID。
    */
   async delete(id: string): Promise<void> {
@@ -141,14 +145,10 @@ export class MariaDbIssueRepository implements IssueRepository {
         ? await this.graphs.findGraphAround(existing.focalEventId, ISSUE_GRAPH_DEPTH)
         : null;
     const linkIds = graph?.links.map((link) => link.id) ?? [];
-    const eventIds = graph?.events.map((event) => event.id) ?? [];
 
     await this.db.transaction(async (tx) => {
       if (linkIds.length > 0) {
         await tx.delete(causalLinks).where(inArray(causalLinks.id, linkIds));
-      }
-      if (eventIds.length > 0) {
-        await tx.delete(events).where(inArray(events.id, eventIds));
       }
       await tx.delete(issues).where(eq(issues.id, id));
     });

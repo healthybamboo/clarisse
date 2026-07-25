@@ -25,7 +25,7 @@ import { EventRowMapper } from "../mapper/eventRow.mapper.ts";
 import { IssueGraphMapper } from "../mapper/issueGraph.mapper.ts";
 import { IssueRowMapper } from "../mapper/issueRow.mapper.ts";
 import { createPool } from "../pool.ts";
-import { categories, causalLinks, events } from "../schema/index.ts";
+import { categories, causalLinks, events, issues } from "../schema/index.ts";
 
 const RUN_DB = process.env.RUN_DB_TESTS === "1";
 const CATEGORY_ID = "cat-repo-test";
@@ -137,7 +137,7 @@ describe.skipIf(!RUN_DB)("MariaDbIssueRepository (db)", () => {
     expect(focal?.confidence.value).toBe(90);
   });
 
-  it("正常系: save は冪等（再保存で子が重複せず全置換される）", async () => {
+  it("正常系: save は冪等（再保存で事象・リンクが重複しない）", async () => {
     const issue = sampleIssue();
     await repo.save(issue);
     await repo.save(issue);
@@ -153,5 +153,38 @@ describe.skipIf(!RUN_DB)("MariaDbIssueRepository (db)", () => {
 
     await repo.delete(ISSUE_ID);
     expect(await repo.findById(ISSUE_ID)).toBeNull();
+  });
+
+  it("正常系: 共有事象を別イシューが再保存で消さない（approach B の安全化）", async () => {
+    // イシューを保存すると n-focal / n-cause が事象になる。
+    await repo.save(sampleIssue());
+    // その原因事象 n-cause を「別イシュー B の焦点」として共有する。
+    const OTHER = "issue-repo-test-b";
+    await db.delete(causalLinks).where(inArray(causalLinks.id, ["ln-n-cause-b"]));
+    await db.delete(issues).where(eq(issues.id, OTHER));
+    await db.insert(issues).values({
+      id: OTHER,
+      slug: "shared-focus-b",
+      categoryId: CATEGORY_ID,
+      focalEventId: "n-cause",
+      title: '{"en":"B","ja":"B"}',
+      lead: "{}",
+      publishStatus: PublishStatus.Draft,
+      publishedAt: null,
+      heroImageUrl: null,
+    });
+
+    // A を編集して再保存（焦点の見出しを変える）。共有事象 n-cause を消してはならない。
+    const edited = new Issue({ ...sampleIssue(), title: { en: "A2", ja: "A2" } });
+    await repo.save(edited);
+
+    // 共有事象 n-cause と、B の焦点参照が生き残っている。
+    const back = await repo.findById(OTHER);
+    expect(back).not.toBeNull();
+    expect(back?.focalEventId).toBe("n-cause");
+    const [ev] = await db.select().from(events).where(eq(events.id, "n-cause"));
+    expect(ev).toBeDefined();
+
+    await db.delete(issues).where(eq(issues.id, OTHER));
   });
 });
