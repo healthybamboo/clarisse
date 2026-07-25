@@ -1,5 +1,4 @@
-import type { Issue } from "@clarisse/domain";
-import { PublishStatus } from "@clarisse/domain";
+import { EventGraph, type Issue, PublishStatus } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { CategoryRepository } from "../../ports/categoryRepository.ts";
@@ -66,21 +65,15 @@ export class PublishIssues {
       ]);
     }
 
-    await this.publisher.publish(issue, category);
-    await this.publishGraph(issue);
-  }
+    // 焦点近傍グラフは 1 度だけ取得し、トピック（トップカードの代表確率）と事象グラフの両方に使う。
+    const graph =
+      issue.focalEventId !== null
+        ? await this.graphs.findGraphAround(issue.focalEventId, GRAPH_DEPTH)
+        : new EventGraph({ events: [], links: [] });
 
-  /**
-   * 焦点まわりの事象グラフを配信キャッシュへ写す。
-   *
-   * 焦点が未設定（旧構造から移行中の Issue）なら何もしない。事象グラフはトピックの所有物ではないので、
-   * publish は「焦点から深さ {@link GRAPH_DEPTH} の近傍」を切り出して反映する
-   * （設計: design/EVENT_GRAPH.md）。
-   * @param issue - 公開する {@link Issue}。
-   */
-  private async publishGraph(issue: Issue): Promise<void> {
-    if (issue.focalEventId === null) return;
-    const graph = await this.graphs.findGraphAround(issue.focalEventId, GRAPH_DEPTH);
-    await this.graphPublisher.publish(issue.focalEventId, graph, GRAPH_DEPTH);
+    await this.publisher.publish(issue, category, graph);
+    if (issue.focalEventId !== null) {
+      await this.graphPublisher.publish(issue.focalEventId, graph, GRAPH_DEPTH);
+    }
   }
 }
