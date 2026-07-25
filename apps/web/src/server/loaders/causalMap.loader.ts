@@ -23,7 +23,7 @@ interface SourceJson {
  * @param locale - 解決するロケール。
  * @returns 解決済みの出典配列。列が空・壊れていれば空配列。
  */
-function resolveSources(raw: string | null, locale: Locale): SourceView[] {
+export function resolveSources(raw: string | null, locale: Locale): SourceView[] {
   if (!raw) return [];
   try {
     const items = JSON.parse(raw) as SourceJson[];
@@ -52,7 +52,7 @@ const KIND_LABEL: Readonly<Record<EpistemicLabel, I18nText>> = {
  * @param locale - 解決するロケール。
  * @returns 表示名（事実/背景/予測/諸説あり 等）。
  */
-function kindLabel(label: string, locale: Locale): string {
+export function kindLabel(label: string, locale: Locale): string {
   const text = KIND_LABEL[label as EpistemicLabel];
   return text ? t(text, locale) : label;
 }

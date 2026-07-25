@@ -1,0 +1,51 @@
+---
+// 事象中心ページ。/map/<slug> で、その事象を中心に据えた因果マップを描く（設計: design/EVENT_GRAPH.md）。
+// 因果マップのノードから「この事象を中心に見る」で辿り着く。意見マップは出さない（因果マップ専用）。
+import { t, type Locale } from "@clarisse/i18n";
+import SiteFooter from "../../components/SiteFooter.astro";
+import UtilBar from "../../components/UtilBar.astro";
+import CausalMap from "../../features/causal-map/CausalMap.astro";
+import MapHeader from "../../features/causal-map/MapHeader.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { loadEventMapView } from "../../server/loaders/eventMap.loader";
+import styles from "../issues/issueDetail.module.css";
+
+const { slug } = Astro.params;
+const locale: Locale = Astro.locals.locale;
+const { env } = Astro.locals.runtime;
+const view = slug ? await loadEventMapView(env.DB, slug, locale) : null;
+
+// 事象が無ければ 404（存在しない slug・未 publish）。
+if (!view) {
+  return new Response("Not found", { status: 404 });
+}
+
+const now = new Date();
+const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
+const title = `${view.topicTitle} — Clarisse`;
+const lead = t(
+  {
+    en: "Centered on this event — trace its causes and what may follow.",
+    ja: "この事象を中心に、原因とこの先を辿る。",
+  },
+  locale,
+);
+---
+
+<BaseLayout title={title} description={view.lead} lang={locale}>
+  <UtilBar locale={locale} dateLabel={dateLabel} />
+  <MapHeader
+    locale={locale}
+    categoryName={view.categoryName}
+    categoryColorToken={view.categoryColorToken}
+    topicTitle={view.topicTitle}
+  />
+  <main>
+    <div class={styles.detail}>
+      <div class={styles.mapCol}>
+        <CausalMap locale={locale} view={{ ...view, lead }} />
+      </div>
+    </div>
+  </main>
+  <SiteFooter locale={locale} />
+</BaseLayout>
