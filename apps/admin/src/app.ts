@@ -18,6 +18,7 @@ import { GenerateIssueDraft } from "./application/usecases/issue/generateIssueDr
 import { GetIssue } from "./application/usecases/issue/getIssue.ts";
 import { GetIssues } from "./application/usecases/issue/getIssues.ts";
 import { PublishIssues } from "./application/usecases/issue/publishIssues.ts";
+import { RepublishIssues } from "./application/usecases/issue/republishIssues.ts";
 import { SaveCausalEdge } from "./application/usecases/issue/saveCausalEdge.ts";
 import { SaveCausalNode } from "./application/usecases/issue/saveCausalNode.ts";
 import { SearchIssues } from "./application/usecases/issue/searchIssues.ts";
@@ -87,6 +88,7 @@ const app: Hono = createServer({
     saveCausalEdge: c.resolve(SaveCausalEdge),
     deleteCausalEdge: c.resolve(DeleteCausalEdge),
     publishIssues: c.resolve(PublishIssues),
+    republishIssues: c.resolve(RepublishIssues),
     setHeroImage: c.resolve(SetIssueHeroImage),
     canUploadImage: c.resolve(TOKENS.IMAGE_STORE).canStore(),
     // 鍵は設定画面から登録・削除できるので、導線を出すかはルートがリクエストごとに判定する。

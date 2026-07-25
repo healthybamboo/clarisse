@@ -81,6 +81,12 @@ export function IssuesListPage({
         description="イシューの公開管理。因果マップを内包した記事単位で、下書き・公開・配信（D1 への publish）を扱う。"
         actions={
           <>
+            {/* 配信キャッシュは再生成可能。投影の形を変えたときは全件を作り直す。 */}
+            <form method="post" action="/issues/publish-all">
+              <button className="btn" type="submit">
+                ⟳ 全件を再配信
+              </button>
+            </form>
             <a className="btn" href="/issues/new">
               <PlusIcon />
               手動で追加

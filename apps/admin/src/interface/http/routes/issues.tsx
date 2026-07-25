@@ -9,6 +9,7 @@ import type { DeleteCausalNode } from "../../../application/usecases/issue/delet
 import type { GenerateIssueDraft } from "../../../application/usecases/issue/generateIssueDraft.ts";
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
 import type { PublishIssues } from "../../../application/usecases/issue/publishIssues.ts";
+import type { RepublishIssues } from "../../../application/usecases/issue/republishIssues.ts";
 import type { SaveCausalEdge } from "../../../application/usecases/issue/saveCausalEdge.ts";
 import type { SaveCausalNode } from "../../../application/usecases/issue/saveCausalNode.ts";
 import type { SearchIssues } from "../../../application/usecases/issue/searchIssues.ts";
@@ -44,6 +45,7 @@ import { renderPage } from "../views/render.tsx";
  * @property saveCausalEdge 因果エッジの upsert。
  * @property deleteCausalEdge 因果エッジの削除。
  * @property publishIssues 配信キャッシュ（D1）へ publish。
+ * @property republishIssues 公開済みを一括で再 publish（投影の作り直し）。
  * @property setHeroImage ヒーロー画像の入稿/削除。
  * @property canUploadImage 画像保管（R2）が設定済みで入稿できるか。
  * @property ai AI オーサリング支援。使えるかどうかは**リクエストごと**に解決する
@@ -60,6 +62,7 @@ export interface IssueRouteDeps {
   saveCausalEdge: SaveCausalEdge;
   deleteCausalEdge: DeleteCausalEdge;
   publishIssues: PublishIssues;
+  republishIssues: RepublishIssues;
   setHeroImage: SetIssueHeroImage;
   canUploadImage: boolean;
   ai: IssueAiDeps;
@@ -474,6 +477,22 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       const reason = formatError(error).replace(/\s+/g, " ").trim();
       return c.redirect(`/issues?flash=publish に失敗しました: ${reason}`);
     }
+  });
+
+  router.post("/issues/publish-all", async (c) => {
+    // 配信キャッシュは再生成可能なので、投影の形を変えたときは全件を作り直す。
+    // 1 件の失敗で止めず、成功件数と失敗理由をまとめて出す。
+    const result = await deps.republishIssues.execute();
+    const failed = result.failed
+      .map((f) => `${f.issueId}: ${f.reason}`)
+      .join(" / ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const message =
+      result.failed.length === 0
+        ? `${result.published.length} 件を再 publish しました`
+        : `${result.published.length} 件成功 / ${result.failed.length} 件失敗: ${failed}`;
+    return c.redirect(`/issues?flash=${message}`);
   });
 
   return router;
