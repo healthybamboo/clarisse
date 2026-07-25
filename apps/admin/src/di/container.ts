@@ -2,9 +2,7 @@
 // ここだけが具象（アダプタ）と env を知る。ユースケース/マッパーは @injectable なので自動解決される。
 import {
   CategoryInsertMapper,
-  CausalEdgeInsertMapper,
   CausalLinkInsertMapper,
-  CausalNodeInsertMapper,
   ContestedPointMapper,
   EventInsertMapper,
   OpinionMapInsertMapper,
@@ -137,8 +135,6 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.REGION_INPUT_MAPPER, { useClass: RegionInputMapper });
   c.register(TOKENS.CATEGORY_INSERT_MAPPER, { useClass: CategoryInsertMapper });
   c.register(TOKENS.TOPIC_INSERT_MAPPER, { useClass: TopicInsertMapper });
-  c.register(TOKENS.CAUSAL_NODE_INSERT_MAPPER, { useClass: CausalNodeInsertMapper });
-  c.register(TOKENS.CAUSAL_EDGE_INSERT_MAPPER, { useClass: CausalEdgeInsertMapper });
   c.register(TOKENS.TOPIC_CARD_MAPPER, { useClass: TopicCardMapper });
   // 意見マップ投影（§7）
   c.register(TOKENS.OUTLET_INSERT_MAPPER, { useClass: OutletInsertMapper });

@@ -1,17 +1,12 @@
 // loader = ページ用にデータを束ねる。ページはこれを呼ぶだけ（D1 は gateway 経由で触る）。
-// parentId と position から原因ツリー（上）／未来ツリー（下）を組み立て、i18n をサーバ解決する。
+// 焦点ごとに展開済みの枝（direction）から原因ツリー（上）／未来ツリー（下）を組み立て、i18n を解決する。
 // ビューモデルの型は causalMap.viewModel.ts に分離（ロジックと型定義を混ぜない）。
 import type { schema } from "@clarisse/db";
-import { EpistemicLabel, EventDirection, NodePosition } from "@clarisse/domain";
+import { EpistemicLabel, EventDirection } from "@clarisse/domain";
 import type { I18nText, Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
 import type { D1Database } from "@cloudflare/workers-types";
-import {
-  type CausalGraphRows,
-  type CausalMapRows,
-  fetchCausalGraphRows,
-  fetchCausalMapRows,
-} from "../gateways/causalMap.gateway";
+import { type CausalGraphRows, fetchCausalGraphRows } from "../gateways/causalMap.gateway";
 import type { CausalMapView, CausalNodeView, SourceView } from "./causalMap.viewModel";
 
 /** `p_causal_node.sources` 列 1 要素の形（publish が書いた JSON）。 */
@@ -60,71 +55,6 @@ const KIND_LABEL: Readonly<Record<EpistemicLabel, I18nText>> = {
 function kindLabel(label: string, locale: Locale): string {
   const text = KIND_LABEL[label as EpistemicLabel];
   return text ? t(text, locale) : label;
-}
-
-/**
- * gateway が読んだ行から因果マップのビューモデルを組み立てる（純粋・DB 非依存）。
- *
- * 焦点ノード直下の子を position で原因/未来に振り分け、`parentId` で再帰的にツリー化する。
- * 兄弟の順序は gateway が `sort_order` 昇順で読んだ順を維持する。線の太さ用にエッジの `weight`
- * を親子ペアから引く（原因は子→親、未来は親→子のどちら向きでも拾う）。
- * @param rows - {@link CausalMapRows}。
- * @param locale - 解決するロケール。
- * @returns 解決済みの {@link CausalMapView}。
- */
-export function buildCausalMapView(rows: CausalMapRows, locale: Locale): CausalMapView {
-  const { topic, category, map, nodes, edges } = rows;
-
-  const childrenByParent = new Map<string, schema.PCausalNodeRow[]>();
-  for (const node of nodes) {
-    if (node.parentId === null) continue;
-    const list = childrenByParent.get(node.parentId) ?? [];
-    list.push(node);
-    childrenByParent.set(node.parentId, list);
-  }
-
-  const weightByPair = new Map<string, number>();
-  for (const edge of edges) {
-    weightByPair.set(`${edge.fromNodeId}|${edge.toNodeId}`, edge.weight);
-  }
-  const weightBetween = (parentId: string, childId: string): number | null =>
-    weightByPair.get(`${childId}|${parentId}`) ??
-    weightByPair.get(`${parentId}|${childId}`) ??
-    null;
-
-  const toView = (node: schema.PCausalNodeRow, parentId: string): CausalNodeView => ({
-    id: node.id,
-    title: t(node.title, locale),
-    description: t(node.description, locale),
-    confidence: node.confidence,
-    kindLabel: kindLabel(node.epistemicLabel, locale),
-    isContested: node.epistemicLabel === EpistemicLabel.Disputed,
-    edgeWeight: weightBetween(parentId, node.id),
-    sources: resolveSources(node.sources, locale),
-    children: (childrenByParent.get(node.id) ?? []).map((child) => toView(child, node.id)),
-  });
-
-  const focalId = map.focalNodeId;
-  const focalChildren = childrenByParent.get(focalId) ?? [];
-  const causeRoots = focalChildren
-    .filter((n) => n.position === NodePosition.Cause)
-    .map((n) => toView(n, focalId));
-  const futureRoots = focalChildren
-    .filter((n) => n.position === NodePosition.Future)
-    .map((n) => toView(n, focalId));
-
-  return {
-    slug: topic.slug,
-    topicId: topic.id,
-    topicTitle: t(topic.title, locale),
-    lead: t(topic.lead, locale),
-    categoryName: category ? t(category.name, locale) : "",
-    categoryColorToken: category?.colorToken ?? "--muted",
-    causeRoots,
-    futureRoots,
-    causeCount: nodes.filter((n) => n.position === NodePosition.Cause).length,
-    futureCount: nodes.filter((n) => n.position === NodePosition.Future).length,
-  };
 }
 
 /**
@@ -202,11 +132,8 @@ export async function loadCausalMapView(
   locale: Locale = "en",
 ): Promise<CausalMapView | null> {
   try {
-    // 事象グラフ（新）を優先し、まだ publish されていないトピックは旧因果マップにフォールバックする。
     const graph = await fetchCausalGraphRows(d1, slug);
-    if (graph) return buildCausalGraphView(graph, locale);
-    const rows = await fetchCausalMapRows(d1, slug);
-    return rows ? buildCausalMapView(rows, locale) : null;
+    return graph ? buildCausalGraphView(graph, locale) : null;
   } catch {
     return null;
   }

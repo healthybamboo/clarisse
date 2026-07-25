@@ -1,9 +1,7 @@
 // DI トークンを 1 箇所（di 層）に全集約する。`@inject(TOKENS.HEALTH_PROBE)` の形で使う。
 import type {
   CategoryInsertMapper,
-  CausalEdgeInsertMapper,
   CausalLinkInsertMapper,
-  CausalNodeInsertMapper,
   ContestedPointMapper,
   EventInsertMapper,
   OpinionMapInsertMapper,
@@ -158,12 +156,6 @@ export const TOKENS = {
   // 投影に使う @clarisse/db マッパー（DI で解決）。
   CATEGORY_INSERT_MAPPER: Symbol("CategoryInsertMapper") as InjectionToken<CategoryInsertMapper>,
   TOPIC_INSERT_MAPPER: Symbol("TopicInsertMapper") as InjectionToken<TopicInsertMapper>,
-  CAUSAL_NODE_INSERT_MAPPER: Symbol(
-    "CausalNodeInsertMapper",
-  ) as InjectionToken<CausalNodeInsertMapper>,
-  CAUSAL_EDGE_INSERT_MAPPER: Symbol(
-    "CausalEdgeInsertMapper",
-  ) as InjectionToken<CausalEdgeInsertMapper>,
   TOPIC_CARD_MAPPER: Symbol("TopicCardMapper") as InjectionToken<TopicCardMapper>,
 
   // 意見マップ投影（§7）: 投影器と、それが使う @clarisse/db マッパー。
