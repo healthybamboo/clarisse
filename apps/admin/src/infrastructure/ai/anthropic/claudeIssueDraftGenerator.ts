@@ -6,7 +6,7 @@
 //   Phase B（構造化）: 調査文と「実際に取得した URL の許可リスト」を渡し、structured outputs で
 //                       因果マップ JSON を作らせる。各ノードの出典 URL は許可リストからのみ引かせる。
 // こうして「どの記事がどう述べているか」を実在ソースに結びつけ、URL の捏造を防ぐ。
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import type {
   GeneratedIssueDraft,
   IssueDraftGenerator,
@@ -20,6 +20,7 @@ import {
   ISSUE_RESEARCH_SYSTEM_PROMPT,
 } from "../issueDraftPrompt.ts";
 import type { GeneratedIssueDraftMapper } from "../mapper/generatedIssueDraft.mapper.ts";
+import { createAnthropicClient } from "./anthropicClient.ts";
 
 /** 構造化フェーズの出力上限。因果マップ 1 つぶんの JSON に十分で、HTTP タイムアウトにも掛からない。 */
 const STRUCTURE_MAX_TOKENS = 16000;
@@ -55,7 +56,7 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
     apiKey: string,
     private readonly mapper: GeneratedIssueDraftMapper,
   ) {
-    this.client = new Anthropic({ apiKey });
+    this.client = createAnthropicClient(apiKey);
   }
 
   /**

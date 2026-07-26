@@ -2,7 +2,7 @@
 // application の {@link OpinionMapDraftGenerator} を実装し、Anthropic 固有の呼び出し方をここに閉じる。
 // 生成は 2 段: Phase A で web_search して各媒体の報じ方を調べ、Phase B でその結果を structured
 // outputs の意見マップへ落とす（リサーチと構造化を分けることで、検索の揺れを構造化に持ち込まない）。
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import type {
   GeneratedOpinionMap,
   OpinionMapDraftGenerator,
@@ -16,6 +16,7 @@ import {
   OPINION_RESEARCH_SYSTEM_PROMPT,
   OPINION_STRUCTURE_SYSTEM_PROMPT,
 } from "../opinionMapDraftPrompt.ts";
+import { createAnthropicClient } from "./anthropicClient.ts";
 
 /** リサーチ段（Phase A）の 1 応答あたりの出力上限。思考＋検索結果の要約に足りる幅を取る。 */
 const RESEARCH_MAX_TOKENS = 8000;
@@ -59,7 +60,7 @@ export class ClaudeOpinionMapDraftGenerator implements OpinionMapDraftGenerator 
     apiKey: string,
     private readonly mapper: GeneratedOpinionMapDraftMapper,
   ) {
-    this.client = new Anthropic({ apiKey });
+    this.client = createAnthropicClient(apiKey);
   }
 
   /**
