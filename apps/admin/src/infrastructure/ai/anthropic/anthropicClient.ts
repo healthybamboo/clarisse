@@ -13,6 +13,12 @@ const API_KEY_PREFIX = "sk-ant-api";
 const OAUTH_BETA_HEADER = "oauth-2025-04-20";
 
 /**
+ * サブスク経路のリトライ回数。サブスクは直接 API 経路のレート上限が厳しく 429 が出やすいので、
+ * 短時間のバースト制限は SDK の自動リトライ（`Retry-After` を尊重）で待って抜ける。
+ */
+const OAUTH_MAX_RETRIES = 4;
+
+/**
  * 認証情報が API キーではなくサブスク等の OAuth トークンかを判定する。
  *
  * 従量課金 API キーは `sk-ant-api…`。それ以外（`claude setup-token` のトークン等、prefix が何であれ）は
@@ -40,6 +46,7 @@ export function createAnthropicClient(credential: string): Anthropic {
       apiKey: null,
       authToken: credential,
       defaultHeaders: { "anthropic-beta": OAUTH_BETA_HEADER },
+      maxRetries: OAUTH_MAX_RETRIES,
     });
   }
   return new Anthropic({ apiKey: credential });
