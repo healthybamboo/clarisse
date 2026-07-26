@@ -54,6 +54,34 @@ function retryAfterSeconds(error: unknown): number | null {
   return Number.isFinite(seconds) ? seconds : null;
 }
 
+/** 429 の原因調査で見るヘッダ（標準 API 枠なら付く。付かなければ別 throttle の疑い）。 */
+const RATE_LIMIT_DIAGNOSTIC_HEADERS = [
+  "retry-after",
+  "anthropic-ratelimit-requests-remaining",
+  "anthropic-ratelimit-requests-reset",
+  "anthropic-ratelimit-input-tokens-remaining",
+  "anthropic-ratelimit-tokens-remaining",
+  "anthropic-ratelimit-tokens-reset",
+] as const;
+
+/**
+ * 429 の原因調査用に、request_id と rate-limit ヘッダを 1 行へまとめる（画面にそのまま出して共有できる）。
+ * @param error - 送出されたエラー。
+ * @returns 診断行。ヘッダも request_id も無ければ「付いていない」旨（＝標準 API 枠でない疑い）。
+ */
+function rateLimitDiagnostic(error: unknown): string {
+  const e = error as { request_id?: unknown; headers?: unknown };
+  const parts: string[] = [];
+  if (typeof e.request_id === "string") parts.push(`request_id=${e.request_id}`);
+  for (const name of RATE_LIMIT_DIAGNOSTIC_HEADERS) {
+    const value = readHeader(e.headers, name);
+    if (value !== null) parts.push(`${name}=${value}`);
+  }
+  return parts.length > 0
+    ? `\n[診断] ${parts.join(" / ")}`
+    : "\n[診断] retry-after・anthropic-ratelimit-* ヘッダが付いていません（＝標準 API 枠の 429 ではない疑い）。";
+}
+
 /**
  * 送出されたエラーを表示用の 1 テキストへ整形する。
  *
@@ -72,7 +100,8 @@ export function formatError(error: unknown): string {
     return (
       `AI のレート上限（429）に達しました。${wait}` +
       "短時間の集中利用（web 検索の連続など）や新規アカウントの急な利用増で起きやすく、" +
-      "ゆるやかに使うと解消します。安定運用が必要なら従量課金の API キーに切り替えてください。"
+      "ゆるやかに使うと解消します。安定運用が必要なら従量課金の API キーに切り替えてください。" +
+      rateLimitDiagnostic(error)
     );
   }
   if (error instanceof ZodError) {

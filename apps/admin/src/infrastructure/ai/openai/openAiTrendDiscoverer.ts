@@ -7,6 +7,7 @@ import type {
   TrendDiscoverer,
   TrendDiscoveryRequest,
 } from "../../../application/ports/trendDiscoverer.ts";
+import { logAiCallError } from "../aiErrorLog.ts";
 import type { OpenAiJsonSchemaMapper } from "../mapper/openAiJsonSchema.mapper.ts";
 import { AiTrendListSchema, TREND_LIST_JSON_SCHEMA } from "../trend.schema.ts";
 import { buildTrendDiscoverPrompt, TREND_DISCOVER_SYSTEM_PROMPT } from "../trendPrompt.ts";
@@ -44,22 +45,27 @@ export class OpenAiTrendDiscoverer implements TrendDiscoverer {
    * @throws {Error} モデルが拒否した・出力が切れた・JSON がスキーマに適合しない場合。
    */
   async discover(request: TrendDiscoveryRequest): Promise<TrendCandidate[]> {
-    const response = await this.client.responses.create({
-      model: request.model,
-      tools: [{ type: "web_search" }],
-      input: [
-        { role: "system", content: TREND_DISCOVER_SYSTEM_PROMPT },
-        { role: "user", content: buildTrendDiscoverPrompt(request) },
-      ],
-      text: {
-        format: {
-          type: "json_schema",
-          name: SCHEMA_NAME,
-          schema: this.schemaMapper.map(TREND_LIST_JSON_SCHEMA),
-          strict: true,
+    const response = await this.client.responses
+      .create({
+        model: request.model,
+        tools: [{ type: "web_search" }],
+        input: [
+          { role: "system", content: TREND_DISCOVER_SYSTEM_PROMPT },
+          { role: "user", content: buildTrendDiscoverPrompt(request) },
+        ],
+        text: {
+          format: {
+            type: "json_schema",
+            name: SCHEMA_NAME,
+            schema: this.schemaMapper.map(TREND_LIST_JSON_SCHEMA),
+            strict: true,
+          },
         },
-      },
-    });
+      })
+      .catch((error: unknown) => {
+        logAiCallError("trend-discover:openai", error);
+        throw error;
+      });
 
     this.assertNotRefused(response);
     if (response.status === "incomplete") {

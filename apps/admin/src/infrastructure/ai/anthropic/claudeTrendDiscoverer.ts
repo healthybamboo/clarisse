@@ -9,6 +9,7 @@ import type {
   TrendDiscoverer,
   TrendDiscoveryRequest,
 } from "../../../application/ports/trendDiscoverer.ts";
+import { logAiCallError } from "../aiErrorLog.ts";
 import { AiTrendListSchema, TREND_LIST_JSON_SCHEMA } from "../trend.schema.ts";
 import {
   buildTrendResearchPrompt,
@@ -50,8 +51,13 @@ export class ClaudeTrendDiscoverer implements TrendDiscoverer {
    * @throws {Error} API が拒否した・出力が切れた・JSON がスキーマに適合しない場合。
    */
   async discover(request: TrendDiscoveryRequest): Promise<TrendCandidate[]> {
-    const brief = await this.research(request);
-    return this.structure(request, brief);
+    try {
+      const brief = await this.research(request);
+      return await this.structure(request, brief);
+    } catch (error) {
+      logAiCallError("trend-discover:anthropic", error);
+      throw error;
+    }
   }
 
   /**
