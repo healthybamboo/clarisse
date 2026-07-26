@@ -2,8 +2,10 @@
   padding-top: 22px;
 }
 
+/* 下の本文（.detail = 1240）と左右端を揃える。以前は 1060 でヘッダだけ内側に寄り、
+   因果マップの方が外へはみ出して見えていた。 */
 .wrap {
-  max-width: 1060px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 0 var(--gutter);
 }

@@ -5,6 +5,10 @@
   box-shadow: var(--sh-1);
   padding: 20px 24px 18px;
   margin-top: 24px;
+  /* スペクトラム軸の端に来た pin（絶対配置＋translate(-50%)）とラベルがパネルの外へわずかに
+     はみ出し、縦スクロール時に横スクロールバーを誘発していた。ここで水平方向だけクリップして
+     ページ/レールに伝播させない（スクロールコンテナは作らないので sticky 追従は保つ）。 */
+  overflow-x: clip;
 }
 
 .question {
