@@ -53,7 +53,6 @@ function opinionMap(): OpinionMap {
   return new OpinionMap({
     id: "om1",
     eventId: "t1",
-    regionId: "r-jp",
     question: { en: "How to view it?", ja: "どう見る？" },
     axis: new OpinionAxis({
       leftPole: { en: "Fix", ja: "是正" },

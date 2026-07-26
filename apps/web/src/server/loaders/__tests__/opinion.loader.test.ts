@@ -28,7 +28,6 @@ const rows: OpinionRows = {
       map: {
         id: "om1",
         eventId: "t1",
-        regionId: "r-jp",
         question: '{"en":"How to view it?","ja":"どう見る？"}',
         leftPole: '{"en":"Fix","ja":"是正"}',
         rightPole: '{"en":"Accept","ja":"容認"}',

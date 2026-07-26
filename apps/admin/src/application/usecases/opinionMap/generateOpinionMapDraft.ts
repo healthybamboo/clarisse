@@ -107,7 +107,6 @@ export class GenerateOpinionMapDraft {
     const opinionMap = new OpinionMap({
       id: command.id,
       eventId: issue.focalEventId,
-      regionId: command.regionId,
       question: draft.question,
       axis: new OpinionAxis({ leftPole: draft.leftPole, rightPole: draft.rightPole }),
       stances,

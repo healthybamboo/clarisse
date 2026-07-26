@@ -279,7 +279,6 @@ const OUTLETS = [
 const OPINION = new OpinionMap({
   id: "opinion-yen-160",
   eventId: "yen-focal",
-  regionId: "region-jp",
   question: { en: "How should we view the weak yen?", ja: "円安をどう評価すべきか？" },
   axis: new OpinionAxis({
     leftPole: { en: "Correct it", ja: "是正すべき" },

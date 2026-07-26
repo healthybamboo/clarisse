@@ -71,7 +71,6 @@ export class MariaDbOpinionMapRepository implements OpinionMapRepository {
         .onDuplicateKeyUpdate({
           set: {
             eventId: rows.opinionMap.eventId,
-            regionId: rows.opinionMap.regionId,
             question: rows.opinionMap.question,
             leftPole: rows.opinionMap.leftPole,
             rightPole: rows.opinionMap.rightPole,
