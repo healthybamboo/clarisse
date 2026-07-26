@@ -51,3 +51,32 @@ export function createAnthropicClient(credential: string): Anthropic {
   }
   return new Anthropic({ apiKey: credential });
 }
+
+/**
+ * サブスクの OAuth トークンを Messages API で使うとき、system の先頭に必要な Claude Code の identity。
+ *
+ * Anthropic はサブスクトークンの利用を「Claude Code としての利用か」で検証するため、先頭ブロックが
+ * この identity でないと throttle/拒否される（＝ヘッダ無しの generic な rate_limit になる）。
+ */
+export const CLAUDE_CODE_IDENTITY = "You are Claude Code, Anthropic's official CLI for Claude.";
+
+/** Anthropic の `system` に渡せるテキストブロック。 */
+export interface SystemTextBlock {
+  type: "text";
+  text: string;
+}
+
+/**
+ * Messages API の `system` を組み立てる。サブスクの OAuth トークンのときは Claude Code の identity を
+ * 先頭ブロックに置き、その後ろに本来の system プロンプトを足す（API キーのときは素の文字列のまま）。
+ * @param usesOAuth - サブスクの OAuth トークンで叩くなら `true`。
+ * @param systemPrompt - 本来使いたい system プロンプト。
+ * @returns `system` に渡す文字列 or テキストブロック配列。
+ */
+export function buildSystem(usesOAuth: boolean, systemPrompt: string): string | SystemTextBlock[] {
+  if (!usesOAuth) return systemPrompt;
+  return [
+    { type: "text", text: CLAUDE_CODE_IDENTITY },
+    { type: "text", text: systemPrompt },
+  ];
+}

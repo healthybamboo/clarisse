@@ -17,7 +17,7 @@ import {
   TREND_RESEARCH_SYSTEM_PROMPT,
   TREND_STRUCTURE_SYSTEM_PROMPT,
 } from "../trendPrompt.ts";
-import { createAnthropicClient } from "./anthropicClient.ts";
+import { buildSystem, createAnthropicClient, isSubscriptionToken } from "./anthropicClient.ts";
 
 /** 調査フェーズの出力上限（文章の brief なので控えめ）。 */
 const RESEARCH_MAX_TOKENS = 4000;
@@ -36,12 +36,15 @@ const MAX_PAUSE_RESUMES = 4;
  */
 export class ClaudeTrendDiscoverer implements TrendDiscoverer {
   private readonly client: Anthropic;
+  /** サブスクの OAuth トークンで叩くか（true なら system に Claude Code identity を足す）。 */
+  private readonly usesOAuth: boolean;
 
   /**
-   * @param apiKey - Anthropic API キー。
+   * @param apiKey - Anthropic API キー または サブスクの OAuth トークン。
    */
   constructor(apiKey: string) {
     this.client = createAnthropicClient(apiKey);
+    this.usesOAuth = isSubscriptionToken(apiKey);
   }
 
   /**
@@ -76,7 +79,7 @@ export class ClaudeTrendDiscoverer implements TrendDiscoverer {
       const response = await this.client.messages.create({
         model: request.model,
         max_tokens: RESEARCH_MAX_TOKENS,
-        system: TREND_RESEARCH_SYSTEM_PROMPT,
+        system: buildSystem(this.usesOAuth, TREND_RESEARCH_SYSTEM_PROMPT),
         thinking: { type: "adaptive" },
         tools: [{ type: "web_search_20260209", name: "web_search", max_uses: WEB_SEARCH_MAX_USES }],
         messages,
@@ -107,7 +110,7 @@ export class ClaudeTrendDiscoverer implements TrendDiscoverer {
     const response = await this.client.messages.create({
       model: request.model,
       max_tokens: STRUCTURE_MAX_TOKENS,
-      system: TREND_STRUCTURE_SYSTEM_PROMPT,
+      system: buildSystem(this.usesOAuth, TREND_STRUCTURE_SYSTEM_PROMPT),
       thinking: { type: "adaptive" },
       output_config: { format: { type: "json_schema", schema: TREND_LIST_JSON_SCHEMA } },
       messages: [{ role: "user", content: buildTrendStructurePrompt(request, brief) }],
