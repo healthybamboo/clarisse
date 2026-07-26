@@ -1,6 +1,7 @@
 // 下書き生成のプロンプト。プロバイダ非依存なので 1 箇所に置き、各アダプタが同じ文面を使う
 // （プロバイダを変えても「何を作らせているか」が変わらないようにする＝比較の条件を揃える）。
 import type { IssueDraftRequest } from "../../application/ports/issueDraftGenerator.ts";
+import { SOURCED_ISSUE_DRAFT_JSON_SCHEMA } from "./issueDraft.schema.ts";
 
 /**
  * 因果マップの書き方をモデルに教えるシステムプロンプト。
@@ -85,6 +86,17 @@ export function buildSourcedStructurePrompt(
     `Allowed source URLs (cite ONLY these in any "sources" array; copy the URL exactly; use [] when a node has no supporting source; never invent a URL):\n${allowed}`,
   ].join("\n\n");
 }
+
+/**
+ * 制約デコード（`output_config` の JSON schema）を使わない実装向けに、出力形状を prompt で明示する指示。
+ *
+ * 出典つきスキーマ（{@link SOURCED_ISSUE_DRAFT_JSON_SCHEMA}）は巨大でグラミナが上限を超えるため、
+ * サーバ側の構造化出力に頼れない。代わりにこの指示でプロパティ名と形をモデルへ直接伝え、返ってきた
+ * JSON は取り込み側で zod 検証する（形の強制はデコードではなく検証で担保する）。
+ */
+export const SOURCED_DRAFT_JSON_INSTRUCTION = `Output ONLY one JSON object and nothing else — no prose before or after, no markdown code fences. It must conform exactly to this JSON Schema: use the exact property names, include every required property, and use the enum values verbatim.
+
+${JSON.stringify(SOURCED_ISSUE_DRAFT_JSON_SCHEMA)}`;
 
 /**
  * 生成条件を 1 通のユーザーメッセージへ組み立てる（出典なしの単発生成向け）。

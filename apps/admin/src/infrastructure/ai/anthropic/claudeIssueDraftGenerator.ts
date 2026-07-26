@@ -13,12 +13,13 @@ import type {
   IssueDraftRequest,
 } from "../../../application/ports/issueDraftGenerator.ts";
 import { logAiCallError } from "../aiErrorLog.ts";
-import { AiIssueDraftSchema, SOURCED_ISSUE_DRAFT_JSON_SCHEMA } from "../issueDraft.schema.ts";
+import { AiIssueDraftSchema } from "../issueDraft.schema.ts";
 import {
   buildResearchPrompt,
   buildSourcedStructurePrompt,
   ISSUE_DRAFT_SYSTEM_PROMPT,
   ISSUE_RESEARCH_SYSTEM_PROMPT,
+  SOURCED_DRAFT_JSON_INSTRUCTION,
 } from "../issueDraftPrompt.ts";
 import type { GeneratedIssueDraftMapper } from "../mapper/generatedIssueDraft.mapper.ts";
 import { buildSystem, createAnthropicClient, isSubscriptionToken } from "./anthropicClient.ts";
@@ -117,7 +118,11 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
   }
 
   /**
-   * Phase B: 調査文と許可 URL から structured outputs で因果マップ JSON を作らせて写す。
+   * Phase B: 調査文と許可 URL から因果マップ JSON を作らせて写す。
+   *
+   * 出典つきスキーマは巨大で `output_config` の制約デコードがグラミナ上限を超える（"compiled grammar
+   * is too large"）ため、サーバ側の構造化出力は使わない。代わりに {@link SOURCED_DRAFT_JSON_INSTRUCTION}
+   * で形を prompt に明示し、返ってきた JSON を {@link AiIssueDraftSchema} で検証して形を担保する。
    * @param request - 生成条件。
    * @param brief - 調査フェーズの文章。
    * @param sources - 許可する取得済み URL。
@@ -134,8 +139,12 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
       max_tokens: STRUCTURE_MAX_TOKENS,
       system: buildSystem(this.usesOAuth, ISSUE_DRAFT_SYSTEM_PROMPT),
       thinking: { type: "adaptive" },
-      output_config: { format: { type: "json_schema", schema: SOURCED_ISSUE_DRAFT_JSON_SCHEMA } },
-      messages: [{ role: "user", content: buildSourcedStructurePrompt(request, brief, sources) }],
+      messages: [
+        {
+          role: "user",
+          content: `${buildSourcedStructurePrompt(request, brief, sources)}\n\n${SOURCED_DRAFT_JSON_INSTRUCTION}`,
+        },
+      ],
     });
 
     if (response.stop_reason === "refusal") {
@@ -145,11 +154,33 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
       throw new Error("AI の出力が長すぎて途中で切れました。原因/未来の件数を減らしてください。");
     }
 
-    const text = response.content.find((block) => block.type === "text")?.text;
+    const texts: string[] = [];
+    for (const block of response.content) {
+      if (block.type === "text") texts.push(block.text);
+    }
+    const text = texts.join("\n").trim();
     if (!text) {
       throw new Error("AI の応答にテキストが含まれていません。");
     }
-    return this.mapper.map(AiIssueDraftSchema.parse(JSON.parse(text)));
+    return this.mapper.map(AiIssueDraftSchema.parse(this.extractJson(text)));
+  }
+
+  /**
+   * モデル応答のテキストから JSON オブジェクトを取り出す。
+   *
+   * 制約デコードを使わないため、前置きや ```json フェンスが混じりうる。最初の `{` から最後の `}` までを
+   * 1 つのオブジェクトとみなして切り出す（本文の JSON は 1 つだけという前提）。
+   * @param text - モデルが返したテキスト（複数ブロックを結合済み）。
+   * @returns パース済みの JSON 値。
+   * @throws {Error} JSON オブジェクトが見つからない・壊れている場合。
+   */
+  private extractJson(text: string): unknown {
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start === -1 || end === -1 || end < start) {
+      throw new Error("AI の応答に JSON が含まれていません。");
+    }
+    return JSON.parse(text.slice(start, end + 1));
   }
 
   /**
