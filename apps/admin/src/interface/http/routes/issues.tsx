@@ -9,6 +9,7 @@ import type { DeleteCausalNode } from "../../../application/usecases/issue/delet
 import type { DiscoverTrends } from "../../../application/usecases/issue/discoverTrends.ts";
 import type { ExpandEvent } from "../../../application/usecases/issue/expandEvent.ts";
 import type { GenerateIssueDraft } from "../../../application/usecases/issue/generateIssueDraft.ts";
+import type { GenerateIssueDrafts } from "../../../application/usecases/issue/generateIssueDrafts.ts";
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
 import type { LinkExistingEvent } from "../../../application/usecases/issue/linkExistingEvent.ts";
 import type { IssueCommandMapper } from "../../../application/usecases/issue/mapper/issueCommand.mapper.ts";
@@ -90,11 +91,13 @@ const NO_MODEL_FLASH = "AI 生成にはモデルの選択と API キーの登録
 /**
  * AI 生成の導線が要求する依存。
  * @property generateIssueDraft 主題から下書きを生成するユースケース。
+ * @property generateIssueDrafts 複数の主題から下書きをまとめて生成するユースケース（直列）。
  * @property discoverTrends いまの話題を Web 検索で拾うユースケース（トレンドから作る）。
  * @property getAiSettings 使用するプロバイダ・モデルの解決（画面に出す）。
  */
 export interface IssueAiDeps {
   generateIssueDraft: GenerateIssueDraft;
+  generateIssueDrafts: GenerateIssueDrafts;
   discoverTrends: DiscoverTrends;
   getAiSettings: GetAiSettings;
 }
@@ -109,6 +112,28 @@ const LIST_PAGE = { title: "コンテンツ", nav: "issues", crumbs: <b>コン�
  */
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+/**
+ * `parseBody({ all: true })` の値を文字列配列として読む（複数選択のチェックボックス向け）。
+ * @param value - `parseBody()` の値（`string` か配列、または未指定）。
+ * @returns 文字列だけを取り出した配列。該当が無ければ空配列。
+ */
+function asStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((v): v is string => typeof v === "string");
+  return typeof value === "string" ? [value] : [];
+}
+
+/**
+ * まとめ生成の結果を 1 行のフラッシュ文言にする。
+ * @param created - 生成に成功した件数。
+ * @param failed - 生成に失敗した件数。
+ * @returns 一覧画面に出す要約メッセージ。
+ */
+function summarizeBatch(created: number, failed: number): string {
+  if (failed === 0) return `${created} 件の下書きを生成しました`;
+  if (created === 0) return `生成に失敗しました（${failed} 件）`;
+  return `${created} 件の下書きを生成しました（${failed} 件失敗）`;
 }
 
 /**
@@ -311,6 +336,9 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
 
   router.get("/issues/trends", async (c) => {
     const categories = await deps.getCategories.execute();
+    // まとめ生成からの戻り（未選択など）で付く案内・エラーをそのまま出す。
+    const flash = c.req.query("flash");
+    const queryError = c.req.query("error");
     try {
       const candidates = await deps.ai.discoverTrends.execute();
       const items = candidates.map((candidate) => ({
@@ -321,7 +349,14 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       return c.html(
         renderPage(
           trendsPage,
-          <IssueTrendsPage items={items} categories={categories} causeCount={3} futureCount={3} />,
+          <IssueTrendsPage
+            items={items}
+            categories={categories}
+            causeCount={3}
+            futureCount={3}
+            flash={flash}
+            error={queryError}
+          />,
         ),
       );
     } catch (error) {
@@ -355,6 +390,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       if (!settings.effective) {
         return c.redirect(`/settings/ai?flash=${NO_MODEL_FLASH}`);
       }
+      // ここに落ちるのは単発生成の失敗（下の generate-batch は自前で結果をまとめる）。
       return c.html(
         renderPage(
           generatePage,
@@ -375,6 +411,39 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         ),
         400,
       );
+    }
+  });
+
+  router.post("/issues/generate-batch", async (c) => {
+    // 複数のトレンド候補を選んで一括生成する。1 フォームに全候補の hidden 値と選択チェックが入り、
+    // ここでは選ばれた候補ぶんだけ検証済みコマンドに直し、直列に処理する。
+    const body = await c.req.parseBody({ all: true });
+    const selected = asStringArray(body.selected);
+    if (selected.length === 0) {
+      return c.redirect(
+        `/issues/trends?error=${encodeURIComponent("生成する話題を1つ以上選んでください")}`,
+      );
+    }
+    const settings = await deps.ai.getAiSettings.execute();
+    if (!settings.effective) {
+      return c.redirect(`/settings/ai?flash=${NO_MODEL_FLASH}`);
+    }
+    try {
+      const commands = selected.map((id) =>
+        IssueGenerationInputSchema.parse({
+          id,
+          categoryId: asString(body[`categoryId_${id}`]),
+          topic: asString(body[`topic_${id}`]),
+          context: asString(body[`context_${id}`]),
+          causeCount: asString(body.causeCount),
+          futureCount: asString(body.futureCount),
+        }),
+      );
+      const result = await deps.ai.generateIssueDrafts.execute(commands);
+      const flash = summarizeBatch(result.created.length, result.failed.length);
+      return c.redirect(`/issues?flash=${encodeURIComponent(flash)}`);
+    } catch (error) {
+      return c.redirect(`/issues?error=${encodeURIComponent(formatError(error))}`);
     }
   });
 
