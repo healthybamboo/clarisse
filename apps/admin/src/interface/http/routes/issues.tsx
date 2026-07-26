@@ -25,8 +25,11 @@ import type { SetIssueHeroImage } from "../../../application/usecases/issue/setI
 import type { UnpublishIssue } from "../../../application/usecases/issue/unpublishIssue.ts";
 import type { UpdateIssueMeta } from "../../../application/usecases/issue/updateIssueMeta.ts";
 import type { GenerateOpinionMapDraft } from "../../../application/usecases/opinionMap/generateOpinionMapDraft.ts";
+import type { GetOpinionMap } from "../../../application/usecases/opinionMap/getOpinionMap.ts";
 import type { GetOpinionMaps } from "../../../application/usecases/opinionMap/getOpinionMaps.ts";
 import type { PublishOpinionMap } from "../../../application/usecases/opinionMap/publishOpinionMap.ts";
+import type { UpdateOpinionMap } from "../../../application/usecases/opinionMap/updateOpinionMap.ts";
+import type { GetOutlets } from "../../../application/usecases/outlet/getOutlets.ts";
 import { formatError } from "../errorMessage.ts";
 import {
   CausalEdgeInputSchema,
@@ -41,12 +44,14 @@ import {
   IssueGenerationInputSchema,
   NODE_COUNT_OPTIONS,
 } from "../schemas/issueGenerationInput.schema.ts";
+import { parseOpinionMapEdit } from "../schemas/opinionMapEditInput.schema.ts";
 import { OpinionMapGenerationInputSchema } from "../schemas/opinionMapGenerationInput.schema.ts";
 import { IssueCreatePage } from "../views/IssueCreatePage.tsx";
 import { IssueEditorPage, type IssueEditorTab } from "../views/IssueEditorPage.tsx";
 import { IssueGeneratePage } from "../views/IssueGeneratePage.tsx";
 import { IssuesListPage } from "../views/IssuesListPage.tsx";
 import { IssueTrendsPage } from "../views/IssueTrendsPage.tsx";
+import { OpinionMapDetailPage } from "../views/OpinionMapDetailPage.tsx";
 import { renderPage } from "../views/render.tsx";
 
 /**
@@ -102,12 +107,18 @@ export interface IssueRouteDeps {
  * @property generate 論点から意見マップの下書きを生成するユースケース。
  * @property publish 意見マップを D1 へ配信するユースケース。
  * @property getOpinionMaps 焦点事象に紐づく意見マップ一覧の取得。
+ * @property getOne 意見マップ 1 件の取得（詳細/編集のプリフィル）。
+ * @property update 意見マップ詳細（論点・軸・立場）の編集保存。
+ * @property getOutlets 立場に使える登録済み媒体の取得（詳細編集の選択肢）。
  * @property registry 意見マップ生成器（Anthropic 専用）。生成の可否判定に使う。
  */
 export interface IssueOpinionDeps {
   generate: GenerateOpinionMapDraft;
   publish: PublishOpinionMap;
   getOpinionMaps: GetOpinionMaps;
+  getOne: GetOpinionMap;
+  update: UpdateOpinionMap;
+  getOutlets: GetOutlets;
   registry: OpinionMapDraftGeneratorRegistry;
 }
 
@@ -715,10 +726,18 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         question: asString(body.question),
         context: asString(body.context),
       });
-      await deps.opinion.generate.execute(command);
-      return c.redirect(
-        `/issues/${id}/edit?tab=opinion&flash=${encodeURIComponent("意見マップを生成しました")}`,
-      );
+      const { diagnostics: d } = await deps.opinion.generate.execute(command);
+      // 立場の採否内訳を画面に出す（なぜ空/少ないかを編集者が判断できるように）。捏造はしない。
+      const parts = [`AI 提案 ${d.proposed} 件 → 採用 ${d.matched} 件`];
+      if (d.unmatchedOutlets.length > 0) {
+        const names = d.unmatchedOutlets.slice(0, 5).join("・");
+        const more = d.unmatchedOutlets.length > 5 ? " ほか" : "";
+        parts.push(`未登録媒体 ${d.unmatchedOutlets.length} 件(${names}${more})`);
+      }
+      if (d.droppedNoUrl > 0) parts.push(`出典URL無し ${d.droppedNoUrl} 件`);
+      if (d.droppedDuplicate > 0) parts.push(`媒体重複 ${d.droppedDuplicate} 件`);
+      const flash = `意見マップを生成しました（${parts.join(" / ")}）`;
+      return c.redirect(`/issues/${id}/edit?tab=opinion&flash=${encodeURIComponent(flash)}`);
     } catch (error) {
       const { html } = await renderEditor(id, { tab: "opinion", error: formatError(error) });
       return c.html(html, 400);
@@ -738,6 +757,80 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       return c.redirect(
         `/issues/${id}/edit?tab=opinion&error=${encodeURIComponent(`配信に失敗しました: ${reason}`)}`,
       );
+    }
+  });
+
+  /**
+   * 意見マップ詳細/編集画面を描く（GET と POST 差し戻しで共用）。
+   * @param issueId - 親イシュー ID。
+   * @param opinionId - 意見マップ ID。
+   * @param query - `flash` / `error`。
+   * @returns 描画済み HTML と HTTP ステータス。
+   */
+  const renderOpinionDetail = async (
+    issueId: string,
+    opinionId: string,
+    query: { flash?: string; error?: string },
+  ): Promise<{ html: string; status: 200 | 404 }> => {
+    const [issue, opinionMap, outlets] = await Promise.all([
+      deps.getIssue.execute(issueId),
+      deps.opinion.getOne.execute(opinionId),
+      deps.opinion.getOutlets.execute(),
+    ]);
+    if (!issue || !opinionMap) {
+      return renderEditor(issueId, {
+        tab: "opinion",
+        error: `意見マップが見つかりません: ${opinionId}`,
+      });
+    }
+    const html = renderPage(
+      {
+        title: t(opinionMap.question, "ja") || "意見マップ",
+        nav: "issues",
+        crumbs: (
+          <>
+            <a href="/issues">コンテンツ</a> ›{" "}
+            <a href={`/issues/${issue.id}/edit?tab=opinion`}>{issue.slug.value}</a> ›{" "}
+            <b>意見マップ</b>
+          </>
+        ),
+      },
+      <OpinionMapDetailPage
+        issue={issue}
+        opinionMap={opinionMap}
+        outlets={outlets}
+        flash={query.flash}
+        error={query.error}
+      />,
+    );
+    return { html, status: 200 };
+  };
+
+  router.get("/issues/:id/opinion-maps/:opinionId", async (c) => {
+    const { html, status } = await renderOpinionDetail(
+      c.req.param("id"),
+      c.req.param("opinionId"),
+      { flash: c.req.query("flash"), error: c.req.query("error") },
+    );
+    return c.html(html, status);
+  });
+
+  router.post("/issues/:id/opinion-maps/:opinionId", async (c) => {
+    const id = c.req.param("id");
+    const opinionId = c.req.param("opinionId");
+    const body = await c.req.parseBody();
+    try {
+      // URL の opinionId を正とする（フォーム改ざん対策）。
+      const command = { ...parseOpinionMapEdit(body), id: opinionId };
+      await deps.opinion.update.execute(command);
+      return c.redirect(
+        `/issues/${id}/opinion-maps/${opinionId}?flash=${encodeURIComponent("保存しました")}`,
+      );
+    } catch (error) {
+      const { html, status } = await renderOpinionDetail(id, opinionId, {
+        error: formatError(error),
+      });
+      return c.html(html, status === 404 ? 404 : 400);
     }
   });
 

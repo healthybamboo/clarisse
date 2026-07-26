@@ -32,8 +32,10 @@ import { SetIssueHeroImage } from "./application/usecases/issue/setIssueHeroImag
 import { UnpublishIssue } from "./application/usecases/issue/unpublishIssue.ts";
 import { UpdateIssueMeta } from "./application/usecases/issue/updateIssueMeta.ts";
 import { GenerateOpinionMapDraft } from "./application/usecases/opinionMap/generateOpinionMapDraft.ts";
+import { GetOpinionMap } from "./application/usecases/opinionMap/getOpinionMap.ts";
 import { GetOpinionMaps } from "./application/usecases/opinionMap/getOpinionMaps.ts";
 import { PublishOpinionMap } from "./application/usecases/opinionMap/publishOpinionMap.ts";
+import { UpdateOpinionMap } from "./application/usecases/opinionMap/updateOpinionMap.ts";
 import { CreateOutlet } from "./application/usecases/outlet/createOutlet.ts";
 import { GetOutlet } from "./application/usecases/outlet/getOutlet.ts";
 import { GetOutlets } from "./application/usecases/outlet/getOutlets.ts";
@@ -111,11 +113,14 @@ const app: Hono = createServer({
       discoverTrends: c.resolve(DiscoverTrends),
       getAiSettings: c.resolve(GetAiSettings),
     },
-    // 意見マップは編集中の issue（＝トピック）に紐づくので、生成/配信/一覧を編集画面から行う。
+    // 意見マップは編集中の issue（＝トピック）に紐づくので、生成/配信/一覧/詳細編集を編集画面から行う。
     opinion: {
       generate: c.resolve(GenerateOpinionMapDraft),
       publish: c.resolve(PublishOpinionMap),
       getOpinionMaps: c.resolve(GetOpinionMaps),
+      getOne: c.resolve(GetOpinionMap),
+      update: c.resolve(UpdateOpinionMap),
+      getOutlets: c.resolve(GetOutlets),
       registry: c.resolve(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY),
     },
   },
