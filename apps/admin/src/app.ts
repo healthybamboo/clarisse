@@ -21,6 +21,7 @@ import { GenerateIssueDrafts } from "./application/usecases/issue/generateIssueD
 import { GetIssue } from "./application/usecases/issue/getIssue.ts";
 import { GetIssues } from "./application/usecases/issue/getIssues.ts";
 import { LinkExistingEvent } from "./application/usecases/issue/linkExistingEvent.ts";
+import { PublishIssueNow } from "./application/usecases/issue/publishIssueNow.ts";
 import { PublishIssues } from "./application/usecases/issue/publishIssues.ts";
 import { RepublishIssues } from "./application/usecases/issue/republishIssues.ts";
 import { SaveCausalEdge } from "./application/usecases/issue/saveCausalEdge.ts";
@@ -28,6 +29,7 @@ import { SaveCausalNode } from "./application/usecases/issue/saveCausalNode.ts";
 import { SearchEvents } from "./application/usecases/issue/searchEvents.ts";
 import { SearchIssues } from "./application/usecases/issue/searchIssues.ts";
 import { SetIssueHeroImage } from "./application/usecases/issue/setIssueHeroImage.ts";
+import { UnpublishIssue } from "./application/usecases/issue/unpublishIssue.ts";
 import { UpdateIssueMeta } from "./application/usecases/issue/updateIssueMeta.ts";
 import { GenerateOpinionMapDraft } from "./application/usecases/opinionMap/generateOpinionMapDraft.ts";
 import { GetOpinionMaps } from "./application/usecases/opinionMap/getOpinionMaps.ts";
@@ -97,6 +99,8 @@ const app: Hono = createServer({
     saveCausalEdge: c.resolve(SaveCausalEdge),
     deleteCausalEdge: c.resolve(DeleteCausalEdge),
     publishIssues: c.resolve(PublishIssues),
+    publishIssueNow: c.resolve(PublishIssueNow),
+    unpublishIssue: c.resolve(UnpublishIssue),
     republishIssues: c.resolve(RepublishIssues),
     setHeroImage: c.resolve(SetIssueHeroImage),
     canUploadImage: c.resolve(TOKENS.IMAGE_STORE).canStore(),

@@ -26,7 +26,8 @@ export function MetaTab({
   canUploadImage: boolean;
 }) {
   return (
-    <>
+    // stack で縦にリズム（gap）を作る。メタフォームとヒーロー画像セクションが密着しないようにする。
+    <div className="stack">
       <form method="post" action={`/issues/${issue.id}/meta`}>
         <input type="hidden" name="id" value={issue.id} />
         <div className="grid2">
@@ -164,7 +165,7 @@ export function MetaTab({
       </form>
 
       <HeroImageSection issue={issue} canUploadImage={canUploadImage} />
-    </>
+    </div>
   );
 }
 

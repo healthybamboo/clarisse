@@ -13,6 +13,7 @@ import type { GenerateIssueDrafts } from "../../../application/usecases/issue/ge
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
 import type { LinkExistingEvent } from "../../../application/usecases/issue/linkExistingEvent.ts";
 import type { IssueCommandMapper } from "../../../application/usecases/issue/mapper/issueCommand.mapper.ts";
+import type { PublishIssueNow } from "../../../application/usecases/issue/publishIssueNow.ts";
 import type { PublishIssues } from "../../../application/usecases/issue/publishIssues.ts";
 import type { RepublishIssues } from "../../../application/usecases/issue/republishIssues.ts";
 import type { SaveCausalEdge } from "../../../application/usecases/issue/saveCausalEdge.ts";
@@ -20,6 +21,7 @@ import type { SaveCausalNode } from "../../../application/usecases/issue/saveCau
 import type { SearchEvents } from "../../../application/usecases/issue/searchEvents.ts";
 import type { SearchIssues } from "../../../application/usecases/issue/searchIssues.ts";
 import type { SetIssueHeroImage } from "../../../application/usecases/issue/setIssueHeroImage.ts";
+import type { UnpublishIssue } from "../../../application/usecases/issue/unpublishIssue.ts";
 import type { UpdateIssueMeta } from "../../../application/usecases/issue/updateIssueMeta.ts";
 import { formatError } from "../errorMessage.ts";
 import {
@@ -57,7 +59,9 @@ import { renderPage } from "../views/render.tsx";
  * @property deleteCausalNode 因果ノードの削除。
  * @property saveCausalEdge 因果エッジの upsert。
  * @property deleteCausalEdge 因果エッジの削除。
- * @property publishIssues 配信キャッシュ（D1）へ publish。
+ * @property publishIssues 配信キャッシュ（D1）へ publish（公開済みの再配信）。
+ * @property publishIssueNow 一覧から一発で公開（状態遷移＋D1 反映）。
+ * @property unpublishIssue 一覧から一発で下書きに戻す（状態遷移＋D1 から除去）。
  * @property republishIssues 公開済みを一括で再 publish（投影の作り直し）。
  * @property setHeroImage ヒーロー画像の入稿/削除。
  * @property canUploadImage 画像保管（R2）が設定済みで入稿できるか。
@@ -79,6 +83,8 @@ export interface IssueRouteDeps {
   saveCausalEdge: SaveCausalEdge;
   deleteCausalEdge: DeleteCausalEdge;
   publishIssues: PublishIssues;
+  publishIssueNow: PublishIssueNow;
+  unpublishIssue: UnpublishIssue;
   republishIssues: RepublishIssues;
   setHeroImage: SetIssueHeroImage;
   canUploadImage: boolean;
@@ -246,6 +252,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
           }}
           aiEnabled={settings.effective !== null}
           flash={c.req.query("flash")}
+          error={c.req.query("error")}
         />,
       ),
     );
@@ -662,6 +669,29 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       // 「Command failed」しか出ず原因が分からないので、改行を畳んで全文を渡す。
       const reason = formatError(error).replace(/\s+/g, " ").trim();
       return c.redirect(`/issues?flash=publish に失敗しました: ${reason}`);
+    }
+  });
+
+  router.post("/issues/:id/go-live", async (c) => {
+    const id = c.req.param("id");
+    try {
+      // 公開時刻は interface 層で採る（ユースケースは決定的に保つ）。既に付いていれば据え置く。
+      await deps.publishIssueNow.execute(id, new Date().toISOString());
+      return c.redirect("/issues?flash=公開しました（配信キャッシュへ反映済み）");
+    } catch (error) {
+      const reason = formatError(error).replace(/\s+/g, " ").trim();
+      return c.redirect(`/issues?error=${encodeURIComponent(`公開に失敗しました: ${reason}`)}`);
+    }
+  });
+
+  router.post("/issues/:id/unpublish", async (c) => {
+    const id = c.req.param("id");
+    try {
+      await deps.unpublishIssue.execute(id);
+      return c.redirect("/issues?flash=下書きに戻しました（配信から取り下げ済み）");
+    } catch (error) {
+      const reason = formatError(error).replace(/\s+/g, " ").trim();
+      return c.redirect(`/issues?error=${encodeURIComponent(`取り下げに失敗しました: ${reason}`)}`);
     }
   });
 
