@@ -126,6 +126,17 @@
   flex: none;
 }
 
+/* 出典記事の og:image サムネイル（publish 時取得。referrerpolicy=no-referrer で refer を送らない）。 */
+.sthumb {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
 .sbody {
   min-width: 0;
   flex: 1;

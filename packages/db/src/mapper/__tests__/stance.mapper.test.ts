@@ -16,6 +16,7 @@ const row: PStanceRow = {
   oneLine: '{"en":"Correct it","ja":"是正すべき"}',
   articleId: "a1",
   sourceUrl: "https://example.com/s",
+  imageUrl: null,
 };
 
 function sample(articleId: string | null = "a1"): Stance {
@@ -47,17 +48,23 @@ describe("StanceMapper (行 → ドメイン)", () => {
   });
 });
 
+// image_url は投影専用（publish 時に og:image を取得して projector が載せる）でドメイン Stance には
+// 無いため、行↔ドメインの往復では復元されない。往復の期待値からは image_url を除いて比較する。
+const { imageUrl: _projectionOnly, ...insertRow } = row;
+
 describe("StanceInsertMapper (ドメイン + 親ID → 挿入行)", () => {
-  it("正常系: opinionMapId を FK 列に埋め、outletId を media_outlet_id へ写す", () => {
+  it("正常系: opinionMapId を FK 列に埋め、outletId を media_outlet_id へ写す（image_url は載せない）", () => {
     const insert = stanceInsertMapper.map(sample(), "om1");
-    expect(insert).toEqual(row);
+    expect(insert).toEqual(insertRow);
   });
 });
 
 describe("Stance 往復", () => {
-  it("正常系: 行 → ドメイン → 挿入行 で行に戻る（articleId=有/null）", () => {
-    expect(stanceInsertMapper.map(stanceMapper.map(row), "om1")).toEqual(row);
-    const noArticle = { ...row, articleId: null };
-    expect(stanceInsertMapper.map(stanceMapper.map(noArticle), "om1")).toEqual(noArticle);
+  it("正常系: 行 → ドメイン → 挿入行 で行に戻る（image_url は投影専用なので除く。articleId=有/null）", () => {
+    expect(stanceInsertMapper.map(stanceMapper.map(row), "om1")).toEqual(insertRow);
+    const noArticle = { ...insertRow, articleId: null };
+    expect(stanceInsertMapper.map(stanceMapper.map({ ...row, articleId: null }), "om1")).toEqual(
+      noArticle,
+    );
   });
 });

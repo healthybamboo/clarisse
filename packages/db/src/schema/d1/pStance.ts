@@ -26,6 +26,8 @@ export const pStance = sqliteTable(
     oneLine: text("one_line").notNull(),
     articleId: text("article_id"),
     sourceUrl: text("source_url").notNull(),
+    // 出典記事の og:image（publish 時に取得して保存。取れなければ null）。
+    imageUrl: text("image_url"),
   },
   (t) => [index("ix_p_stance_opinion_map").on(t.opinionMapId)],
 );

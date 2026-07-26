@@ -39,9 +39,14 @@ export class OpinionMapProjector {
    * @param opinionMap - 公開する {@link OpinionMap}。
    * @param outlets - 立場が参照する公開済み {@link Outlet}（`outletId` で引ける）。
    * @returns 反映する {@link SqlStatement} の列。
+   * @param images - 立場 ID → 出典記事の og:image URL（無ければ省略/`null`）。publish 時に取得済み。
    * @throws {Error} 立場が参照する媒体が `outlets` に無い場合。
    */
-  publishStatements(opinionMap: OpinionMap, outlets: ReadonlyMap<string, Outlet>): SqlStatement[] {
+  publishStatements(
+    opinionMap: OpinionMap,
+    outlets: ReadonlyMap<string, Outlet>,
+    images: ReadonlyMap<string, string | null> = new Map(),
+  ): SqlStatement[] {
     const id = opinionMap.id;
     // 立場ごとに媒体を解決しておく（未解決なら閉包違反として落とす）。
     const sources = opinionMap.stances.map((stance) => {
@@ -63,10 +68,19 @@ export class OpinionMapProjector {
         buildUpsert(pMediaOutlet, this.outletMapper.map(outlet)),
       ),
       buildUpsert(pOpinionMap, this.opinionMapMapper.map(opinionMap)),
+      // og:image は投影行に載せる（p_stance と描画用ビュー v_opinion_stance の両方）。
       ...opinionMap.stances.map((stance) =>
-        buildUpsert(pStance, this.stanceMapper.map(stance, id)),
+        buildUpsert(pStance, {
+          ...this.stanceMapper.map(stance, id),
+          imageUrl: images.get(stance.id) ?? null,
+        }),
       ),
-      ...sources.map((source) => buildUpsert(vOpinionStance, this.stanceViewMapper.map(source))),
+      ...sources.map((source) =>
+        buildUpsert(vOpinionStance, {
+          ...this.stanceViewMapper.map(source),
+          imageUrl: images.get(source.stance.id) ?? null,
+        }),
+      ),
       buildUpsert(vContestedPoint, this.contestedMapper.map(opinionMap)),
     ];
   }

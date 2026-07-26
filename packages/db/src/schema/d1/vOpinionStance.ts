@@ -21,6 +21,8 @@ export const vOpinionStance = sqliteTable("v_opinion_stance", {
   oneLine: text("one_line").notNull(),
   sourceUrl: text("source_url").notNull(),
   articleId: text("article_id"),
+  // 出典記事の og:image（publish 時に取得。無ければ null）。reader が referrerpolicy=no-referrer で表示。
+  imageUrl: text("image_url"),
 });
 
 /** `v_opinion_stance` の SELECT 行型（{@link vOpinionStance} から派生）。 */

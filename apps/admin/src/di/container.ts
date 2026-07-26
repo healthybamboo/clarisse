@@ -39,6 +39,7 @@ import { D1EventGraphPublisher } from "../infrastructure/d1/eventGraphPublisher.
 import { HttpD1StatementSink } from "../infrastructure/d1/httpD1StatementSink.ts";
 import { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
+import { HttpOgImageFetcher } from "../infrastructure/d1/ogImageFetcher.ts";
 import { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import { D1OpinionMapPublisher } from "../infrastructure/d1/opinionMapPublisher.ts";
 import { WranglerD1StatementSink } from "../infrastructure/d1/wranglerD1StatementSink.ts";
@@ -144,6 +145,7 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.OPINION_STANCE_VIEW_MAPPER, { useClass: OpinionStanceViewMapper });
   c.register(TOKENS.CONTESTED_POINT_MAPPER, { useClass: ContestedPointMapper });
   c.register(TOKENS.OPINION_MAP_PROJECTOR, { useClass: OpinionMapProjector });
+  c.register(TOKENS.OG_IMAGE_FETCHER, { useClass: HttpOgImageFetcher });
 
   // リポジトリ（admin-only の単一ポート）
   c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });

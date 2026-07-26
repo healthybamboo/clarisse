@@ -49,6 +49,7 @@ import type { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import type { D1StatementSink } from "../infrastructure/d1/d1StatementSink.ts";
 import type { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
+import type { OgImageFetcher } from "../infrastructure/d1/ogImageFetcher.ts";
 import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
 import type { HealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
@@ -165,6 +166,7 @@ export const TOKENS = {
 
   // 意見マップ投影（§7）: 投影器と、それが使う @clarisse/db マッパー。
   OPINION_MAP_PROJECTOR: Symbol("OpinionMapProjector") as InjectionToken<OpinionMapProjector>,
+  OG_IMAGE_FETCHER: Symbol("OgImageFetcher") as InjectionToken<OgImageFetcher>,
   OUTLET_INSERT_MAPPER: Symbol("OutletInsertMapper") as InjectionToken<OutletInsertMapper>,
   OPINION_MAP_INSERT_MAPPER: Symbol(
     "OpinionMapInsertMapper",

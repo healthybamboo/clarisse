@@ -71,6 +71,13 @@
       "when": 1785073133564,
       "tag": "0009_petite_lizard",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1785080980739,
+      "tag": "0010_deep_shard",
+      "breakpoints": true
     }
   ]
 }
