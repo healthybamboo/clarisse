@@ -25,6 +25,25 @@ describe("formatError", () => {
     expect(formatError(err)).toContain("約 12 秒後");
   });
 
+  it("正常系: request_id と rate-limit ヘッダを診断行に出す", () => {
+    const err = Object.assign(new Error("429"), {
+      status: 429,
+      request_id: "req_abc",
+      headers: new Headers({
+        "retry-after": "5",
+        "anthropic-ratelimit-requests-remaining": "0",
+      }),
+    });
+    const msg = formatError(err);
+    expect(msg).toContain("request_id=req_abc");
+    expect(msg).toContain("anthropic-ratelimit-requests-remaining=0");
+  });
+
+  it("正常系: ヘッダ無しの 429 は「標準 API 枠でない疑い」と診断に出す", () => {
+    const err = Object.assign(new Error("429"), { status: 429 });
+    expect(formatError(err)).toContain("標準 API 枠の 429 ではない疑い");
+  });
+
   it("正常系: 通常の Error はメッセージをそのまま出す", () => {
     expect(formatError(new Error("何かに失敗"))).toBe("何かに失敗");
   });

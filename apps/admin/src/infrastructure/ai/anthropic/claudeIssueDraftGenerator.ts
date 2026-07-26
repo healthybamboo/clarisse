@@ -12,6 +12,7 @@ import type {
   IssueDraftGenerator,
   IssueDraftRequest,
 } from "../../../application/ports/issueDraftGenerator.ts";
+import { logAiCallError } from "../aiErrorLog.ts";
 import { AiIssueDraftSchema, SOURCED_ISSUE_DRAFT_JSON_SCHEMA } from "../issueDraft.schema.ts";
 import {
   buildResearchPrompt,
@@ -66,8 +67,13 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
    * @throws {Error} API が拒否した・出力が切り詰められた・JSON がスキーマに適合しない場合。
    */
   async generate(request: IssueDraftRequest): Promise<GeneratedIssueDraft> {
-    const research = await this.research(request);
-    return this.structure(request, research.brief, research.sources);
+    try {
+      const research = await this.research(request);
+      return await this.structure(request, research.brief, research.sources);
+    } catch (error) {
+      logAiCallError("issue-generate:anthropic", error);
+      throw error;
+    }
   }
 
   /**
