@@ -6,6 +6,7 @@ import type { GetCategories } from "../../../application/usecases/category/getCa
 import type { CreateIssueDraft } from "../../../application/usecases/issue/createIssueDraft.ts";
 import type { DeleteCausalEdge } from "../../../application/usecases/issue/deleteCausalEdge.ts";
 import type { DeleteCausalNode } from "../../../application/usecases/issue/deleteCausalNode.ts";
+import type { DiscoverTrends } from "../../../application/usecases/issue/discoverTrends.ts";
 import type { ExpandEvent } from "../../../application/usecases/issue/expandEvent.ts";
 import type { GenerateIssueDraft } from "../../../application/usecases/issue/generateIssueDraft.ts";
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
@@ -37,6 +38,7 @@ import { IssueCreatePage } from "../views/IssueCreatePage.tsx";
 import { IssueEditorPage, type IssueEditorTab } from "../views/IssueEditorPage.tsx";
 import { IssueGeneratePage } from "../views/IssueGeneratePage.tsx";
 import { IssuesListPage } from "../views/IssuesListPage.tsx";
+import { IssueTrendsPage } from "../views/IssueTrendsPage.tsx";
 import { renderPage } from "../views/render.tsx";
 
 /**
@@ -88,10 +90,12 @@ const NO_MODEL_FLASH = "AI 生成にはモデルの選択と API キーの登録
 /**
  * AI 生成の導線が要求する依存。
  * @property generateIssueDraft 主題から下書きを生成するユースケース。
+ * @property discoverTrends いまの話題を Web 検索で拾うユースケース（トレンドから作る）。
  * @property getAiSettings 使用するプロバイダ・モデルの解決（画面に出す）。
  */
 export interface IssueAiDeps {
   generateIssueDraft: GenerateIssueDraft;
+  discoverTrends: DiscoverTrends;
   getAiSettings: GetAiSettings;
 }
 
@@ -292,6 +296,49 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         />,
       ),
     );
+  });
+
+  /** トレンド一覧画面の外枠（パンくず・現在地）。 */
+  const trendsPage = {
+    title: "トレンドから作る",
+    nav: "issues",
+    crumbs: (
+      <>
+        <a href="/issues">コンテンツ</a> › <b>トレンドから作る</b>
+      </>
+    ),
+  } as const;
+
+  router.get("/issues/trends", async (c) => {
+    const categories = await deps.getCategories.execute();
+    try {
+      const candidates = await deps.ai.discoverTrends.execute();
+      const items = candidates.map((candidate) => ({
+        issueId: crypto.randomUUID(),
+        headline: candidate.headline,
+        summary: candidate.summary,
+      }));
+      return c.html(
+        renderPage(
+          trendsPage,
+          <IssueTrendsPage items={items} categories={categories} causeCount={3} futureCount={3} />,
+        ),
+      );
+    } catch (error) {
+      return c.html(
+        renderPage(
+          trendsPage,
+          <IssueTrendsPage
+            items={[]}
+            categories={categories}
+            causeCount={3}
+            futureCount={3}
+            error={formatError(error)}
+          />,
+        ),
+        400,
+      );
+    }
   });
 
   router.post("/issues/generate", async (c) => {

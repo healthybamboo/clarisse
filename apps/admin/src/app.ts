@@ -14,6 +14,7 @@ import { UpdateCategory } from "./application/usecases/category/updateCategory.t
 import { CreateIssueDraft } from "./application/usecases/issue/createIssueDraft.ts";
 import { DeleteCausalEdge } from "./application/usecases/issue/deleteCausalEdge.ts";
 import { DeleteCausalNode } from "./application/usecases/issue/deleteCausalNode.ts";
+import { DiscoverTrends } from "./application/usecases/issue/discoverTrends.ts";
 import { ExpandEvent } from "./application/usecases/issue/expandEvent.ts";
 import { GenerateIssueDraft } from "./application/usecases/issue/generateIssueDraft.ts";
 import { GetIssue } from "./application/usecases/issue/getIssue.ts";
@@ -101,6 +102,7 @@ const app: Hono = createServer({
     // 鍵は設定画面から登録・削除できるので、導線を出すかはルートがリクエストごとに判定する。
     ai: {
       generateIssueDraft: c.resolve(GenerateIssueDraft),
+      discoverTrends: c.resolve(DiscoverTrends),
       getAiSettings: c.resolve(GetAiSettings),
     },
   },

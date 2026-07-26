@@ -92,9 +92,14 @@ export function IssuesListPage({
               手動で追加
             </a>
             {aiEnabled ? (
-              <a className="btn btn--primary" href="/issues/generate">
-                ✨ AI で作る
-              </a>
+              <>
+                <a className="btn btn--primary" href="/issues/generate">
+                  ✨ AI で作る
+                </a>
+                <a className="btn" href="/issues/trends">
+                  📈 トレンドから作る
+                </a>
+              </>
             ) : null}
             <a className="btn" href="/opinion-maps/generate">
               🗳 意見マップ

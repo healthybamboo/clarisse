@@ -28,6 +28,7 @@ import { OutletInputMapper } from "../application/usecases/outlet/mapper/outletI
 import { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
 import { AiGeneratorRegistry } from "../infrastructure/ai/aiGeneratorRegistry.ts";
 import { AiOpinionMapGeneratorRegistry } from "../infrastructure/ai/aiOpinionMapGeneratorRegistry.ts";
+import { AiTrendDiscovererRegistry } from "../infrastructure/ai/aiTrendDiscovererRegistry.ts";
 import { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generatedIssueDraft.mapper.ts";
 import { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/generatedOpinionMapDraft.mapper.ts";
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
@@ -168,6 +169,7 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.GENERATED_ISSUE_DRAFT_MAPPER, { useClass: GeneratedIssueDraftMapper });
   c.register(TOKENS.OPENAI_JSON_SCHEMA_MAPPER, { useClass: OpenAiJsonSchemaMapper });
   c.register(TOKENS.ISSUE_DRAFT_GENERATOR_REGISTRY, { useClass: AiGeneratorRegistry });
+  c.register(TOKENS.TREND_DISCOVERER_REGISTRY, { useClass: AiTrendDiscovererRegistry });
   c.register(TOKENS.AI_SETTINGS_MAPPER, { useClass: AiSettingsMapper });
   c.register(TOKENS.AI_SETTINGS_ROW_MAPPER, { useClass: AiSettingsRowMapper });
   c.register(TOKENS.AI_SETTINGS_REPOSITORY, { useClass: MariaDbAiSettingsRepository });

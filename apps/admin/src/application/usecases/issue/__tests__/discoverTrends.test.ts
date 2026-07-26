@@ -1,0 +1,95 @@
+import "reflect-metadata";
+import { container } from "tsyringe";
+import { beforeEach, describe, expect, it } from "vitest";
+import { TOKENS } from "../../../../di/tokens.ts";
+import type {
+  AiCredentialRepository,
+  AiCredentialSummary,
+} from "../../../ports/aiCredentialRepository.ts";
+import type { AiSettingsRepository } from "../../../ports/aiSettingsRepository.ts";
+import type { IssueDraftGenerator } from "../../../ports/issueDraftGenerator.ts";
+import type { IssueDraftGeneratorRegistry } from "../../../ports/issueDraftGeneratorRegistry.ts";
+import type { TrendCandidate, TrendDiscoverer } from "../../../ports/trendDiscoverer.ts";
+import type { TrendDiscovererRegistry } from "../../../ports/trendDiscovererRegistry.ts";
+import { AiProvider } from "../../aiSettings/aiProvider.ts";
+import type { AiSettings } from "../../aiSettings/aiSettings.ts";
+import { GetAiSettings } from "../../aiSettings/getAiSettings.ts";
+import { DiscoverTrends } from "../discoverTrends.ts";
+
+class FakeDiscoverer implements TrendDiscoverer {
+  models: string[] = [];
+  constructor(private readonly value: TrendCandidate[]) {}
+  async discover(request: { model: string; count: number }): Promise<TrendCandidate[]> {
+    this.models.push(request.model);
+    return this.value;
+  }
+}
+
+/** find() が discoverer を返すか null かを切り替えられる fake registry。 */
+class FakeRegistry implements TrendDiscovererRegistry {
+  constructor(private readonly discoverer: TrendDiscoverer | null) {}
+  async find(): Promise<TrendDiscoverer | null> {
+    return this.discoverer;
+  }
+}
+
+class FakeCredentialRepository implements AiCredentialRepository {
+  canStore(): boolean {
+    return false;
+  }
+  async listSummaries(): Promise<AiCredentialSummary[]> {
+    return [];
+  }
+  async findApiKey(): Promise<string | null> {
+    return null;
+  }
+  async save(): Promise<void> {}
+  async delete(): Promise<void> {}
+}
+
+class FakeAiSettingsRepository implements AiSettingsRepository {
+  constructor(private readonly stored: AiSettings | null = null) {}
+  async load(): Promise<AiSettings | null> {
+    return this.stored;
+  }
+  async save(): Promise<void> {}
+}
+
+/** GetAiSettings が使えるプロバイダを解決できるよう、Anthropic 利用可を模す。 */
+class FakeGeneratorRegistry implements IssueDraftGeneratorRegistry {
+  async availableProviders(): Promise<AiProvider[]> {
+    return [AiProvider.Anthropic];
+  }
+  async find(): Promise<IssueDraftGenerator | null> {
+    return null;
+  }
+}
+
+function build(registry: TrendDiscovererRegistry): DiscoverTrends {
+  const c = container.createChildContainer();
+  c.register(TOKENS.TREND_DISCOVERER_REGISTRY, { useValue: registry });
+  c.register(TOKENS.ISSUE_DRAFT_GENERATOR_REGISTRY, { useValue: new FakeGeneratorRegistry() });
+  c.register(TOKENS.AI_SETTINGS_REPOSITORY, { useValue: new FakeAiSettingsRepository() });
+  c.register(TOKENS.AI_CREDENTIAL_REPOSITORY, { useValue: new FakeCredentialRepository() });
+  c.register(TOKENS.GET_AI_SETTINGS, { useClass: GetAiSettings });
+  return c.resolve(DiscoverTrends);
+}
+
+describe("DiscoverTrends", () => {
+  beforeEach(() => {
+    container.reset();
+  });
+
+  it("正常系: 発見器が返した候補をそのまま返す", async () => {
+    const candidates: TrendCandidate[] = [
+      { headline: "円安が加速", summary: "日米金利差でドル高円安が進む。" },
+      { headline: "AI 規制の議論", summary: "各国で生成 AI の規制案が相次ぐ。" },
+    ];
+    const trends = await build(new FakeRegistry(new FakeDiscoverer(candidates))).execute();
+    expect(trends).toEqual(candidates);
+  });
+
+  it("異常系: Web 検索対応のキーが無ければ拒否する", async () => {
+    await expect(build(new FakeRegistry(null)).execute()).rejects.toThrow(/Anthropic/);
+  });
+});

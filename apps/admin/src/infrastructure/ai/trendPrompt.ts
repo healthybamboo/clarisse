@@ -1,0 +1,47 @@
+// トレンド発見のプロンプト。プロバイダ非依存なので 1 箇所に置き、各アダプタが同じ文面を使う。
+import type { TrendDiscoveryRequest } from "../../application/ports/trendDiscoverer.ts";
+
+/**
+ * トレンド調査（Web 検索）フェーズのシステムプロンプト。
+ *
+ * ここでは JSON を作らせない。web_search で「いま実際に話題になっているニュース」を集め、
+ * 各トピックの見出しと「なぜ今話題か」を文章でまとめさせる。次フェーズが構造化する。
+ */
+export const TREND_RESEARCH_SYSTEM_PROMPT = `You are a news trends scout for Clarisse, a product that explains why events happen and what follows.
+
+Use the web_search tool to find what is genuinely trending in the news right now. Search several times with different angles (top world news, business, technology, politics) and prefer topics that are current and consequential — the kind a reader would want the causes and likely outcomes of.
+
+Then write a short briefing (plain prose, no JSON): a numbered list of the most notable topics trending now. For each: a one-line headline and one or two sentences on why it matters right now. Ground it in what you actually found via search; do not invent topics.`;
+
+/**
+ * トレンド構造化フェーズのシステムプロンプト。
+ */
+export const TREND_STRUCTURE_SYSTEM_PROMPT = `You turn a trends briefing into a clean, structured list for an editor to pick from.
+
+Rules:
+- Each item is one distinct topic. No duplicates, no umbrella items that bundle several stories.
+- \`headline\`: a concise, specific one-line topic (this becomes the subject a causal map is built around). Write it in Japanese.
+- \`summary\`: one or two sentences on why it is notable right now, also in Japanese.
+Return only the structured object.`;
+
+/**
+ * 調査フェーズのユーザーメッセージ。
+ * @param request - 発見の条件。
+ * @returns モデルへ渡す本文。
+ */
+export function buildTrendResearchPrompt(request: TrendDiscoveryRequest): string {
+  return `Find the ${request.count} most notable news topics trending right now and brief me on each.`;
+}
+
+/**
+ * 構造化フェーズのユーザーメッセージ。
+ * @param request - 発見の条件。
+ * @param brief - 調査フェーズが返した文章。
+ * @returns モデルへ渡す本文。
+ */
+export function buildTrendStructurePrompt(request: TrendDiscoveryRequest, brief: string): string {
+  return [
+    `Turn the briefing below into at most ${request.count} distinct trend candidates.`,
+    `Briefing:\n${brief}`,
+  ].join("\n\n");
+}
