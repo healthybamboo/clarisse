@@ -21,7 +21,7 @@ import {
   ISSUE_RESEARCH_SYSTEM_PROMPT,
 } from "../issueDraftPrompt.ts";
 import type { GeneratedIssueDraftMapper } from "../mapper/generatedIssueDraft.mapper.ts";
-import { createAnthropicClient } from "./anthropicClient.ts";
+import { buildSystem, createAnthropicClient, isSubscriptionToken } from "./anthropicClient.ts";
 
 /** 構造化フェーズの出力上限。因果マップ 1 つぶんの JSON に十分で、HTTP タイムアウトにも掛からない。 */
 const STRUCTURE_MAX_TOKENS = 16000;
@@ -48,6 +48,7 @@ interface RetrievedSource {
  */
 export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
   private readonly client: Anthropic;
+  private readonly usesOAuth: boolean;
 
   /**
    * @param apiKey - Anthropic API キー。
@@ -58,6 +59,7 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
     private readonly mapper: GeneratedIssueDraftMapper,
   ) {
     this.client = createAnthropicClient(apiKey);
+    this.usesOAuth = isSubscriptionToken(apiKey);
   }
 
   /**
@@ -95,7 +97,7 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
       const response = await this.client.messages.create({
         model: request.model,
         max_tokens: RESEARCH_MAX_TOKENS,
-        system: ISSUE_RESEARCH_SYSTEM_PROMPT,
+        system: buildSystem(this.usesOAuth, ISSUE_RESEARCH_SYSTEM_PROMPT),
         thinking: { type: "adaptive" },
         tools: [{ type: "web_search_20260209", name: "web_search", max_uses: WEB_SEARCH_MAX_USES }],
         messages,
@@ -130,7 +132,7 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
     const response = await this.client.messages.create({
       model: request.model,
       max_tokens: STRUCTURE_MAX_TOKENS,
-      system: ISSUE_DRAFT_SYSTEM_PROMPT,
+      system: buildSystem(this.usesOAuth, ISSUE_DRAFT_SYSTEM_PROMPT),
       thinking: { type: "adaptive" },
       output_config: { format: { type: "json_schema", schema: SOURCED_ISSUE_DRAFT_JSON_SCHEMA } },
       messages: [{ role: "user", content: buildSourcedStructurePrompt(request, brief, sources) }],

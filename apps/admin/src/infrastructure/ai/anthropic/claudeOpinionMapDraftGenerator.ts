@@ -16,7 +16,7 @@ import {
   OPINION_RESEARCH_SYSTEM_PROMPT,
   OPINION_STRUCTURE_SYSTEM_PROMPT,
 } from "../opinionMapDraftPrompt.ts";
-import { createAnthropicClient } from "./anthropicClient.ts";
+import { buildSystem, createAnthropicClient, isSubscriptionToken } from "./anthropicClient.ts";
 
 /** リサーチ段（Phase A）の 1 応答あたりの出力上限。思考＋検索結果の要約に足りる幅を取る。 */
 const RESEARCH_MAX_TOKENS = 8000;
@@ -51,6 +51,8 @@ interface RetrievedSource {
  */
 export class ClaudeOpinionMapDraftGenerator implements OpinionMapDraftGenerator {
   private readonly client: Anthropic;
+  /** サブスクの OAuth トークンで叩くか（true なら system に Claude Code identity を足す）。 */
+  private readonly usesOAuth: boolean;
 
   /**
    * @param apiKey - Anthropic API キー。
@@ -61,6 +63,7 @@ export class ClaudeOpinionMapDraftGenerator implements OpinionMapDraftGenerator 
     private readonly mapper: GeneratedOpinionMapDraftMapper,
   ) {
     this.client = createAnthropicClient(apiKey);
+    this.usesOAuth = isSubscriptionToken(apiKey);
   }
 
   /**
@@ -75,7 +78,7 @@ export class ClaudeOpinionMapDraftGenerator implements OpinionMapDraftGenerator 
     const response = await this.client.messages.create({
       model: request.model,
       max_tokens: STRUCTURE_MAX_TOKENS,
-      system: OPINION_STRUCTURE_SYSTEM_PROMPT,
+      system: buildSystem(this.usesOAuth, OPINION_STRUCTURE_SYSTEM_PROMPT),
       thinking: { type: "adaptive" },
       output_config: { format: { type: "json_schema", schema: OPINION_MAP_JSON_SCHEMA } },
       messages: [{ role: "user", content: buildOpinionStructurePrompt(request, brief, sources) }],
@@ -117,7 +120,7 @@ export class ClaudeOpinionMapDraftGenerator implements OpinionMapDraftGenerator 
       const response = await this.client.messages.create({
         model: request.model,
         max_tokens: RESEARCH_MAX_TOKENS,
-        system: OPINION_RESEARCH_SYSTEM_PROMPT,
+        system: buildSystem(this.usesOAuth, OPINION_RESEARCH_SYSTEM_PROMPT),
         thinking: { type: "adaptive" },
         tools: [{ type: "web_search_20260209", name: "web_search", max_uses: MAX_WEB_SEARCHES }],
         messages,
