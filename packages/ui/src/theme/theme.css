@@ -48,13 +48,20 @@
   --contested: #b5860c;
   --positive: #5c8c4e;
 
-  /* ── Category accents ── */
+  /* ── Category accents（色相を色相環に散らして隣接カテゴリを見分けやすくする） ── */
   --cat-breaking: #c0392b;
   --cat-econ: #5c8c4e;
   --cat-world: #6e5ba6;
   --cat-it: #2d7db0;
   --cat-domestic: #3e7c8c;
   --cat-life: #c98a2b;
+  --cat-politics: #3f5aa6;
+  --cat-business: #b07d2b;
+  --cat-science: #1f9d92;
+  --cat-health: #bc5090;
+  --cat-climate: #2e9e5b;
+  --cat-culture: #9a5fb0;
+  --cat-sports: #d97b29;
 
   /* ── Elevation ── */
   --sh-1: 0 1px 2px rgba(28, 36, 32, 0.05);
