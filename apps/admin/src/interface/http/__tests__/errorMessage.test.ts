@@ -9,6 +9,22 @@ describe("formatError", () => {
     expect(msg).not.toContain("429 rate_limit");
   });
 
+  it("正常系: retry-after ヘッダ（Headers）があれば待ち秒数を出す", () => {
+    const err = Object.assign(new Error("429"), {
+      status: 429,
+      headers: new Headers({ "retry-after": "30" }),
+    });
+    expect(formatError(err)).toContain("約 30 秒後");
+  });
+
+  it("正常系: retry-after ヘッダ（プレーンなオブジェクト）でも待ち秒数を出す", () => {
+    const err = Object.assign(new Error("429"), {
+      status: 429,
+      headers: { "retry-after": "12" },
+    });
+    expect(formatError(err)).toContain("約 12 秒後");
+  });
+
   it("正常系: 通常の Error はメッセージをそのまま出す", () => {
     expect(formatError(new Error("何かに失敗"))).toBe("何かに失敗");
   });

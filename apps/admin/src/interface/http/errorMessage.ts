@@ -25,6 +25,36 @@ function isRateLimitError(error: unknown): boolean {
 }
 
 /**
+ * HTTP レスポンスヘッダ（`Headers` でもプレーンなオブジェクトでも）から 1 つの値を取り出す。
+ * @param headers - エラーに付随するヘッダ（SDK により `Headers` or レコード）。
+ * @param name - 取り出すヘッダ名（小文字）。
+ * @returns 値。無ければ `null`。
+ */
+function readHeader(headers: unknown, name: string): string | null {
+  if (headers === null || typeof headers !== "object") return null;
+  const getter = (headers as { get?: unknown }).get;
+  if (typeof getter === "function") {
+    const value = (getter as (n: string) => string | null).call(headers, name);
+    return value ?? null;
+  }
+  const record = headers as Record<string, unknown>;
+  const value = record[name] ?? record[name.toLowerCase()];
+  return typeof value === "string" ? value : null;
+}
+
+/**
+ * レート上限エラーから「あと何秒で再試行できるか」（`retry-after` 秒）を取り出す。
+ * @param error - 送出されたエラー（AI SDK のエラーは `headers` を持つ）。
+ * @returns 秒数。ヘッダが無い/数値でなければ `null`。
+ */
+function retryAfterSeconds(error: unknown): number | null {
+  if (typeof error !== "object" || error === null || !("headers" in error)) return null;
+  const raw = readHeader((error as { headers?: unknown }).headers, "retry-after");
+  const seconds = raw === null ? Number.NaN : Number(raw);
+  return Number.isFinite(seconds) ? seconds : null;
+}
+
+/**
  * 送出されたエラーを表示用の 1 テキストへ整形する。
  *
  * zod の境界エラーは項目ごとの箇条書きに、ドメイン不変条件違反（{@link IssueValidationError}）は
@@ -34,9 +64,15 @@ function isRateLimitError(error: unknown): boolean {
  */
 export function formatError(error: unknown): string {
   if (isRateLimitError(error)) {
+    const retryAfter = retryAfterSeconds(error);
+    const wait =
+      retryAfter !== null
+        ? `約 ${retryAfter} 秒後に再試行できます（それより前の再試行は失敗します）。`
+        : "しばらく待ってから再試行してください。";
     return (
-      "AI のレート上限に達しました（サブスクプランの利用上限に達した可能性があります）。" +
-      "しばらく待ってから再試行するか、従量課金の API キーに切り替えてください。"
+      `AI のレート上限（429）に達しました。${wait}` +
+      "短時間の集中利用（web 検索の連続など）や新規アカウントの急な利用増で起きやすく、" +
+      "ゆるやかに使うと解消します。安定運用が必要なら従量課金の API キーに切り替えてください。"
     );
   }
   if (error instanceof ZodError) {
