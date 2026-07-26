@@ -22,11 +22,12 @@ export interface CausalGraphRows {
 /**
  * slug から事象グラフ経由で描画に必要な行を読む（設計: design/EVENT_GRAPH.md）。
  *
- * トピックが見つからない、焦点が未設定、または枝がまだ publish されていない場合は `null`
- * （ページは 404 にする）。i18n はこの層では解決しない（loader が行う）。
+ * トピックが見つからない、または焦点が未設定の場合だけ `null`（ページは 404）。**枝が空でも
+ * 404 にしない**——焦点そのものがトピックの中身なので、原因/未来がまだ無いトピック（生成直後・
+ * 因果リンクが未保存/未 publish 等）でも中心だけ描く。i18n はこの層では解決しない（loader が行う）。
  * @param d1 - Workers の D1 バインディング（`Astro.locals.runtime.env.DB`）。
  * @param slug - トピックの slug。
- * @returns 束ねた {@link CausalGraphRows}。トピック/焦点/枝が無ければ `null`。
+ * @returns 束ねた {@link CausalGraphRows}。トピックが無い/焦点が未設定なら `null`。
  */
 export async function fetchCausalGraphRows(
   d1: D1Database,
@@ -36,7 +37,6 @@ export async function fetchCausalGraphRows(
   const topic = await readTopicBySlug(db, slug);
   if (!topic?.focalEventId) return null;
   const branches = await readEventBranches(db, topic.focalEventId);
-  if (branches.length === 0) return null;
   const ids = [topic.focalEventId, ...branches.map((b) => b.eventId)];
   const [category, events] = await Promise.all([
     readCategoryById(db, topic.categoryId),
