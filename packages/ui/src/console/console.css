@@ -1207,3 +1207,61 @@ body {
     padding: 10px 0;
   }
 }
+
+/* ── 生成/配信の実行中オーバーレイ（progressive enhancement。JS 有効時のみ submit/遷移で出る） ── */
+.genbusy {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(2px);
+}
+.genbusy--on {
+  display: flex;
+}
+.genbusy-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 360px;
+  padding: 28px 34px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-1);
+}
+.genbusy-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  border-top-color: var(--ember);
+  animation: genbusy-spin 0.8s linear infinite;
+}
+@keyframes genbusy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .genbusy-spinner {
+    animation-duration: 2.4s;
+  }
+}
+.genbusy-label {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.genbusy-sub {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
