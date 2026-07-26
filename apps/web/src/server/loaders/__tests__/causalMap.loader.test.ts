@@ -65,6 +65,20 @@ describe("buildCausalGraphView（事象グラフ経由）", () => {
     expect(view.futureCount).toBe(1);
   });
 
+  it("正常系: 枝が空の焦点だけのトピックでも中心を描く（404 にしない）", () => {
+    // 原因/未来がまだ無いトピック（生成直後・因果リンク未 publish 等）。中心＝トピックは中身なので
+    // ページは 404 にせず描く（fetchCausalGraphRows も枝 0 で null を返さない）。
+    const view = buildCausalGraphView(
+      { topic, category, focalEventId: "ev-focal", branches: [], events: [event("ev-focal")] },
+      "ja",
+    );
+    expect(view.topicTitle).toBe("円160円突破");
+    expect(view.causeRoots).toEqual([]);
+    expect(view.futureRoots).toEqual([]);
+    expect(view.causeCount).toBe(0);
+    expect(view.futureCount).toBe(0);
+  });
+
   it("正常系: 線の太さは枝の重みをそのまま使う", () => {
     const view = buildCausalGraphView(rows, "ja");
     expect(view.causeRoots[0].edgeWeight).toBe(0.8);
