@@ -77,26 +77,28 @@ function sample(): Issue {
 }
 
 describe("IssuesListPage", () => {
-  it("正常系: 各イシューに編集/配信の導線と追加ボタンを出す", () => {
+  it("正常系: 公開中は編集・再配信・下書きに戻すの導線と追加ボタンを出す", () => {
     const html = renderToStaticMarkup(
       <IssuesListPage issues={[sample()]} total={1} categories={[category()]} filter={NO_FILTER} />,
     );
     expect(html).toContain("/issues/i1/edit");
-    expect(html).toContain('action="/issues/i1/publish"');
+    expect(html).toContain('action="/issues/i1/publish"'); // 再配信
+    expect(html).toContain('action="/issues/i1/unpublish"'); // 下書きに戻す
     expect(html).toContain("yen-160");
     expect(html).toContain("経済");
     expect(html).toContain("/issues/new");
   });
 
-  it("正常系: 未公開のイシューは配信ボタンを出さず、公開設定（メタタブ）へ誘導する", () => {
+  it("正常系: 下書きは一発で公開できる（メタタブを経由しない）", () => {
     const draft = new Issue({ ...sample(), status: PublishStatus.Draft, publishedAt: null });
     const html = renderToStaticMarkup(
       <IssuesListPage issues={[draft]} total={1} categories={[category()]} filter={NO_FILTER} />,
     );
-    // 未公開のまま押せると publish が必ず失敗する（公開状態の遷移はメタタブの担当）。
+    // 一覧から状態遷移＋配信までまとめて行う。メタタブ誘導や単発の再配信は出さない。
+    expect(html).toContain('action="/issues/i1/go-live"');
+    expect(html).toContain("公開する");
     expect(html).not.toContain('action="/issues/i1/publish"');
-    expect(html).toContain("/issues/i1/edit?tab=meta");
-    expect(html).toContain("公開設定");
+    expect(html).not.toContain("/issues/i1/edit?tab=meta");
   });
 
   it("正常系: 因果マップのノード内訳を副見出しに出す", () => {

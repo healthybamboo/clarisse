@@ -26,7 +26,8 @@ export interface IssueFilter {
  * @property categories - カテゴリ選択肢と表示名の解決に使う {@link Category} の配列。
  * @property filter - 適用中の絞り込み条件。
  * @property aiEnabled - AI 生成が使えるなら `true`（導線を出す）。既定は `false`。
- * @property flash - 直前の操作結果メッセージ。
+ * @property flash - 直前の操作結果メッセージ（成功）。
+ * @property error - 直前の失敗理由（任意）。
  */
 export interface IssuesListPageProps {
   issues: readonly Issue[];
@@ -35,6 +36,7 @@ export interface IssuesListPageProps {
   filter: IssueFilter;
   aiEnabled?: boolean;
   flash?: string;
+  error?: string;
 }
 
 /**
@@ -70,6 +72,7 @@ export function IssuesListPage({
   filter,
   aiEnabled = false,
   flash,
+  error,
 }: IssuesListPageProps) {
   const categoryName = new Map(categories.map((c) => [c.id, t(c.name, "ja")]));
   const filtered = issues.length !== total;
@@ -108,7 +111,7 @@ export function IssuesListPage({
         }
       />
 
-      <FlashMessage flash={flash} />
+      <FlashMessage flash={flash} error={error} />
 
       <form className="filters" method="get" action="/issues">
         <label className="searchbox">
@@ -204,21 +207,26 @@ export function IssuesListPage({
                           編集
                         </a>
                         {issue.status === PublishStatus.Published ? (
-                          <form method="post" action={`/issues/${issue.id}/publish`}>
+                          // 公開中: 編集後の再配信と、下書きへの取り下げを一覧から直接行える。
+                          <>
+                            <form method="post" action={`/issues/${issue.id}/publish`}>
+                              <button className="btn btn--sm" type="submit">
+                                再配信
+                              </button>
+                            </form>
+                            <form method="post" action={`/issues/${issue.id}/unpublish`}>
+                              <button className="btn btn--sm btn--danger" type="submit">
+                                下書きに戻す
+                              </button>
+                            </form>
+                          </>
+                        ) : (
+                          // 下書き: メタタブを経由せず、一発で公開（状態遷移＋D1 反映）できる。
+                          <form method="post" action={`/issues/${issue.id}/go-live`}>
                             <button className="btn btn--sm btn--primary" type="submit">
-                              配信
+                              公開する
                             </button>
                           </form>
-                        ) : (
-                          // 未公開のまま押しても publish は必ず拒否される（公開状態の遷移はメタで行う）。
-                          // 押せないボタンで理由を伝えるのではなく、次の操作（メタタブ）へ直接誘導する。
-                          <a
-                            className="btn btn--sm"
-                            href={`/issues/${issue.id}/edit?tab=meta`}
-                            title="配信するには「メタ」タブで公開状態を「公開」にして保存する。"
-                          >
-                            公開設定
-                          </a>
                         )}
                       </div>
                     </td>

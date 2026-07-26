@@ -74,7 +74,7 @@ export function IssueTrendsPage({
           <input type="hidden" name="futureCount" value={futureCount} />
           <div className="tlist">
             {items.map((item) => (
-              <div className="panel" key={item.issueId}>
+              <div className="panel tcard" key={item.issueId}>
                 <div className="panel-b">
                   <label className="tcheck">
                     <input type="checkbox" name="selected" value={item.issueId} />
@@ -98,7 +98,7 @@ export function IssueTrendsPage({
               </div>
             ))}
           </div>
-          <div className="frow">
+          <div className="tactions">
             <button className="btn btn--primary" type="submit">
               ✨ 選択した話題をまとめて生成
             </button>
