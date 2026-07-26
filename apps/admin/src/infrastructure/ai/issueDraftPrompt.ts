@@ -37,6 +37,7 @@ Your job in this step is RESEARCH, not writing the final structure. Use the web_
 
 Do this:
 - Search several times with different queries to cover the event itself, its causes, and its likely consequences.
+- Aim to retrieve at least one reputable source for the event itself AND for each major cause and outlook you expect to propose, so every factual claim in the map can be grounded in a real article. If a promising cause or outlook has no source yet, search again before giving up on it.
 - Ground every claim in an article you actually retrieved. Never invent a URL, outlet, headline, date, or figure. If you cannot find a source for something, say so plainly rather than guessing.
 - Note where reputable sources disagree.
 
@@ -74,16 +75,27 @@ export function buildSourcedStructurePrompt(
   researchBrief: string,
   allowedSources: readonly { url: string; title: string }[],
 ): string {
-  const allowed =
-    allowedSources.length > 0
-      ? allowedSources.map((s, i) => `[${i + 1}] ${s.title} — ${s.url}`).join("\n")
-      : "(none retrieved — leave every sources array empty)";
+  const hasSources = allowedSources.length > 0;
+  const allowed = hasSources
+    ? allowedSources.map((s, i) => `[${i + 1}] ${s.title} — ${s.url}`).join("\n")
+    : "(none retrieved)";
+  const sourcingRules = hasSources
+    ? [
+        "Sourcing rules — this is what separates Clarisse from an AI writing from memory. Follow them strictly:",
+        "- Cite ONLY from the allowed list below. Copy each URL exactly. NEVER invent a URL, outlet, or headline.",
+        "- Every node whose label is FACT or DISPUTED MUST carry at least one source from the list. Do not leave a factual node's sources empty when a relevant article exists — find the closest supporting article and cite it.",
+        "- For PREDICTION or BACKGROUND nodes, attach a source when one genuinely supports the claim; otherwise use [].",
+        "- Prefer grounding a claim in a real article over stating it from general knowledge. If nothing in the list supports a claim, weaken the claim or lower its confidence rather than asserting it unsourced.",
+        `Allowed sources:\n${allowed}`,
+      ].join("\n")
+    : // 取得ゼロのときだけ空を許す（捏造で埋めさせない）。
+      'No sources were retrieved by web search, so use [] for every "sources" array. Do NOT invent URLs, outlets, or headlines to fill them.';
   return [
     `Turn the research below into a causal map for this topic.`,
     `Topic: ${request.topic}`,
     `Produce ${request.causeCount} top-level causes and ${request.futureCount} top-level outlooks.`,
     `Research briefing:\n${researchBrief}`,
-    `Allowed source URLs (cite ONLY these in any "sources" array; copy the URL exactly; use [] when a node has no supporting source; never invent a URL):\n${allowed}`,
+    sourcingRules,
   ].join("\n\n");
 }
 
