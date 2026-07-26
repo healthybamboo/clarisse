@@ -9,6 +9,7 @@ import { t } from "@clarisse/i18n";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { CausalTab } from "./issueEditor/CausalTab.tsx";
+import type { EditorGraph } from "./issueEditor/editorGraph.viewModel.ts";
 import { MetaTab } from "./issueEditor/MetaTab.tsx";
 import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
@@ -19,6 +20,7 @@ export type IssueEditorTab = "meta" | "causal";
 /**
  * Issue エディタに渡す表示情報。
  * @property issue - 編集対象の {@link Issue}。
+ * @property graph - 焦点まわりのグラフ（{@link EditorGraph}。ノード木・エッジの描画元）。
  * @property categories - カテゴリ選択肢。
  * @property tab - 開いているタブ。
  * @property selectedNodeId - 因果マップタブで選択中のノード ID。
@@ -33,6 +35,7 @@ export type IssueEditorTab = "meta" | "causal";
  */
 export interface IssueEditorPageProps {
   issue: Issue;
+  graph: EditorGraph;
   categories: readonly Category[];
   tab: IssueEditorTab;
   selectedNodeId?: string;
@@ -57,6 +60,7 @@ export interface IssueEditorPageProps {
  */
 export function IssueEditorPage({
   issue,
+  graph,
   categories,
   tab,
   selectedNodeId,
@@ -69,8 +73,8 @@ export function IssueEditorPage({
   flash,
   error,
 }: IssueEditorPageProps) {
-  const causes = issue.causalMap.nodes.filter((n) => n.position === NodePosition.Cause).length;
-  const futures = issue.causalMap.nodes.filter((n) => n.position === NodePosition.Future).length;
+  const causes = graph.nodes.filter((n) => n.position === NodePosition.Cause).length;
+  const futures = graph.nodes.filter((n) => n.position === NodePosition.Future).length;
   const category = categories.find((c) => c.id === issue.categoryId);
 
   return (
@@ -84,7 +88,7 @@ export function IssueEditorPage({
             <span>{category ? t(category.name, "ja") : "カテゴリ未設定"}</span>
             <span>·</span>
             <span>
-              原因{causes}件 · 未来{futures}件 · エッジ{issue.causalMap.edges.length}本
+              原因{causes}件 · 未来{futures}件 · エッジ{graph.edges.length}本
             </span>
           </span>
         }
@@ -118,7 +122,7 @@ export function IssueEditorPage({
         >
           因果マップ
           <span className="count">
-            {issue.causalMap.nodes.length} ノード・{issue.causalMap.edges.length} エッジ
+            {graph.nodes.length} ノード・{graph.edges.length} エッジ
           </span>
         </a>
         <span className={styles.tabSoon}>
@@ -130,10 +134,16 @@ export function IssueEditorPage({
       </div>
 
       {tab === "meta" ? (
-        <MetaTab issue={issue} categories={categories} canUploadImage={canUploadImage} />
+        <MetaTab
+          issue={issue}
+          graph={graph}
+          categories={categories}
+          canUploadImage={canUploadImage}
+        />
       ) : (
         <CausalTab
           issue={issue}
+          graph={graph}
           selectedNodeId={selectedNodeId}
           newNodeIds={newNodeIds}
           newEdgeId={newEdgeId}

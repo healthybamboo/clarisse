@@ -10,6 +10,7 @@ import type { ExpandEvent } from "../../../application/usecases/issue/expandEven
 import type { GenerateIssueDraft } from "../../../application/usecases/issue/generateIssueDraft.ts";
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
 import type { LinkExistingEvent } from "../../../application/usecases/issue/linkExistingEvent.ts";
+import type { IssueCommandMapper } from "../../../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import type { PublishIssues } from "../../../application/usecases/issue/publishIssues.ts";
 import type { RepublishIssues } from "../../../application/usecases/issue/republishIssues.ts";
 import type { SaveCausalEdge } from "../../../application/usecases/issue/saveCausalEdge.ts";
@@ -42,6 +43,7 @@ import { renderPage } from "../views/render.tsx";
  * Issue オーサリングのルート束が要求するユースケース。
  * @property searchIssues 一覧取得（絞り込み付き）。
  * @property getIssue 単体取得（編集プリフィル）。
+ * @property commandMapper Issue → コマンド（エディタ描画用のグラフ view-model を作る）。
  * @property getCategories カテゴリ選択肢の取得。
  * @property createIssueDraft メタだけの下書き作成。
  * @property updateIssueMeta メタ更新。
@@ -62,6 +64,7 @@ import { renderPage } from "../views/render.tsx";
 export interface IssueRouteDeps {
   searchIssues: SearchIssues;
   getIssue: GetIssue;
+  commandMapper: IssueCommandMapper;
   getCategories: GetCategories;
   createIssueDraft: CreateIssueDraft;
   updateIssueMeta: UpdateIssueMeta;
@@ -155,11 +158,13 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       deps.getCategories.execute(),
       deps.ai.getAiSettings.execute(),
     ]);
+    // エディタ描画用のグラフ view-model（domain CausalMap を経由せずビューへ渡す）。
+    const graph = deps.commandMapper.map(issue).causalMap;
     // 「既存事象を検索してリンク」は linkQuery があるときだけ検索する（既にこの地図にある事象は除く）。
     const linkResults =
       query.linkQuery !== undefined
         ? (await deps.searchEvents.execute(query.linkQuery)).filter(
-            (event) => !issue.causalMap.nodes.some((node) => node.id === event.id),
+            (event) => !graph.nodes.some((node) => node.id === event.id),
           )
         : undefined;
     const html = renderPage(
@@ -174,6 +179,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       },
       <IssueEditorPage
         issue={issue}
+        graph={deps.commandMapper.map(issue).causalMap}
         categories={categories}
         tab={toTab(query.tab)}
         selectedNodeId={query.node}

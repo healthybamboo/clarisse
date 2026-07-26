@@ -83,6 +83,7 @@ const app: Hono = createServer({
   issues: {
     searchIssues: c.resolve(SearchIssues),
     getIssue: c.resolve(GetIssue),
+    commandMapper: c.resolve(TOKENS.ISSUE_COMMAND_MAPPER),
     getCategories: c.resolve(GetCategories),
     createIssueDraft: c.resolve(CreateIssueDraft),
     updateIssueMeta: c.resolve(UpdateIssueMeta),

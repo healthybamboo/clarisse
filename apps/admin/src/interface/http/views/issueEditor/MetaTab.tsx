@@ -2,6 +2,7 @@ import { type Category, type Issue, NodePosition } from "@clarisse/domain";
 import { type I18nText, t } from "@clarisse/i18n";
 import { PUBLISH_STATUS_OPTIONS } from "../domainLabels.ts";
 import styles from "../ui.module.css";
+import type { EditorGraph } from "./editorGraph.viewModel.ts";
 
 /**
  * 「メタ」タブ。Issue 本体（因果マップ以外）を構造化フォームで編集する。
@@ -15,10 +16,12 @@ import styles from "../ui.module.css";
  */
 export function MetaTab({
   issue,
+  graph,
   categories,
   canUploadImage,
 }: {
   issue: Issue;
+  graph: EditorGraph;
   categories: readonly Category[];
   canUploadImage: boolean;
 }) {
@@ -139,7 +142,7 @@ export function MetaTab({
                 <input
                   className="input"
                   id="focalNode"
-                  defaultValue={t(focalTitle(issue), "ja")}
+                  defaultValue={t(focalTitle(graph, issue), "ja")}
                   disabled
                 />
                 <div className="hint">
@@ -227,10 +230,11 @@ function HeroImageSection({ issue, canUploadImage }: { issue: Issue; canUploadIm
 
 /**
  * 焦点ノードの見出しを取り出す（表示専用）。
- * @param issue - 対象の {@link Issue}。
+ * @param graph - 編集中のグラフ（{@link EditorGraph}）。
+ * @param issue - 対象の {@link Issue}（フォールバック用）。
  * @returns 焦点ノードの見出し（{@link I18nText}）。見つからなければ Issue の見出し。
  */
-function focalTitle(issue: Issue): I18nText {
-  const focal = issue.causalMap.nodes.find((node) => node.position === NodePosition.Focal);
+function focalTitle(graph: EditorGraph, issue: Issue): I18nText {
+  const focal = graph.nodes.find((node) => node.position === NodePosition.Focal);
   return focal?.title ?? issue.title;
 }

@@ -14,12 +14,15 @@ import {
 } from "@clarisse/domain";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { IssueCommandMapper } from "../../../../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import { DashboardPage } from "../DashboardPage.tsx";
 import { IssueCreatePage } from "../IssueCreatePage.tsx";
 import { IssueEditorPage } from "../IssueEditorPage.tsx";
 import { IssuesListPage } from "../IssuesListPage.tsx";
 
 const NEW_NODE_IDS = { cause: "new-cause", future: "new-future" };
+/** エディタ描画用のグラフ view-model（sample() の因果マップから組み立てる）。 */
+const SAMPLE_GRAPH = new IssueCommandMapper().map(sample()).causalMap;
 const NO_FILTER = { q: "", categoryId: "", status: "" };
 
 function category(): Category {
@@ -144,6 +147,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[category()]}
         tab="meta"
         newNodeIds={NEW_NODE_IDS}
@@ -163,6 +167,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[category()]}
         tab="meta"
         newNodeIds={NEW_NODE_IDS}
@@ -181,6 +186,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[category()]}
         tab="meta"
         newNodeIds={NEW_NODE_IDS}
@@ -197,6 +203,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[]}
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
@@ -217,6 +224,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[]}
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
@@ -236,6 +244,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[]}
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
@@ -252,6 +261,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[]}
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
@@ -279,6 +289,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[]}
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
@@ -302,6 +313,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[]}
         tab="causal"
         newNodeIds={NEW_NODE_IDS}
@@ -319,6 +331,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[]}
         tab="causal"
         selectedNodeId="cause1"
@@ -338,6 +351,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[]}
         tab="causal"
         selectedNodeId="cause1"
@@ -364,6 +378,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[]}
         tab="causal"
         selectedNodeId="focal"
@@ -380,6 +395,7 @@ describe("IssueEditorPage", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
+        graph={SAMPLE_GRAPH}
         categories={[]}
         tab="meta"
         newNodeIds={NEW_NODE_IDS}
