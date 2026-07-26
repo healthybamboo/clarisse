@@ -24,6 +24,32 @@ import { OpinionMapValidationError } from "./opinionMapValidationError.ts";
 const DEFAULT_ANTHROPIC_MODEL = "claude-opus-4-8";
 
 /**
+ * 意見マップ生成での立場の採否内訳（なぜ立場が空/少ないかを画面で説明するための診断）。
+ * @property proposed - AI が提案した立場の総数。
+ * @property matched - 実際に採用した立場数（登録媒体に一致・URL あり・重複なし）。
+ * @property unmatchedOutlets - 登録媒体に一致しなかった AI の媒体名（媒体マスタ未登録の疑い）。
+ * @property droppedNoUrl - 出典 URL が空で捨てた数。
+ * @property droppedDuplicate - 同一媒体の重複で捨てた数。
+ */
+export interface OpinionGenerationDiagnostics {
+  proposed: number;
+  matched: number;
+  unmatchedOutlets: string[];
+  droppedNoUrl: number;
+  droppedDuplicate: number;
+}
+
+/**
+ * 意見マップ生成の結果。
+ * @property opinionMap - 作成した意見マップ（下書き）。立場は 0 件でもよい（無理に埋めない）。
+ * @property diagnostics - 立場の採否内訳（{@link OpinionGenerationDiagnostics}）。
+ */
+export interface OpinionMapGenerationResult {
+  opinionMap: OpinionMap;
+  diagnostics: OpinionGenerationDiagnostics;
+}
+
+/**
  * AI が生成した意見マップの下書きを保存するユースケース。
  *
  * 意見マップ生成は「各媒体が論点をどう報じているか」の web リサーチが要るため Anthropic 専用
@@ -47,11 +73,11 @@ export class GenerateOpinionMapDraft {
   /**
    * 論点から意見マップの下書きを生成して保存し、作成した意見マップを返す。
    * @param command - interface 層で検証済みの生成条件（{@link OpinionMapGenerationCommand}）。
-   * @returns 作成した {@link OpinionMap}（下書き）。
+   * @returns 作成した意見マップ（下書き）と、立場の採否内訳（{@link OpinionMapGenerationResult}）。
    * @throws {Error} Anthropic のキーが無い・トピックが存在しない・生成に失敗した場合。
    * @throws {OpinionMapValidationError} 生成物がドメイン不変条件を満たさない場合。
    */
-  async execute(command: OpinionMapGenerationCommand): Promise<OpinionMap> {
+  async execute(command: OpinionMapGenerationCommand): Promise<OpinionMapGenerationResult> {
     const generator = await this.registry.find();
     if (!generator) {
       throw new Error(
@@ -83,12 +109,27 @@ export class GenerateOpinionMapDraft {
       outlets: outlets.map((o) => ({ id: o.id, name: t(o.name, "ja") })),
     });
 
+    // 立場は「登録済み媒体に一致・URL あり・媒体重複なし」だけ採用する。捨てた理由は診断に集める
+    // （なぜ立場が空/少ないかを画面で説明できるように）。捏造はしない＝無理に埋めない。
     const stances: Stance[] = [];
     const usedOutlets = new Set<string>();
+    const unmatchedOutlets: string[] = [];
+    let droppedNoUrl = 0;
+    let droppedDuplicate = 0;
     for (const gen of draft.stances) {
       const outlet = byName.get(gen.outletName.trim().toLowerCase());
-      // 登録済み媒体に一致しない・URL 空・同一媒体の重複は捨てる（媒体一意性と閉包を守る）。
-      if (!outlet || usedOutlets.has(outlet.id) || gen.sourceUrl.trim().length === 0) continue;
+      if (!outlet) {
+        unmatchedOutlets.push(gen.outletName.trim());
+        continue;
+      }
+      if (gen.sourceUrl.trim().length === 0) {
+        droppedNoUrl += 1;
+        continue;
+      }
+      if (usedOutlets.has(outlet.id)) {
+        droppedDuplicate += 1;
+        continue;
+      }
       usedOutlets.add(outlet.id);
       const positionValue = PositionValue.of(gen.positionValue);
       stances.push(
@@ -116,7 +157,16 @@ export class GenerateOpinionMapDraft {
       throw new OpinionMapValidationError(opinionMap);
     }
     await this.repository.save(opinionMap);
-    return opinionMap;
+    return {
+      opinionMap,
+      diagnostics: {
+        proposed: draft.stances.length,
+        matched: stances.length,
+        unmatchedOutlets,
+        droppedNoUrl,
+        droppedDuplicate,
+      },
+    };
   }
 
   /**

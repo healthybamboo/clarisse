@@ -110,11 +110,19 @@ export function OpinionTab({
                       <span>立場 {map.stances.length} 件</span>
                     </div>
                   </div>
-                  <form method="post" action={`/issues/${issue.id}/opinion-maps/${map.id}/publish`}>
-                    <button className="btn btn--sm btn--primary" type="submit">
-                      {map.status === PublishStatus.Published ? "再配信" : "配信"}
-                    </button>
-                  </form>
+                  <div className="omactions">
+                    <a className="btn btn--sm" href={`/issues/${issue.id}/opinion-maps/${map.id}`}>
+                      詳細・編集
+                    </a>
+                    <form
+                      method="post"
+                      action={`/issues/${issue.id}/opinion-maps/${map.id}/publish`}
+                    >
+                      <button className="btn btn--sm btn--primary" type="submit">
+                        {map.status === PublishStatus.Published ? "再配信" : "配信"}
+                      </button>
+                    </form>
+                  </div>
                 </div>
               ))}
             </div>

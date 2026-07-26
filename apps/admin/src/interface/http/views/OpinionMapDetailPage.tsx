@@ -1,0 +1,262 @@
+import {
+  type Issue,
+  type OpinionMap,
+  type Outlet,
+  PublishStatus,
+  type Stance,
+} from "@clarisse/domain";
+import { t } from "@clarisse/i18n";
+import { FlashMessage } from "./components/FlashMessage.tsx";
+import { StatusPill } from "./components/StatusPill.tsx";
+import { PageHead } from "./layout/PageHead.tsx";
+
+/**
+ * 意見マップ詳細/編集ページ。
+ *
+ * 論点（question）・軸の両極（leftPole/rightPole）と、各媒体の立場（位置・一言・出典 URL）を編集する。
+ * 立場は行ごとに削除でき、末尾の空行から新規追加できる（登録済み媒体から選ぶ）。フォームは 1 つで、
+ * 送信すると立場は「編集後の全件」に差し替わる。admin は静的 SSR なのでクライアント JS は使わない。
+ * @param props.issue - 親イシュー（戻り先・配信/生成の宛先）。
+ * @param props.opinionMap - 編集対象の意見マップ。
+ * @param props.outlets - 立場に使える登録済み媒体（Outlet）。
+ * @param props.flash - 直前の成功メッセージ（任意）。
+ * @param props.error - 直前の失敗理由（任意）。
+ * @returns 詳細/編集ページの React 要素。
+ */
+export function OpinionMapDetailPage({
+  issue,
+  opinionMap,
+  outlets,
+  flash,
+  error,
+}: {
+  issue: Issue;
+  opinionMap: OpinionMap;
+  outlets: readonly Outlet[];
+  flash?: string;
+  error?: string;
+}) {
+  // 既存の立場 ＋ 末尾に 1 つの空行（新規追加スロット）。
+  const rows: (Stance | null)[] = [...opinionMap.stances, null];
+
+  return (
+    <>
+      <PageHead
+        title={t(opinionMap.question, "ja") || "意見マップ"}
+        description={
+          <>
+            <a href={`/issues/${issue.id}/edit?tab=opinion`}>← 意見マップ一覧</a> · 立場{" "}
+            {opinionMap.stances.length} 件
+          </>
+        }
+        actions={
+          <>
+            <StatusPill status={opinionMap.status} />
+            <form
+              method="post"
+              action={`/issues/${issue.id}/opinion-maps/${opinionMap.id}/publish`}
+            >
+              <button className="btn btn--sm btn--primary" type="submit">
+                {opinionMap.status === PublishStatus.Published ? "再配信" : "配信"}
+              </button>
+            </form>
+          </>
+        }
+      />
+
+      <FlashMessage flash={flash} error={error} />
+
+      <form
+        method="post"
+        action={`/issues/${issue.id}/opinion-maps/${opinionMap.id}`}
+        className="stack"
+      >
+        <input type="hidden" name="id" value={opinionMap.id} />
+
+        <div className="panel">
+          <div className="panel-h">
+            <h2>論点・軸</h2>
+          </div>
+          <div className="panel-b stack">
+            <div className="field">
+              <label htmlFor="questionEn">論点（問い）</label>
+              <div className="i18n">
+                <input
+                  className="input"
+                  id="questionEn"
+                  name="questionEn"
+                  defaultValue={opinionMap.question.en}
+                  placeholder="How should we view the weak yen?"
+                  aria-label="論点 English"
+                />
+                <input
+                  className="input"
+                  name="questionJa"
+                  defaultValue={opinionMap.question.ja}
+                  placeholder="円安をどう評価すべきか？"
+                  aria-label="論点 日本語"
+                />
+              </div>
+            </div>
+            <div className="frow">
+              <div className="field">
+                <label htmlFor="leftPoleEn">軸・左極（是正側）</label>
+                <div className="i18n">
+                  <input
+                    className="input"
+                    id="leftPoleEn"
+                    name="leftPoleEn"
+                    defaultValue={opinionMap.axis.leftPole.en}
+                    placeholder="Correct it"
+                    aria-label="左極 English"
+                  />
+                  <input
+                    className="input"
+                    name="leftPoleJa"
+                    defaultValue={opinionMap.axis.leftPole.ja}
+                    placeholder="是正すべき"
+                    aria-label="左極 日本語"
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="rightPoleEn">軸・右極（容認側）</label>
+                <div className="i18n">
+                  <input
+                    className="input"
+                    id="rightPoleEn"
+                    name="rightPoleEn"
+                    defaultValue={opinionMap.axis.rightPole.en}
+                    placeholder="Accept it"
+                    aria-label="右極 English"
+                  />
+                  <input
+                    className="input"
+                    name="rightPoleJa"
+                    defaultValue={opinionMap.axis.rightPole.ja}
+                    placeholder="容認する"
+                    aria-label="右極 日本語"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-h">
+            <h2>各メディアの立場</h2>
+            <span className="r">位置 -1.0（是正）〜 +1.0（容認）</span>
+          </div>
+          <div className="panel-b stack">
+            {outlets.length === 0 ? (
+              <div className="hint">
+                立場を足すには媒体マスタが要ります。<a href="/outlets">媒体</a>を登録してください。
+              </div>
+            ) : null}
+            {rows.map((stance, index) => (
+              <StanceRow
+                key={stance ? stance.id : "new-stance"}
+                index={index}
+                stance={stance}
+                outlets={outlets}
+              />
+            ))}
+            <div className="hint">
+              末尾の空の行で媒体を選ぶと立場を追加できる。行の「削除」で外す。保存すると立場は編集後の全件で置き換わる。
+            </div>
+          </div>
+        </div>
+
+        <div className="frow">
+          <button className="btn btn--primary" type="submit">
+            意見マップを保存
+          </button>
+          <a className="btn btn--ghost" href={`/issues/${issue.id}/edit?tab=opinion`}>
+            一覧へ戻る
+          </a>
+        </div>
+      </form>
+    </>
+  );
+}
+
+/**
+ * 立場 1 行の編集フィールド（媒体・位置・一言・出典・削除）。
+ * @param props.index - フォームのフィールド添字。
+ * @param props.stance - 既存の立場。新規追加スロットなら `null`。
+ * @param props.outlets - 媒体の選択肢。
+ * @returns 立場 1 行の React 要素。
+ */
+function StanceRow({
+  index,
+  stance,
+  outlets,
+}: {
+  index: number;
+  stance: Stance | null;
+  outlets: readonly Outlet[];
+}) {
+  const position = stance ? stance.positionValue.value : 0;
+  return (
+    <fieldset className="omedit">
+      <input type="hidden" name={`stance${index}Id`} value={stance ? stance.id : ""} />
+      <div className="omedit-top">
+        <select
+          className="select"
+          name={`stance${index}OutletId`}
+          defaultValue={stance ? stance.outletId : ""}
+          aria-label="媒体"
+        >
+          <option value="">（媒体を選択…この行は追加スロット）</option>
+          {outlets.map((outlet) => (
+            <option key={outlet.id} value={outlet.id}>
+              {t(outlet.name, "ja")}
+            </option>
+          ))}
+        </select>
+        {stance ? (
+          <label className="omedit-del">
+            <input type="checkbox" name={`stance${index}Delete`} value="on" />
+            削除
+          </label>
+        ) : null}
+      </div>
+      <div className="range">
+        <input
+          type="range"
+          name={`stance${index}Position`}
+          min={-1}
+          max={1}
+          step={0.05}
+          defaultValue={position}
+          aria-label="位置"
+        />
+        <span className="val">{position.toFixed(2)}</span>
+      </div>
+      <div className="i18n">
+        <input
+          className="input"
+          name={`stance${index}OneLineEn`}
+          defaultValue={stance ? stance.oneLine.en : ""}
+          placeholder="One-line stance (English)"
+          aria-label="一言 English"
+        />
+        <input
+          className="input"
+          name={`stance${index}OneLineJa`}
+          defaultValue={stance ? stance.oneLine.ja : ""}
+          placeholder="一言（日本語）"
+          aria-label="一言 日本語"
+        />
+      </div>
+      <input
+        className="input"
+        name={`stance${index}SourceUrl`}
+        defaultValue={stance ? stance.sourceUrl : ""}
+        placeholder="https://… 出典記事の URL"
+        aria-label="出典 URL"
+      />
+    </fieldset>
+  );
+}
