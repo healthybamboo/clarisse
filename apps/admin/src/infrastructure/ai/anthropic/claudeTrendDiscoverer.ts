@@ -3,7 +3,7 @@
 //
 // 2 段構え: Phase A（調査）で web_search により実在の話題を集めて文章にし、Phase B（構造化）で
 // structured outputs により候補リスト JSON にする。トレンドはライブ情報なので web_search が要る。
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import type {
   TrendCandidate,
   TrendDiscoverer,
@@ -16,6 +16,7 @@ import {
   TREND_RESEARCH_SYSTEM_PROMPT,
   TREND_STRUCTURE_SYSTEM_PROMPT,
 } from "../trendPrompt.ts";
+import { createAnthropicClient } from "./anthropicClient.ts";
 
 /** 調査フェーズの出力上限（文章の brief なので控えめ）。 */
 const RESEARCH_MAX_TOKENS = 4000;
@@ -39,7 +40,7 @@ export class ClaudeTrendDiscoverer implements TrendDiscoverer {
    * @param apiKey - Anthropic API キー。
    */
   constructor(apiKey: string) {
-    this.client = new Anthropic({ apiKey });
+    this.client = createAnthropicClient(apiKey);
   }
 
   /**
