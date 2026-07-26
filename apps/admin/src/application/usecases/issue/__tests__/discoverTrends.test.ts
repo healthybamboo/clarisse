@@ -25,10 +25,12 @@ class FakeDiscoverer implements TrendDiscoverer {
   }
 }
 
-/** find() が discoverer を返すか null かを切り替えられる fake registry。 */
+/** find(provider) が discoverer を返すか null かを切り替えられる fake registry。 */
 class FakeRegistry implements TrendDiscovererRegistry {
+  askedProviders: AiProvider[] = [];
   constructor(private readonly discoverer: TrendDiscoverer | null) {}
-  async find(): Promise<TrendDiscoverer | null> {
+  async find(provider: AiProvider): Promise<TrendDiscoverer | null> {
+    this.askedProviders.push(provider);
     return this.discoverer;
   }
 }
@@ -89,7 +91,14 @@ describe("DiscoverTrends", () => {
     expect(trends).toEqual(candidates);
   });
 
-  it("異常系: Web 検索対応のキーが無ければ拒否する", async () => {
-    await expect(build(new FakeRegistry(null)).execute()).rejects.toThrow(/Anthropic/);
+  it("正常系: 設定の実効プロバイダで発見器を引く", async () => {
+    const registry = new FakeRegistry(new FakeDiscoverer([]));
+    await build(registry).execute();
+    // FakeGeneratorRegistry が Anthropic 利用可を返すので、実効プロバイダは Anthropic。
+    expect(registry.askedProviders).toEqual([AiProvider.Anthropic]);
+  });
+
+  it("異常系: そのプロバイダが Web 検索に未対応なら拒否する", async () => {
+    await expect(build(new FakeRegistry(null)).execute()).rejects.toThrow(/未対応/);
   });
 });
