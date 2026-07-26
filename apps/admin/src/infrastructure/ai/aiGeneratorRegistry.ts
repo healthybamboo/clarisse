@@ -10,6 +10,7 @@ import { GeminiIssueDraftGenerator } from "./gemini/geminiIssueDraftGenerator.ts
 import type { GeneratedIssueDraftMapper } from "./mapper/generatedIssueDraft.mapper.ts";
 import type { OpenAiJsonSchemaMapper } from "./mapper/openAiJsonSchema.mapper.ts";
 import { OpenAiIssueDraftGenerator } from "./openai/openAiIssueDraftGenerator.ts";
+import { createWebResearcher } from "./research/webResearcherFactory.ts";
 
 /** キーが変わっていなければ生成器（＝API クライアント）を使い回すためのキャッシュ 1 件。 */
 interface CachedGenerator {
@@ -77,7 +78,7 @@ export class AiGeneratorRegistry implements IssueDraftGeneratorRegistry {
   private build(provider: AiProvider, apiKey: string): IssueDraftGenerator {
     switch (provider) {
       case AiProvider.Anthropic:
-        return new ClaudeIssueDraftGenerator(apiKey, this.draftMapper);
+        return new ClaudeIssueDraftGenerator(apiKey, this.draftMapper, createWebResearcher(apiKey));
       case AiProvider.OpenAI:
         return new OpenAiIssueDraftGenerator(apiKey, this.draftMapper, this.schemaMapper);
       case AiProvider.Gemini:
