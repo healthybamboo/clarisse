@@ -27,7 +27,11 @@ export interface ConsolePage {
  * admin コンソールの HTML シェル（サイドバー＋トップバー＋本文）。
  *
  * 共有テーマ・共通コンポーネント・コンソール CSS をまとめて `<style>` にインラインする
- * （admin は静的 SSR でクライアント JS を出さないため、外部 CSS を取りに行かせない）。
+ * （admin は静的 SSR・ハイドレーションしないため、外部 CSS を取りに行かせない）。
+ *
+ * 例外として、生成/配信など時間のかかる POST・遷移の「実行中」を伝えるオーバーレイだけは、
+ * 最小の vanilla スクリプト（progressive enhancement。JS 無効でも従来通り動く）で出す。
+ * フレームワークのハイドレーションはしない方針は維持する。
  * @param props.page - 外枠情報（{@link ConsolePage}）。
  * @param props.children - `.page` 内に差し込む本文。
  * @returns ドキュメント全体の React 要素。
@@ -65,7 +69,61 @@ export function ConsoleShell({ page, children }: { page: ConsolePage; children: 
             <div className={`page ${styles.pageBody}`}>{children}</div>
           </main>
         </div>
+
+        {/* 生成/配信などの長い処理の「実行中」を伝える全画面オーバーレイ（既定は非表示）。 */}
+        <div className="genbusy" id="genbusy" aria-hidden="true" aria-live="polite">
+          <div className="genbusy-card">
+            <div className="genbusy-spinner" aria-hidden="true" />
+            <div className="genbusy-label" id="genbusy-label">
+              処理しています…
+            </div>
+            <div className="genbusy-sub">
+              AI の処理は数十秒かかることがあります。このタブは閉じずにお待ちください。
+            </div>
+          </div>
+        </div>
+
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: 自前の最小スクリプトを inline する用途
+          dangerouslySetInnerHTML={{ __html: BUSY_OVERLAY_SCRIPT }}
+        />
       </body>
     </html>
   );
 }
+
+/**
+ * 「実行中」オーバーレイを出す最小の vanilla スクリプト（progressive enhancement）。
+ *
+ * フォーム送信・リンク遷移の宛先 URL を見て、時間のかかる生成/配信のときだけオーバーレイを出す。
+ * ビュー側に手を入れずに済むよう、`action`/`href` のパターンで判定する。JS 無効でも従来通り動く
+ * （オーバーレイが出ないだけ）。bfcache の戻りでは `pageshow` で必ず隠す。
+ */
+const BUSY_OVERLAY_SCRIPT = `(function(){
+  var o=document.getElementById('genbusy');if(!o)return;
+  var l=document.getElementById('genbusy-label');
+  var F=[
+    [/\\/issues\\/generate$/,'下書きを生成しています…'],
+    [/\\/issues\\/generate-batch$/,'選択した話題をまとめて生成しています…'],
+    [/\\/opinion-maps\\/generate$/,'意見マップを生成しています…'],
+    [/\\/issues\\/[^/]+\\/expand$/,'AI が原因・未来を広げています…'],
+    [/\\/issues\\/[^/]+\\/go-live$/,'公開して配信しています…'],
+    [/\\/issues\\/[^/]+\\/unpublish$/,'配信から取り下げています…'],
+    [/\\/issues\\/[^/]+\\/publish$/,'配信キャッシュへ反映しています…'],
+    [/\\/issues\\/publish-all$/,'全件を再配信しています…'],
+    [/\\/opinion-maps\\/[^/]+\\/publish$/,'意見マップを配信しています…']
+  ];
+  function show(t){if(l)l.textContent=t;o.classList.add('genbusy--on');o.setAttribute('aria-hidden','false');}
+  function hide(){o.classList.remove('genbusy--on');o.setAttribute('aria-hidden','true');}
+  document.addEventListener('submit',function(e){
+    var f=e.target;if(!f||!f.getAttribute)return;
+    var a=f.getAttribute('action')||location.pathname;
+    for(var i=0;i<F.length;i++){if(F[i][0].test(a)){show(F[i][1]);return;}}
+  },true);
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;
+    var h=a.getAttribute('href')||'';
+    if(/\\/issues\\/trends(\\?|$)/.test(h))show('いまのトレンドを取得しています…');
+  });
+  window.addEventListener('pageshow',hide);
+})();`;
