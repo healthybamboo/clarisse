@@ -18,12 +18,13 @@ export interface TrendItem {
 /**
  * 「トレンドから作る」候補一覧ページ。
  *
- * AI が Web 検索で拾った今の話題を並べ、編集者が 1 つ選んで生成に送る（主題は手入力しない）。
- * 各カードは通常の生成（`/issues/generate`）へ topic/context を渡す薄いフォーム。生成物は下書き。
+ * AI が Web 検索で拾った今の話題を並べ、編集者が**複数チェック**して一括生成に送る（主題は手入力しない）。
+ * 全候補を 1 つのフォームに収め、チェックした候補ぶんだけ `/issues/generate-batch` が直列で下書きにする。
  * @param props.items - トレンド候補（{@link TrendItem}）。
  * @param props.categories - カテゴリ選択肢。
  * @param props.causeCount - 生成する原因の既定数。
  * @param props.futureCount - 生成する未来の既定数。
+ * @param props.flash - 直前の操作結果メッセージ（任意）。
  * @param props.error - 直前の失敗理由（任意）。
  * @returns トレンド一覧ページの React 要素。
  */
@@ -32,19 +33,21 @@ export function IssueTrendsPage({
   categories,
   causeCount,
   futureCount,
+  flash,
   error,
 }: {
   items: readonly TrendItem[];
   categories: readonly Category[];
   causeCount: number;
   futureCount: number;
+  flash?: string;
   error?: string;
 }) {
   return (
     <>
       <PageHead
         title="トレンドから作る"
-        description="AI が Web 検索でいまの話題を拾ってきます。主題は入力せず、候補から 1 つ選ぶと因果マップ込みの下書きを生成します。"
+        description="AI が Web 検索でいまの話題を拾ってきます。生成したい話題にチェックを入れ、下の「まとめて生成」で複数の下書きを一度に作れます（直列処理）。"
         actions={
           <>
             <a className="btn btn--ghost" href="/issues/trends">
@@ -57,7 +60,7 @@ export function IssueTrendsPage({
         }
       />
 
-      <FlashMessage error={error} />
+      <FlashMessage flash={flash} error={error} />
 
       {items.length === 0 ? (
         <div className="panel">
@@ -66,33 +69,41 @@ export function IssueTrendsPage({
           </div>
         </div>
       ) : (
-        <div className="tlist">
-          {items.map((item) => (
-            <div className="panel" key={item.issueId}>
-              <div className="panel-b">
-                <h3 className="tt">{item.headline}</h3>
-                <p className="meta">{item.summary}</p>
-                <form method="post" action="/issues/generate" className="frow">
-                  <input type="hidden" name="id" value={item.issueId} />
-                  <input type="hidden" name="topic" value={item.headline} />
-                  <input type="hidden" name="context" value={item.summary} />
-                  <input type="hidden" name="causeCount" value={causeCount} />
-                  <input type="hidden" name="futureCount" value={futureCount} />
-                  <select className="selectmini" name="categoryId" aria-label="カテゴリ">
+        <form method="post" action="/issues/generate-batch">
+          <input type="hidden" name="causeCount" value={causeCount} />
+          <input type="hidden" name="futureCount" value={futureCount} />
+          <div className="tlist">
+            {items.map((item) => (
+              <div className="panel" key={item.issueId}>
+                <div className="panel-b">
+                  <label className="tcheck">
+                    <input type="checkbox" name="selected" value={item.issueId} />
+                    <span className="tt">{item.headline}</span>
+                  </label>
+                  <p className="meta">{item.summary}</p>
+                  <input type="hidden" name={`topic_${item.issueId}`} value={item.headline} />
+                  <input type="hidden" name={`context_${item.issueId}`} value={item.summary} />
+                  <select
+                    className="selectmini"
+                    name={`categoryId_${item.issueId}`}
+                    aria-label="カテゴリ"
+                  >
                     {categories.map((category) => (
                       <option key={category.id} value={category.id}>
                         {t(category.name, "ja")}
                       </option>
                     ))}
                   </select>
-                  <button className="btn btn--primary btn--sm" type="submit">
-                    ✨ この話題で生成
-                  </button>
-                </form>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+          <div className="frow">
+            <button className="btn btn--primary" type="submit">
+              ✨ 選択した話題をまとめて生成
+            </button>
+          </div>
+        </form>
       )}
     </>
   );
