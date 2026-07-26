@@ -45,3 +45,28 @@ export function buildTrendStructurePrompt(request: TrendDiscoveryRequest, brief:
     `Briefing:\n${brief}`,
   ].join("\n\n");
 }
+
+/**
+ * トレンド発見（Web 検索＋構造化を 1 回で行うプロバイダ向け）のシステムプロンプト。
+ *
+ * OpenAI の Responses API は web_search ツールと structured outputs を同時に使えるので、調査と整形を
+ * 分けず 1 回で行う。実在の話題だけを返す（捏造しない）。
+ */
+export const TREND_DISCOVER_SYSTEM_PROMPT = `You are a news trends scout for Clarisse, a product that explains why events happen and what follows.
+
+Use the web_search tool to find what is genuinely trending in the news right now (search several angles: top world news, business, technology, politics). Then return the most notable topics as the structured list.
+
+Rules:
+- Each item is one distinct topic. No duplicates, no umbrella items bundling several stories.
+- \`headline\`: a concise, specific one-line topic (this becomes the subject a causal map is built around), written in Japanese.
+- \`summary\`: one or two sentences on why it is notable right now, also in Japanese.
+- Ground every item in what you actually found via search. Do not invent topics.`;
+
+/**
+ * トレンド発見（1 回）のユーザーメッセージ。
+ * @param request - 発見の条件。
+ * @returns モデルへ渡す本文。
+ */
+export function buildTrendDiscoverPrompt(request: TrendDiscoveryRequest): string {
+  return `Find the ${request.count} most notable news topics trending right now and return them as the structured list.`;
+}
