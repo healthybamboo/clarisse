@@ -860,6 +860,103 @@ body {
   cursor: pointer;
 }
 
+/* ── トレンド候補（まとめ生成） ─────────────── */
+.tlist {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+/* カード内に余白とリズムを持たせる（選択チェック → 要約 → カテゴリの縦積み）。 */
+.tcard {
+  transition:
+    border-color 0.16s,
+    background 0.16s,
+    box-shadow 0.16s;
+}
+.tcard .panel-b {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tcard:hover {
+  border-color: var(--ember-soft);
+}
+/* 選択中はカード全体をアクセント色で強調する（no-JS。:has で checkbox 状態を反映）。 */
+.tcard:has(input[type="checkbox"]:checked) {
+  border-color: var(--ember);
+  background: var(--ember-tint);
+  box-shadow: var(--sh-1);
+}
+/* チェック行＝ラベル。見出しまで含めて広いクリック領域にする。 */
+.tcheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  cursor: pointer;
+}
+/* 素の checkbox は分かりにくいので、四角＋ハの字チェックの独自 UI にする。 */
+.tcheck input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  border: 2px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  cursor: pointer;
+  position: relative;
+  transition:
+    border-color 0.16s,
+    background 0.16s;
+}
+.tcheck input[type="checkbox"]:hover {
+  border-color: var(--ember-soft);
+}
+.tcheck input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--ember-soft);
+  outline-offset: 2px;
+}
+.tcheck input[type="checkbox"]:checked {
+  border-color: var(--ember);
+  background: var(--ember);
+}
+.tcheck input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+.tcard .tt {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.tcard .meta {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.tcard .selectmini {
+  align-self: flex-start;
+}
+/* まとめ生成の実行バー（右寄せ・上に余白）。 */
+.tactions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
 /* 生成/公開の主体バッジ（自動 or 人手） */
 .by {
   font-family: var(--mono);
