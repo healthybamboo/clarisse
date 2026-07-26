@@ -1,16 +1,11 @@
-import {
-  type CausalNode,
-  EpistemicLabel,
-  type Event,
-  type Issue,
-  NodePosition,
-} from "@clarisse/domain";
+import { EpistemicLabel, type Event, type Issue, NodePosition } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import {
   EPISTEMIC_LABEL_LABELS,
   epistemicTagClass,
   NODE_POSITION_LABELS,
 } from "../domainLabels.ts";
+import type { EditorGraph, EditorNode } from "./editorGraph.viewModel.ts";
 import { NodeInspector } from "./NodeInspector.tsx";
 
 /**
@@ -25,6 +20,7 @@ import { NodeInspector } from "./NodeInspector.tsx";
  */
 export interface CausalTabProps {
   issue: Issue;
+  graph: EditorGraph;
   selectedNodeId?: string;
   newNodeIds: { cause: string; future: string };
   newEdgeId: string;
@@ -39,7 +35,7 @@ export interface CausalTabProps {
  * @param parentId - 親 ID。最上位は `null`。
  * @returns 表示順に並べた子ノード。
  */
-function childrenOf(nodes: readonly CausalNode[], parentId: string | null): CausalNode[] {
+function childrenOf(nodes: readonly EditorNode[], parentId: string | null): EditorNode[] {
   const ids = new Set(nodes.map((n) => n.id));
   return nodes
     .filter((n) =>
@@ -63,7 +59,7 @@ function NodeCard({
   childCount,
 }: {
   issue: Issue;
-  node: CausalNode;
+  node: EditorNode;
   selected: boolean;
   childCount: number;
 }) {
@@ -83,7 +79,7 @@ function NodeCard({
         </div>
         {childCount > 0 ? <div className="meta">子{childCount}件</div> : null}
       </div>
-      <span className="prob">{node.confidence.value}%</span>
+      <span className="prob">{node.confidence}%</span>
     </a>
   );
 }
@@ -103,7 +99,7 @@ function NodeList({
   selectedNodeId,
 }: {
   issue: Issue;
-  nodes: readonly CausalNode[];
+  nodes: readonly EditorNode[];
   parentId: string | null;
   selectedNodeId?: string;
 }) {
@@ -325,6 +321,7 @@ function LinkExistingPanel({
  */
 export function CausalTab({
   issue,
+  graph,
   selectedNodeId,
   newNodeIds,
   newEdgeId,
@@ -332,7 +329,7 @@ export function CausalTab({
   linkQuery,
   linkResults,
 }: CausalTabProps) {
-  const nodes = issue.causalMap.nodes;
+  const nodes = graph.nodes;
   const causes = nodes.filter((n) => n.position === NodePosition.Cause);
   const futures = nodes.filter((n) => n.position === NodePosition.Future);
   const focal = nodes.find((n) => n.position === NodePosition.Focal);
@@ -396,7 +393,7 @@ export function CausalTab({
       </div>
 
       {selected ? (
-        <NodeInspector issue={issue} node={selected} newEdgeId={newEdgeId} />
+        <NodeInspector issue={issue} graph={graph} node={selected} newEdgeId={newEdgeId} />
       ) : (
         <div className="inspector">
           <div className="insp-h">

@@ -1,20 +1,23 @@
-import { type CausalNode, type Issue, NodePosition } from "@clarisse/domain";
+import { type Issue, NodePosition } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import {
   EPISTEMIC_LABEL_OPTIONS,
   epistemicTagClass,
   NODE_POSITION_LABELS,
 } from "../domainLabels.ts";
+import type { EditorGraph, EditorNode } from "./editorGraph.viewModel.ts";
 
 /**
  * ノードインスペクタに渡す表示情報。
- * @property issue - 編集中の {@link Issue}（親候補・エッジ先の選択肢に使う）。
- * @property node - 選択中の {@link CausalNode}。
+ * @property issue - 編集中の {@link Issue}（POST 先の ID に使う）。
+ * @property graph - 編集中のグラフ（{@link EditorGraph}。親候補・エッジ先の選択肢に使う）。
+ * @property node - 選択中のノード（{@link EditorNode}）。
  * @property newEdgeId - 「エッジを追加」で採番するエッジ ID（UUID 文字列）。
  */
 export interface NodeInspectorProps {
   issue: Issue;
-  node: CausalNode;
+  graph: EditorGraph;
+  node: EditorNode;
   newEdgeId: string;
 }
 
@@ -28,23 +31,23 @@ export interface NodeInspectorProps {
  * @param props - 表示情報（{@link NodeInspectorProps}）。
  * @returns インスペクタの React 要素。
  */
-export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
+export function NodeInspector({ issue, graph, node, newEdgeId }: NodeInspectorProps) {
   const isFocal = node.position === NodePosition.Focal;
   // CSS タブのラジオ名はノードごとに一意にする（同一ページに複数フォームがあっても干渉しない）。
   const tabName = `lang-${node.id}`;
   // reader は焦点ノードの子から原因/未来ツリーを組み立てるので、最上位のノードは焦点にぶら下げる。
   // 同じ位置づけの他ノードを親にすると入れ子（子ノード）になる。
-  const parentCandidates = issue.causalMap.nodes.filter(
+  const parentCandidates = graph.nodes.filter(
     (n) =>
       n.id !== node.id &&
       n.parentId !== node.id &&
       (n.position === NodePosition.Focal || n.position === node.position),
   );
-  const outgoing = issue.causalMap.edges.filter((edge) => edge.fromNodeId === node.id);
-  const edgeTargets = issue.causalMap.nodes.filter(
+  const outgoing = graph.edges.filter((edge) => edge.fromNodeId === node.id);
+  const edgeTargets = graph.nodes.filter(
     (n) => n.id !== node.id && !outgoing.some((edge) => edge.toNodeId === n.id),
   );
-  const nodeTitle = new Map(issue.causalMap.nodes.map((n) => [n.id, t(n.title, "ja")]));
+  const nodeTitle = new Map(graph.nodes.map((n) => [n.id, t(n.title, "ja")]));
 
   return (
     <div className="inspector">
@@ -141,9 +144,9 @@ export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
                 min={0}
                 max={100}
                 step={1}
-                defaultValue={node.confidence.value}
+                defaultValue={node.confidence}
               />
-              <span className="val">{node.confidence.value}</span>
+              <span className="val">{node.confidence}</span>
             </div>
             <div className="hint">0–100。保存すると右の数値が更新される。</div>
           </div>
@@ -176,7 +179,7 @@ export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
             <div className="hint">
               URL のある行だけ保存する。媒体・見出し・要点（英語）は必須。AI 生成時は自動で埋まる。
             </div>
-            {[...node.sources, undefined].map((source, index) => (
+            {[...(node.sources ?? []), undefined].map((source, index) => (
               <fieldset
                 key={source ? source.url : "new-source-slot"}
                 style={{
@@ -239,7 +242,7 @@ export function NodeInspector({ issue, node, newEdgeId }: NodeInspectorProps) {
             outgoing.map((edge) => (
               <div className="edgeitem" key={edge.id}>
                 {nodeTitle.get(edge.toNodeId) ?? edge.toNodeId}
-                <span className="w">w {edge.weight.value.toFixed(2)}</span>
+                <span className="w">w {edge.weight.toFixed(2)}</span>
                 <form method="post" action={`/issues/${issue.id}/edges/${edge.id}/delete`}>
                   <input type="hidden" name="fromNodeId" value={node.id} />
                   <button className="btn btn--sm btn--danger" type="submit">
