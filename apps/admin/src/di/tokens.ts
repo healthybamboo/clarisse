@@ -28,6 +28,7 @@ import type { OpinionMapPublisher } from "../application/ports/opinionMapPublish
 import type { OpinionMapRepository } from "../application/ports/opinionMapRepository.ts";
 import type { OutletRepository } from "../application/ports/outletRepository.ts";
 import type { RegionRepository } from "../application/ports/regionRepository.ts";
+import type { TrendDiscovererRegistry } from "../application/ports/trendDiscovererRegistry.ts";
 import type { DeleteAiCredential } from "../application/usecases/aiSettings/deleteAiCredential.ts";
 import type { GetAiSettings } from "../application/usecases/aiSettings/getAiSettings.ts";
 import type { SaveAiCredential } from "../application/usecases/aiSettings/saveAiCredential.ts";
@@ -83,6 +84,10 @@ export const TOKENS = {
   ISSUE_DRAFT_GENERATOR_REGISTRY: Symbol(
     "IssueDraftGeneratorRegistry",
   ) as InjectionToken<IssueDraftGeneratorRegistry>,
+  // トレンド発見器（Web 検索）を束ねる registry。鍵が無い環境でも起動できるよう常に登録する。
+  TREND_DISCOVERER_REGISTRY: Symbol(
+    "TrendDiscovererRegistry",
+  ) as InjectionToken<TrendDiscovererRegistry>,
   AI_CONFIG: Symbol("AiConfig") as InjectionToken<AiConfig>,
   GENERATED_ISSUE_DRAFT_MAPPER: Symbol(
     "GeneratedIssueDraftMapper",
