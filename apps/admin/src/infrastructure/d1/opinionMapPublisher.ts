@@ -3,6 +3,7 @@ import { inject, injectable } from "tsyringe";
 import type { OpinionMapPublisher } from "../../application/ports/opinionMapPublisher.ts";
 import { TOKENS } from "../../di/tokens.ts";
 import type { D1StatementSink } from "./d1StatementSink.ts";
+import type { OgImageFetcher } from "./ogImageFetcher.ts";
 import type { OpinionMapProjector } from "./opinionMapProjector.ts";
 
 /**
@@ -18,15 +19,37 @@ export class D1OpinionMapPublisher implements OpinionMapPublisher {
   constructor(
     @inject(TOKENS.OPINION_MAP_PROJECTOR) private readonly projector: OpinionMapProjector,
     @inject(TOKENS.D1_STATEMENT_SINK) private readonly sink: D1StatementSink,
+    @inject(TOKENS.OG_IMAGE_FETCHER) private readonly ogImages: OgImageFetcher,
   ) {}
 
   /**
    * 意見マップ（と参照媒体）を D1 へ反映する。
+   *
+   * publish 時に各立場の出典記事から og:image を取得し（取れなければ null）、投影行に載せる。
    * @param opinionMap - 公開する {@link OpinionMap}。
    * @param outlets - 立場が参照する公開済み {@link Outlet}（`outletId` で引ける）。
    */
   async publish(opinionMap: OpinionMap, outlets: ReadonlyMap<string, Outlet>): Promise<void> {
-    await this.sink.apply(this.projector.publishStatements(opinionMap, outlets));
+    const images = await this.fetchImages(opinionMap);
+    await this.sink.apply(this.projector.publishStatements(opinionMap, outlets, images));
+  }
+
+  /**
+   * 各立場の出典記事から og:image を並行取得し、立場 ID → 画像 URL の索引にする。
+   * @param opinionMap - 対象の {@link OpinionMap}。
+   * @returns 立場 ID → og:image URL（取れなければ `null`）の索引。
+   */
+  private async fetchImages(opinionMap: OpinionMap): Promise<Map<string, string | null>> {
+    const entries = await Promise.all(
+      opinionMap.stances.map(
+        async (stance) =>
+          [
+            stance.id,
+            stance.sourceUrl.trim().length > 0 ? await this.ogImages.fetch(stance.sourceUrl) : null,
+          ] as const,
+      ),
+    );
+    return new Map(entries);
   }
 
   /**

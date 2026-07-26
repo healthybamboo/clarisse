@@ -8,6 +8,7 @@
  * @property sourceUrl 原典 URL。
  * @property positionPct 軸上の位置（0–100。左＝是正、右＝容認）。
  * @property bucket 表示バケット（`LEFT` / `NEUTRAL` / `RIGHT`）。
+ * @property imageUrl 出典記事の代表画像（og:image）。無ければ `null`。
  */
 export interface StanceView {
   outletName: string;
@@ -16,6 +17,7 @@ export interface StanceView {
   sourceUrl: string;
   positionPct: number;
   bucket: string;
+  imageUrl: string | null;
 }
 
 /**

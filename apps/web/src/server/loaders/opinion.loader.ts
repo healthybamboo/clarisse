@@ -38,6 +38,7 @@ export function buildOpinionViews(rows: OpinionRows, locale: Locale): OpinionMap
         sourceUrl: s.sourceUrl,
         positionPct: toPct(s.positionValue),
         bucket: s.bucket,
+        imageUrl: s.imageUrl ?? null,
       })),
       leftCount: count(StanceBucket.Left),
       neutralCount: count(StanceBucket.Neutral),
