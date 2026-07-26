@@ -125,27 +125,6 @@ async function addNode(page: Page, spec: NodeSpec): Promise<void> {
   await expect(page.getByRole("status")).toContainText("ノードを保存しました");
 }
 
-/**
- * 起点ノードを選び、インスペクタからエッジを 1 本追加する。
- * @param page - 操作するページ。
- * @param fromJa - 起点ノードの日本語見出し。焦点ノードなら `focal` を渡す。
- * @param toJa - 終点ノードの日本語見出し。
- * @param weight - リンクの強さ（0–1）。
- */
-async function addEdge(page: Page, fromJa: string | "focal", toJa: string, weight: number) {
-  const inspector = page.locator(".inspector");
-  if (fromJa === "focal") {
-    await page.locator(".focusband").click();
-  } else {
-    await page.locator(".ncard", { hasText: fromJa }).first().click();
-  }
-  await expect(inspector).toContainText("ノード詳細");
-  await inspector.locator('select[name="toNodeId"]').selectOption({ label: toJa });
-  await inspector.locator('input[name="weight"]').fill(String(weight));
-  await inspector.getByRole("button", { name: "エッジを追加" }).click();
-  await expect(page.getByRole("status")).toContainText("エッジを追加しました");
-}
-
 test("本流: admin 作成 → publish → reader に因果マップが反映される", async ({ page }) => {
   // ── admin: 構造化エディタで下書きを作る（焦点ノードが 1 つできる）──
   await page.goto(`${ADMIN}/issues/new`);
@@ -198,12 +177,8 @@ test("本流: admin 作成 → publish → reader に因果マップが反映さ
     parentJa: "予想される帰結",
   });
 
-  // ── エッジ: 原因 → 注目 → 未来 の向きに張る ──
-  await addEdge(page, "主因", "回帰フローのトピック", 0.8);
-  await addEdge(page, "背景要因", "主因", 0.6);
-  await addEdge(page, "異論のある見方", "回帰フローのトピック", 0.3);
-  await addEdge(page, "focal", "予想される帰結", 0.7);
-  await addEdge(page, "予想される帰結", "波及的な影響", 0.5);
+  // 事象グラフ化後は、ノードの「親」を指定した時点で因果リンク（エッジ）が張られる
+  // （原因は子→親、未来は親→子）。最上位ノードは注目ノードにぶら下がるので、明示のエッジ追加は不要。
 
   // ── メタ: 公開状態と公開日時を入れて保存 ──
   await page.getByRole("link", { name: "メタ" }).click();
