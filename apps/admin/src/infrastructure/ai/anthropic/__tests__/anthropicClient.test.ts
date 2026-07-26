@@ -9,6 +9,12 @@ describe("isSubscriptionToken", () => {
   it("正常系: sk-ant-api… は API キーと判定する（false）", () => {
     expect(isSubscriptionToken("sk-ant-api03-abc123")).toBe(false);
   });
+
+  it("正常系: sk-ant-api 以外の prefix はすべて OAuth トークン扱い（形式のゆらぎに強い）", () => {
+    expect(isSubscriptionToken("sk-ant-oat01-xyz")).toBe(true);
+    expect(isSubscriptionToken("sk-ant-something-else")).toBe(true);
+    expect(isSubscriptionToken("oauth-token-abc")).toBe(true);
+  });
 });
 
 describe("createAnthropicClient", () => {
