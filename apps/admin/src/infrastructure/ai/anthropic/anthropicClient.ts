@@ -6,19 +6,23 @@
 // 個人検証用の選択肢として提供する。
 import Anthropic from "@anthropic-ai/sdk";
 
-/** サブスクの OAuth トークン（`claude setup-token` 発行）の prefix。API キー `sk-ant-api…` と区別する。 */
-const OAUTH_TOKEN_PREFIX = "sk-ant-oat";
+/** 通常の従量課金 API キーの prefix。これ以外はサブスク等の OAuth トークンとみなし Bearer で使う。 */
+const API_KEY_PREFIX = "sk-ant-api";
 
 /** サブスク OAuth トークンを Messages API で使うための beta ヘッダ（認証失敗時はここを調整する）。 */
 const OAUTH_BETA_HEADER = "oauth-2025-04-20";
 
 /**
- * 認証情報が API キーではなくサブスクの OAuth トークンかを判定する。
+ * 認証情報が API キーではなくサブスク等の OAuth トークンかを判定する。
+ *
+ * 従量課金 API キーは `sk-ant-api…`。それ以外（`claude setup-token` のトークン等、prefix が何であれ）は
+ * OAuth トークンとみなして Bearer で使う（トークン形式のゆらぎに強くするため、prefix 一致ではなく
+ * 「API キーでない」で判定する）。
  * @param credential - 保存された認証情報。
  * @returns OAuth トークンなら `true`。
  */
 export function isSubscriptionToken(credential: string): boolean {
-  return credential.startsWith(OAUTH_TOKEN_PREFIX);
+  return !credential.startsWith(API_KEY_PREFIX);
 }
 
 /**
