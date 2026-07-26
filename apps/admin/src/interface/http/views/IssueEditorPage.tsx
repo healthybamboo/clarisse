@@ -3,6 +3,7 @@ import {
   type Event,
   type Issue,
   NodePosition,
+  type OpinionMap,
   PublishStatus,
 } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
@@ -11,11 +12,12 @@ import { StatusPill } from "./components/StatusPill.tsx";
 import { CausalTab } from "./issueEditor/CausalTab.tsx";
 import type { EditorGraph } from "./issueEditor/editorGraph.viewModel.ts";
 import { MetaTab } from "./issueEditor/MetaTab.tsx";
+import { OpinionTab } from "./issueEditor/OpinionTab.tsx";
 import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
 
 /** エディタで開けるタブ。実データを持つものだけを列挙する。 */
-export type IssueEditorTab = "meta" | "causal";
+export type IssueEditorTab = "meta" | "causal" | "opinion";
 
 /**
  * Issue エディタに渡す表示情報。
@@ -30,6 +32,9 @@ export type IssueEditorTab = "meta" | "causal";
  * @property aiEnabled - AI（プロバイダ＋モデル）が使えるなら `true`。「AI で広げる」導線の出し分けに使う。
  * @property linkQuery - 「既存事象を検索してリンク」の検索語。検索していないなら `undefined`。
  * @property linkResults - 検索にヒットした既存事象（この地図に無いものだけ）。検索前は `undefined`。
+ * @property opinionMaps - この issue に紐づく意見マップ（意見マップタブで一覧・配信する）。
+ * @property newOpinionId - 意見マップ生成で採番する ID（UUID 文字列）。
+ * @property opinionAiEnabled - Anthropic が使え、意見マップの AI 生成が可能なら `true`。
  * @property flash - 直前の操作結果メッセージ。
  * @property error - 直前の失敗理由。
  */
@@ -45,6 +50,9 @@ export interface IssueEditorPageProps {
   aiEnabled: boolean;
   linkQuery?: string;
   linkResults?: readonly Event[];
+  opinionMaps?: readonly OpinionMap[];
+  newOpinionId?: string;
+  opinionAiEnabled?: boolean;
   flash?: string;
   error?: string;
 }
@@ -70,6 +78,9 @@ export function IssueEditorPage({
   aiEnabled,
   linkQuery,
   linkResults,
+  opinionMaps = [],
+  newOpinionId = "",
+  opinionAiEnabled = false,
   flash,
   error,
 }: IssueEditorPageProps) {
@@ -125,9 +136,13 @@ export function IssueEditorPage({
             {graph.nodes.length} ノード・{graph.edges.length} エッジ
           </span>
         </a>
-        <span className={styles.tabSoon}>
-          意見マップ<span className="count">準備中</span>
-        </span>
+        <a
+          className={tab === "opinion" ? "on" : undefined}
+          href={`/issues/${issue.id}/edit?tab=opinion`}
+        >
+          意見マップ
+          <span className="count">{opinionMaps.length} 件</span>
+        </a>
         <span className={styles.tabSoon}>
           記事<span className="count">準備中</span>
         </span>
@@ -139,6 +154,13 @@ export function IssueEditorPage({
           graph={graph}
           categories={categories}
           canUploadImage={canUploadImage}
+        />
+      ) : tab === "opinion" ? (
+        <OpinionTab
+          issue={issue}
+          opinionMaps={opinionMaps}
+          aiEnabled={opinionAiEnabled}
+          newOpinionId={newOpinionId}
         />
       ) : (
         <CausalTab

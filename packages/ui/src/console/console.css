@@ -1265,3 +1265,40 @@ body {
   line-height: 1.6;
   color: var(--muted);
 }
+
+/* ── 意見マップタブの一覧行 ─────────────────── */
+.omlist {
+  display: grid;
+  gap: 10px;
+}
+.omrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.omrow .ombody {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.omrow .omq {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.omrow .ommeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}

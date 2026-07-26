@@ -1,6 +1,7 @@
 import { NodePosition, PublishStatus } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { Hono } from "hono";
+import type { OpinionMapDraftGeneratorRegistry } from "../../../application/ports/opinionMapDraftGeneratorRegistry.ts";
 import type { GetAiSettings } from "../../../application/usecases/aiSettings/getAiSettings.ts";
 import type { GetCategories } from "../../../application/usecases/category/getCategories.ts";
 import type { CreateIssueDraft } from "../../../application/usecases/issue/createIssueDraft.ts";
@@ -23,6 +24,9 @@ import type { SearchIssues } from "../../../application/usecases/issue/searchIss
 import type { SetIssueHeroImage } from "../../../application/usecases/issue/setIssueHeroImage.ts";
 import type { UnpublishIssue } from "../../../application/usecases/issue/unpublishIssue.ts";
 import type { UpdateIssueMeta } from "../../../application/usecases/issue/updateIssueMeta.ts";
+import type { GenerateOpinionMapDraft } from "../../../application/usecases/opinionMap/generateOpinionMapDraft.ts";
+import type { GetOpinionMaps } from "../../../application/usecases/opinionMap/getOpinionMaps.ts";
+import type { PublishOpinionMap } from "../../../application/usecases/opinionMap/publishOpinionMap.ts";
 import { formatError } from "../errorMessage.ts";
 import {
   CausalEdgeInputSchema,
@@ -37,6 +41,7 @@ import {
   IssueGenerationInputSchema,
   NODE_COUNT_OPTIONS,
 } from "../schemas/issueGenerationInput.schema.ts";
+import { OpinionMapGenerationInputSchema } from "../schemas/opinionMapGenerationInput.schema.ts";
 import { IssueCreatePage } from "../views/IssueCreatePage.tsx";
 import { IssueEditorPage, type IssueEditorTab } from "../views/IssueEditorPage.tsx";
 import { IssueGeneratePage } from "../views/IssueGeneratePage.tsx";
@@ -89,6 +94,21 @@ export interface IssueRouteDeps {
   setHeroImage: SetIssueHeroImage;
   canUploadImage: boolean;
   ai: IssueAiDeps;
+  opinion: IssueOpinionDeps;
+}
+
+/**
+ * イシュー編集の「意見マップ」タブが要求する依存。トピック選択は無く、対象は編集中の issue。
+ * @property generate 論点から意見マップの下書きを生成するユースケース。
+ * @property publish 意見マップを D1 へ配信するユースケース。
+ * @property getOpinionMaps 焦点事象に紐づく意見マップ一覧の取得。
+ * @property registry 意見マップ生成器（Anthropic 専用）。生成の可否判定に使う。
+ */
+export interface IssueOpinionDeps {
+  generate: GenerateOpinionMapDraft;
+  publish: PublishOpinionMap;
+  getOpinionMaps: GetOpinionMaps;
+  registry: OpinionMapDraftGeneratorRegistry;
 }
 
 /** 使えるプロバイダ/モデルが無いときに設定画面へ送るときの案内。 */
@@ -148,7 +168,9 @@ function summarizeBatch(created: number, failed: number): string {
  * @returns 既知なら該当タブ、それ以外は `meta`。
  */
 function toTab(value: string | undefined): IssueEditorTab {
-  return value === "causal" ? "causal" : "meta";
+  if (value === "causal") return "causal";
+  if (value === "opinion") return "opinion";
+  return "meta";
 }
 
 /**
@@ -202,6 +224,13 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
             (event) => !graph.nodes.some((node) => node.id === event.id),
           )
         : undefined;
+    // 意見マップタブのときだけ、この issue の焦点事象に紐づく意見マップと生成可否を読む。
+    const openingOpinion = toTab(query.tab) === "opinion";
+    const opinionMaps =
+      openingOpinion && issue.focalEventId
+        ? await deps.opinion.getOpinionMaps.execute(issue.focalEventId)
+        : [];
+    const opinionAiEnabled = openingOpinion ? (await deps.opinion.registry.find()) !== null : false;
     const html = renderPage(
       {
         title: t(issue.title, "ja") || issue.slug.value,
@@ -224,6 +253,9 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         aiEnabled={settings.effective !== null}
         linkQuery={query.linkQuery}
         linkResults={linkResults}
+        opinionMaps={opinionMaps}
+        newOpinionId={crypto.randomUUID()}
+        opinionAiEnabled={opinionAiEnabled}
         flash={query.flash}
         error={query.error}
       />,
@@ -669,6 +701,43 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       // 「Command failed」しか出ず原因が分からないので、改行を畳んで全文を渡す。
       const reason = formatError(error).replace(/\s+/g, " ").trim();
       return c.redirect(`/issues?flash=publish に失敗しました: ${reason}`);
+    }
+  });
+
+  router.post("/issues/:id/opinion-maps/generate", async (c) => {
+    // 対象トピックは URL の issue（＝編集中）。巨大なトピック選択は無い。
+    const id = c.req.param("id");
+    const body = await c.req.parseBody();
+    try {
+      const command = OpinionMapGenerationInputSchema.parse({
+        id: asString(body.id) || crypto.randomUUID(),
+        topicId: id,
+        question: asString(body.question),
+        context: asString(body.context),
+      });
+      await deps.opinion.generate.execute(command);
+      return c.redirect(
+        `/issues/${id}/edit?tab=opinion&flash=${encodeURIComponent("意見マップを生成しました")}`,
+      );
+    } catch (error) {
+      const { html } = await renderEditor(id, { tab: "opinion", error: formatError(error) });
+      return c.html(html, 400);
+    }
+  });
+
+  router.post("/issues/:id/opinion-maps/:opinionId/publish", async (c) => {
+    const id = c.req.param("id");
+    const opinionId = c.req.param("opinionId");
+    try {
+      await deps.opinion.publish.execute(opinionId);
+      return c.redirect(
+        `/issues/${id}/edit?tab=opinion&flash=${encodeURIComponent("意見マップを配信しました")}`,
+      );
+    } catch (error) {
+      const reason = formatError(error).replace(/\s+/g, " ").trim();
+      return c.redirect(
+        `/issues/${id}/edit?tab=opinion&error=${encodeURIComponent(`配信に失敗しました: ${reason}`)}`,
+      );
     }
   });
 

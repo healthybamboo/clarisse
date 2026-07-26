@@ -111,13 +111,13 @@ const app: Hono = createServer({
       discoverTrends: c.resolve(DiscoverTrends),
       getAiSettings: c.resolve(GetAiSettings),
     },
-  },
-  opinionMaps: {
-    getTopics: c.resolve(GetIssues),
-    getOpinionMaps: c.resolve(GetOpinionMaps),
-    generate: c.resolve(GenerateOpinionMapDraft),
-    publish: c.resolve(PublishOpinionMap),
-    registry: c.resolve(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY),
+    // 意見マップは編集中の issue（＝トピック）に紐づくので、生成/配信/一覧を編集画面から行う。
+    opinion: {
+      generate: c.resolve(GenerateOpinionMapDraft),
+      publish: c.resolve(PublishOpinionMap),
+      getOpinionMaps: c.resolve(GetOpinionMaps),
+      registry: c.resolve(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY),
+    },
   },
   outlets: {
     getOutlets: c.resolve(GetOutlets),
