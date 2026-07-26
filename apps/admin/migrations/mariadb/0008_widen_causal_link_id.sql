@@ -1,0 +1,1 @@
+ALTER TABLE `causal_links` MODIFY COLUMN `id` varchar(48) NOT NULL;
