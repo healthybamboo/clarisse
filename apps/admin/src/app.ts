@@ -31,6 +31,7 @@ import { SearchIssues } from "./application/usecases/issue/searchIssues.ts";
 import { SetIssueHeroImage } from "./application/usecases/issue/setIssueHeroImage.ts";
 import { UnpublishIssue } from "./application/usecases/issue/unpublishIssue.ts";
 import { UpdateIssueMeta } from "./application/usecases/issue/updateIssueMeta.ts";
+import { DeleteOpinionMap } from "./application/usecases/opinionMap/deleteOpinionMap.ts";
 import { GenerateOpinionMapDraft } from "./application/usecases/opinionMap/generateOpinionMapDraft.ts";
 import { GetOpinionMap } from "./application/usecases/opinionMap/getOpinionMap.ts";
 import { GetOpinionMaps } from "./application/usecases/opinionMap/getOpinionMaps.ts";
@@ -120,6 +121,7 @@ const app: Hono = createServer({
       getOpinionMaps: c.resolve(GetOpinionMaps),
       getOne: c.resolve(GetOpinionMap),
       update: c.resolve(UpdateOpinionMap),
+      remove: c.resolve(DeleteOpinionMap),
       getOutlets: c.resolve(GetOutlets),
       registry: c.resolve(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY),
     },

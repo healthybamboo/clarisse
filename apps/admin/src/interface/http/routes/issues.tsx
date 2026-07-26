@@ -24,6 +24,7 @@ import type { SearchIssues } from "../../../application/usecases/issue/searchIss
 import type { SetIssueHeroImage } from "../../../application/usecases/issue/setIssueHeroImage.ts";
 import type { UnpublishIssue } from "../../../application/usecases/issue/unpublishIssue.ts";
 import type { UpdateIssueMeta } from "../../../application/usecases/issue/updateIssueMeta.ts";
+import type { DeleteOpinionMap } from "../../../application/usecases/opinionMap/deleteOpinionMap.ts";
 import type { GenerateOpinionMapDraft } from "../../../application/usecases/opinionMap/generateOpinionMapDraft.ts";
 import type { GetOpinionMap } from "../../../application/usecases/opinionMap/getOpinionMap.ts";
 import type { GetOpinionMaps } from "../../../application/usecases/opinionMap/getOpinionMaps.ts";
@@ -109,6 +110,7 @@ export interface IssueRouteDeps {
  * @property getOpinionMaps 焦点事象に紐づく意見マップ一覧の取得。
  * @property getOne 意見マップ 1 件の取得（詳細/編集のプリフィル）。
  * @property update 意見マップ詳細（論点・軸・立場）の編集保存。
+ * @property remove 意見マップの削除（D1 から取り下げ＋編集元から削除）。
  * @property getOutlets 立場に使える登録済み媒体の取得（詳細編集の選択肢）。
  * @property registry 意見マップ生成器（Anthropic 専用）。生成の可否判定に使う。
  */
@@ -118,6 +120,7 @@ export interface IssueOpinionDeps {
   getOpinionMaps: GetOpinionMaps;
   getOne: GetOpinionMap;
   update: UpdateOpinionMap;
+  remove: DeleteOpinionMap;
   getOutlets: GetOutlets;
   registry: OpinionMapDraftGeneratorRegistry;
 }
@@ -757,6 +760,19 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       return c.redirect(
         `/issues/${id}/edit?tab=opinion&error=${encodeURIComponent(`配信に失敗しました: ${reason}`)}`,
       );
+    }
+  });
+
+  router.post("/issues/:id/opinion-maps/:opinionId/delete", async (c) => {
+    const id = c.req.param("id");
+    try {
+      await deps.opinion.remove.execute(c.req.param("opinionId"));
+      return c.redirect(
+        `/issues/${id}/edit?tab=opinion&flash=${encodeURIComponent("意見マップを削除しました")}`,
+      );
+    } catch (error) {
+      const { html } = await renderEditor(id, { tab: "opinion", error: formatError(error) });
+      return c.html(html, 400);
     }
   });
 

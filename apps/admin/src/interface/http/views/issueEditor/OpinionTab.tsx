@@ -122,6 +122,14 @@ export function OpinionTab({
                         {map.status === PublishStatus.Published ? "再配信" : "配信"}
                       </button>
                     </form>
+                    <form
+                      method="post"
+                      action={`/issues/${issue.id}/opinion-maps/${map.id}/delete`}
+                    >
+                      <button className="btn btn--sm btn--danger" type="submit">
+                        削除
+                      </button>
+                    </form>
                   </div>
                 </div>
               ))}
