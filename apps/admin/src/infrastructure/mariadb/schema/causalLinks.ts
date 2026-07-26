@@ -12,7 +12,9 @@ import { events } from "./events.ts";
 export const causalLinks = mysqlTable(
   "causal_links",
   {
-    id: varchar("id", { length: 36 }).primaryKey(),
+    // リンク ID は子事象 ID から派生する（`ln-<childId>`）。子が UUID(36) だと 39 文字になるので
+    // 事象 ID(36) より広く取る。
+    id: varchar("id", { length: 48 }).primaryKey(),
     fromEventId: varchar("from_event_id", { length: 36 })
       .notNull()
       .references(() => events.id),

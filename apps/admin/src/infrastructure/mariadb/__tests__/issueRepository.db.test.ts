@@ -146,6 +146,54 @@ describe.skipIf(!RUN_DB)("MariaDbIssueRepository (db)", () => {
     expect(back?.causalMap.edges).toHaveLength(1);
   });
 
+  it("正常系: UUID の ID を持つノードを保存できる（ln-<uuid> が id 桁溢れしない）", async () => {
+    // エディタ/AI 生成はノード ID に UUID(36 文字)を使う。リンク ID は `ln-<childId>`=39 文字に
+    // なるので、causal_links.id が 36 のままだと「Data too long for column 'id'」で保存に失敗する。
+    const uuid = "11111111-2222-3333-4444-555555555555"; // 36 文字（UUID 形）
+    const focal = new CausalNode({
+      id: "n-focal",
+      position: NodePosition.Focal,
+      title: { en: "Focal", ja: "焦点" },
+      description: { en: "", ja: "" },
+      confidence: new Confidence(90),
+      label: EpistemicLabel.Fact,
+      parentId: null,
+      order: 0,
+    });
+    const cause = new CausalNode({
+      id: uuid,
+      position: NodePosition.Cause,
+      title: { en: "UUID cause", ja: "UUID 原因" },
+      description: { en: "", ja: "" },
+      confidence: new Confidence(70),
+      label: EpistemicLabel.Fact,
+      parentId: "n-focal",
+      order: 1,
+    });
+    const issue = new Issue({
+      ...sampleIssue(),
+      causalMap: new CausalMap({
+        nodes: [focal, cause],
+        edges: [
+          new CausalEdge({
+            id: "e1",
+            fromNodeId: uuid,
+            toNodeId: "n-focal",
+            weight: new Weight(0.6),
+          }),
+        ],
+      }),
+    });
+
+    await repo.save(issue);
+
+    const back = await repo.findById(ISSUE_ID);
+    expect(back?.causalMap.nodes.some((n) => n.id === uuid)).toBe(true);
+
+    await db.delete(causalLinks).where(inArray(causalLinks.id, [`ln-${uuid}`]));
+    await db.delete(events).where(inArray(events.id, [uuid]));
+  });
+
   it("正常系: findAll に保存した Issue が含まれ、delete 後は findById が null", async () => {
     await repo.save(sampleIssue());
     const all = await repo.findAll();
