@@ -71,6 +71,13 @@
 			"when": 1785035002996,
 			"tag": "0009_seed_default_categories",
 			"breakpoints": true
+		},
+		{
+			"idx": 10,
+			"version": "5",
+			"when": 1785035102996,
+			"tag": "0010_seed_default_outlets",
+			"breakpoints": true
 		}
 	]
 }
