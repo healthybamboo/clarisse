@@ -51,9 +51,16 @@ export const REGION_CODE_OPTIONS: ReadonlyArray<{ value: RegionCode; label: stri
  */
 export const CATEGORY_COLOR_TOKEN_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
   { value: "--cat-breaking", label: "速報（レッド）" },
-  { value: "--cat-econ", label: "経済（グリーン）" },
   { value: "--cat-world", label: "国際（パープル）" },
+  { value: "--cat-politics", label: "政治（インディゴ）" },
+  { value: "--cat-econ", label: "経済（グリーン）" },
+  { value: "--cat-business", label: "ビジネス（ブロンズ）" },
   { value: "--cat-it", label: "テクノロジー（ブルー）" },
+  { value: "--cat-science", label: "科学（ティール）" },
+  { value: "--cat-health", label: "健康（ローズ）" },
+  { value: "--cat-climate", label: "気候・環境（エメラルド）" },
+  { value: "--cat-culture", label: "文化（オーキッド）" },
+  { value: "--cat-sports", label: "スポーツ（オレンジ）" },
   { value: "--cat-domestic", label: "国内（ティール）" },
   { value: "--cat-life", label: "暮らし（アンバー）" },
 ];
