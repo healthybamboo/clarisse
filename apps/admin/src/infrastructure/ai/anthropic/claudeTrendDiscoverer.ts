@@ -22,8 +22,8 @@ import { createAnthropicClient } from "./anthropicClient.ts";
 const RESEARCH_MAX_TOKENS = 4000;
 /** 構造化フェーズの出力上限（候補リスト JSON に十分）。 */
 const STRUCTURE_MAX_TOKENS = 4000;
-/** web 検索の実行回数上限（1 回の発見あたり）。 */
-const WEB_SEARCH_MAX_USES = 6;
+/** web 検索の実行回数上限（1 回の発見あたり）。サブスクのレート上限に当たりにくいよう控えめにする。 */
+const WEB_SEARCH_MAX_USES = 3;
 /** サーバ側ツールループが `pause_turn` で止まったときの再開上限。 */
 const MAX_PAUSE_RESUMES = 4;
 
