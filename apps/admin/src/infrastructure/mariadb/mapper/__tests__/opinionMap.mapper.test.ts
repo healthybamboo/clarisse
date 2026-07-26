@@ -18,7 +18,6 @@ function sample(): OpinionMap {
   return new OpinionMap({
     id: "om1",
     eventId: "t1",
-    regionId: "r-jp",
     question: { en: "How to judge the weak yen?", ja: "円安をどう評価すべきか？" },
     axis: new OpinionAxis({
       leftPole: { en: "Should correct", ja: "是正すべき" },
@@ -54,7 +53,6 @@ describe("OpinionMapRowSetMapper (OpinionMap → 挿入行一式)", () => {
     expect(rows.opinionMap).toMatchObject({
       id: "om1",
       eventId: "t1",
-      regionId: "r-jp",
       question: '{"en":"How to judge the weak yen?","ja":"円安をどう評価すべきか？"}',
       leftPole: '{"en":"Should correct","ja":"是正すべき"}',
       rightPole: '{"en":"Accept it","ja":"容認する"}',

@@ -1,0 +1,1 @@
+ALTER TABLE `p_opinion_map` DROP COLUMN `region_id`;

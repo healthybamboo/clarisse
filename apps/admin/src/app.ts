@@ -114,7 +114,6 @@ const app: Hono = createServer({
   },
   opinionMaps: {
     getTopics: c.resolve(GetIssues),
-    getRegions: c.resolve(GetRegions),
     getOpinionMaps: c.resolve(GetOpinionMaps),
     generate: c.resolve(GenerateOpinionMapDraft),
     publish: c.resolve(PublishOpinionMap),

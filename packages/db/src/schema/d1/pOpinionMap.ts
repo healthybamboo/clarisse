@@ -6,7 +6,7 @@ import { pEvent } from "./pEvent";
 /**
  * 意見マップの配信投影。対応ドメイン: {@link OpinionMap}。
  *
- * `region_id` で配信国スコープ。`question`/`left_pole`/`right_pole` は i18n JSON。
+ * `question`/`left_pole`/`right_pole` は i18n JSON。
  * `event_id` は {@link pEvent} を参照する。
  */
 export const pOpinionMap = sqliteTable(
@@ -16,7 +16,6 @@ export const pOpinionMap = sqliteTable(
     eventId: text("event_id")
       .notNull()
       .references(() => pEvent.id),
-    regionId: text("region_id").notNull(),
     question: text("question").notNull(),
     leftPole: text("left_pole").notNull(),
     rightPole: text("right_pole").notNull(),

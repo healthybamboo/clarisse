@@ -47,7 +47,6 @@ export class PublishOpinionMap {
     const published = new OpinionMap({
       id: map.id,
       eventId: map.eventId,
-      regionId: map.regionId,
       question: map.question,
       axis: map.axis,
       stances: map.stances,

@@ -4,7 +4,6 @@ import type { GetIssues } from "../../../application/usecases/issue/getIssues.ts
 import type { GenerateOpinionMapDraft } from "../../../application/usecases/opinionMap/generateOpinionMapDraft.ts";
 import type { GetOpinionMaps } from "../../../application/usecases/opinionMap/getOpinionMaps.ts";
 import type { PublishOpinionMap } from "../../../application/usecases/opinionMap/publishOpinionMap.ts";
-import type { GetRegions } from "../../../application/usecases/region/getRegions.ts";
 import { formatError } from "../errorMessage.ts";
 import { OpinionMapGenerationInputSchema } from "../schemas/opinionMapGenerationInput.schema.ts";
 import { OpinionMapGeneratePage } from "../views/OpinionMapGeneratePage.tsx";
@@ -13,7 +12,6 @@ import { renderPage } from "../views/render.tsx";
 /**
  * 意見マップ オーサリングのルート束が要求するユースケース。
  * @property getTopics トピック（Issue）一覧の取得（生成フォームの選択肢）。
- * @property getRegions 配信地域一覧の取得（生成フォームの選択肢）。
  * @property getOpinionMaps トピックに紐づく意見マップ一覧の取得（配信操作の対象）。
  * @property generate 論点から意見マップの下書きを生成するユースケース。
  * @property publish 意見マップを D1 へ配信するユースケース。
@@ -21,7 +19,6 @@ import { renderPage } from "../views/render.tsx";
  */
 export interface OpinionMapRouteDeps {
   getTopics: GetIssues;
-  getRegions: GetRegions;
   getOpinionMaps: GetOpinionMaps;
   generate: GenerateOpinionMapDraft;
   publish: PublishOpinionMap;
@@ -57,9 +54,8 @@ export function opinionMapsRoutes(deps: OpinionMapRouteDeps): Hono {
     flash?: string;
     error?: string;
   }): Promise<string> => {
-    const [topics, regions, aiGenerator] = await Promise.all([
+    const [topics, aiGenerator] = await Promise.all([
       deps.getTopics.execute(),
-      deps.getRegions.execute(),
       deps.registry.find(),
     ]);
     const topicId = query.topicId ?? topics[0]?.id ?? "";
@@ -72,12 +68,10 @@ export function opinionMapsRoutes(deps: OpinionMapRouteDeps): Hono {
         values={{
           id: crypto.randomUUID(),
           topicId,
-          regionId: regions[0]?.id ?? "",
           question: "",
           context: "",
         }}
         topics={topics}
-        regions={regions}
         opinionMaps={opinionMaps}
         aiEnabled={aiGenerator !== null}
         flash={query.flash}

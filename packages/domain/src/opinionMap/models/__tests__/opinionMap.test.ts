@@ -25,7 +25,6 @@ function mapWith(stances: Stance[]): OpinionMap {
   return new OpinionMap({
     id: "om1",
     eventId: "t1",
-    regionId: "INTL",
     question: { en: "q", ja: "問" },
     axis: new OpinionAxis({
       leftPole: { en: "Fix", ja: "是正" },
