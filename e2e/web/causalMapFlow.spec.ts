@@ -66,20 +66,12 @@ test.beforeAll(async () => {
   resetPublishedTopic();
   const conn = await connect();
   try {
-    const [rows] = await conn.query<mysql.RowDataPacket[]>(
-      "SELECT cm.id AS mapId FROM causal_maps cm JOIN issues i ON i.id = cm.topic_id WHERE i.slug = ?",
-      [SLUG],
-    );
-    const mapId = rows[0]?.mapId as string | undefined;
-    // 因果ノードは parent_id が自己参照 FK。入れ子の一括 DELETE 用に FK チェックを一時的に外す。
-    await conn.query("SET FOREIGN_KEY_CHECKS = 0");
-    if (mapId) {
-      await conn.query("DELETE FROM causal_edges WHERE causal_map_id = ?", [mapId]);
-      await conn.query("DELETE FROM causal_nodes WHERE causal_map_id = ?", [mapId]);
-      await conn.query("DELETE FROM causal_maps WHERE id = ?", [mapId]);
-    }
+    // 旧モデル（causal_maps / causal_nodes / causal_edges）は撤去済み。新モデルは共有グラフ
+    // （events / causal_links）で、issue は focal_event_id で焦点事象を参照する（design/EVENT_GRAPH.md）。
+    // このテストは毎回新しい焦点事象を作るので、再実行時は issue を slug で消せば十分
+    //（orphan の events はユニーク ID なので衝突せず、reader は clear 済み D1 を読むため影響しない。
+    // CI は毎回まっさらなコンテナなので、そもそも前回データは無い）。
     await conn.query("DELETE FROM issues WHERE slug = ?", [SLUG]);
-    await conn.query("SET FOREIGN_KEY_CHECKS = 1");
     await conn.query(
       `INSERT INTO categories (id, slug, name, color_token, publish_status)
        VALUES (?, ?, ?, ?, 'PUBLISHED')
