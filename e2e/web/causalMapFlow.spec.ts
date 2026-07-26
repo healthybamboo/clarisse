@@ -26,12 +26,14 @@ test.setTimeout(120_000);
  */
 function resetPublishedTopic(): void {
   const webCwd = resolve(dirname(fileURLToPath(import.meta.url)), "../../apps/web");
+  // 事象グラフ化後の D1 は p_topic ＋ 共有グラフ（p_event / p_causal_link）＋各ビュー。
+  // p_topic を消すには FK 依存（v_topic_card / v_ranking_entry / p_article）を先に消す。
+  // 共有 events/links は毎回新 ID なので衝突せず、残っても再実行に影響しない。
+  const scope = `topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}')`;
   const sql = [
-    `DELETE FROM v_topic_card WHERE topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}')`,
-    `DELETE FROM p_causal_edge WHERE causal_map_id IN (SELECT id FROM p_causal_map WHERE topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}'))`,
-    `UPDATE p_causal_node SET parent_id = NULL WHERE causal_map_id IN (SELECT id FROM p_causal_map WHERE topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}'))`,
-    `DELETE FROM p_causal_node WHERE causal_map_id IN (SELECT id FROM p_causal_map WHERE topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}'))`,
-    `DELETE FROM p_causal_map WHERE topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}')`,
+    `DELETE FROM v_topic_card WHERE ${scope}`,
+    `DELETE FROM v_ranking_entry WHERE ${scope}`,
+    `DELETE FROM p_article WHERE ${scope}`,
     `DELETE FROM p_topic WHERE slug = '${SLUG}'`,
   ].join("; ");
   try {
