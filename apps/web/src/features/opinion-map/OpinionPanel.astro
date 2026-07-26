@@ -37,7 +37,7 @@ const tally = t(
   locale,
 );
 const sourcesLabel = t({ en: "How each outlet frames it", ja: "各メディアの報じ方" }, locale);
-const searchLabel = t({ en: "Search ↗", ja: "検索 ↗" }, locale);
+const sourceLinkLabel = t({ en: "Source ↗", ja: "出典 ↗" }, locale);
 
 // ピンは縦に 2 段でずらして重なりを緩和する。
 function pinTop(index: number): number {
@@ -87,7 +87,7 @@ function pinTop(index: number): number {
             </div>
             <div class={styles.oneLine}>{stance.oneLine}</div>
             <a class={styles.go} href={stance.sourceUrl} target="_blank" rel="noreferrer">
-              {searchLabel}
+              {sourceLinkLabel}
             </a>
           </div>
         </li>
