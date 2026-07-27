@@ -737,6 +737,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         parts.push(`未登録媒体 ${d.unmatchedOutlets.length} 件(${names}${more})`);
       }
       if (d.droppedNoUrl > 0) parts.push(`出典URL無し ${d.droppedNoUrl} 件`);
+      if (d.droppedBrokenUrl > 0) parts.push(`リンク切れ ${d.droppedBrokenUrl} 件`);
       if (d.droppedDuplicate > 0) parts.push(`媒体重複 ${d.droppedDuplicate} 件`);
       const flash = `意見マップを生成しました（${parts.join(" / ")}）`;
       return c.redirect(`/issues/${id}/edit?tab=opinion&flash=${encodeURIComponent(flash)}`);

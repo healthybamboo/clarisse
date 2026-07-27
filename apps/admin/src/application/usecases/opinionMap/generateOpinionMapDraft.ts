@@ -7,7 +7,7 @@ import {
   PublishStatus,
   Stance,
 } from "@clarisse/domain";
-import { t } from "@clarisse/i18n";
+import { type I18nText, t } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
@@ -16,6 +16,7 @@ import type { OpinionMapDraftGeneratorRegistry } from "../../ports/opinionMapDra
 import type { OpinionMapPublisher } from "../../ports/opinionMapPublisher.ts";
 import type { OpinionMapRepository } from "../../ports/opinionMapRepository.ts";
 import type { OutletRepository } from "../../ports/outletRepository.ts";
+import type { UrlReachabilityChecker } from "../../ports/urlReachabilityChecker.ts";
 import { AiProvider } from "../aiSettings/aiProvider.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import type { OpinionMapGenerationCommand } from "./opinionMapGenerationCommand.ts";
@@ -31,6 +32,7 @@ const DEFAULT_ANTHROPIC_MODEL = "claude-opus-4-8";
  * @property unmatchedOutlets - 登録媒体に一致しなかった AI の媒体名（媒体マスタ未登録の疑い）。
  * @property droppedNoUrl - 出典 URL が空で捨てた数。
  * @property droppedDuplicate - 同一媒体の重複で捨てた数。
+ * @property droppedBrokenUrl - 出典 URL が到達不可（リンク切れ）で捨てた数。
  */
 export interface OpinionGenerationDiagnostics {
   proposed: number;
@@ -38,6 +40,7 @@ export interface OpinionGenerationDiagnostics {
   unmatchedOutlets: string[];
   droppedNoUrl: number;
   droppedDuplicate: number;
+  droppedBrokenUrl: number;
 }
 
 /**
@@ -69,6 +72,7 @@ export class GenerateOpinionMapDraft {
     @inject(TOKENS.OUTLET_REPOSITORY) private readonly outlets: OutletRepository,
     @inject(TOKENS.ISSUE_REPOSITORY) private readonly issues: IssueRepository,
     @inject(TOKENS.GET_AI_SETTINGS) private readonly settings: GetAiSettings,
+    @inject(TOKENS.URL_REACHABILITY_CHECKER) private readonly links: UrlReachabilityChecker,
     @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
   ) {}
 
@@ -110,13 +114,20 @@ export class GenerateOpinionMapDraft {
       outlets: outlets.map((o) => ({ id: o.id, name: t(o.name, "ja") })),
     });
 
-    // 立場は「登録済み媒体に一致・URL あり・媒体重複なし」だけ採用する。捨てた理由は診断に集める
-    // （なぜ立場が空/少ないかを画面で説明できるように）。捏造はしない＝無理に埋めない。
-    const stances: Stance[] = [];
+    // 立場は「登録済み媒体に一致・URL あり・媒体重複なし・出典リンクが生きている」だけ採用する。
+    // 捨てた理由は診断に集める（なぜ立場が空/少ないかを画面で説明できるように）。捏造はしない。
+    // まず媒体一致・URL 有無・重複で候補を絞り、残った候補の出典 URL を並行で到達性チェックして、
+    // リンク切れ（404 等）を弾く（切れたリンクを配信しないため）。
     const usedOutlets = new Set<string>();
     const unmatchedOutlets: string[] = [];
     let droppedNoUrl = 0;
     let droppedDuplicate = 0;
+    const candidates: {
+      outletId: string;
+      sourceUrl: string;
+      positionValue: number;
+      oneLine: I18nText;
+    }[] = [];
     for (const gen of draft.stances) {
       const outlet = byName.get(gen.outletName.trim().toLowerCase());
       if (!outlet) {
@@ -132,19 +143,35 @@ export class GenerateOpinionMapDraft {
         continue;
       }
       usedOutlets.add(outlet.id);
-      const positionValue = PositionValue.of(gen.positionValue);
+      candidates.push({
+        outletId: outlet.id,
+        sourceUrl: gen.sourceUrl.trim(),
+        positionValue: gen.positionValue,
+        oneLine: gen.oneLine,
+      });
+    }
+
+    const reachable = await Promise.all(candidates.map((c) => this.links.isReachable(c.sourceUrl)));
+    const stances: Stance[] = [];
+    let droppedBrokenUrl = 0;
+    candidates.forEach((c, i) => {
+      if (!reachable[i]) {
+        droppedBrokenUrl += 1;
+        return;
+      }
+      const positionValue = PositionValue.of(c.positionValue);
       stances.push(
         new Stance({
           id: this.ids.next(),
-          outletId: outlet.id,
+          outletId: c.outletId,
           articleId: null,
           positionValue,
           bucket: deriveBucket(positionValue),
-          oneLine: gen.oneLine,
-          sourceUrl: gen.sourceUrl,
+          oneLine: c.oneLine,
+          sourceUrl: c.sourceUrl,
         }),
       );
-    }
+    });
 
     const opinionMap = new OpinionMap({
       id: command.id,
@@ -172,6 +199,7 @@ export class GenerateOpinionMapDraft {
         unmatchedOutlets,
         droppedNoUrl,
         droppedDuplicate,
+        droppedBrokenUrl,
       },
     };
   }
