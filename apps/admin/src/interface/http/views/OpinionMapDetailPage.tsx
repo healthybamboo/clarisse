@@ -13,9 +13,9 @@ import { PageHead } from "./layout/PageHead.tsx";
 /**
  * 意見マップ詳細/編集ページ。
  *
- * 論点（question）・軸の両極（leftPole/rightPole）と、各媒体の立場（位置・一言・出典 URL）を編集する。
- * 立場は行ごとに削除でき、末尾の空行から新規追加できる（登録済み媒体から選ぶ）。フォームは 1 つで、
- * 送信すると立場は「編集後の全件」に差し替わる。admin は静的 SSR なのでクライアント JS は使わない。
+ * 論点は issue そのものなので個別の問いは持たない。軸の両極（leftPole/rightPole）と、各媒体の立場
+ *（位置・一言・出典 URL）を編集する。立場は行ごとに削除でき、末尾の空行から新規追加できる（登録済み
+ * 媒体から選ぶ）。フォームは 1 つで、送信すると立場は「編集後の全件」に差し替わる。admin は静的 SSR。
  * @param props.issue - 親イシュー（戻り先・配信/生成の宛先）。
  * @param props.opinionMap - 編集対象の意見マップ。
  * @param props.outlets - 立場に使える登録済み媒体（Outlet）。
@@ -42,10 +42,10 @@ export function OpinionMapDetailPage({
   return (
     <>
       <PageHead
-        title={t(opinionMap.question, "ja") || "意見マップ"}
+        title={`意見マップ · ${t(issue.title, "ja")}`}
         description={
           <>
-            <a href={`/issues/${issue.id}/edit?tab=opinion`}>← 意見マップ一覧</a> · 立場{" "}
+            <a href={`/issues/${issue.id}/edit?tab=opinion`}>← イシュー編集へ戻る</a> · 立場{" "}
             {opinionMap.stances.length} 件
           </>
         }
@@ -80,32 +80,13 @@ export function OpinionMapDetailPage({
 
         <div className="panel">
           <div className="panel-h">
-            <h2>論点・軸</h2>
+            <h2>軸</h2>
+            <span className="r">論点は issue そのもの。軸は意見の割れ方に合わせる</span>
           </div>
           <div className="panel-b stack">
-            <div className="field">
-              <label htmlFor="questionEn">論点（問い）</label>
-              <div className="i18n">
-                <input
-                  className="input"
-                  id="questionEn"
-                  name="questionEn"
-                  defaultValue={opinionMap.question.en}
-                  placeholder="How should we view the weak yen?"
-                  aria-label="論点 English"
-                />
-                <input
-                  className="input"
-                  name="questionJa"
-                  defaultValue={opinionMap.question.ja}
-                  placeholder="円安をどう評価すべきか？"
-                  aria-label="論点 日本語"
-                />
-              </div>
-            </div>
             <div className="frow">
               <div className="field">
-                <label htmlFor="leftPoleEn">軸・左極（是正側）</label>
+                <label htmlFor="leftPoleEn">軸・左極</label>
                 <div className="i18n">
                   <input
                     className="input"
@@ -125,7 +106,7 @@ export function OpinionMapDetailPage({
                 </div>
               </div>
               <div className="field">
-                <label htmlFor="rightPoleEn">軸・右極（容認側）</label>
+                <label htmlFor="rightPoleEn">軸・右極</label>
                 <div className="i18n">
                   <input
                     className="input"

@@ -1,4 +1,4 @@
-// 意見マップ詳細編集フォームの境界検証。スカラ（論点・軸）は zod、立場は indexed フィールドを
+// 意見マップ詳細編集フォームの境界検証。スカラ（軸）は zod、立場は indexed フィールドを
 // 手続きで束ねる（node の出典編集と同じ方式）。parse 後は application のコマンド型を信頼する。
 import { z } from "zod";
 import type {
@@ -21,15 +21,13 @@ function formValue(body: Record<string, string | File>, key: string): string {
 }
 
 /**
- * 意見マップ編集の「論点・軸」部分（スカラ）の HTTP 入力スキーマ。
+ * 意見マップ編集の「軸」部分（スカラ）の HTTP 入力スキーマ。
  *
  * `parse` すると {@link OpinionMapEditCommand} のうち立場以外を満たす値を返す。
  */
 export const OpinionMapMetaInputSchema = z
   .object({
     id: z.string().min(1),
-    questionEn: z.string(),
-    questionJa: z.string(),
     leftPoleEn: z.string().trim().min(1, "軸の左極（英語）を入力してください"),
     leftPoleJa: z.string(),
     rightPoleEn: z.string().trim().min(1, "軸の右極（英語）を入力してください"),
@@ -37,7 +35,6 @@ export const OpinionMapMetaInputSchema = z
   })
   .transform((v) => ({
     id: v.id,
-    question: { en: v.questionEn, ja: v.questionJa },
     leftPole: { en: v.leftPoleEn, ja: v.leftPoleJa },
     rightPole: { en: v.rightPoleEn, ja: v.rightPoleJa },
   }));

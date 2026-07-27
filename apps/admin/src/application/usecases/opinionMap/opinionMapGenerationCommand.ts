@@ -3,14 +3,14 @@
 
 /**
  * 意見マップ生成でユースケースが受け取る検証済みコマンド。
+ *
+ * 論点は issue そのものなので問いは受け取らない（対象は `topicId` の issue）。
  * @property id - 生成する意見マップの ID（interface 層で採番）。
  * @property topicId - 対象トピック（Issue）の ID。
- * @property question - 論点の問い（是正 ⇔ 容認 で割れる自由文）。
  * @property context - 補足情報。無ければ `null`。
  */
 export interface OpinionMapGenerationCommand {
   id: string;
   topicId: string;
-  question: string;
   context: string | null;
 }

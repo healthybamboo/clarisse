@@ -28,7 +28,6 @@ export function buildOpinionViews(rows: OpinionRows, locale: Locale): OpinionMap
       stances.filter((s) => s.bucket === bucket).length;
     return {
       opinionMapId: map.id,
-      question: t(map.question, locale),
       leftPole: t(map.leftPole, locale),
       rightPole: t(map.rightPole, locale),
       stances: stances.map((s) => ({

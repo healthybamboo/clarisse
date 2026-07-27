@@ -16,16 +16,17 @@ export interface OpinionOutletOption {
 
 /**
  * AI に渡す意見マップの生成条件。
+ *
+ * 論点は issue そのものなので個別の問いは渡さない（対象は `topicTitle` の issue）。軸の両極は
+ * その issue での意見の割れ方に合わせて AI が決める。
  * @property model - 使用するモデル ID（意見マップ生成は web 検索の要るディープリサーチなので Anthropic）。
- * @property topicTitle - 対象トピックの見出し（リサーチの手掛かり）。
- * @property question - 論点の問い（自由文。是正 ⇔ 容認 で割れる問い）。
+ * @property topicTitle - 対象 issue の見出し（意見をまとめる対象・リサーチの手掛かり）。
  * @property context - 補足情報。無ければ `null`。
  * @property outlets - 立場を割り当てる候補の登録済み媒体（{@link OpinionOutletOption}）。
  */
 export interface OpinionMapDraftRequest {
   model: string;
   topicTitle: string;
-  question: string;
   context: string | null;
   outlets: readonly OpinionOutletOption[];
 }
@@ -46,13 +47,11 @@ export interface GeneratedStance {
 
 /**
  * AI が生成した意見マップの下書き（ID なし）。
- * @property question - 論点の問い（{@link I18nText}）。
- * @property leftPole - 左極（是正側）のラベル（{@link I18nText}）。
- * @property rightPole - 右極（容認側）のラベル（{@link I18nText}）。
+ * @property leftPole - 左極のラベル（{@link I18nText}。issue の意見の割れ方に合わせた極）。
+ * @property rightPole - 右極のラベル（{@link I18nText}）。
  * @property stances - 各媒体の立場（{@link GeneratedStance}）。
  */
 export interface GeneratedOpinionMap {
-  question: I18nText;
   leftPole: I18nText;
   rightPole: I18nText;
   stances: GeneratedStance[];

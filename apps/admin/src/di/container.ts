@@ -43,6 +43,7 @@ import { HttpOgImageFetcher } from "../infrastructure/d1/ogImageFetcher.ts";
 import { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import { D1OpinionMapPublisher } from "../infrastructure/d1/opinionMapPublisher.ts";
 import { WranglerD1StatementSink } from "../infrastructure/d1/wranglerD1StatementSink.ts";
+import { HttpUrlReachabilityChecker } from "../infrastructure/http/httpUrlReachabilityChecker.ts";
 import { MariaDbAiCredentialRepository } from "../infrastructure/mariadb/aiCredentialRepository.ts";
 import { MariaDbAiSettingsRepository } from "../infrastructure/mariadb/aiSettingsRepository.ts";
 import { MariaDbCategoryRepository } from "../infrastructure/mariadb/categoryRepository.ts";
@@ -146,6 +147,7 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.CONTESTED_POINT_MAPPER, { useClass: ContestedPointMapper });
   c.register(TOKENS.OPINION_MAP_PROJECTOR, { useClass: OpinionMapProjector });
   c.register(TOKENS.OG_IMAGE_FETCHER, { useClass: HttpOgImageFetcher });
+  c.register(TOKENS.URL_REACHABILITY_CHECKER, { useClass: HttpUrlReachabilityChecker });
 
   // リポジトリ（admin-only の単一ポート）
   c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });

@@ -30,7 +30,6 @@ export class OpinionMapMapper implements Mapper<OpinionMapRowSet, OpinionMap> {
     return new OpinionMap({
       id: rows.opinionMap.id,
       eventId: rows.opinionMap.eventId,
-      question: parseI18n(rows.opinionMap.question) ?? EMPTY,
       axis: new OpinionAxis({
         leftPole: parseI18n(rows.opinionMap.leftPole) ?? EMPTY,
         rightPole: parseI18n(rows.opinionMap.rightPole) ?? EMPTY,

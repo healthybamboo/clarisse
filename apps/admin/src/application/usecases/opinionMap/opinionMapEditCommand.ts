@@ -22,14 +22,12 @@ export interface OpinionStanceCommand {
 /**
  * 意見マップの詳細編集コマンド（検証済み）。立場は「編集後の全件」を渡す（差し替え）。
  * @property id - 編集対象の意見マップ ID。
- * @property question - 論点の問い（{@link I18nText}）。
- * @property leftPole - 軸の左極ラベル（是正側。{@link I18nText}）。
- * @property rightPole - 軸の右極ラベル（容認側。{@link I18nText}）。
+ * @property leftPole - 軸の左極ラベル（{@link I18nText}）。
+ * @property rightPole - 軸の右極ラベル（{@link I18nText}）。
  * @property stances - 編集後の立場一覧（{@link OpinionStanceCommand}）。空でもよい。
  */
 export interface OpinionMapEditCommand {
   id: string;
-  question: I18nText;
   leftPole: I18nText;
   rightPole: I18nText;
   stances: OpinionStanceCommand[];

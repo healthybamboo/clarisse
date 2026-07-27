@@ -26,11 +26,12 @@ function stance(id: string, value: number, bucket: StanceBucket): Stance {
   });
 }
 
+const ISSUE_TITLE = { en: "Should the BOJ intervene?", ja: "日銀は介入すべきか？" };
+
 function opinionMap(stances: Stance[]): OpinionMap {
   return new OpinionMap({
     id: "om1",
     eventId: "t1",
-    question: { en: "Should the BOJ intervene?", ja: "日銀は介入すべきか？" },
     axis: new OpinionAxis({
       leftPole: { en: "Fix", ja: "是正" },
       rightPole: { en: "Accept", ja: "容認" },
@@ -41,12 +42,11 @@ function opinionMap(stances: Stance[]): OpinionMap {
 }
 
 describe("OpinionMapInsertMapper", () => {
-  it("正常系: question と軸の両極を i18n JSON に畳んで p_opinion_map 行にする", () => {
+  it("正常系: 軸の両極を i18n JSON に畳んで p_opinion_map 行にする（question は持たない）", () => {
     const insert = new OpinionMapInsertMapper().map(opinionMap([]));
     expect(insert).toEqual({
       id: "om1",
       eventId: "t1",
-      question: '{"en":"Should the BOJ intervene?","ja":"日銀は介入すべきか？"}',
       leftPole: '{"en":"Fix","ja":"是正"}',
       rightPole: '{"en":"Accept","ja":"容認"}',
     });
@@ -90,11 +90,11 @@ describe("ContestedPointMapper", () => {
       stance("s3", 0.0, StanceBucket.Neutral),
       stance("s4", 0.7, StanceBucket.Right),
     ]);
-    const insert = new ContestedPointMapper().map(map);
+    const insert = new ContestedPointMapper().map(map, ISSUE_TITLE);
     expect(insert).toEqual({
       opinionMapId: "om1",
       eventId: "t1",
-      question: '{"en":"Should the BOJ intervene?","ja":"日銀は介入すべきか？"}',
+      title: '{"en":"Should the BOJ intervene?","ja":"日銀は介入すべきか？"}',
       leftRatio: 0.5,
       neutralRatio: 0.25,
       rightRatio: 0.25,
@@ -103,7 +103,7 @@ describe("ContestedPointMapper", () => {
   });
 
   it("正常系: 立場が無ければ割合 0・件数 0", () => {
-    const insert = new ContestedPointMapper().map(opinionMap([]));
+    const insert = new ContestedPointMapper().map(opinionMap([]), ISSUE_TITLE);
     expect(insert.leftRatio).toBe(0);
     expect(insert.neutralRatio).toBe(0);
     expect(insert.rightRatio).toBe(0);

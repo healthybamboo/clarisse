@@ -17,8 +17,6 @@ function stance(
 
 function payload(overrides: Partial<AiOpinionMapPayload> = {}): AiOpinionMapPayload {
   return {
-    questionEn: "Should the policy be tightened?",
-    questionJa: "その政策は強化すべきか？",
     leftPoleEn: "Should correct",
     leftPoleJa: "是正すべき",
     rightPoleEn: "Accept",
@@ -31,12 +29,8 @@ function payload(overrides: Partial<AiOpinionMapPayload> = {}): AiOpinionMapPayl
 describe("GeneratedOpinionMapDraftMapper", () => {
   const mapper = new GeneratedOpinionMapDraftMapper();
 
-  it("正常系: 平坦な i18n フィールドを I18nText へ畳む", () => {
+  it("正常系: 平坦な i18n フィールドを I18nText へ畳む（問いは持たない）", () => {
     const draft = mapper.map(payload());
-    expect(draft.question).toEqual({
-      en: "Should the policy be tightened?",
-      ja: "その政策は強化すべきか？",
-    });
     expect(draft.leftPole).toEqual({ en: "Should correct", ja: "是正すべき" });
     expect(draft.rightPole).toEqual({ en: "Accept", ja: "容認" });
     expect(draft.stances[0].oneLine).toEqual({

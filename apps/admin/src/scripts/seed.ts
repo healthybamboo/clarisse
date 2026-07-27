@@ -279,7 +279,6 @@ const OUTLETS = [
 const OPINION = new OpinionMap({
   id: "opinion-yen-160",
   eventId: "yen-focal",
-  question: { en: "How should we view the weak yen?", ja: "円安をどう評価すべきか？" },
   axis: new OpinionAxis({
     leftPole: { en: "Correct it", ja: "是正すべき" },
     rightPole: { en: "Accept it", ja: "容認する" },
@@ -325,7 +324,7 @@ const OPINION = new OpinionMap({
 });
 
 const opinionPublisher = container.resolve(D1OpinionMapPublisher);
-await opinionPublisher.publish(OPINION, new Map(OUTLETS.map((o) => [o.id, o])));
+await opinionPublisher.publish(OPINION, new Map(OUTLETS.map((o) => [o.id, o])), SAMPLE.title);
 
 // 5) ランキング（§7）: エンゲージメント計測は未実装のため、当面は編集ピックを v_ranking_entry へ
 //    投入する（reader は器を先頭にし残りを新着で埋める）。サンプルトピックを 1 位に固定。

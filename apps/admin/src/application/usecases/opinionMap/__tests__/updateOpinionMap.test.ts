@@ -29,7 +29,6 @@ function existingMap(): OpinionMap {
   return new OpinionMap({
     id: "om-1",
     eventId: "ev-1",
-    question: { en: "old q", ja: "旧問い" },
     axis: new OpinionAxis({
       leftPole: { en: "L", ja: "是正" },
       rightPole: { en: "R", ja: "容認" },
@@ -63,11 +62,10 @@ function ids(seq: string[]): IdGenerator {
 }
 
 describe("UpdateOpinionMap", () => {
-  it("正常系: 論点・軸を差し替え、eventId と公開状態は据え置く", async () => {
+  it("正常系: 軸を差し替え、eventId と公開状態は据え置く", async () => {
     const { repository, saved } = repo(existingMap());
     const command: OpinionMapEditCommand = {
       id: "om-1",
-      question: { en: "new q", ja: "新問い" },
       leftPole: { en: "Fix", ja: "是正" },
       rightPole: { en: "Allow", ja: "容認" },
       stances: [],
@@ -75,7 +73,6 @@ describe("UpdateOpinionMap", () => {
     await new UpdateOpinionMap(repository, ids([])).execute(command);
 
     const m = saved[0];
-    expect(m.question.en).toBe("new q");
     expect(m.axis.leftPole.en).toBe("Fix");
     expect(m.eventId).toBe("ev-1"); // 据え置き
     expect(m.status).toBe(PublishStatus.Published); // 編集で状態は変えない
@@ -85,7 +82,6 @@ describe("UpdateOpinionMap", () => {
     const { repository, saved } = repo(existingMap());
     const command: OpinionMapEditCommand = {
       id: "om-1",
-      question: { en: "q", ja: "問い" },
       leftPole: { en: "L", ja: "是正" },
       rightPole: { en: "R", ja: "容認" },
       stances: [
@@ -117,7 +113,6 @@ describe("UpdateOpinionMap", () => {
     const { repository } = repo(null);
     const command: OpinionMapEditCommand = {
       id: "missing",
-      question: { en: "q", ja: "問い" },
       leftPole: { en: "L", ja: "是正" },
       rightPole: { en: "R", ja: "容認" },
       stances: [],
@@ -131,7 +126,6 @@ describe("UpdateOpinionMap", () => {
     const { repository } = repo(existingMap());
     const command: OpinionMapEditCommand = {
       id: "om-1",
-      question: { en: "q", ja: "問い" },
       leftPole: { en: "L", ja: "是正" },
       rightPole: { en: "R", ja: "容認" },
       stances: [

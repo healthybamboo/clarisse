@@ -38,6 +38,7 @@ const tally = t(
 );
 const sourcesLabel = t({ en: "How each outlet frames it", ja: "各メディアの報じ方" }, locale);
 const sourceLinkLabel = t({ en: "Source ↗", ja: "出典 ↗" }, locale);
+const heading = t({ en: "How outlets are split", ja: "各メディアの見方" }, locale);
 
 // ピンは縦に 2 段でずらして重なりを緩和する。
 function pinTop(index: number): number {
@@ -46,7 +47,7 @@ function pinTop(index: number): number {
 ---
 
 <section class={styles.panel}>
-  <h3 class={styles.question}>{view.question}</h3>
+  <h3 class={styles.question}>{heading}</h3>
   <div class={styles.tally}>{analyzed} · {tally}</div>
 
   <div class={styles.ends}>

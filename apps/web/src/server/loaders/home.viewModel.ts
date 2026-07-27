@@ -30,10 +30,10 @@ export interface TopicCardView {
 }
 
 /**
- * 「割れている論点」バー / ティッカー要素（ロケール解決済み）。
+ * 「割れている issue」バー / ティッカー要素（ロケール解決済み）。
  * @property opinionMapId 意見マップ ID。
  * @property eventId 紐づく事象 ID（導線用）。
- * @property question 論点の問い（ロケール解決済み）。
+ * @property title 紐づく issue の見出し（ロケール解決済み。論点は issue そのもの）。
  * @property leftRatio 是正寄りの割合（0.0–1.0）。
  * @property neutralRatio 中立の割合（0.0–1.0）。
  * @property rightRatio 容認寄りの割合（0.0–1.0）。
@@ -42,7 +42,7 @@ export interface TopicCardView {
 export interface ContestedPointView {
   opinionMapId: string;
   eventId: string;
-  question: string;
+  title: string;
   leftRatio: number;
   neutralRatio: number;
   rightRatio: number;

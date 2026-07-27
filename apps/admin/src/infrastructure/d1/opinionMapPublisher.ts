@@ -1,4 +1,5 @@
 import type { OpinionMap, Outlet } from "@clarisse/domain";
+import type { I18nText } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import type { OpinionMapPublisher } from "../../application/ports/opinionMapPublisher.ts";
 import { TOKENS } from "../../di/tokens.ts";
@@ -28,10 +29,17 @@ export class D1OpinionMapPublisher implements OpinionMapPublisher {
    * publish 時に各立場の出典記事から og:image を取得し（取れなければ null）、投影行に載せる。
    * @param opinionMap - 公開する {@link OpinionMap}。
    * @param outlets - 立場が参照する公開済み {@link Outlet}（`outletId` で引ける）。
+   * @param issueTitle - 紐づく issue の見出し（`v_contested_point` のラベルに焼き込む）。
    */
-  async publish(opinionMap: OpinionMap, outlets: ReadonlyMap<string, Outlet>): Promise<void> {
+  async publish(
+    opinionMap: OpinionMap,
+    outlets: ReadonlyMap<string, Outlet>,
+    issueTitle: I18nText,
+  ): Promise<void> {
     const images = await this.fetchImages(opinionMap);
-    await this.sink.apply(this.projector.publishStatements(opinionMap, outlets, images));
+    await this.sink.apply(
+      this.projector.publishStatements(opinionMap, outlets, issueTitle, images),
+    );
   }
 
   /**

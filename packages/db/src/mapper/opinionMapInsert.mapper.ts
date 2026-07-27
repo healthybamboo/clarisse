@@ -5,7 +5,7 @@ import type { POpinionMapInsert } from "../schema/d1";
 /**
  * ドメイン {@link OpinionMap} → D1 挿入行（T = `p_opinion_map` 挿入行）。
  *
- * `status` は投影しない（D1 は公開済みのみ）。`question` と軸の両極は {@link packI18n} で JSON 文字列に畳む。
+ * `status` は投影しない（D1 は公開済みのみ）。軸の両極は {@link packI18n} で JSON 文字列に畳む。
  */
 export class OpinionMapInsertMapper implements Mapper<OpinionMap, POpinionMapInsert> {
   /**
@@ -17,7 +17,6 @@ export class OpinionMapInsertMapper implements Mapper<OpinionMap, POpinionMapIns
     return {
       id: opinionMap.id,
       eventId: opinionMap.eventId,
-      question: packI18n(opinionMap.question),
       leftPole: packI18n(opinionMap.axis.leftPole),
       rightPole: packI18n(opinionMap.axis.rightPole),
     };

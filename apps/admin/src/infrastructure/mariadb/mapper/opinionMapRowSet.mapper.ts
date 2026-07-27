@@ -21,7 +21,6 @@ export class OpinionMapRowSetMapper implements Mapper<OpinionMap, OpinionMapRowS
       opinionMap: {
         id: opinionMap.id,
         eventId: opinionMap.eventId,
-        question: packI18n(opinionMap.question),
         leftPole: packI18n(opinionMap.axis.leftPole),
         rightPole: packI18n(opinionMap.axis.rightPole),
         publishStatus: opinionMap.status,

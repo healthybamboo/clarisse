@@ -29,6 +29,7 @@ import type { OpinionMapRepository } from "../application/ports/opinionMapReposi
 import type { OutletRepository } from "../application/ports/outletRepository.ts";
 import type { RegionRepository } from "../application/ports/regionRepository.ts";
 import type { TrendDiscovererRegistry } from "../application/ports/trendDiscovererRegistry.ts";
+import type { UrlReachabilityChecker } from "../application/ports/urlReachabilityChecker.ts";
 import type { DeleteAiCredential } from "../application/usecases/aiSettings/deleteAiCredential.ts";
 import type { GetAiSettings } from "../application/usecases/aiSettings/getAiSettings.ts";
 import type { SaveAiCredential } from "../application/usecases/aiSettings/saveAiCredential.ts";
@@ -167,6 +168,9 @@ export const TOKENS = {
   // 意見マップ投影（§7）: 投影器と、それが使う @clarisse/db マッパー。
   OPINION_MAP_PROJECTOR: Symbol("OpinionMapProjector") as InjectionToken<OpinionMapProjector>,
   OG_IMAGE_FETCHER: Symbol("OgImageFetcher") as InjectionToken<OgImageFetcher>,
+  URL_REACHABILITY_CHECKER: Symbol(
+    "UrlReachabilityChecker",
+  ) as InjectionToken<UrlReachabilityChecker>,
   OUTLET_INSERT_MAPPER: Symbol("OutletInsertMapper") as InjectionToken<OutletInsertMapper>,
   OPINION_MAP_INSERT_MAPPER: Symbol(
     "OpinionMapInsertMapper",
