@@ -10,6 +10,7 @@ import {
   schema,
 } from "@clarisse/db";
 import type { OpinionMap, Outlet } from "@clarisse/domain";
+import type { I18nText } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../di/tokens.ts";
 
@@ -38,13 +39,15 @@ export class OpinionMapProjector {
    * publish 用の SQL 文列を作る（依存順）。
    * @param opinionMap - 公開する {@link OpinionMap}。
    * @param outlets - 立場が参照する公開済み {@link Outlet}（`outletId` で引ける）。
-   * @returns 反映する {@link SqlStatement} の列。
+   * @param issueTitle - 紐づく issue の見出し（`v_contested_point` のラベルに焼き込む）。
    * @param images - 立場 ID → 出典記事の og:image URL（無ければ省略/`null`）。publish 時に取得済み。
+   * @returns 反映する {@link SqlStatement} の列。
    * @throws {Error} 立場が参照する媒体が `outlets` に無い場合。
    */
   publishStatements(
     opinionMap: OpinionMap,
     outlets: ReadonlyMap<string, Outlet>,
+    issueTitle: I18nText,
     images: ReadonlyMap<string, string | null> = new Map(),
   ): SqlStatement[] {
     const id = opinionMap.id;
@@ -81,7 +84,7 @@ export class OpinionMapProjector {
           imageUrl: images.get(source.stance.id) ?? null,
         }),
       ),
-      buildUpsert(vContestedPoint, this.contestedMapper.map(opinionMap)),
+      buildUpsert(vContestedPoint, this.contestedMapper.map(opinionMap, issueTitle)),
     ];
   }
 

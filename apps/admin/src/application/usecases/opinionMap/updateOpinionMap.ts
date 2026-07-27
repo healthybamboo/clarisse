@@ -7,7 +7,7 @@ import type { OpinionMapEditCommand } from "./opinionMapEditCommand.ts";
 import { OpinionMapValidationError } from "./opinionMapValidationError.ts";
 
 /**
- * 意見マップの詳細（論点・軸・各媒体の立場）を編集して保存するユースケース。
+ * 意見マップの詳細（軸・各媒体の立場）を編集して保存するユースケース。
  *
  * 立場は「編集後の全件」を受け取り差し替える（削除は omit、追加は `id=null` で新規採番）。
  * `bucket` は位置から導出し、事象参照（`eventId`）と公開状態（`status`）は現状を持ち越す
@@ -50,7 +50,6 @@ export class UpdateOpinionMap {
     const updated = new OpinionMap({
       id: current.id,
       eventId: current.eventId,
-      question: command.question,
       axis: new OpinionAxis({ leftPole: command.leftPole, rightPole: command.rightPole }),
       stances,
       status: current.status,

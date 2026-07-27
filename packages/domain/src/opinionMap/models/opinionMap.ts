@@ -1,4 +1,3 @@
-import type { I18nText } from "@clarisse/i18n";
 import { EntityBase } from "../../kernel";
 import type { PublishStatus } from "../../valueObject";
 import type { OpinionAxis } from "./opinionAxis";
@@ -24,17 +23,16 @@ export interface OpinionMapViolation {
 }
 
 /**
- * トピックの 1 論点についての意見マップ（各媒体の立場をスペクトラムに配置）。
+ * ある事象（issue）に対する各媒体の意見をまとめた意見マップ（立場をスペクトラムに配置）。
  *
- * Topic とは独立した公開ライフサイクルを持つ別集約（アグリゲーション）で、`eventId` で
- * 事象を参照する。集約不変条件は {@link validate} が全件返し、
- * {@link isValid} はそれと子要素の妥当性から真偽を返す。
+ * 論点は issue そのものなので個別の「問い」は持たない（1 事象につき 1 マップ）。各媒体の意見は
+ * 過去にも未来にも触れてよく、軸（{@link OpinionAxis}）はその事象での意見の割れ方に合わせて決まる。
+ * Topic とは独立した公開ライフサイクルを持つ別集約で、`eventId` で事象を参照する。集約不変条件は
+ * {@link validate} が全件返し、{@link isValid} はそれと子要素の妥当性から真偽を返す。
  */
 export class OpinionMap extends EntityBase {
-  /** 論点が紐づく {@link Event} の ID（参照）。 */
+  /** 意見が紐づく {@link Event} の ID（参照）。 */
   readonly eventId: string;
-  /** 論点の問い（{@link I18nText}）。 */
-  readonly question: I18nText;
   /** 意見軸（{@link OpinionAxis}）。 */
   readonly axis: OpinionAxis;
   /** 各媒体の立場（{@link Stance}）。 */
@@ -45,8 +43,7 @@ export class OpinionMap extends EntityBase {
   /**
    * @param params - 生成パラメータ。
    * @param params.id - 一意な ID（UUID 文字列）。
-   * @param params.eventId - 論点が紐づく {@link Event} の ID。
-   * @param params.question - 論点の問い（{@link I18nText}）。
+   * @param params.eventId - 意見が紐づく {@link Event} の ID。
    * @param params.axis - 意見軸（{@link OpinionAxis}）。
    * @param params.stances - 各媒体の立場（{@link Stance}）。
    * @param params.status - 公開状態（{@link PublishStatus}）。
@@ -54,14 +51,12 @@ export class OpinionMap extends EntityBase {
   constructor(params: {
     id: string;
     eventId: string;
-    question: I18nText;
     axis: OpinionAxis;
     stances: readonly Stance[];
     status: PublishStatus;
   }) {
     super(params.id);
     this.eventId = params.eventId;
-    this.question = params.question;
     this.axis = params.axis;
     this.stances = params.stances;
     this.status = params.status;

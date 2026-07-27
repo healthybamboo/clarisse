@@ -21,11 +21,12 @@ export interface StanceView {
 }
 
 /**
- * 1 論点の意見マップ（各媒体の立場をスペクトラムに配置。ロケール解決済み）。
+ * issue に対する各媒体の意見マップ（立場をスペクトラムに配置。ロケール解決済み）。
+ *
+ * 論点は issue そのものなので個別の問いは持たない（1 issue 1 マップ）。
  * @property opinionMapId 意見マップ ID。
- * @property question 論点の問い（ロケール解決済み）。
- * @property leftPole 軸の左端ラベル（是正側。ロケール解決済み）。
- * @property rightPole 軸の右端ラベル（容認側。ロケール解決済み）。
+ * @property leftPole 軸の左端ラベル（ロケール解決済み）。
+ * @property rightPole 軸の右端ラベル（ロケール解決済み）。
  * @property stances 各媒体の立場（位置の昇順）。
  * @property leftCount 是正（`LEFT`）の件数。
  * @property neutralCount 中立（`NEUTRAL`）の件数。
@@ -34,7 +35,6 @@ export interface StanceView {
  */
 export interface OpinionMapView {
   opinionMapId: string;
-  question: string;
   leftPole: string;
   rightPole: string;
   stances: StanceView[];

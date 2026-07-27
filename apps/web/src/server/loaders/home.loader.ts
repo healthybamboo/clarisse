@@ -114,7 +114,7 @@ export function buildHomeData(rows: HomeRows, locale: Locale): HomeData {
   const contestedPoints: ContestedPointView[] = rows.contestedPoints.map((row) => ({
     opinionMapId: row.opinionMapId,
     eventId: row.eventId,
-    question: t(row.question, locale),
+    title: t(row.title, locale),
     leftRatio: row.leftRatio,
     neutralRatio: row.neutralRatio,
     rightRatio: row.rightRatio,

@@ -53,7 +53,6 @@ function opinionMap(): OpinionMap {
   return new OpinionMap({
     id: "om1",
     eventId: "t1",
-    question: { en: "How to view it?", ja: "どう見る？" },
     axis: new OpinionAxis({
       leftPole: { en: "Fix", ja: "是正" },
       rightPole: { en: "Accept", ja: "容認" },
@@ -71,9 +70,11 @@ const outlets = new Map([
   ["o2", outlet("o2")],
 ]);
 
+const ISSUE_TITLE = { en: "The weak yen", ja: "円安" };
+
 describe("OpinionMapProjector", () => {
-  it("正常系: 削除→媒体→意見マップ→立場→ビュー→割れている論点 の SQL 列を作る", () => {
-    const statements = projector.publishStatements(opinionMap(), outlets);
+  it("正常系: 削除→媒体→意見マップ→立場→ビュー→割れている issue の SQL 列を作る", () => {
+    const statements = projector.publishStatements(opinionMap(), outlets, ISSUE_TITLE);
     // 3 削除 + 2 媒体 + 1 意見マップ + 2 立場 + 2 立場ビュー + 1 割れている論点
     expect(statements).toHaveLength(11);
     const sql = statements.map((s) => s.sql).join("\n");
@@ -85,7 +86,7 @@ describe("OpinionMapProjector", () => {
 
   it("異常系: 立場が参照する媒体が無ければ落とす（閉包違反）", () => {
     expect(() =>
-      projector.publishStatements(opinionMap(), new Map([["o1", outlet("o1")]])),
+      projector.publishStatements(opinionMap(), new Map([["o1", outlet("o1")]]), ISSUE_TITLE),
     ).toThrow(/outlet not found: o2/);
   });
 

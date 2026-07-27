@@ -18,7 +18,6 @@ function sample(): OpinionMap {
   return new OpinionMap({
     id: "om1",
     eventId: "t1",
-    question: { en: "How to judge the weak yen?", ja: "円安をどう評価すべきか？" },
     axis: new OpinionAxis({
       leftPole: { en: "Should correct", ja: "是正すべき" },
       rightPole: { en: "Accept it", ja: "容認する" },
@@ -53,7 +52,6 @@ describe("OpinionMapRowSetMapper (OpinionMap → 挿入行一式)", () => {
     expect(rows.opinionMap).toMatchObject({
       id: "om1",
       eventId: "t1",
-      question: '{"en":"How to judge the weak yen?","ja":"円安をどう評価すべきか？"}',
       leftPole: '{"en":"Should correct","ja":"是正すべき"}',
       rightPole: '{"en":"Accept it","ja":"容認する"}',
       publishStatus: PublishStatus.Draft,
@@ -93,10 +91,6 @@ describe("OpinionMap 往復（挿入行 → 読み取り行 → ドメイン）"
     const back = toDomain.map(readSet);
 
     expect(back.equals(original)).toBe(true);
-    expect(back.question).toEqual({
-      en: "How to judge the weak yen?",
-      ja: "円安をどう評価すべきか？",
-    });
     expect(back.axis.leftPole.ja).toBe("是正すべき");
     expect(back.stances.map((s) => s.outletId)).toEqual(["o-kurashi", "o-biz"]);
     expect(back.stances[0].positionValue.value).toBe(-0.8);

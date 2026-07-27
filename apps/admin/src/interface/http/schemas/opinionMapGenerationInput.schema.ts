@@ -12,14 +12,12 @@ export const OpinionMapGenerationInputSchema = z
   .object({
     id: z.string().min(1),
     topicId: z.string().min(1, "トピックを選んでください"),
-    question: z.string().trim().min(1, "論点（問い）を入力してください"),
     context: z.string().default(""),
   })
   .transform(
     (v): OpinionMapGenerationCommand => ({
       id: v.id,
       topicId: v.topicId,
-      question: v.question,
       context: v.context.trim() === "" ? null : v.context.trim(),
     }),
   );

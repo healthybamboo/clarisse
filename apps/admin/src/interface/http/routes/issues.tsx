@@ -267,7 +267,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         aiEnabled={settings.effective !== null}
         linkQuery={query.linkQuery}
         linkResults={linkResults}
-        opinionMaps={opinionMaps}
+        opinionMap={opinionMaps[0] ?? null}
         newOpinionId={crypto.randomUUID()}
         opinionAiEnabled={opinionAiEnabled}
         flash={query.flash}
@@ -726,7 +726,6 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       const command = OpinionMapGenerationInputSchema.parse({
         id: asString(body.id) || crypto.randomUUID(),
         topicId: id,
-        question: asString(body.question),
         context: asString(body.context),
       });
       const { diagnostics: d } = await deps.opinion.generate.execute(command);
@@ -801,7 +800,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     }
     const html = renderPage(
       {
-        title: t(opinionMap.question, "ja") || "意見マップ",
+        title: `意見マップ · ${t(issue.title, "ja")}`,
         nav: "issues",
         crumbs: (
           <>

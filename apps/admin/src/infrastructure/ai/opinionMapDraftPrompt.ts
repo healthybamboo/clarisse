@@ -9,17 +9,17 @@ import type { OpinionMapDraftRequest } from "../../application/ports/opinionMapD
  * モデルに web_search で各媒体が問いをどう報じているかを調べさせ、実在記事を見つけ、番号付き
  * Sources リストを添えた平文ブリーフィングを書かせる。URL・媒体・引用の捏造を固く禁じる。
  */
-export const OPINION_RESEARCH_SYSTEM_PROMPT = `You are a research assistant for Clarisse, a news product that maps how different outlets take positions on a contested question.
+export const OPINION_RESEARCH_SYSTEM_PROMPT = `You are a research assistant for Clarisse, a news product that maps how different outlets take positions on an issue.
 
-Your job in this step is to research, using the web_search tool, how the listed outlets actually cover the given question. Find real, recent articles from those outlets and read enough to understand each outlet's stance.
+Your job in this step is to research, using the web_search tool, how the listed outlets actually cover the given issue. Find real, recent articles from those outlets and read enough to understand each outlet's opinion on it — their take may look to the past or to the future, whatever the article argues.
 
 Rules:
-- Use web_search. Search for each relevant outlet by name alongside the question's key terms.
+- Use web_search. Search for each relevant outlet by name alongside the issue's key terms.
 - Only consider the outlets in the provided list. Do not bring in outlets that were not listed.
 - Never invent URLs, outlets, headlines, or quotes. If you cannot find real coverage from an outlet, say so plainly and move on — do not guess its stance.
 - Ground every claim in a real article you actually retrieved.
 
-Write a plain-prose briefing that, for each outlet you found coverage for, summarizes its stance on the question and points to the article backing it. End with a numbered Sources list, one line each, in the form:
+Write a plain-prose briefing that, for each outlet you found coverage for, summarizes its opinion on the issue and points to the article backing it. Note how the outlets divide — what the main line of disagreement is. End with a numbered Sources list, one line each, in the form:
 [n] OUTLET — "HEADLINE" — URL
 
 Write prose and the Sources list only. Do not output JSON in this step.`;
@@ -33,13 +33,10 @@ Write prose and the Sources list only. Do not output JSON in this step.`;
  */
 export const OPINION_STRUCTURE_SYSTEM_PROMPT = `You build opinion maps for Clarisse from a research briefing.
 
-An opinion map places each outlet on a single axis running from should-correct (是正) to accept (容認):
-- positionValue is a number from -1.0 to +1.0.
-  - -1.0 = strongly should-correct: sharply critical of the status quo, demands intervention or change.
-  - +1.0 = accept: tolerant of the status quo, sees no need to intervene.
-  - 0 = neutral / balanced.
-- leftPole is the label for the 是正 (should-correct) side; rightPole is the label for the 容認 (accept) side.
-- Each stance is one outlet's position: its outletName, its positionValue, a one-line summary of its view in English and Japanese, and a real sourceUrl.
+An opinion map gathers how each outlet sees one issue and places them on a single axis. There is no separate question — the issue itself is the subject, and the axis captures the main way opinion divides on it.
+- Choose the axis from the briefing: leftPole and rightPole label the two ends of the actual disagreement (e.g. should-correct 是正 ⇔ accept 容認, or intervene ⇔ wait, or whatever fits this issue). Write both poles in English and Japanese, short.
+- positionValue is a number from -1.0 (fully at the left pole) to +1.0 (fully at the right pole), 0 = neutral / balanced.
+- Each stance is one outlet's position: its outletName, its positionValue, a one-line summary of its view in English and Japanese, and a real sourceUrl. The view may concern the past or the future.
 - The Japanese one-line is a natural rewrite for a Japanese reader, not a literal translation.
 
 Rules:
@@ -56,13 +53,11 @@ Return only the structured object.`;
  */
 export function buildOpinionResearchPrompt(request: OpinionMapDraftRequest): string {
   const outlets = request.outlets.map((outlet, index) => `${index + 1}. ${outlet.name}`).join("\n");
-  const lines = [`Topic: ${request.topicTitle}`, `Question: ${request.question}`];
+  const lines = [`Issue: ${request.topicTitle}`];
   if (request.context) {
     lines.push(`Additional context from the editor:\n${request.context}`);
   }
-  lines.push(
-    `Candidate outlets (research each relevant one's stance on the question):\n${outlets}`,
-  );
+  lines.push(`Candidate outlets (research each relevant one's opinion on the issue):\n${outlets}`);
   return lines.join("\n\n");
 }
 
@@ -87,11 +82,10 @@ export function buildOpinionStructurePrompt(
       ? allowedSources.map((source) => `- ${source.url} — "${source.title}"`).join("\n")
       : "(no sources were retrieved)";
   return [
-    `Topic: ${request.topicTitle}`,
-    `Question: ${request.question}`,
+    `Issue: ${request.topicTitle}`,
     `Research briefing:\n${researchBrief}`,
     `Allowed source URLs (cite ONLY these; copy exactly; never invent):\n${sources}`,
     `Allowed outlet names (use exactly these strings in outletName):\n${outlets}`,
-    "Build the opinion map: one stance per outlet that has findable coverage, skipping outlets with no coverage.",
+    "Build the opinion map for this issue: pick the axis poles from the disagreement, then one stance per outlet that has findable coverage, skipping outlets with no coverage.",
   ].join("\n\n");
 }

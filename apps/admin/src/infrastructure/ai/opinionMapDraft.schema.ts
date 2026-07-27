@@ -45,18 +45,8 @@ const StanceSchema = {
 export const OPINION_MAP_JSON_SCHEMA: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
-  required: [
-    "questionEn",
-    "questionJa",
-    "leftPoleEn",
-    "leftPoleJa",
-    "rightPoleEn",
-    "rightPoleJa",
-    "stances",
-  ],
+  required: ["leftPoleEn", "leftPoleJa", "rightPoleEn", "rightPoleJa", "stances"],
   properties: {
-    questionEn: { type: "string", description: "The opinion question in English." },
-    questionJa: { type: "string", description: "The opinion question in Japanese." },
     leftPoleEn: {
       type: "string",
       description: "Label for the left pole (the should-correct / 是正 side) in English.",
@@ -90,8 +80,6 @@ const AiStanceSchema = z.object({
  * Claude が返す意見マップ JSON の検証スキーマ。`parse` に通した値だけを取り込み側で信頼する。
  */
 export const AiOpinionMapSchema = z.object({
-  questionEn: z.string(),
-  questionJa: z.string(),
   leftPoleEn: z.string(),
   leftPoleJa: z.string(),
   rightPoleEn: z.string(),

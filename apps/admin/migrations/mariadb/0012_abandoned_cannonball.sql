@@ -1,0 +1,1 @@
+ALTER TABLE `opinion_maps` DROP COLUMN `question`;

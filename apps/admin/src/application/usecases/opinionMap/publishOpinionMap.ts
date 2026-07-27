@@ -1,6 +1,8 @@
 import { OpinionMap, type Outlet, PublishStatus } from "@clarisse/domain";
+import type { I18nText } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
+import type { IssueRepository } from "../../ports/issueRepository.ts";
 import type { OpinionMapPublisher } from "../../ports/opinionMapPublisher.ts";
 import type { OpinionMapRepository } from "../../ports/opinionMapRepository.ts";
 import type { OutletRepository } from "../../ports/outletRepository.ts";
@@ -9,7 +11,8 @@ import type { OutletRepository } from "../../ports/outletRepository.ts";
  * 意見マップを配信キャッシュ（D1）へ publish するユースケース。
  *
  * 編集元（MariaDB）から意見マップを読み、立場が参照する媒体を解決して {@link OpinionMapPublisher} へ
- * 渡す（投影で `p_media_outlet` を書けるようにする）。D1 反映後、編集元の状態を
+ * 渡す（投影で `p_media_outlet` を書けるようにする）。あわせて紐づく issue の見出しを渡し、トップの
+ * 「割れている issue」ティッカー行のラベルに焼き込む。D1 反映後、編集元の状態を
  * {@link PublishStatus.Published} に更新する（配信は冪等なので順序は D1 → 編集元）。
  */
 @injectable()
@@ -17,6 +20,7 @@ export class PublishOpinionMap {
   constructor(
     @inject(TOKENS.OPINION_MAP_REPOSITORY) private readonly repository: OpinionMapRepository,
     @inject(TOKENS.OUTLET_REPOSITORY) private readonly outlets: OutletRepository,
+    @inject(TOKENS.ISSUE_REPOSITORY) private readonly issues: IssueRepository,
     @inject(TOKENS.OPINION_MAP_PUBLISHER) private readonly publisher: OpinionMapPublisher,
   ) {}
 
@@ -42,12 +46,15 @@ export class PublishOpinionMap {
       outlets.set(outlet.id, outlet);
     }
 
-    await this.publisher.publish(map, outlets);
+    // 論点は issue そのものなので、ティッカーのラベル用に紐づく issue の見出しを解決して渡す
+    // （意見マップの eventId ＝ issue の焦点事象）。見つからなければ空の見出しで publish する。
+    const issue = (await this.issues.findAll()).find((i) => i.focalEventId === map.eventId);
+    const issueTitle: I18nText = issue?.title ?? { en: "", ja: "" };
+    await this.publisher.publish(map, outlets, issueTitle);
 
     const published = new OpinionMap({
       id: map.id,
       eventId: map.eventId,
-      question: map.question,
       axis: map.axis,
       stances: map.stances,
       status: PublishStatus.Published,

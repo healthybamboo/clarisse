@@ -28,7 +28,6 @@ const rows: OpinionRows = {
       map: {
         id: "om1",
         eventId: "t1",
-        question: '{"en":"How to view it?","ja":"どう見る？"}',
         leftPole: '{"en":"Fix","ja":"是正"}',
         rightPole: '{"en":"Accept","ja":"容認"}',
       },
@@ -45,7 +44,6 @@ describe("buildOpinionViews", () => {
   it("正常系: 位置を 0–100% へ写しバケット件数を集計する", () => {
     const [view] = buildOpinionViews(rows, "en");
 
-    expect(view.question).toBe("How to view it?");
     expect(view.leftPole).toBe("Fix");
     expect(view.rightPole).toBe("Accept");
     expect(view.analyzedCount).toBe(3);
@@ -55,10 +53,9 @@ describe("buildOpinionViews", () => {
     expect(view.stances.map((s) => s.positionPct)).toEqual([20, 50, 85]);
   });
 
-  it("正常系: ja ロケールで question / pole / 媒体名 / 一言を解決する", () => {
+  it("正常系: ja ロケールで pole / 媒体名 / 一言を解決する", () => {
     const [view] = buildOpinionViews(rows, "ja");
 
-    expect(view.question).toBe("どう見る？");
     expect(view.leftPole).toBe("是正");
     expect(view.stances[0].outletName).toBe("通信");
     expect(view.stances[0].oneLine).toBe("一言 s1");

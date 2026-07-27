@@ -22,7 +22,7 @@ function topicRow(over: Partial<HomeRows["topicCards"][number]> = {}) {
 const contestedRow = {
   opinionMapId: "om-1",
   topicId: "i-1",
-  question: '{"en":"Should the BOJ intervene?","ja":"日銀は介入すべきか？"}',
+  title: '{"en":"Should the BOJ intervene?","ja":"日銀は介入すべきか？"}',
   leftRatio: 0.5,
   neutralRatio: 0.2,
   rightRatio: 0.3,
@@ -175,17 +175,17 @@ describe("buildHomeData", () => {
 
     expect(data.hero?.title).toBe("円160円突破");
     expect(data.categoryGroups[0].categoryName).toBe("経済");
-    expect(data.contestedPoints[0].question).toBe("日銀は介入すべきか？");
+    expect(data.contestedPoints[0].title).toBe("日銀は介入すべきか？");
   });
 
-  it("正常系: 割れている論点の比率はそのまま渡す", () => {
+  it("正常系: 割れている issue の比率はそのまま渡す", () => {
     const data = buildHomeData(
       { topicCards: [], contestedPoints: [contestedRow], rankingEntries: [] },
       "en",
     );
 
     const point = data.contestedPoints[0];
-    expect(point.question).toBe("Should the BOJ intervene?");
+    expect(point.title).toBe("Should the BOJ intervene?");
     expect(point.leftRatio).toBe(0.5);
     expect(point.analyzedCount).toBe(24);
   });

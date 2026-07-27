@@ -13,8 +13,6 @@ function schemaProps(node: unknown): { required: string[]; properties: Record<st
 
 function validPayload(): AiOpinionMapPayload {
   return {
-    questionEn: "Should the policy be tightened?",
-    questionJa: "その政策は強化すべきか？",
     leftPoleEn: "Should correct",
     leftPoleJa: "是正すべき",
     rightPoleEn: "Accept",
@@ -32,19 +30,12 @@ function validPayload(): AiOpinionMapPayload {
 }
 
 describe("OPINION_MAP_JSON_SCHEMA", () => {
-  it("正常系: トップレベルの問い・両極フィールドと stances を必須にする", () => {
+  it("正常系: トップレベルの両極フィールドと stances を必須にする（問いは持たない）", () => {
     const { required } = schemaProps(OPINION_MAP_JSON_SCHEMA);
     expect(required).toEqual(
-      expect.arrayContaining([
-        "questionEn",
-        "questionJa",
-        "leftPoleEn",
-        "leftPoleJa",
-        "rightPoleEn",
-        "rightPoleJa",
-        "stances",
-      ]),
+      expect.arrayContaining(["leftPoleEn", "leftPoleJa", "rightPoleEn", "rightPoleJa", "stances"]),
     );
+    expect(required).not.toContain("questionEn");
     expect(OPINION_MAP_JSON_SCHEMA.additionalProperties).toBe(false);
   });
 
@@ -65,7 +56,7 @@ describe("AiOpinionMapSchema", () => {
   it("正常系: 妥当なペイロードを受け付ける", () => {
     const parsed = AiOpinionMapSchema.parse(validPayload());
     expect(parsed.stances[0].positionValue).toBe(-0.6);
-    expect(parsed.questionJa).toBe("その政策は強化すべきか？");
+    expect(parsed.leftPoleJa).toBe("是正すべき");
   });
 
   it("異常系: 必須フィールドが欠けると弾く", () => {

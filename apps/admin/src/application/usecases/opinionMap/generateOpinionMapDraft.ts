@@ -13,6 +13,7 @@ import { TOKENS } from "../../../di/tokens.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
 import type { OpinionMapDraftGeneratorRegistry } from "../../ports/opinionMapDraftGeneratorRegistry.ts";
+import type { OpinionMapPublisher } from "../../ports/opinionMapPublisher.ts";
 import type { OpinionMapRepository } from "../../ports/opinionMapRepository.ts";
 import type { OutletRepository } from "../../ports/outletRepository.ts";
 import { AiProvider } from "../aiSettings/aiProvider.ts";
@@ -62,6 +63,7 @@ export interface OpinionMapGenerationResult {
 export class GenerateOpinionMapDraft {
   constructor(
     @inject(TOKENS.OPINION_MAP_REPOSITORY) private readonly repository: OpinionMapRepository,
+    @inject(TOKENS.OPINION_MAP_PUBLISHER) private readonly publisher: OpinionMapPublisher,
     @inject(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY)
     private readonly registry: OpinionMapDraftGeneratorRegistry,
     @inject(TOKENS.OUTLET_REPOSITORY) private readonly outlets: OutletRepository,
@@ -104,7 +106,6 @@ export class GenerateOpinionMapDraft {
     const draft = await generator.generate({
       model,
       topicTitle: t(issue.title, "ja"),
-      question: command.question,
       context: command.context,
       outlets: outlets.map((o) => ({ id: o.id, name: t(o.name, "ja") })),
     });
@@ -148,13 +149,19 @@ export class GenerateOpinionMapDraft {
     const opinionMap = new OpinionMap({
       id: command.id,
       eventId: issue.focalEventId,
-      question: draft.question,
       axis: new OpinionAxis({ leftPole: draft.leftPole, rightPole: draft.rightPole }),
       stances,
       status: PublishStatus.Draft,
     });
     if (!opinionMap.isValid()) {
       throw new OpinionMapValidationError(opinionMap);
+    }
+
+    // 意見マップは 1 issue につき 1 つ。再生成では既存を置き換えるため、この事象の既存マップを
+    // D1 から取り下げてから編集元で削除し、新しい下書きを保存する（D1 に旧マップが残らないように）。
+    for (const existing of await this.repository.findByEvent(issue.focalEventId)) {
+      await this.publisher.unpublish(existing.id);
+      await this.repository.delete(existing.id);
     }
     await this.repository.save(opinionMap);
     return {

@@ -32,7 +32,7 @@ export type IssueEditorTab = "meta" | "causal" | "opinion";
  * @property aiEnabled - AI（プロバイダ＋モデル）が使えるなら `true`。「AI で広げる」導線の出し分けに使う。
  * @property linkQuery - 「既存事象を検索してリンク」の検索語。検索していないなら `undefined`。
  * @property linkResults - 検索にヒットした既存事象（この地図に無いものだけ）。検索前は `undefined`。
- * @property opinionMaps - この issue に紐づく意見マップ（意見マップタブで一覧・配信する）。
+ * @property opinionMap - この issue の意見マップ（1 issue 1 マップ）。まだ無ければ `null`。
  * @property newOpinionId - 意見マップ生成で採番する ID（UUID 文字列）。
  * @property opinionAiEnabled - Anthropic が使え、意見マップの AI 生成が可能なら `true`。
  * @property flash - 直前の操作結果メッセージ。
@@ -50,7 +50,7 @@ export interface IssueEditorPageProps {
   aiEnabled: boolean;
   linkQuery?: string;
   linkResults?: readonly Event[];
-  opinionMaps?: readonly OpinionMap[];
+  opinionMap?: OpinionMap | null;
   newOpinionId?: string;
   opinionAiEnabled?: boolean;
   flash?: string;
@@ -78,7 +78,7 @@ export function IssueEditorPage({
   aiEnabled,
   linkQuery,
   linkResults,
-  opinionMaps = [],
+  opinionMap = null,
   newOpinionId = "",
   opinionAiEnabled = false,
   flash,
@@ -141,7 +141,7 @@ export function IssueEditorPage({
           href={`/issues/${issue.id}/edit?tab=opinion`}
         >
           意見マップ
-          <span className="count">{opinionMaps.length} 件</span>
+          <span className="count">{opinionMap ? "1 件" : "0 件"}</span>
         </a>
         <span className={styles.tabSoon}>
           記事<span className="count">準備中</span>
@@ -158,7 +158,7 @@ export function IssueEditorPage({
       ) : tab === "opinion" ? (
         <OpinionTab
           issue={issue}
-          opinionMaps={opinionMaps}
+          opinionMap={opinionMap}
           aiEnabled={opinionAiEnabled}
           newOpinionId={newOpinionId}
         />

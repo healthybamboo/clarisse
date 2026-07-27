@@ -26,7 +26,6 @@ export class GeneratedOpinionMapDraftMapper
    */
   map(payload: AiOpinionMapPayload): GeneratedOpinionMap {
     return {
-      question: { en: payload.questionEn, ja: payload.questionJa },
       leftPole: { en: payload.leftPoleEn, ja: payload.leftPoleJa },
       rightPole: { en: payload.rightPoleEn, ja: payload.rightPoleJa },
       stances: payload.stances.map((stance) => this.toStance(stance)),

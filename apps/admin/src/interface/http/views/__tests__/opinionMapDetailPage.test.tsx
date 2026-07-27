@@ -45,7 +45,6 @@ function opinionMap(): OpinionMap {
   return new OpinionMap({
     id: "om1",
     eventId: "ev1",
-    question: { en: "How to view the weak yen?", ja: "円安をどう見るか？" },
     axis: new OpinionAxis({
       leftPole: { en: "Fix", ja: "是正" },
       rightPole: { en: "Allow", ja: "容認" },
@@ -74,12 +73,10 @@ describe("OpinionMapDetailPage", () => {
     />,
   );
 
-  it("正常系: 論点・軸を編集できる入力を出す（EN/JA）", () => {
-    expect(html).toContain('name="questionEn"');
-    expect(html).toContain('name="questionJa"');
+  it("正常系: 軸を編集できる入力を出す（EN/JA。論点入力は無い）", () => {
+    expect(html).not.toContain('name="questionEn"');
     expect(html).toContain('name="leftPoleEn"');
     expect(html).toContain('name="rightPoleEn"');
-    expect(html).toContain("円安をどう見るか？");
   });
 
   it("正常系: 既存の立場行（削除つき）と、末尾に新規追加スロットを出す", () => {
