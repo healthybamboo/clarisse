@@ -1,5 +1,5 @@
 import type { OpinionMap } from "@clarisse/domain";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
 import type { DeliveryRecord } from "../../application/delivery/deliveryRecord.ts";
 import type { OpinionMapRepository } from "../../application/ports/opinionMapRepository.ts";
@@ -77,6 +77,10 @@ export class MariaDbOpinionMapRepository implements OpinionMapRepository {
             leftPole: rows.opinionMap.leftPole,
             rightPole: rows.opinionMap.rightPole,
             publishStatus: rows.opinionMap.publishStatus,
+            // 集約は `opinion_maps` 行 ＋ 立場なので、軸が同じでも立場だけ変わることがある。
+            // `ON UPDATE CURRENT_TIMESTAMP` は行の値が変わったときしか発火せず、その編集を
+            // 取りこぼす。集約の保存＝編集操作なので、最終更新日時は必ず進める。
+            updatedAt: sql`CURRENT_TIMESTAMP`,
           },
         });
       await tx.delete(stances).where(eq(stances.opinionMapId, rows.opinionMap.id));

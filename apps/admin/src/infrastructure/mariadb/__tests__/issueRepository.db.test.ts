@@ -152,8 +152,9 @@ describe.skipIf(!RUN_DB)("MariaDbIssueRepository (db)", () => {
     expect(published?.lastPublishedAt).toBe("2020-01-01T00:00:00Z");
     expect(published?.updatedAt).toBe(published?.lastPublishedAt);
 
-    // 3. そのあと中身を変えて保存すると、最終更新日時だけが進む（＝未適用）。
-    await repo.save(new Issue({ ...issue, lead: { en: "edited", ja: "編集後" } }));
+    // 3. そのあと保存すると最終更新日時だけが進む（＝未適用）。体裁が同じでも因果マップだけ
+    //    変わることがあるので、集約の保存は必ず最終更新日時を進める（同じ内容で確認する）。
+    await repo.save(issue);
     const edited = await repo.findDeliveryRecord(ISSUE_ID);
     expect(edited).not.toBeNull();
     expect(edited?.lastPublishedAt).toBe("2020-01-01T00:00:00Z");

@@ -1,6 +1,6 @@
 import { CausalMap, Issue, Slug } from "@clarisse/domain";
 import { parseI18n } from "@clarisse/i18n";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
 import type { DeliveryRecord } from "../../application/delivery/deliveryRecord.ts";
 import type { EventGraphRepository } from "../../application/ports/eventGraphRepository.ts";
@@ -120,6 +120,10 @@ export class MariaDbIssueRepository implements IssueRepository {
             publishStatus: issueRow.publishStatus,
             publishedAt: issueRow.publishedAt,
             heroImageUrl: issueRow.heroImageUrl,
+            // 集約は `issues` 行 ＋ 事象/リンクなので、体裁が同じでも因果マップだけ変わることがある。
+            // `ON UPDATE CURRENT_TIMESTAMP` は行の値が変わったときしか発火せず、その編集を取り
+            // こぼす。集約の保存＝編集操作なので、最終更新日時は必ず進める（配信状態の判定基準）。
+            updatedAt: sql`CURRENT_TIMESTAMP`,
           },
         });
       // 外れたリンクを消す（事象は FK 先なので残す。孤立事象は配信に出ない）。
