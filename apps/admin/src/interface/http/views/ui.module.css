@@ -69,30 +69,104 @@
   cursor: default;
 }
 
-/* ヒーロー画像のプレビュー（メタタブ）。現在の画像＋外すボタンを横並びで出す。 */
-.heroPreview {
+/* 記事の画像（メタタブ）。左にプレビュー、右に選択/削除の操作を置く。 */
+.imageRow {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
   margin-bottom: 12px;
 }
 
-/* ヒーロー画像の入稿行。ファイル選択だけを伸ばし、ボタンは内容なりの幅にする
-   （`.frow` は子を等分に伸ばすので、ボタンが横幅の半分まで広がってしまう）。 */
-.uploadRow {
+/* 画像側の操作列（選択エリア＋削除ボタン）。狭い画面では下に回り込ませる。 */
+.imageActions {
   display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.uploadRow :global(.input) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   flex: 1;
+  min-width: 240px;
+}
+.imageActions :global(form) {
+  margin: 0;
 }
 
-.heroThumb {
+.imageThumb {
   width: 160px;
   height: 90px;
   object-fit: cover;
   border-radius: var(--r-md);
   border: 1px solid var(--line);
   background: var(--surface-2);
+}
+
+/* 画像が無いときのプレースホルダ（プレビューと同じ寸法で枠だけ残す）。 */
+.imageEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 90px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line);
+  background: var(--surface-2);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* 選択エリアのフォーム。JS 有効時は送信ボタンが隠れるので、縦に詰めて並べる。 */
+.pickerForm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+/* ファイル選択のドロップエリア風ラベル。素の input[type=file] を隠して枠全体を当たり判定にする
+   （label が input を包むので、クリックでファイル選択が開くのに JS は要らない）。 */
+.picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 200px;
+  padding: 14px 16px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.picker:hover {
+  border-color: var(--ember);
+  background: var(--surface);
+}
+/* input は視覚的に隠すがフォーカスは受けるので、キーボード操作でも枠が光る。 */
+.picker:focus-within {
+  border-color: var(--ember);
+  border-style: solid;
+}
+
+.pickerInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pickerTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pickerHint {
+  font-size: 12px;
+  color: var(--muted);
 }
