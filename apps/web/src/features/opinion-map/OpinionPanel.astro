@@ -80,14 +80,16 @@ function pinTop(index: number): number {
         <li class={styles.source}>
           <span class={styles.cbar} style={`background:var(${bucketToken(stance.bucket)})`}></span>
           {stance.imageUrl && (
-            <img
-              class={styles.sthumb}
-              src={stance.imageUrl}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              referrerpolicy="no-referrer"
-            />
+            <div class={styles.smedia}>
+              <img
+                class={styles.sthumb}
+                src={stance.imageUrl}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
+              />
+            </div>
           )}
           <div class={styles.sbody}>
             <div class={styles.smeta}>
