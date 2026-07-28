@@ -7,7 +7,7 @@ import type { EditorGraph } from "./editorGraph.viewModel.ts";
 /**
  * 「メタ」タブ。Issue 本体（因果マップ以外）を構造化フォームで編集する。
  *
- * ドメインの {@link Issue} が持つ項目（＋ヒーロー画像）を出す。ヒーロー画像はファイル入稿なので、
+ * ドメインの {@link Issue} が持つ項目（＋記事の画像）を出す。画像はファイル入稿なので、
  * urlencoded のメタフォームとは別の multipart フォームで扱う（フォームは入れ子にできないため兄弟に置く）。
  *
  * 並びは「本文（タイトル・リード文）」→「分類と公開（slug・カテゴリ・状態・日時・注目ノード）」の
@@ -29,7 +29,7 @@ export function MetaTab({
   canUploadImage: boolean;
 }) {
   return (
-    // stack で縦にリズム（gap）を作る。メタフォームとヒーロー画像セクションが密着しないようにする。
+    // stack で縦にリズム（gap）を作る。メタフォームと画像セクションが密着しないようにする。
     <div className="stack">
       <form method="post" action={`/issues/${issue.id}/meta`}>
         <input type="hidden" name="id" value={issue.id} />
@@ -189,60 +189,85 @@ export function MetaTab({
 }
 
 /**
- * ヒーロー画像の入稿セクション（メタフォームの外＝別 form）。
+ * 記事の画像（見出し画像）のセクション（メタフォームの外＝別 form）。
  *
- * 現在の画像のプレビューと削除、そして新規/差し替えの multipart アップロードを出す。R2 未設定なら
- * 入稿を無効化して理由を出す。保存した画像は publish 後に reader（トップのヒーロー/カード）に出る。
+ * 現在の画像のプレビューと、選ぶだけでアップロードされる差し替え、そして削除を出す。R2 未設定なら
+ * 入稿を無効化して理由を出す。保存した画像は公開後に読者側の一覧・記事上部に出る。
+ *
+ * ファイル選択は `data-autosubmit` を付けて「選んだ時点で送信」にする（スクリプトは
+ * {@link ConsoleShell} が 1 つだけ持つ）。JS 無効時は `data-autosubmit-fallback` の
+ * アップロードボタンがそのまま残るので、従来どおり 2 段階で入稿できる。
  * @param props.issue - 編集対象の {@link Issue}。
  * @param props.canUploadImage - R2 が設定済みなら `true`。
- * @returns ヒーロー画像セクションの React 要素。
+ * @returns 記事の画像セクションの React 要素。
  */
 function HeroImageSection({ issue, canUploadImage }: { issue: Issue; canUploadImage: boolean }) {
+  const hasImage = issue.heroImageUrl !== null;
   return (
     <div className="panel">
       <div className="panel-h">
-        <h2>ヒーロー画像</h2>
-        <span className="r">publish 後にトップのヒーロー/カードに出る</span>
+        <h2>記事の画像</h2>
+        <span className="r">公開後に一覧・記事上部の見出し画像として出る</span>
       </div>
       <div className="panel-b">
-        {issue.heroImageUrl ? (
-          <div className={styles.heroPreview}>
-            <img className={styles.heroThumb} src={issue.heroImageUrl} alt="現在のヒーロー画像" />
-            <form method="post" action={`/issues/${issue.id}/hero/delete`}>
-              <button className="btn btn--sm btn--danger" type="submit">
-                画像を外す
-              </button>
-            </form>
-          </div>
-        ) : (
-          <div className="hint">まだヒーロー画像がありません。</div>
-        )}
-
-        {canUploadImage ? (
-          <form
-            method="post"
-            action={`/issues/${issue.id}/hero`}
-            encType="multipart/form-data"
-            className={styles.uploadRow}
-          >
-            <input
-              className="input"
-              type="file"
-              name="image"
-              accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-              required
+        <div className={styles.imageRow}>
+          {issue.heroImageUrl ? (
+            <img
+              className={styles.imageThumb}
+              src={issue.heroImageUrl}
+              alt="いま設定されている記事の画像"
             />
-            <button className="btn btn--sm" type="submit">
-              {issue.heroImageUrl ? "差し替える" : "アップロード"}
-            </button>
-          </form>
-        ) : (
-          <div className="error" role="alert">
-            画像ストレージ（R2）が未設定のため入稿できません。
-            <code className="mono">R2_ACCOUNT_ID</code> など 5 つの環境変数を設定してください。
+          ) : (
+            <div className={styles.imageEmpty}>画像なし</div>
+          )}
+
+          <div className={styles.imageActions}>
+            {canUploadImage ? (
+              <form
+                method="post"
+                action={`/issues/${issue.id}/hero`}
+                encType="multipart/form-data"
+                className={styles.pickerForm}
+              >
+                {/* label で入力全体を包むので、枠のどこを押してもファイル選択が開く（JS 不要）。 */}
+                <label className={styles.picker}>
+                  <input
+                    className={styles.pickerInput}
+                    type="file"
+                    name="image"
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                    required
+                    data-autosubmit=""
+                  />
+                  <span className={styles.pickerTitle}>
+                    {hasImage ? "画像を選んで差し替える" : "画像を選ぶ"}
+                  </span>
+                  <span className={styles.pickerHint}>選ぶとそのままアップロードされます</span>
+                </label>
+                <button className="btn btn--sm" type="submit" data-autosubmit-fallback="">
+                  アップロード
+                </button>
+              </form>
+            ) : (
+              <div className="error" role="alert">
+                画像の保管先（R2）が未設定のためアップロードできません。
+                <code className="mono">R2_ACCOUNT_ID</code> など 5 つの環境変数を設定してください。
+              </div>
+            )}
+
+            {hasImage ? (
+              <form method="post" action={`/issues/${issue.id}/hero/delete`}>
+                <button className="btn btn--sm btn--danger" type="submit">
+                  画像を削除
+                </button>
+              </form>
+            ) : null}
           </div>
-        )}
-        <div className="hint">JPEG / PNG / WebP / AVIF / GIF・5 MiB まで。</div>
+        </div>
+        <div className="hint">
+          JPEG / PNG / WebP / AVIF / GIF・5 MiB まで。アップロードした画像は公開前ならいつでも
+          差し替え・削除できます。
+        </div>
       </div>
     </div>
   );

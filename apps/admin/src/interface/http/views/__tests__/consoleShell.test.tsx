@@ -61,4 +61,63 @@ describe("ConsoleShell の実行中オーバーレイ", () => {
     submit("/issues/i1/meta"); // メタ保存は即時なのでオーバーレイを出さない
     expect(overlay.classes.has("genbusy--on")).toBe(false);
   });
+
+  it("正常系: 画像アップロードもオーバーレイの対象にする（削除は対象外）", () => {
+    expect(html).toContain("画像をアップロードしています…");
+    expect(html).toContain("issues\\/[^/]+\\/hero$");
+  });
+});
+
+describe("ConsoleShell の自動送信スクリプト", () => {
+  const html = renderPage({ title: "テスト", nav: "issues", crumbs: "テスト" }, <div>本文</div>);
+  /** SSR 出力の 2 つ目の inline script（自動送信）を取り出す。 */
+  const script = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)][1]?.[1] ?? "";
+
+  /**
+   * 自動送信スクリプトをスタブ DOM 上で実行し、change リスナと隠したボタンを返す。
+   * @returns change リスナ（未登録なら `undefined`）と `data-autosubmit-fallback` のスタブ。
+   */
+  function run() {
+    const fallback = { style: { display: "" } };
+    const listeners: Record<string, (e: unknown) => void> = {};
+    const doc = {
+      addEventListener: (type: string, fn: (e: unknown) => void) => {
+        listeners[type] = fn;
+      },
+      querySelectorAll: () => [fallback],
+    };
+    // biome-ignore lint/security/noGlobalEval: SSR 出力のスクリプトを検証する専用テスト
+    new Function("document", script)(doc);
+    return { change: listeners.change, fallback };
+  }
+
+  it("正常系: data-autosubmit のファイル選択で所属フォームを送信する", () => {
+    const { change } = run();
+    let submitted = 0;
+    const form = { requestSubmit: () => submitted++ };
+    change?.({
+      target: {
+        matches: (s: string) => s === "[data-autosubmit]",
+        type: "file",
+        files: [{}],
+        form,
+      },
+    });
+    expect(submitted).toBe(1);
+  });
+
+  it("異常系: 印のない入力・ファイル未選択では送信しない", () => {
+    const { change } = run();
+    let submitted = 0;
+    const form = { requestSubmit: () => submitted++ };
+    change?.({ target: { matches: () => false, type: "file", files: [{}], form } });
+    change?.({ target: { matches: () => true, type: "file", files: [], form } });
+    expect(submitted).toBe(0);
+  });
+
+  it("正常系: JS が動くときだけ手動アップロードボタンを隠す（JS 無効なら HTML に残る）", () => {
+    const { fallback } = run();
+    expect(fallback.style.display).toBe("none");
+    expect(html).toContain("data-autosubmit-fallback");
+  });
 });

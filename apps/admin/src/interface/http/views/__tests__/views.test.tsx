@@ -76,6 +76,22 @@ function sample(): Issue {
   });
 }
 
+/** 画像を設定済みの Issue（プレビュー・差し替え・削除の表示を確かめる用）。 */
+function withHeroImage(): Issue {
+  const base = sample();
+  return new Issue({
+    id: base.id,
+    slug: base.slug,
+    categoryId: base.categoryId,
+    title: base.title,
+    lead: base.lead,
+    status: base.status,
+    publishedAt: base.publishedAt,
+    heroImageUrl: "https://img.example/hero.webp",
+    causalMap: base.causalMap,
+  });
+}
+
 describe("IssuesListPage", () => {
   it("正常系: 公開中は編集・再配信・下書きに戻すの導線と追加ボタンを出す", () => {
     const html = renderToStaticMarkup(
@@ -265,7 +281,7 @@ describe("IssueEditorPage", () => {
     expect(html).toContain('aria-label="リード文 English"');
   });
 
-  it("正常系: メタタブは R2 設定済みならヒーロー画像の入稿フォームを出す", () => {
+  it("正常系: メタタブは R2 設定済みなら画像の入稿フォームを平易な文言で出す", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
@@ -278,10 +294,53 @@ describe("IssueEditorPage", () => {
         canUploadImage={true}
       />,
     );
-    expect(html).toContain("ヒーロー画像");
+    // 専門用語（ヒーロー画像）はやめて「記事の画像」「見出し画像」で説明する。
+    expect(html).toContain("記事の画像");
+    expect(html).toContain("見出し画像");
+    expect(html).not.toContain("ヒーロー");
     expect(html).toContain("multipart/form-data");
     expect(html).toContain('action="/issues/i1/hero"');
     expect(html).toContain('type="file"');
+    expect(html).toContain("画像を選ぶ");
+  });
+
+  it("正常系: ファイル選択は data-autosubmit で自動送信し、JS 無効用の送信ボタンも残す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        aiEnabled={false}
+        canUploadImage={true}
+      />,
+    );
+    expect(html).toContain("data-autosubmit=");
+    expect(html).toContain("選ぶとそのままアップロードされます");
+    // JS 無効でも 2 段階で入稿できるよう、送信ボタンは HTML に残す（JS 有効時だけ隠す）。
+    expect(html).toContain("data-autosubmit-fallback=");
+    expect(html).toContain("アップロード");
+  });
+
+  it("正常系: 画像がある場合はプレビュー・差し替え・削除の導線を出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={withHeroImage()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        aiEnabled={false}
+        canUploadImage={true}
+      />,
+    );
+    expect(html).toContain('src="https://img.example/hero.webp"');
+    expect(html).toContain("画像を選んで差し替える");
+    expect(html).toContain('action="/issues/i1/hero/delete"');
+    expect(html).toContain("画像を削除");
   });
 
   it("正常系: R2 未設定なら入稿フォームを出さず理由を出す", () => {
