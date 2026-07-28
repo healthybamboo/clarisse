@@ -1,6 +1,7 @@
 import { type Category, type Issue, NodePosition, PublishStatus } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { FlashMessage } from "./components/FlashMessage.tsx";
+import { ReaderPreviewLink } from "./components/ReaderPreviewLink.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { PUBLISH_STATUS_OPTIONS } from "./domainLabels.ts";
 import { PlusIcon, SearchIcon } from "./layout/icons.tsx";
@@ -26,6 +27,7 @@ export interface IssueFilter {
  * @property categories - カテゴリ選択肢と表示名の解決に使う {@link Category} の配列。
  * @property filter - 適用中の絞り込み条件。
  * @property aiEnabled - AI 生成が使えるなら `true`（導線を出す）。既定は `false`。
+ * @property readerBaseUrl - reader（公開ページ）の基底 URL。未設定なら `null` でプレビュー導線を出さない。
  * @property flash - 直前の操作結果メッセージ（成功）。
  * @property error - 直前の失敗理由（任意）。
  */
@@ -35,6 +37,7 @@ export interface IssuesListPageProps {
   categories: readonly Category[];
   filter: IssueFilter;
   aiEnabled?: boolean;
+  readerBaseUrl?: string | null;
   flash?: string;
   error?: string;
 }
@@ -71,6 +74,7 @@ export function IssuesListPage({
   categories,
   filter,
   aiEnabled = false,
+  readerBaseUrl = null,
   flash,
   error,
 }: IssuesListPageProps) {
@@ -203,6 +207,12 @@ export function IssuesListPage({
                         <a className="btn btn--sm" href={`/issues/${issue.id}/edit`}>
                           編集
                         </a>
+                        {/* 配信済みだけ実ページへ飛ばす（配信前はリンク切れになるので出さない）。 */}
+                        <ReaderPreviewLink
+                          baseUrl={readerBaseUrl}
+                          slug={issue.slug.value}
+                          status={issue.status}
+                        />
                         {issue.status === PublishStatus.Published ? (
                           // 公開中: 編集後の再配信と、下書きへの取り下げを一覧から直接行える。
                           <>

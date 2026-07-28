@@ -92,6 +92,9 @@ export function buildContainer(): DependencyContainer {
   const pool = createPool(cfg.mariadb);
   c.register(TOKENS.MARIA_DB, { useValue: createMariaDb(pool) });
   c.register(TOKENS.SERVER_PORT, { useValue: cfg.port });
+  // reader の所在（env 由来）。未設定なら null を返す＝プレビュー導線を出さない。
+  // useFactory を使う（useValue: null だと tsyringe が「未登録」とみなす）。
+  c.register(TOKENS.READER_BASE_URL, { useFactory: () => cfg.reader?.baseUrl ?? null });
 
   // publish の実行手段は環境で分ける。remote（Cloudflare 認証あり）は wrangler を使わず D1 の
   // REST API を叩く（Pod の PATH に wrangler が無くても確実に届く）。ローカルは wrangler の

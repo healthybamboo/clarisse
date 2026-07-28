@@ -32,6 +32,9 @@ const EnvSchema = z
     R2_ACCESS_KEY_ID: z.string().min(1).optional(),
     R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
     R2_PUBLIC_BASE_URL: z.string().url().optional(),
+    // reader（公開ページ）の基底 URL。staging admin は staging reader、本番 admin は本番 reader を指す。
+    // 未設定でも起動でき、その場合はプレビュー導線を出さない（リンク切れを見せない）。
+    READER_BASE_URL: z.string().url().optional(),
     // DB に置く機密値のマスタ鍵（base64 の 32 バイト）。`openssl rand -base64 32` で作る。
     // 長さが違えば誤設定として起動時に落とす（黙って平文保存や復号失敗にしない）。
     CLARISSE_SECRET_KEY: z
@@ -79,6 +82,9 @@ const EnvSchema = z
  * `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_D1_DATABASE_ID`）は 4 つ揃っていれば remote publish
  * （D1 REST API）を有効にし、1 つも無ければ `cloudflare: null`（ローカル wrangler publish）。
  * 一部だけの設定は誤設定として `ZodError` で落とす。
+ *
+ * `READER_BASE_URL`（reader の基底 URL）は任意。設定が無ければ `reader: null` になり、admin は
+ * 公開ページへのプレビュー導線を出さない。
  * @returns 解決済みの {@link AdminConfig}。
  * @throws {z.ZodError} 環境変数が不正・publish 設定が部分的な場合（起動時に落とす）。
  */
@@ -131,5 +137,6 @@ export function loadConfig(): AdminConfig {
             publicBaseUrl: env.R2_PUBLIC_BASE_URL.replace(/\/+$/, ""),
           }
         : null,
+    reader: env.READER_BASE_URL ? { baseUrl: env.READER_BASE_URL } : null,
   };
 }

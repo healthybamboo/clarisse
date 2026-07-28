@@ -8,6 +8,7 @@ import {
 } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { FlashMessage } from "./components/FlashMessage.tsx";
+import { ReaderPreviewLink } from "./components/ReaderPreviewLink.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { CausalTab } from "./issueEditor/CausalTab.tsx";
 import type { EditorGraph } from "./issueEditor/editorGraph.viewModel.ts";
@@ -35,6 +36,7 @@ export type IssueEditorTab = "meta" | "causal" | "opinion";
  * @property opinionMap - この issue の意見マップ（1 issue 1 マップ）。まだ無ければ `null`。
  * @property newOpinionId - 意見マップ生成で採番する ID（UUID 文字列）。
  * @property opinionAiEnabled - Anthropic が使え、意見マップの AI 生成が可能なら `true`。
+ * @property readerBaseUrl - reader（公開ページ）の基底 URL。未設定なら `null` でプレビュー導線を出さない。
  * @property flash - 直前の操作結果メッセージ。
  * @property error - 直前の失敗理由。
  */
@@ -53,6 +55,7 @@ export interface IssueEditorPageProps {
   opinionMap?: OpinionMap | null;
   newOpinionId?: string;
   opinionAiEnabled?: boolean;
+  readerBaseUrl?: string | null;
   flash?: string;
   error?: string;
 }
@@ -81,6 +84,7 @@ export function IssueEditorPage({
   opinionMap = null,
   newOpinionId = "",
   opinionAiEnabled = false,
+  readerBaseUrl = null,
   flash,
   error,
 }: IssueEditorPageProps) {
@@ -106,6 +110,13 @@ export function IssueEditorPage({
         actions={
           <>
             <StatusPill status={issue.status} />
+            {/* 配信済みだけ実ページへ飛ばす（配信前はリンク切れになるので出さない）。 */}
+            <ReaderPreviewLink
+              baseUrl={readerBaseUrl}
+              slug={issue.slug.value}
+              status={issue.status}
+              className="btn"
+            />
             {issue.status === PublishStatus.Published ? (
               <form method="post" action={`/issues/${issue.id}/publish`}>
                 <button className="btn btn--primary" type="submit">

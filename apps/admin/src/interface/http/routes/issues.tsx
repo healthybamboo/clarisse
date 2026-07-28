@@ -76,6 +76,8 @@ import { renderPage } from "../views/render.tsx";
  * @property republishIssues 公開済みを一括で再 publish（投影の作り直し）。
  * @property setHeroImage ヒーロー画像の入稿/削除。
  * @property canUploadImage 画像保管（R2）が設定済みで入稿できるか。
+ * @property readerBaseUrl reader（公開ページ）の基底 URL（`READER_BASE_URL` 由来）。未設定なら `null`
+ *   で、公開ページへのプレビュー導線を出さない。
  * @property ai AI オーサリング支援。使えるかどうかは**リクエストごと**に解決する
  *   （API キーは設定画面から登録・削除できるので、起動時の判定を固定できない）。
  */
@@ -99,6 +101,7 @@ export interface IssueRouteDeps {
   republishIssues: RepublishIssues;
   setHeroImage: SetIssueHeroImage;
   canUploadImage: boolean;
+  readerBaseUrl: string | null;
   ai: IssueAiDeps;
   opinion: IssueOpinionDeps;
 }
@@ -265,6 +268,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         newEdgeId={crypto.randomUUID()}
         canUploadImage={deps.canUploadImage}
         aiEnabled={settings.effective !== null}
+        readerBaseUrl={deps.readerBaseUrl}
         linkQuery={query.linkQuery}
         linkResults={linkResults}
         opinionMap={opinionMaps[0] ?? null}
@@ -297,6 +301,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
             status: c.req.query("status") ?? "",
           }}
           aiEnabled={settings.effective !== null}
+          readerBaseUrl={deps.readerBaseUrl}
           flash={c.req.query("flash")}
           error={c.req.query("error")}
         />,

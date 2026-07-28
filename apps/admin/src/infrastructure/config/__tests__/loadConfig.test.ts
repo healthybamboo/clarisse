@@ -18,6 +18,11 @@ function clearR2Env(): void {
   delete process.env.R2_PUBLIC_BASE_URL;
 }
 
+/** reader（公開ページ）の env を消す。 */
+function clearReaderEnv(): void {
+  delete process.env.READER_BASE_URL;
+}
+
 /** AI 系の env をまとめて消す。 */
 function clearAiEnv(): void {
   delete process.env.ANTHROPIC_API_KEY;
@@ -32,6 +37,7 @@ describe("loadConfig", () => {
     clearPublishEnv();
     clearAiEnv();
     clearR2Env();
+    clearReaderEnv();
   });
 
   afterEach(() => {
@@ -99,6 +105,22 @@ describe("loadConfig", () => {
       secretAccessKey: "secret",
       publicBaseUrl: "https://img.clarisse.example",
     });
+  });
+
+  it("正常系: READER_BASE_URL が未設定なら reader は null になる（起動はできる）", () => {
+    expect(loadConfig().reader).toBeNull();
+  });
+
+  it("正常系: READER_BASE_URL があれば reader の基底 URL を解決する", () => {
+    process.env.READER_BASE_URL = "https://stg.clarisse.news";
+
+    expect(loadConfig().reader).toEqual({ baseUrl: "https://stg.clarisse.news" });
+  });
+
+  it("異常系: READER_BASE_URL が URL でなければ例外を投げる", () => {
+    process.env.READER_BASE_URL = "not-a-url";
+
+    expect(() => loadConfig()).toThrow();
   });
 
   it("異常系: R2 設定が一部だけなら例外を投げる", () => {

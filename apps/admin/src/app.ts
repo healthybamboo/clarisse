@@ -112,6 +112,8 @@ const app: Hono = createServer({
     republishIssues: c.resolve(RepublishIssues),
     setHeroImage: c.resolve(SetIssueHeroImage),
     canUploadImage: c.resolve(TOKENS.IMAGE_STORE).canStore(),
+    // 公開ページへのプレビュー導線。env（READER_BASE_URL）未設定なら null＝導線を出さない。
+    readerBaseUrl: c.resolve(TOKENS.READER_BASE_URL),
     // 鍵は設定画面から登録・削除できるので、導線を出すかはルートがリクエストごとに判定する。
     ai: {
       generateIssueDraft: c.resolve(GenerateIssueDraft),
