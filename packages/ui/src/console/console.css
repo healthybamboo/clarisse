@@ -654,11 +654,14 @@ body {
 .frow > * {
   flex: 1;
 }
-/* i18n 二言語入力 */
+/* i18n 二言語入力。
+   左右 2 カラムだと 1 言語ぶんの幅が半分になり、長いタイトル/リード文が編集しづらい。
+   admin は PC 前提で縦の余白は潤沢なので、上（English）→ 下（日本語）の縦積みにして
+   1 言語ぶんに横幅をまるごと使わせる。 */
 .i18n {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .i18n .lc {
   position: relative;
@@ -1039,6 +1042,16 @@ body {
 }
 .rolehd.focus {
   color: var(--ember);
+}
+/* 見出し行やカードに並ぶ操作（「追加」「AI で広げる」「リンク」）。
+   中身は個別の form（ブロック要素）なので、既定では上下に隙間なく積まれて押し間違えやすい。
+   横並び＋十分な間隔にして、隣り合うボタンを取り違えないようにする。 */
+.add {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 12px;
 }
 .rolehd .add {
   margin-left: auto;

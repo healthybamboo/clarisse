@@ -165,6 +165,29 @@ describe("IssueEditorPage", () => {
     expect(html).not.toContain('name="payload"');
   });
 
+  it("正常系: メタタブは本文（タイトル/リード文）と短い項目をパネルで分け、リード文を広く取る", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        aiEnabled={false}
+        canUploadImage={false}
+      />,
+    );
+    // 本文と短い項目（カテゴリ・状態など）を別パネルにまとめる。
+    expect(html).toContain("<h2>本文</h2>");
+    expect(html).toContain("<h2>分類と公開</h2>");
+    // リード文は横幅いっぱい＋行数を確保した textarea。
+    expect(html).toContain("textarea textarea--tall");
+    // i18n の各入力は言語が分かるようにラベルを持つ。
+    expect(html).toContain('aria-label="タイトル 日本語"');
+    expect(html).toContain('aria-label="リード文 English"');
+  });
+
   it("正常系: メタタブは R2 設定済みならヒーロー画像の入稿フォームを出す", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage

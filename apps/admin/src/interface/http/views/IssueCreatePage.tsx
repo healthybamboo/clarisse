@@ -65,21 +65,14 @@ export function IssueCreatePage({
       <form method="post" action="/issues">
         <input type="hidden" name="id" value={values.id} />
         <input type="hidden" name="focalNodeId" value={values.focalNodeId} />
-        <div className="grid2">
+        {/* 編集画面（メタタブ）と同じ並び: 本文は横幅いっぱいの縦積み、短い項目は別パネル。 */}
+        <div className="stack">
           <div className="panel">
+            <div className="panel-h">
+              <h2>本文</h2>
+              <span className="r">上が English・下が 日本語</span>
+            </div>
             <div className="panel-b">
-              <div className="field">
-                <label htmlFor="slug">スラッグ</label>
-                <input
-                  className="input"
-                  id="slug"
-                  name="slug"
-                  defaultValue={values.slug}
-                  placeholder="yen-breaks-160"
-                  autoComplete="off"
-                />
-                <div className="hint">URL に使う一意な識別子。英小文字・数字・ハイフン。</div>
-              </div>
               <div className="field">
                 <label htmlFor="titleEn">タイトル (i18n)</label>
                 <div className="i18n">
@@ -89,6 +82,7 @@ export function IssueCreatePage({
                       id="titleEn"
                       name="titleEn"
                       defaultValue={values.titleEn}
+                      aria-label="タイトル English"
                     />
                     <span className="lg">EN</span>
                   </div>
@@ -98,6 +92,7 @@ export function IssueCreatePage({
                       id="titleJa"
                       name="titleJa"
                       defaultValue={values.titleJa}
+                      aria-label="タイトル 日本語"
                     />
                     <span className="lg">JA</span>
                   </div>
@@ -109,19 +104,21 @@ export function IssueCreatePage({
                 <div className="i18n">
                   <div className="lc">
                     <textarea
-                      className="textarea"
+                      className="textarea textarea--tall"
                       id="leadEn"
                       name="leadEn"
                       defaultValue={values.leadEn}
+                      aria-label="リード文 English"
                     />
                     <span className="lg">EN</span>
                   </div>
                   <div className="lc">
                     <textarea
-                      className="textarea"
+                      className="textarea textarea--tall"
                       id="leadJa"
                       name="leadJa"
                       defaultValue={values.leadJa}
+                      aria-label="リード文 日本語"
                     />
                     <span className="lg">JA</span>
                   </div>
@@ -131,53 +128,71 @@ export function IssueCreatePage({
           </div>
 
           <div className="panel">
+            <div className="panel-h">
+              <h2>分類と公開</h2>
+              <span className="r">短い項目</span>
+            </div>
             <div className="panel-b">
-              <div className="field">
-                <label htmlFor="categoryId">カテゴリ</label>
-                <select
-                  className="select"
-                  id="categoryId"
-                  name="categoryId"
-                  defaultValue={values.categoryId}
-                >
-                  {categories.length === 0 ? (
-                    <option value="">（カテゴリが未登録です）</option>
-                  ) : null}
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {t(category.name, "ja")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="status">公開状態</label>
-                <select
-                  className="select"
-                  id="status"
-                  name="status"
-                  defaultValue={values.status || PublishStatus.Draft}
-                >
-                  {PUBLISH_STATUS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <div className="hint">下書きのまま作り、内容が揃ってから公開に切り替える。</div>
+              <div className="grid2">
+                <div className="field">
+                  <label htmlFor="slug">スラッグ</label>
+                  <input
+                    className="input"
+                    id="slug"
+                    name="slug"
+                    defaultValue={values.slug}
+                    placeholder="yen-breaks-160"
+                    autoComplete="off"
+                  />
+                  <div className="hint">URL に使う一意な識別子。英小文字・数字・ハイフン。</div>
+                </div>
+                <div className="field">
+                  <label htmlFor="categoryId">カテゴリ</label>
+                  <select
+                    className="select"
+                    id="categoryId"
+                    name="categoryId"
+                    defaultValue={values.categoryId}
+                  >
+                    {categories.length === 0 ? (
+                      <option value="">（カテゴリが未登録です）</option>
+                    ) : null}
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {t(category.name, "ja")}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="status">公開状態</label>
+                  <select
+                    className="select"
+                    id="status"
+                    name="status"
+                    defaultValue={values.status || PublishStatus.Draft}
+                  >
+                    {PUBLISH_STATUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="hint">下書きのまま作り、内容が揃ってから公開に切り替える。</div>
+                </div>
               </div>
               <input type="hidden" name="publishedAt" value="" />
             </div>
           </div>
-        </div>
 
-        <div className={styles.formActions}>
-          <button className="btn btn--primary" type="submit">
-            下書きを作成
-          </button>
-          <a className="btn btn--ghost" href="/issues">
-            キャンセル
-          </a>
+          <div className={styles.formActions}>
+            <button className="btn btn--primary" type="submit">
+              下書きを作成
+            </button>
+            <a className="btn btn--ghost" href="/issues">
+              キャンセル
+            </a>
+          </div>
         </div>
       </form>
     </>

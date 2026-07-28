@@ -62,6 +62,7 @@ export function buildEventMapView(rows: EventMapRows, locale: Locale): CausalMap
     lead: t(rows.focal.description, locale),
     categoryName: rows.category ? t(rows.category.name, locale) : "",
     categoryColorToken: rows.category?.colorToken ?? "--muted",
+    heroImageUrl: rows.topic?.heroImageUrl ?? null,
     causeRoots: causes.map(toView),
     futureRoots: futures.map(toView),
     causeCount: countTree(causes),

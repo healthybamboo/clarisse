@@ -5,6 +5,7 @@ import {
   Outlet,
   PositionValue,
   PublishStatus,
+  RegionCode,
   Slug,
   Stance,
   StanceBucket,
@@ -60,6 +61,7 @@ describe("OpinionStanceViewMapper", () => {
       slug: new Slug("wire-news"),
       name: { en: "Wire News", ja: "通信社ニュース" },
       type: MediaType.WireService,
+      regionCode: RegionCode.International,
       status: PublishStatus.Published,
     });
     const insert = new OpinionStanceViewMapper().map({
@@ -73,6 +75,7 @@ describe("OpinionStanceViewMapper", () => {
       mediaOutletId: "o-s1",
       outletName: '{"en":"Wire News","ja":"通信社ニュース"}',
       outletType: "WIRE_SERVICE",
+      outletRegionCode: "INTL",
       positionValue: -0.6,
       bucket: "LEFT",
       oneLine: '{"en":"line s1","ja":"一言 s1"}',

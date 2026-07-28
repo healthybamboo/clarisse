@@ -8,6 +8,7 @@ import {
   Outlet,
   PositionValue,
   PublishStatus,
+  RegionCode,
   Slug,
   Stance,
 } from "@clarisse/domain";
@@ -36,6 +37,7 @@ function outlet(id: string, ja: string): Outlet {
     slug: new Slug(id),
     name: { en: id, ja },
     type: MediaType.Newspaper,
+    regionCode: RegionCode.International,
     status: PublishStatus.Published,
   });
 }
@@ -95,5 +97,19 @@ describe("OpinionMapDetailPage", () => {
   it("正常系: この意見マップ宛の保存/配信フォームを出す", () => {
     expect(html).toContain('action="/issues/i1/opinion-maps/om1"');
     expect(html).toContain('action="/issues/i1/opinion-maps/om1/publish"');
+  });
+
+  it("正常系: i18n の各入力に EN/JA のラベルを添える", () => {
+    // 上が English・下が 日本語（並びは .i18n の CSS が縦積みにする）。
+    expect(html).toContain('<span class="lg">EN</span>');
+    expect(html).toContain('<span class="lg">JA</span>');
+    expect(html).toContain('aria-label="左極 English"');
+    expect(html).toContain('aria-label="一言 日本語"');
+  });
+
+  it("正常系: 末尾の操作列は子を伸ばす .frow を使わない（ボタンは内容なりの幅）", () => {
+    // 保存/戻るを包む直前の div が frow だと、ボタンが横幅を等分してしまう。
+    expect(html).toMatch(/formActions[^"]*">\s*<button[^>]*>意見マップを保存<\/button>/);
+    expect(html).not.toMatch(/class="frow">\s*<button/);
   });
 });

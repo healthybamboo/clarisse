@@ -1,4 +1,4 @@
-import { MediaType, Outlet, PublishStatus, Slug } from "@clarisse/domain";
+import { MediaType, Outlet, PublishStatus, RegionCode, Slug } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import type { PMediaOutletRow } from "../../schema/d1";
 import { OutletMapper } from "../outlet.mapper";
@@ -12,6 +12,7 @@ const row: PMediaOutletRow = {
   slug: "kurashi-shimpo",
   name: '{"en":"Kurashi Shimpo","ja":"くらし新報"}',
   type: "NEWSPAPER",
+  regionCode: "INTL",
 };
 
 function sample(): Outlet {
@@ -20,6 +21,7 @@ function sample(): Outlet {
     slug: new Slug("kurashi-shimpo"),
     name: { en: "Kurashi Shimpo", ja: "くらし新報" },
     type: MediaType.Newspaper,
+    regionCode: RegionCode.International,
     status: PublishStatus.Published,
   });
 }

@@ -108,44 +108,58 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
+/* 出典カード。右レール（400px）でも窮屈にならないよう、画像とテキストを横並びにせず
+   「フルブリードの帯画像 → 本文」の縦積みにする。常に 1 カラムなので狭い画面でも崩れない。 */
 .source {
+  position: relative;
   display: flex;
-  gap: 14px;
-  padding: 14px 20px;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
 }
 
+/* 陣営（バケット）の色。カードの左端に通す縦アクセント（画像帯の上にも重ねて連続させる）。 */
 .cbar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
   width: 4px;
-  border-radius: 2px;
-  flex: none;
+}
+
+/* og:image の枠。画像の読み込み前後で高さが動かないよう箱側で比率を決める
+   （幅なりの 16:9。ただし縦に伸びすぎないよう上限を設ける）。 */
+.smedia {
+  aspect-ratio: 16 / 9;
+  max-height: 150px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--hairline);
 }
 
 /* 出典記事の og:image サムネイル（publish 時取得。referrerpolicy=no-referrer で refer を送らない）。 */
 .sthumb {
-  width: 64px;
-  height: 64px;
-  flex: none;
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--line);
 }
 
+/* 本文。左は .cbar の 4px ぶんを足して、視覚的な左右のガターを揃える。 */
 .sbody {
   min-width: 0;
-  flex: 1;
+  padding: 16px 20px 18px 24px;
 }
 
 .smeta {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   font-family: var(--mono);
   font-size: 11px;
 }
@@ -161,14 +175,14 @@
 
 .oneLine {
   font-size: 13.5px;
-  line-height: 1.6;
+  line-height: 1.75;
   color: var(--ink);
-  margin: 6px 0 0;
+  margin: 8px 0 0;
 }
 
 .go {
   display: inline-block;
-  margin-top: 8px;
+  margin-top: 12px;
   font-family: var(--mono);
   font-size: 11px;
   color: var(--ember);
@@ -182,5 +196,14 @@
 @media (max-width: 560px) {
   .name {
     display: none;
+  }
+
+  /* 画面幅いっぱいのシート内では画像が横長になりすぎないよう少し高さを許す。 */
+  .smedia {
+    max-height: 170px;
+  }
+
+  .sbody {
+    padding: 14px 16px 16px 20px;
   }
 }

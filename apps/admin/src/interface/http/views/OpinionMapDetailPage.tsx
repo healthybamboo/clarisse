@@ -9,6 +9,7 @@ import { t } from "@clarisse/i18n";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { PageHead } from "./layout/PageHead.tsx";
+import styles from "./ui.module.css";
 
 /**
  * 意見マップ詳細/編集ページ。
@@ -88,41 +89,53 @@ export function OpinionMapDetailPage({
               <div className="field">
                 <label htmlFor="leftPoleEn">軸・左極</label>
                 <div className="i18n">
-                  <input
-                    className="input"
-                    id="leftPoleEn"
-                    name="leftPoleEn"
-                    defaultValue={opinionMap.axis.leftPole.en}
-                    placeholder="Correct it"
-                    aria-label="左極 English"
-                  />
-                  <input
-                    className="input"
-                    name="leftPoleJa"
-                    defaultValue={opinionMap.axis.leftPole.ja}
-                    placeholder="是正すべき"
-                    aria-label="左極 日本語"
-                  />
+                  <div className="lc">
+                    <input
+                      className="input"
+                      id="leftPoleEn"
+                      name="leftPoleEn"
+                      defaultValue={opinionMap.axis.leftPole.en}
+                      placeholder="Correct it"
+                      aria-label="左極 English"
+                    />
+                    <span className="lg">EN</span>
+                  </div>
+                  <div className="lc">
+                    <input
+                      className="input"
+                      name="leftPoleJa"
+                      defaultValue={opinionMap.axis.leftPole.ja}
+                      placeholder="是正すべき"
+                      aria-label="左極 日本語"
+                    />
+                    <span className="lg">JA</span>
+                  </div>
                 </div>
               </div>
               <div className="field">
                 <label htmlFor="rightPoleEn">軸・右極</label>
                 <div className="i18n">
-                  <input
-                    className="input"
-                    id="rightPoleEn"
-                    name="rightPoleEn"
-                    defaultValue={opinionMap.axis.rightPole.en}
-                    placeholder="Accept it"
-                    aria-label="右極 English"
-                  />
-                  <input
-                    className="input"
-                    name="rightPoleJa"
-                    defaultValue={opinionMap.axis.rightPole.ja}
-                    placeholder="容認する"
-                    aria-label="右極 日本語"
-                  />
+                  <div className="lc">
+                    <input
+                      className="input"
+                      id="rightPoleEn"
+                      name="rightPoleEn"
+                      defaultValue={opinionMap.axis.rightPole.en}
+                      placeholder="Accept it"
+                      aria-label="右極 English"
+                    />
+                    <span className="lg">EN</span>
+                  </div>
+                  <div className="lc">
+                    <input
+                      className="input"
+                      name="rightPoleJa"
+                      defaultValue={opinionMap.axis.rightPole.ja}
+                      placeholder="容認する"
+                      aria-label="右極 日本語"
+                    />
+                    <span className="lg">JA</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -154,7 +167,8 @@ export function OpinionMapDetailPage({
           </div>
         </div>
 
-        <div className="frow">
+        {/* `.frow` は子を伸ばす（flex:1）ので、ボタンが横幅を等分してしまう。操作列は内容なりの幅で左寄せ。 */}
+        <div className={styles.formActions}>
           <button className="btn btn--primary" type="submit">
             意見マップを保存
           </button>
@@ -221,20 +235,26 @@ function StanceRow({
         <span className="val">{position.toFixed(2)}</span>
       </div>
       <div className="i18n">
-        <input
-          className="input"
-          name={`stance${index}OneLineEn`}
-          defaultValue={stance ? stance.oneLine.en : ""}
-          placeholder="One-line stance (English)"
-          aria-label="一言 English"
-        />
-        <input
-          className="input"
-          name={`stance${index}OneLineJa`}
-          defaultValue={stance ? stance.oneLine.ja : ""}
-          placeholder="一言（日本語）"
-          aria-label="一言 日本語"
-        />
+        <div className="lc">
+          <input
+            className="input"
+            name={`stance${index}OneLineEn`}
+            defaultValue={stance ? stance.oneLine.en : ""}
+            placeholder="One-line stance (English)"
+            aria-label="一言 English"
+          />
+          <span className="lg">EN</span>
+        </div>
+        <div className="lc">
+          <input
+            className="input"
+            name={`stance${index}OneLineJa`}
+            defaultValue={stance ? stance.oneLine.ja : ""}
+            placeholder="一言（日本語）"
+            aria-label="一言 日本語"
+          />
+          <span className="lg">JA</span>
+        </div>
       </div>
       <input
         className="input"

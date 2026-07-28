@@ -24,6 +24,7 @@ export class OutletMapper implements Mapper<OutletRow, Outlet> {
       slug: new Slug(row.slug),
       name: parseI18n(row.name) ?? { en: "", ja: "" },
       type: row.type,
+      regionCode: row.regionCode,
       status: row.publishStatus,
     });
   }

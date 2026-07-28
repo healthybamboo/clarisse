@@ -50,6 +50,7 @@ export interface CausalNodeView {
  * @property lead リード文。
  * @property categoryName カテゴリ表示名（パンくず用）。
  * @property categoryColorToken カテゴリ配色トークン。
+ * @property heroImageUrl ヒーロー画像の公開 URL（Cloudflare R2）。無ければ `null`。
  * @property causeRoots 原因ツリーの根（焦点直下の原因。上へ展開）。
  * @property futureRoots 未来ツリーの根（焦点直下の未来。下へ展開）。
  * @property causeCount 原因ノードの総数。
@@ -63,6 +64,7 @@ export interface CausalMapView {
   lead: string;
   categoryName: string;
   categoryColorToken: string;
+  heroImageUrl: string | null;
   causeRoots: CausalNodeView[];
   futureRoots: CausalNodeView[];
   causeCount: number;

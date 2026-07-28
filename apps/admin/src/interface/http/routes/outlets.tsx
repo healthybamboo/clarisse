@@ -1,4 +1,4 @@
-import { MediaType, type Outlet, PublishStatus } from "@clarisse/domain";
+import { MediaType, type Outlet, PublishStatus, RegionCode } from "@clarisse/domain";
 import { Hono } from "hono";
 import type { CreateOutlet } from "../../../application/usecases/outlet/createOutlet.ts";
 import type { GetOutlet } from "../../../application/usecases/outlet/getOutlet.ts";
@@ -36,6 +36,7 @@ function toFormValues(outlet: Outlet): OutletFormValues {
     nameEn: outlet.name.en,
     nameJa: outlet.name.ja,
     type: outlet.type,
+    regionCode: outlet.regionCode,
     status: outlet.status,
   };
 }
@@ -52,6 +53,7 @@ function bodyToFormValues(body: Record<string, unknown>): OutletFormValues {
     nameEn: String(body.nameEn ?? ""),
     nameJa: String(body.nameJa ?? ""),
     type: String(body.type ?? MediaType.Newspaper),
+    regionCode: String(body.regionCode ?? RegionCode.International),
     status: String(body.status ?? PublishStatus.Draft),
   };
 }
@@ -95,6 +97,7 @@ export function outletsRoutes(deps: OutletRouteDeps): Hono {
             nameEn: "",
             nameJa: "",
             type: MediaType.Newspaper,
+            regionCode: RegionCode.International,
             status: PublishStatus.Draft,
           }}
         />,

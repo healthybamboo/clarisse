@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "526aec9a-f8da-49ef-8f54-e3528cf363f0",
+  "id": "3aae1b3f-ceb4-418f-af7d-2e7f586d24d5",
   "prevId": "22b7b26b-e6ec-4d3b-9326-763368b8e732",
   "tables": {
     "ai_credentials": {
@@ -660,69 +660,6 @@
       },
       "checkConstraint": {}
     },
-    "notification_settings": {
-      "name": "notification_settings",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "webhook": {
-          "name": "webhook",
-          "type": "varchar(2048)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "hint": {
-          "name": "hint",
-          "type": "varchar(8)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
-        "events": {
-          "name": "events",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "''"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "notification_settings_id": {
-          "name": "notification_settings_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
     "opinion_maps": {
       "name": "opinion_maps",
       "columns": {
@@ -851,6 +788,14 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "region_code": {
+          "name": "region_code",
+          "type": "varchar(8)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'INTL'"
         },
         "publish_status": {
           "name": "publish_status",
