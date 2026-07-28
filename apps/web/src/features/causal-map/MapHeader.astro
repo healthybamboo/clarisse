@@ -1,5 +1,6 @@
 ---
-// 因果マップページのヘッダ: ブランド ＋ ルール ＋ パンくず（← トップ / カテゴリ / 焦点タイトル）。
+// 因果マップページのヘッダ: ブランド ＋ ルール ＋ パンくず（← トップ / カテゴリ / 焦点タイトル）
+// ＋ ヒーロー画像（トップと同じ R2 の公開 URL。無いトピックでは何も出さない）。
 import { t, type Locale } from "@clarisse/i18n";
 import Brand from "../../components/Brand.astro";
 import styles from "./MapHeader.module.css";
@@ -9,8 +10,9 @@ interface Props {
   categoryName: string;
   categoryColorToken: string;
   topicTitle: string;
+  heroImageUrl: string | null;
 }
-const { locale, categoryName, categoryColorToken, topicTitle } = Astro.props;
+const { locale, categoryName, categoryColorToken, topicTitle, heroImageUrl } = Astro.props;
 const backLabel = t({ en: "← News top", ja: "← ニューストップ" }, locale);
 const mapLabel = t({ en: "Causal map", ja: "因果マップ" }, locale);
 const homeHref = locale === "ja" ? "/?lang=ja" : "/";
@@ -38,5 +40,6 @@ const homeHref = locale === "ja" ? "/?lang=ja" : "/";
       <span class={styles.sep}>›</span>
       <b class={styles.focal}>{topicTitle}</b>
     </nav>
+    {heroImageUrl && <img class={styles.hero} src={heroImageUrl} alt={topicTitle} />}
   </div>
 </header>

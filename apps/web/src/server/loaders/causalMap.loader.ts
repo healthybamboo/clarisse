@@ -112,6 +112,7 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
     lead: t(topic.lead, locale),
     categoryName: category ? t(category.name, locale) : "",
     categoryColorToken: category?.colorToken ?? "--muted",
+    heroImageUrl: topic.heroImageUrl,
     causeRoots: byDirection(EventDirection.Cause),
     futureRoots: byDirection(EventDirection.Future),
     causeCount: branches.filter((b) => b.direction === EventDirection.Cause).length,

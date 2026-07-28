@@ -137,6 +137,17 @@ describe("buildEventMapView", () => {
     const view = buildEventMapView(rows({ topic: null, category: null }), "ja");
     expect(view.categoryName).toBe("");
     expect(view.categoryColorToken).toBe("--muted");
+    expect(view.heroImageUrl).toBeNull();
+  });
+
+  it("正常系: 代表トピックのヒーロー画像 URL をビューへ運ぶ", () => {
+    const url = "https://img.example.com/yen-160.webp";
+    const base = rows();
+    const view = buildEventMapView(
+      rows({ topic: base.topic && { ...base.topic, heroImageUrl: url } }),
+      "ja",
+    );
+    expect(view.heroImageUrl).toBe(url);
   });
 
   it("正常系: 孤立した事象（リンク無し）は原因も未来も空", () => {
