@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { EpistemicLabel, NodePosition, PublishStatus } from "@clarisse/domain";
 import { container } from "tsyringe";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
 import type {
   AiCredentialRepository,
@@ -20,6 +20,10 @@ import { defaultModelFor } from "../../aiSettings/aiModelCatalog.ts";
 import { AiProvider } from "../../aiSettings/aiProvider.ts";
 import type { AiSettings } from "../../aiSettings/aiSettings.ts";
 import { GetAiSettings } from "../../aiSettings/getAiSettings.ts";
+import { InMemoryNotificationSettingsRepository } from "../../notification/__tests__/inMemoryNotificationSettingsRepository.ts";
+import { RecordingNotifier } from "../../notification/__tests__/recordingNotifier.ts";
+import { NotificationEvent } from "../../notification/notificationEvent.ts";
+import { NotifyEvent } from "../../notification/notifyEvent.ts";
 import { GenerateIssueDraft } from "../generateIssueDraft.ts";
 import { IssueInputMapper } from "../mapper/issueInput.mapper.ts";
 import { InMemoryIssueRepository } from "./inMemoryIssueRepository.ts";
@@ -124,6 +128,8 @@ function command() {
 
 describe("GenerateIssueDraft", () => {
   let repo: InMemoryIssueRepository;
+  let notificationSettings: InMemoryNotificationSettingsRepository;
+  let notifier: RecordingNotifier;
 
   /**
    * 指定の下書きを返す fake を挿してユースケースを解決する。
@@ -148,11 +154,16 @@ describe("GenerateIssueDraft", () => {
     c.register(TOKENS.AI_CREDENTIAL_REPOSITORY, { useValue: new FakeCredentialRepository() });
     c.register(TOKENS.GET_AI_SETTINGS, { useClass: GetAiSettings });
     c.register(TOKENS.ID_GENERATOR, { useValue: new SequentialIdGenerator() });
+    c.register(TOKENS.NOTIFICATION_SETTINGS_REPOSITORY, { useValue: notificationSettings });
+    c.register(TOKENS.NOTIFIER, { useValue: notifier });
+    c.register(TOKENS.NOTIFY_EVENT, { useClass: NotifyEvent });
     return c.resolve(GenerateIssueDraft);
   }
 
   beforeEach(() => {
     repo = new InMemoryIssueRepository();
+    notificationSettings = new InMemoryNotificationSettingsRepository();
+    notifier = new RecordingNotifier();
   });
 
   it("正常系: 焦点 1 つ・原因・未来を持つ妥当な下書きを保存する", async () => {
@@ -240,5 +251,31 @@ describe("GenerateIssueDraft", () => {
     const usecase = build(draft({ title: { en: "", ja: "円" } }));
     await expect(usecase.execute(command())).rejects.toThrow();
     expect(repo.store.size).toBe(0);
+  });
+
+  it("正常系: 生成が終わったら「AI 生成完了」を通知する", async () => {
+    notificationSettings.webhookUrl = "https://chat.googleapis.com/v1/spaces/A/messages?key=k";
+    notificationSettings.events = [NotificationEvent.AiGenerationCompleted];
+    await build(draft()).execute(command());
+    expect(notifier.sent).toHaveLength(1);
+    expect(notifier.sent[0].text).toContain("円、1ドル160円突破");
+  });
+
+  it("正常系: 通知が未設定でも生成は成功する（通知は本処理を壊さない）", async () => {
+    const issue = await build(draft()).execute(command());
+    expect(repo.store.size).toBe(1);
+    expect(issue.isValid()).toBe(true);
+    expect(notifier.sent).toEqual([]);
+  });
+
+  it("正常系: 通知の送信に失敗しても生成結果は捨てない", async () => {
+    // 失敗は NotifyEvent が console.warn に落とすので、テスト出力を汚さないよう黙らせる。
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    notificationSettings.webhookUrl = "https://chat.googleapis.com/v1/spaces/A/messages?key=k";
+    notifier = new RecordingNotifier(new Error("Google Chat が 500 を返しました"));
+    const issue = await build(draft()).execute(command());
+    expect(repo.store.size).toBe(1);
+    expect(issue.isValid()).toBe(true);
+    warn.mockRestore();
   });
 });

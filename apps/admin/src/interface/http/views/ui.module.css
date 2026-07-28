@@ -46,6 +46,14 @@
   margin-top: 4px;
 }
 
+/* 通知設定のチェック行（有効/無効・イベント選択）を縦に並べる */
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
 /* 因果マップの子ノード（インデント表示） */
 /* ダッシュボードの一言（見出し下の説明を少し広く取る） */
 .lead {

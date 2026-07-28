@@ -22,6 +22,7 @@ import { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCo
 import { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import { SetIssueHeroImage } from "../application/usecases/issue/setIssueHeroImage.ts";
+import { NotifyEvent } from "../application/usecases/notification/notifyEvent.ts";
 import { GenerateOpinionMapDraft } from "../application/usecases/opinionMap/generateOpinionMapDraft.ts";
 import { PublishOpinionMap } from "../application/usecases/opinionMap/publishOpinionMap.ts";
 import { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
@@ -62,16 +63,19 @@ import { EventMapper as MariaDbEventMapper } from "../infrastructure/mariadb/map
 import { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
 import { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
 import { IssueRowMapper } from "../infrastructure/mariadb/mapper/issueRow.mapper.ts";
+import { NotificationSettingsMapper } from "../infrastructure/mariadb/mapper/notificationSettings.mapper.ts";
 import { OpinionMapMapper } from "../infrastructure/mariadb/mapper/opinionMap.mapper.ts";
 import { OpinionMapRowSetMapper } from "../infrastructure/mariadb/mapper/opinionMapRowSet.mapper.ts";
 import { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
 import { OutletRowMapper } from "../infrastructure/mariadb/mapper/outletRow.mapper.ts";
 import { RegionMapper } from "../infrastructure/mariadb/mapper/region.mapper.ts";
 import { RegionRowMapper } from "../infrastructure/mariadb/mapper/regionRow.mapper.ts";
+import { MariaDbNotificationSettingsRepository } from "../infrastructure/mariadb/notificationSettingsRepository.ts";
 import { MariaDbOpinionMapRepository } from "../infrastructure/mariadb/opinionMapRepository.ts";
 import { MariaDbOutletRepository } from "../infrastructure/mariadb/outletRepository.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
 import { MariaDbRegionRepository } from "../infrastructure/mariadb/regionRepository.ts";
+import { GoogleChatNotifier } from "../infrastructure/notification/googleChatNotifier.ts";
 import { R2ImageStore } from "../infrastructure/r2/r2ImageStore.ts";
 import { UuidIdGenerator } from "../infrastructure/uuidIdGenerator.ts";
 import { TOKENS } from "./tokens.ts";
@@ -189,6 +193,16 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.AI_CREDENTIAL_REPOSITORY, { useClass: MariaDbAiCredentialRepository });
   c.register(TOKENS.SAVE_AI_CREDENTIAL, { useClass: SaveAiCredential });
   c.register(TOKENS.DELETE_AI_CREDENTIAL, { useClass: DeleteAiCredential });
+
+  // 通知（Webhook）。宛先は SECRET_BOX で封緘して DB に置く（マスタ鍵が無ければ画面から登録できない）。
+  // 送信口は Google Chat 実装。NotifyEvent は購読していなければ黙って何もしないので、宛先未登録でも
+  // 生成ユースケースはそのまま動く。
+  c.register(TOKENS.NOTIFICATION_SETTINGS_MAPPER, { useClass: NotificationSettingsMapper });
+  c.register(TOKENS.NOTIFICATION_SETTINGS_REPOSITORY, {
+    useClass: MariaDbNotificationSettingsRepository,
+  });
+  c.register(TOKENS.NOTIFIER, { useClass: GoogleChatNotifier });
+  c.register(TOKENS.NOTIFY_EVENT, { useClass: NotifyEvent });
 
   // 意見マップ オーサリング/生成（§7）: 編集元リポジトリ・行マッパー・publish・AI 生成・ユースケース。
   c.register(TOKENS.OPINION_MAP_MAPPER, { useClass: OpinionMapMapper });

@@ -15,7 +15,7 @@ import { type SettingsRouteDeps, settingsRoutes } from "./routes/settings.tsx";
  * @property issues Issue オーサリングのユースケース束（意見マップの生成/配信も含む）。
  * @property outlets Outlet（媒体マスタ）オーサリングのユースケース束。
  * @property regions Region（配信国/地域）オーサリングのユースケース束。
- * @property settings 設定画面（AI）のユースケース束。
+ * @property settings 設定画面（AI・通知）のユースケース束。
  * @property categories Category（記事カテゴリ）オーサリングのユースケース束。
  */
 export interface ServerDeps {

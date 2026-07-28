@@ -23,6 +23,8 @@ import type { ImageStore } from "../application/ports/imageStore.ts";
 import type { IssueDraftGeneratorRegistry } from "../application/ports/issueDraftGeneratorRegistry.ts";
 import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
+import type { NotificationSettingsRepository } from "../application/ports/notificationSettingsRepository.ts";
+import type { Notifier } from "../application/ports/notifier.ts";
 import type { OpinionMapDraftGeneratorRegistry } from "../application/ports/opinionMapDraftGeneratorRegistry.ts";
 import type { OpinionMapPublisher } from "../application/ports/opinionMapPublisher.ts";
 import type { OpinionMapRepository } from "../application/ports/opinionMapRepository.ts";
@@ -38,6 +40,7 @@ import type { IssueCommandMapper } from "../application/usecases/issue/mapper/is
 import type { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
 import type { SetIssueHeroImage } from "../application/usecases/issue/setIssueHeroImage.ts";
+import type { NotifyEvent } from "../application/usecases/notification/notifyEvent.ts";
 import type { GenerateOpinionMapDraft } from "../application/usecases/opinionMap/generateOpinionMapDraft.ts";
 import type { PublishOpinionMap } from "../application/usecases/opinionMap/publishOpinionMap.ts";
 import type { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
@@ -65,6 +68,7 @@ import type { EventMapper } from "../infrastructure/mariadb/mapper/event.mapper.
 import type { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
 import type { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
 import type { IssueRowMapper } from "../infrastructure/mariadb/mapper/issueRow.mapper.ts";
+import type { NotificationSettingsMapper } from "../infrastructure/mariadb/mapper/notificationSettings.mapper.ts";
 import type { OpinionMapMapper } from "../infrastructure/mariadb/mapper/opinionMap.mapper.ts";
 import type { OpinionMapRowSetMapper } from "../infrastructure/mariadb/mapper/opinionMapRowSet.mapper.ts";
 import type { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
@@ -110,6 +114,17 @@ export const TOKENS = {
   AI_CREDENTIAL_MAPPER: Symbol("AiCredentialMapper") as InjectionToken<AiCredentialMapper>,
   SAVE_AI_CREDENTIAL: Symbol("SaveAiCredential") as InjectionToken<SaveAiCredential>,
   DELETE_AI_CREDENTIAL: Symbol("DeleteAiCredential") as InjectionToken<DeleteAiCredential>,
+
+  // 通知（Webhook）: 宛先を暗号化して置くリポジトリ・行マッパー・送信口（transport）と、
+  // 「購読していれば送る」判断を持つユースケース。宛先が未登録でも起動でき、送信は黙って skip される。
+  NOTIFICATION_SETTINGS_REPOSITORY: Symbol(
+    "NotificationSettingsRepository",
+  ) as InjectionToken<NotificationSettingsRepository>,
+  NOTIFICATION_SETTINGS_MAPPER: Symbol(
+    "NotificationSettingsMapper",
+  ) as InjectionToken<NotificationSettingsMapper>,
+  NOTIFIER: Symbol("Notifier") as InjectionToken<Notifier>,
+  NOTIFY_EVENT: Symbol("NotifyEvent") as InjectionToken<NotifyEvent>,
 
   // Issue 集約: リポジトリ（admin-only の単一ポート）と、行↔ドメインのマッパー（DI で解決）。
   ISSUE_REPOSITORY: Symbol("IssueRepository") as InjectionToken<IssueRepository>,

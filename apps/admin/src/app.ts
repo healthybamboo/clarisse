@@ -31,6 +31,11 @@ import { SearchIssues } from "./application/usecases/issue/searchIssues.ts";
 import { SetIssueHeroImage } from "./application/usecases/issue/setIssueHeroImage.ts";
 import { UnpublishIssue } from "./application/usecases/issue/unpublishIssue.ts";
 import { UpdateIssueMeta } from "./application/usecases/issue/updateIssueMeta.ts";
+import { DeleteNotificationWebhook } from "./application/usecases/notification/deleteNotificationWebhook.ts";
+import { GetNotificationSettings } from "./application/usecases/notification/getNotificationSettings.ts";
+import { SaveNotificationWebhook } from "./application/usecases/notification/saveNotificationWebhook.ts";
+import { SendTestNotification } from "./application/usecases/notification/sendTestNotification.ts";
+import { UpdateNotificationSubscription } from "./application/usecases/notification/updateNotificationSubscription.ts";
 import { DeleteOpinionMap } from "./application/usecases/opinionMap/deleteOpinionMap.ts";
 import { GenerateOpinionMapDraft } from "./application/usecases/opinionMap/generateOpinionMapDraft.ts";
 import { GetOpinionMap } from "./application/usecases/opinionMap/getOpinionMap.ts";
@@ -137,6 +142,13 @@ const app: Hono = createServer({
     updateAiSettings: c.resolve(UpdateAiSettings),
     saveAiCredential: c.resolve(SaveAiCredential),
     deleteAiCredential: c.resolve(DeleteAiCredential),
+    notifications: {
+      getNotificationSettings: c.resolve(GetNotificationSettings),
+      saveNotificationWebhook: c.resolve(SaveNotificationWebhook),
+      updateNotificationSubscription: c.resolve(UpdateNotificationSubscription),
+      deleteNotificationWebhook: c.resolve(DeleteNotificationWebhook),
+      sendTestNotification: c.resolve(SendTestNotification),
+    },
   },
   regions: {
     getRegions: c.resolve(GetRegions),

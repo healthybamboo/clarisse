@@ -1,5 +1,6 @@
 import { EpistemicLabel, NodePosition, PublishStatus, RegionCode } from "@clarisse/domain";
 import { AiProvider } from "../../../application/usecases/aiSettings/aiProvider.ts";
+import { NotificationEvent } from "../../../application/usecases/notification/notificationEvent.ts";
 
 // admin UI は日本語運用。言語非依存の domain enum を画面に出すための日本語ラベル表。
 // 表示専用の対応表なので interface 層（ビュー）に置く（ドメインには持ち込まない）。
@@ -132,3 +133,31 @@ export const AI_PROVIDER_ENV_KEYS: Readonly<Record<AiProvider, string>> = {
   [AiProvider.OpenAI]: "OPENAI_API_KEY",
   [AiProvider.Gemini]: "GEMINI_API_KEY",
 };
+
+/**
+ * 通知イベント（{@link NotificationEvent}）の日本語表示ラベル。
+ */
+export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEvent, string>> = {
+  [NotificationEvent.AiGenerationCompleted]: "AI 生成が完了したとき",
+};
+
+/**
+ * 通知イベントの補足説明（何をしたときに飛ぶのかを画面で示す）。
+ */
+export const NOTIFICATION_EVENT_HINTS: Readonly<Record<NotificationEvent, string>> = {
+  [NotificationEvent.AiGenerationCompleted]:
+    "「AI で作る」でのイシュー下書き生成と、意見マップ生成が終わったタイミング。",
+};
+
+/**
+ * 通知イベントの選択肢（値・ラベル・補足の組）。フォームのチェックボックスを描くための順序付き配列。
+ */
+export const NOTIFICATION_EVENT_OPTIONS: ReadonlyArray<{
+  value: NotificationEvent;
+  label: string;
+  hint: string;
+}> = Object.values(NotificationEvent).map((value) => ({
+  value,
+  label: NOTIFICATION_EVENT_LABELS[value],
+  hint: NOTIFICATION_EVENT_HINTS[value],
+}));
