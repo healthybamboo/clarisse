@@ -81,6 +81,15 @@ describe("UnpublishIssue", () => {
     expect(publisher.unpublished).toEqual(["i1"]);
   });
 
+  it("正常系: 取り下げると最終適用日時がクリアされ「未配信」へ戻る", async () => {
+    const { usecase, repo } = build(makeIssue(PublishStatus.Published));
+    await repo.markPublished("i1", "2026-07-29T10:00:00Z");
+
+    await usecase.execute("i1");
+
+    expect((await repo.findDeliveryRecord("i1"))?.lastPublishedAt).toBeNull();
+  });
+
   it("異常系: Issue が見つからないと拒否する", async () => {
     const { usecase } = build(null);
     await expect(usecase.execute("i1")).rejects.toThrow(/イシューが見つかりません/);

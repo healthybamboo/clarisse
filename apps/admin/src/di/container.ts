@@ -61,6 +61,7 @@ import { CategoryMapper } from "../infrastructure/mariadb/mapper/category.mapper
 import { CategoryRowMapper } from "../infrastructure/mariadb/mapper/categoryRow.mapper.ts";
 import { CausalLinkMapper as MariaDbCausalLinkMapper } from "../infrastructure/mariadb/mapper/causalLink.mapper.ts";
 import { CausalLinkRowMapper } from "../infrastructure/mariadb/mapper/causalLinkRow.mapper.ts";
+import { DeliveryRecordMapper } from "../infrastructure/mariadb/mapper/deliveryRecord.mapper.ts";
 import { EventMapper as MariaDbEventMapper } from "../infrastructure/mariadb/mapper/event.mapper.ts";
 import { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
 import { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
@@ -79,6 +80,7 @@ import { createPool } from "../infrastructure/mariadb/pool.ts";
 import { MariaDbRegionRepository } from "../infrastructure/mariadb/regionRepository.ts";
 import { GoogleChatNotifier } from "../infrastructure/notification/googleChatNotifier.ts";
 import { R2ImageStore } from "../infrastructure/r2/r2ImageStore.ts";
+import { SystemClock } from "../infrastructure/time/systemClock.ts";
 import { UuidIdGenerator } from "../infrastructure/uuidIdGenerator.ts";
 import { TOKENS } from "./tokens.ts";
 
@@ -158,6 +160,11 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.OPINION_MAP_PROJECTOR, { useClass: OpinionMapProjector });
   c.register(TOKENS.OG_IMAGE_FETCHER, { useClass: HttpOgImageFetcher });
   c.register(TOKENS.URL_REACHABILITY_CHECKER, { useClass: HttpUrlReachabilityChecker });
+
+  // 配信運用メタ（最終更新日時 / 最終適用日時）: 行→DTO マッパーと、時刻の採取口。
+  // どちらも issues / opinion_maps 双方の publish 経路が使う。
+  c.register(TOKENS.DELIVERY_RECORD_MAPPER, { useClass: DeliveryRecordMapper });
+  c.register(TOKENS.CLOCK, { useClass: SystemClock });
 
   // リポジトリ（admin-only の単一ポート）
   c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });

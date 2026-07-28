@@ -8,6 +8,9 @@ import { events } from "./events.ts";
  * ある事象（issue）に対する各媒体の意見をまとめたもの（1 事象 1 マップ・個別の問いは持たない）。
  * 下書きを含む `publish_status` と内部項目（`editor_note`・監査列）を持つ。
  * `left_pole`/`right_pole` は i18n（JSON）。
+ *
+ * `updated_at`（最終更新日時）と `last_published_at`（配信キャッシュへの最終適用日時）の 2 つで
+ * 「編集が配信に反映済みか」を表す（`updated_at > last_published_at` なら未適用）。
  */
 export const opinionMaps = mysqlTable(
   "opinion_maps",
@@ -22,6 +25,8 @@ export const opinionMaps = mysqlTable(
     editorNote: text("editor_note"),
     createdAt: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow().onUpdateNow().notNull(),
+    /** 配信キャッシュ(D1) へ最後に反映した時刻。まだ一度も配信していなければ NULL。 */
+    lastPublishedAt: timestamp("last_published_at", { mode: "string" }),
   },
   (t) => [index("ix_opinion_maps_event").on(t.eventId)],
 );

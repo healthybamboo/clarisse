@@ -15,7 +15,9 @@ import {
 import { container } from "tsyringe";
 import { describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
+import type { DeliveryRecord } from "../../../delivery/deliveryRecord.ts";
 import type { CategoryRepository } from "../../../ports/categoryRepository.ts";
+import type { Clock } from "../../../ports/clock.ts";
 import type { EventGraphPublisher } from "../../../ports/eventGraphPublisher.ts";
 import type { EventGraphRepository } from "../../../ports/eventGraphRepository.ts";
 import type { IssuePublisher } from "../../../ports/issuePublisher.ts";
@@ -51,6 +53,8 @@ function issue(id: string, status: PublishStatus): Issue {
 }
 
 class FakeIssues implements IssueRepository {
+  /** 最終適用日時を記録した Issue の ID。 */
+  readonly marks: string[] = [];
   constructor(private readonly issues: Issue[]) {}
   async findAll(): Promise<Issue[]> {
     return this.issues;
@@ -60,6 +64,16 @@ class FakeIssues implements IssueRepository {
   }
   async save(): Promise<void> {}
   async delete(): Promise<void> {}
+  async findDeliveryRecords(): Promise<DeliveryRecord[]> {
+    return [];
+  }
+  async findDeliveryRecord(): Promise<DeliveryRecord | null> {
+    return null;
+  }
+  async markPublished(id: string): Promise<void> {
+    this.marks.push(id);
+  }
+  async clearPublishedMark(): Promise<void> {}
 }
 
 class FakeCategories implements CategoryRepository {
@@ -111,10 +125,19 @@ class NoopGraphPublisher implements EventGraphPublisher {
   async unpublish(): Promise<void> {}
 }
 
+/** 決定的な時刻を返す {@link Clock} fake。 */
+class FixedClock implements Clock {
+  nowIso(): string {
+    return "2026-07-29T10:00:00.000Z";
+  }
+}
+
 function build(issues: Issue[], failOn: string | null = null) {
   const publisher = new SpyPublisher(failOn);
+  const repository = new FakeIssues(issues);
   const c = container.createChildContainer();
-  c.register(TOKENS.ISSUE_REPOSITORY, { useValue: new FakeIssues(issues) });
+  c.register(TOKENS.ISSUE_REPOSITORY, { useValue: repository });
+  c.register(TOKENS.CLOCK, { useValue: new FixedClock() });
   c.register(TOKENS.CATEGORY_REPOSITORY, {
     useValue: new FakeCategories(
       new CategoryClass({
@@ -129,7 +152,7 @@ function build(issues: Issue[], failOn: string | null = null) {
   c.register(TOKENS.ISSUE_PUBLISHER, { useValue: publisher });
   c.register(TOKENS.EVENT_GRAPH_REPOSITORY, { useValue: new NoopGraphRepository() });
   c.register(TOKENS.EVENT_GRAPH_PUBLISHER, { useValue: new NoopGraphPublisher() });
-  return { usecase: c.resolve(RepublishIssues), publisher };
+  return { usecase: c.resolve(RepublishIssues), publisher, repository };
 }
 
 describe("RepublishIssues", () => {
@@ -161,6 +184,15 @@ describe("RepublishIssues", () => {
     expect(result.failed).toHaveLength(1);
     expect(result.failed[0].issueId).toBe("b");
     expect(result.failed[0].reason).toContain("wrangler が落ちました");
+  });
+
+  it("正常系: 一括再配信でも成功した分だけ最終適用日時を記録する", async () => {
+    const { usecase, repository } = build(
+      [issue("a", PublishStatus.Published), issue("b", PublishStatus.Published)],
+      "b",
+    );
+    await usecase.execute();
+    expect(repository.marks).toEqual(["a"]);
   });
 
   it("正常系: 公開済みが 1 件も無ければ何もしない", async () => {

@@ -1,4 +1,5 @@
 import type { OpinionMap } from "@clarisse/domain";
+import type { DeliveryRecord } from "../delivery/deliveryRecord.ts";
 
 // 意見マップ集約の MariaDB（編集元）リポジトリ契約。admin が唯一の消費者で読み書き両方を使うので
 // ポートは分割せず 1 つにまとめる。実装は infrastructure（MariaDbOpinionMapRepository）。
@@ -36,4 +37,20 @@ export interface OpinionMapRepository {
    * @param id - 削除する意見マップの ID。
    */
   delete(id: string): Promise<void>;
+
+  /**
+   * ID で 1 件の配信運用メタデータを取得する（バッジ表示用）。
+   *
+   * 配信状態は意見マップの中身ではないのでドメイン型には載せず、行由来の DTO で返す。
+   * @param id - 対象の意見マップ ID。
+   * @returns 該当する {@link DeliveryRecord}。存在しなければ `null`。
+   */
+  findDeliveryRecord(id: string): Promise<DeliveryRecord | null>;
+
+  /**
+   * 配信キャッシュへ反映した時刻を記録する（最終更新日時も同じ時刻に揃える）。
+   * @param id - 対象の意見マップ ID。
+   * @param publishedAtIso - 反映した時刻（ISO 8601 UTC）。
+   */
+  markPublished(id: string, publishedAtIso: string): Promise<void>;
 }

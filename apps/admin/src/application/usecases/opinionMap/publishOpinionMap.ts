@@ -2,6 +2,7 @@ import { OpinionMap, type Outlet, PublishStatus } from "@clarisse/domain";
 import type { I18nText } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
 import type { OpinionMapPublisher } from "../../ports/opinionMapPublisher.ts";
 import type { OpinionMapRepository } from "../../ports/opinionMapRepository.ts";
@@ -13,7 +14,8 @@ import type { OutletRepository } from "../../ports/outletRepository.ts";
  * 編集元（MariaDB）から意見マップを読み、立場が参照する媒体を解決して {@link OpinionMapPublisher} へ
  * 渡す（投影で `p_media_outlet` を書けるようにする）。あわせて紐づく issue の見出しを渡し、トップの
  * 「割れている issue」ティッカー行のラベルに焼き込む。D1 反映後、編集元の状態を
- * {@link PublishStatus.Published} に更新する（配信は冪等なので順序は D1 → 編集元）。
+ * {@link PublishStatus.Published} に更新する（配信は冪等なので順序は D1 → 編集元）。最後に最終適用
+ * 日時を記録し、以後の編集を admin 上で「未適用（要再配信）」と示せるようにする。
  */
 @injectable()
 export class PublishOpinionMap {
@@ -22,6 +24,7 @@ export class PublishOpinionMap {
     @inject(TOKENS.OUTLET_REPOSITORY) private readonly outlets: OutletRepository,
     @inject(TOKENS.ISSUE_REPOSITORY) private readonly issues: IssueRepository,
     @inject(TOKENS.OPINION_MAP_PUBLISHER) private readonly publisher: OpinionMapPublisher,
+    @inject(TOKENS.CLOCK) private readonly clock: Clock,
   ) {}
 
   /**
@@ -60,6 +63,9 @@ export class PublishOpinionMap {
       status: PublishStatus.Published,
     });
     await this.repository.save(published);
+    // 状態の保存で `updated_at` が動くので、最終適用日時の記録は必ず save のあとに行う
+    // （先に記録すると保存で updated_at が追い越し「配信直後なのに未適用」に見える）。
+    await this.repository.markPublished(published.id, this.clock.nowIso());
     return published;
   }
 }

@@ -20,6 +20,7 @@ import { MariaDbEventGraphRepository } from "../eventGraphRepository.ts";
 import { MariaDbIssueRepository } from "../issueRepository.ts";
 import { CausalLinkMapper } from "../mapper/causalLink.mapper.ts";
 import { CausalLinkRowMapper } from "../mapper/causalLinkRow.mapper.ts";
+import { DeliveryRecordMapper } from "../mapper/deliveryRecord.mapper.ts";
 import { EventMapper } from "../mapper/event.mapper.ts";
 import { EventRowMapper } from "../mapper/eventRow.mapper.ts";
 import { IssueGraphMapper } from "../mapper/issueGraph.mapper.ts";
@@ -98,6 +99,7 @@ describe.skipIf(!RUN_DB)("MariaDbIssueRepository (db)", () => {
       new IssueRowMapper(),
       new EventRowMapper(),
       new CausalLinkRowMapper(),
+      new DeliveryRecordMapper(),
     );
   });
 
@@ -135,6 +137,32 @@ describe.skipIf(!RUN_DB)("MariaDbIssueRepository (db)", () => {
     expect(back?.isValid()).toBe(true);
     const focal = back?.causalMap.nodes.find((n) => n.position === NodePosition.Focal);
     expect(focal?.confidence.value).toBe(90);
+  });
+
+  it("正常系: 保存だけでは未配信、markPublished で適用済み、以後の保存で未適用になる", async () => {
+    const issue = sampleIssue();
+    await repo.save(issue);
+    // 1. まだ配信していない → 最終適用日時は無い。
+    expect((await repo.findDeliveryRecord(ISSUE_ID))?.lastPublishedAt).toBeNull();
+
+    // 2. 配信を記録すると、最終更新日時と最終適用日時が同じ時刻に揃う（＝適用済み）。
+    //    以降の編集が必ず「あと」になるよう、記録する時刻は過去に置く。
+    await repo.markPublished(ISSUE_ID, "2020-01-01T00:00:00.000Z");
+    const published = await repo.findDeliveryRecord(ISSUE_ID);
+    expect(published?.lastPublishedAt).toBe("2020-01-01T00:00:00Z");
+    expect(published?.updatedAt).toBe(published?.lastPublishedAt);
+
+    // 3. そのあと保存すると最終更新日時だけが進む（＝未適用）。体裁が同じでも因果マップだけ
+    //    変わることがあるので、集約の保存は必ず最終更新日時を進める（同じ内容で確認する）。
+    await repo.save(issue);
+    const edited = await repo.findDeliveryRecord(ISSUE_ID);
+    expect(edited).not.toBeNull();
+    expect(edited?.lastPublishedAt).toBe("2020-01-01T00:00:00Z");
+    expect((edited?.updatedAt ?? "") > (edited?.lastPublishedAt ?? "")).toBe(true);
+
+    // 4. 取り下げると最終適用日時が消えて未配信へ戻る。
+    await repo.clearPublishedMark(ISSUE_ID);
+    expect((await repo.findDeliveryRecord(ISSUE_ID))?.lastPublishedAt).toBeNull();
   });
 
   it("正常系: save は冪等（再保存で事象・リンクが重複しない）", async () => {

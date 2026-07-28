@@ -1,12 +1,14 @@
 import { CausalMap, Issue, Slug } from "@clarisse/domain";
 import { parseI18n } from "@clarisse/i18n";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
+import type { DeliveryRecord } from "../../application/delivery/deliveryRecord.ts";
 import type { EventGraphRepository } from "../../application/ports/eventGraphRepository.ts";
 import type { IssueRepository } from "../../application/ports/issueRepository.ts";
 import { TOKENS } from "../../di/tokens.ts";
 import type { MariaDb } from "./db.ts";
 import type { CausalLinkRowMapper } from "./mapper/causalLinkRow.mapper.ts";
+import type { DeliveryRecordMapper } from "./mapper/deliveryRecord.mapper.ts";
 import type { EventRowMapper } from "./mapper/eventRow.mapper.ts";
 import { ISSUE_GRAPH_DEPTH, type IssueGraphMapper } from "./mapper/issueGraph.mapper.ts";
 import type { IssueRow, IssueRowMapper } from "./mapper/issueRow.mapper.ts";
@@ -31,6 +33,7 @@ export class MariaDbIssueRepository implements IssueRepository {
     @inject(TOKENS.ISSUE_ROW_MAPPER) private readonly rowMapper: IssueRowMapper,
     @inject(TOKENS.EVENT_ROW_MAPPER) private readonly eventRowMapper: EventRowMapper,
     @inject(TOKENS.CAUSAL_LINK_ROW_MAPPER) private readonly linkRowMapper: CausalLinkRowMapper,
+    @inject(TOKENS.DELIVERY_RECORD_MAPPER) private readonly deliveryMapper: DeliveryRecordMapper,
   ) {}
 
   /**
@@ -117,6 +120,10 @@ export class MariaDbIssueRepository implements IssueRepository {
             publishStatus: issueRow.publishStatus,
             publishedAt: issueRow.publishedAt,
             heroImageUrl: issueRow.heroImageUrl,
+            // 集約は `issues` 行 ＋ 事象/リンクなので、体裁が同じでも因果マップだけ変わることがある。
+            // `ON UPDATE CURRENT_TIMESTAMP` は行の値が変わったときしか発火せず、その編集を取り
+            // こぼす。集約の保存＝編集操作なので、最終更新日時は必ず進める（配信状態の判定基準）。
+            updatedAt: sql`CURRENT_TIMESTAMP`,
           },
         });
       // 外れたリンクを消す（事象は FK 先なので残す。孤立事象は配信に出ない）。
@@ -152,5 +159,71 @@ export class MariaDbIssueRepository implements IssueRepository {
       }
       await tx.delete(issues).where(eq(issues.id, id));
     });
+  }
+
+  /**
+   * すべての Issue の配信運用メタデータを取得する。
+   * @returns {@link DeliveryRecord} の配列。1 件も無ければ空配列。
+   */
+  async findDeliveryRecords(): Promise<DeliveryRecord[]> {
+    const rows = await this.db
+      .select({
+        id: issues.id,
+        updatedAt: issues.updatedAt,
+        lastPublishedAt: issues.lastPublishedAt,
+      })
+      .from(issues);
+    return rows.map((row) => this.deliveryMapper.map(row));
+  }
+
+  /**
+   * ID で 1 件の配信運用メタデータを取得する。
+   * @param id - 対象の Issue ID。
+   * @returns 該当する {@link DeliveryRecord}。存在しなければ `null`。
+   */
+  async findDeliveryRecord(id: string): Promise<DeliveryRecord | null> {
+    const [row] = await this.db
+      .select({
+        id: issues.id,
+        updatedAt: issues.updatedAt,
+        lastPublishedAt: issues.lastPublishedAt,
+      })
+      .from(issues)
+      .where(eq(issues.id, id));
+    return row ? this.deliveryMapper.map(row) : null;
+  }
+
+  /**
+   * 配信キャッシュへ反映した時刻を記録する。
+   *
+   * `updated_at` は `ON UPDATE CURRENT_TIMESTAMP` なので、この UPDATE でも DB 時刻へ動いてしまう。
+   * それだと「配信した直後なのに未適用」に見えるため、**両方の列へ同じ時刻を明示的に書く**
+   * （明示値は ON UPDATE より優先される）。
+   * @param id - 対象の Issue ID。
+   * @param publishedAtIso - 反映した時刻（ISO 8601 UTC）。
+   */
+  async markPublished(id: string, publishedAtIso: string): Promise<void> {
+    const at = this.toDbDateTime(publishedAtIso);
+    await this.db
+      .update(issues)
+      .set({ lastPublishedAt: at, updatedAt: at })
+      .where(eq(issues.id, id));
+  }
+
+  /**
+   * 配信キャッシュから取り下げたことを記録する（最終適用日時をクリアする）。
+   * @param id - 対象の Issue ID。
+   */
+  async clearPublishedMark(id: string): Promise<void> {
+    await this.db.update(issues).set({ lastPublishedAt: null }).where(eq(issues.id, id));
+  }
+
+  /**
+   * ISO 8601 UTC を MariaDB の `DATETIME` リテラルへ整える。
+   * @param iso - ISO 8601 UTC の時刻。
+   * @returns `YYYY-MM-DD HH:mm:ss` 形式の文字列。
+   */
+  private toDbDateTime(iso: string): string {
+    return iso.slice(0, 19).replace("T", " ");
   }
 }

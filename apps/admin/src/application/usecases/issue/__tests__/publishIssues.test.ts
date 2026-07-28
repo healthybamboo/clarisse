@@ -15,7 +15,9 @@ import {
 import { container } from "tsyringe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
+import type { DeliveryRecord } from "../../../delivery/deliveryRecord.ts";
 import type { CategoryRepository } from "../../../ports/categoryRepository.ts";
+import type { Clock } from "../../../ports/clock.ts";
 import type { EventGraphPublisher } from "../../../ports/eventGraphPublisher.ts";
 import type { EventGraphRepository } from "../../../ports/eventGraphRepository.ts";
 import type { IssuePublisher } from "../../../ports/issuePublisher.ts";
@@ -62,6 +64,8 @@ function makeCategory(status: PublishStatus): Category {
 }
 
 class FakeIssueRepository implements IssueRepository {
+  /** 最終適用日時が記録された `(issueId, 時刻)` の履歴。 */
+  readonly marks: Array<{ id: string; at: string }> = [];
   constructor(private readonly issue: Issue | null) {}
   async findAll(): Promise<Issue[]> {
     return this.issue ? [this.issue] : [];
@@ -71,6 +75,24 @@ class FakeIssueRepository implements IssueRepository {
   }
   async save(): Promise<void> {}
   async delete(): Promise<void> {}
+  async findDeliveryRecords(): Promise<DeliveryRecord[]> {
+    return [];
+  }
+  async findDeliveryRecord(): Promise<DeliveryRecord | null> {
+    return null;
+  }
+  async markPublished(id: string, publishedAtIso: string): Promise<void> {
+    this.marks.push({ id, at: publishedAtIso });
+  }
+  async clearPublishedMark(): Promise<void> {}
+}
+
+/** 決定的な時刻を返す {@link Clock} fake。 */
+class FixedClock implements Clock {
+  constructor(private readonly value: string) {}
+  nowIso(): string {
+    return this.value;
+  }
 }
 
 class FakeCategoryRepository implements CategoryRepository {
@@ -124,18 +146,23 @@ class SpyPublisher implements IssuePublisher {
   async unpublish(): Promise<void> {}
 }
 
+/** publish が最終適用日時に書く固定時刻。 */
+const PUBLISHED_AT = "2026-07-29T10:00:00.000Z";
+
 function build(issue: Issue | null, category: Category | null) {
   const publisher = new SpyPublisher();
   const graphPublisher = new SpyGraphPublisher();
+  const issues = new FakeIssueRepository(issue);
   const c = container.createChildContainer();
-  c.register(TOKENS.ISSUE_REPOSITORY, { useValue: new FakeIssueRepository(issue) });
+  c.register(TOKENS.ISSUE_REPOSITORY, { useValue: issues });
+  c.register(TOKENS.CLOCK, { useValue: new FixedClock(PUBLISHED_AT) });
   c.register(TOKENS.CATEGORY_REPOSITORY, { useValue: new FakeCategoryRepository(category) });
   c.register(TOKENS.ISSUE_PUBLISHER, { useValue: publisher });
   c.register(TOKENS.EVENT_GRAPH_REPOSITORY, {
     useValue: new SpyGraphRepository(new EventGraph({ events: [], links: [] })),
   });
   c.register(TOKENS.EVENT_GRAPH_PUBLISHER, { useValue: graphPublisher });
-  return { usecase: c.resolve(PublishIssues), publisher, graphPublisher };
+  return { usecase: c.resolve(PublishIssues), publisher, graphPublisher, issues };
 }
 
 describe("PublishIssues", () => {
@@ -190,5 +217,17 @@ describe("PublishIssues", () => {
     const { usecase, graphPublisher } = build(published, publishedCategory);
     await usecase.execute("i1");
     expect(graphPublisher.published).toEqual([]);
+  });
+
+  it("正常系: 配信に成功したら最終適用日時を記録する（一覧で「適用済み」と出せる）", async () => {
+    const { usecase, issues } = build(published, publishedCategory);
+    await usecase.execute("i1");
+    expect(issues.marks).toEqual([{ id: "i1", at: PUBLISHED_AT }]);
+  });
+
+  it("異常系: 配信を拒否したら最終適用日時を記録しない（未適用のままにする）", async () => {
+    const { usecase, issues } = build(makeIssue(PublishStatus.Draft), publishedCategory);
+    await expect(usecase.execute("i1")).rejects.toThrow();
+    expect(issues.marks).toHaveLength(0);
   });
 });

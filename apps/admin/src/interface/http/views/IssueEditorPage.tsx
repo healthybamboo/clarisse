@@ -7,6 +7,11 @@ import {
   PublishStatus,
 } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
+import {
+  DeliveryState,
+  type DeliveryStatus,
+} from "../../../application/delivery/deliveryStatus.ts";
+import { DeliveryPill } from "./components/DeliveryPill.tsx";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { ReaderPreviewLink } from "./components/ReaderPreviewLink.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
@@ -33,7 +38,9 @@ export type IssueEditorTab = "meta" | "causal" | "opinion";
  * @property aiEnabled - AI（プロバイダ＋モデル）が使えるなら `true`。「AI で広げる」導線の出し分けに使う。
  * @property linkQuery - 「既存事象を検索してリンク」の検索語。検索していないなら `undefined`。
  * @property linkResults - 検索にヒットした既存事象（この地図に無いものだけ）。検索前は `undefined`。
+ * @property delivery - この issue の配信状態（{@link DeliveryStatus}）。未取得なら `null` でバッジを出さない。
  * @property opinionMap - この issue の意見マップ（1 issue 1 マップ）。まだ無ければ `null`。
+ * @property opinionDelivery - 意見マップの配信状態。未取得なら `null` でバッジを出さない。
  * @property newOpinionId - 意見マップ生成で採番する ID（UUID 文字列）。
  * @property opinionAiEnabled - Anthropic が使え、意見マップの AI 生成が可能なら `true`。
  * @property readerBaseUrl - reader（公開ページ）の基底 URL。未設定なら `null` でプレビュー導線を出さない。
@@ -52,7 +59,9 @@ export interface IssueEditorPageProps {
   aiEnabled: boolean;
   linkQuery?: string;
   linkResults?: readonly Event[];
+  delivery?: DeliveryStatus | null;
   opinionMap?: OpinionMap | null;
+  opinionDelivery?: DeliveryStatus | null;
   newOpinionId?: string;
   opinionAiEnabled?: boolean;
   readerBaseUrl?: string | null;
@@ -81,7 +90,9 @@ export function IssueEditorPage({
   aiEnabled,
   linkQuery,
   linkResults,
+  delivery = null,
   opinionMap = null,
+  opinionDelivery = null,
   newOpinionId = "",
   opinionAiEnabled = false,
   readerBaseUrl = null,
@@ -91,6 +102,8 @@ export function IssueEditorPage({
   const causes = graph.nodes.filter((n) => n.position === NodePosition.Cause).length;
   const futures = graph.nodes.filter((n) => n.position === NodePosition.Future).length;
   const category = categories.find((c) => c.id === issue.categoryId);
+  // 未適用（＝編集が配信に載っていない）なら publish ボタンを目立たせ、適用済みなら控えめにする。
+  const needsPublish = delivery === null || delivery.state !== DeliveryState.UpToDate;
 
   return (
     <>
@@ -110,6 +123,7 @@ export function IssueEditorPage({
         actions={
           <>
             <StatusPill status={issue.status} />
+            {delivery ? <DeliveryPill delivery={delivery} /> : null}
             {/* 配信済みだけ実ページへ飛ばす（配信前はリンク切れになるので出さない）。 */}
             <ReaderPreviewLink
               baseUrl={readerBaseUrl}
@@ -119,8 +133,16 @@ export function IssueEditorPage({
             />
             {issue.status === PublishStatus.Published ? (
               <form method="post" action={`/issues/${issue.id}/publish`}>
-                <button className="btn btn--primary" type="submit">
-                  配信キャッシュへ publish
+                <button
+                  className={needsPublish ? "btn btn--primary" : "btn"}
+                  type="submit"
+                  title={
+                    needsPublish
+                      ? "編集内容がまだ配信されていません。配信すると reader へ反映されます。"
+                      : "すでに最新の内容が配信済みです。押すと同じ内容で上書き配信します。"
+                  }
+                >
+                  {needsPublish ? "配信キャッシュへ publish" : "同じ内容で再配信"}
                 </button>
               </form>
             ) : (
@@ -170,6 +192,7 @@ export function IssueEditorPage({
         <OpinionTab
           issue={issue}
           opinionMap={opinionMap}
+          delivery={opinionDelivery}
           aiEnabled={opinionAiEnabled}
           newOpinionId={newOpinionId}
         />

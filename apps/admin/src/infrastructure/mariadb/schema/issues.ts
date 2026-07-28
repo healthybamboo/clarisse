@@ -7,6 +7,10 @@ import { categories } from "./categories.ts";
  *
  * 下書きを含む全状態（`publish_status`）と、D1 には写さない内部項目（`editor_note`・監査列）を持つ。
  * `title`/`lead` は i18n（JSON）、`published_at` は ISO 8601 UTC 文字列。
+ *
+ * `updated_at`（最終更新日時）と `last_published_at`（配信キャッシュへの最終適用日時）の 2 つで
+ * 「編集が配信に反映済みか」を表す（`updated_at > last_published_at` なら未適用）。両者を比較できる
+ * よう、どちらも同じ `timestamp` 型で持つ（publish 時に同一の時刻を両方へ書く）。
  */
 export const issues = mysqlTable(
   "issues",
@@ -26,6 +30,8 @@ export const issues = mysqlTable(
     editorNote: text("editor_note"),
     createdAt: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow().onUpdateNow().notNull(),
+    /** 配信キャッシュ(D1) へ最後に反映した時刻。まだ一度も配信していなければ NULL。 */
+    lastPublishedAt: timestamp("last_published_at", { mode: "string" }),
   },
   (t) => [index("ix_issues_category").on(t.categoryId)],
 );
