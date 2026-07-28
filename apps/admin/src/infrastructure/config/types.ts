@@ -94,6 +94,17 @@ export interface R2Config {
 }
 
 /**
+ * reader（公開ページ）の所在。admin から「実際の公開ページ」を開くプレビュー導線に使う。
+ *
+ * 環境ごとに基底 URL が違う（staging＝`https://stg.clarisse.news` / 本番＝`https://clarisse.news`）
+ * ので env で切り替える。未設定でも admin は起動でき、その場合はプレビュー導線を出さない。
+ * @property baseUrl - reader の基底 URL（スキーム込み。末尾スラッシュは正規化して持つ）。
+ */
+export interface ReaderConfig {
+  baseUrl: string;
+}
+
+/**
  * admin 全体の設定。
  * @property port HTTP サーバのポート。
  * @property mariadb MariaDB 接続設定。
@@ -102,6 +113,7 @@ export interface R2Config {
  * @property d1 publish 先 D1 と wrangler 実行設定。
  * @property ai AI オーサリング支援の API キー（env フォールバック）。
  * @property secret DB に置く機密値のマスタ鍵。
+ * @property reader reader（公開ページ）の所在。未設定なら `null`（プレビュー導線を出さない）。
  */
 export interface AdminConfig {
   port: number;
@@ -111,4 +123,5 @@ export interface AdminConfig {
   ai: AiConfig;
   secret: SecretConfig;
   r2: R2Config | null;
+  reader: ReaderConfig | null;
 }

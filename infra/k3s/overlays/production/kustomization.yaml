@@ -9,6 +9,16 @@ images:
   - name: ghcr.io/healthybamboo/clarisse-admin
     newTag: latest
 patches:
+  # 本番 admin からは 本番 reader の公開ページへ飛ばす（機密でないので env で素置き）。
+  - target:
+      kind: Deployment
+      name: clarisse-admin
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: READER_BASE_URL
+          value: https://clarisse.news
   - target:
       kind: Ingress
       name: clarisse-admin

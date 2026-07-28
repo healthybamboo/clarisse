@@ -29,6 +29,8 @@ spec:
             - containerPort: 8787
           # loadConfig が読む env のみ（PORT / MARIADB_* / CLARISSE_SECRET_KEY）。
           # MARIADB_HOST は同一 namespace の相対名。
+          # READER_BASE_URL（公開ページへのプレビュー導線）は環境ごとに違うのでオーバーレイが足す。
+          # 未設定でも起動でき、その場合 admin はプレビューリンクを出さない。
           env:
             - name: PORT
               value: "8787"

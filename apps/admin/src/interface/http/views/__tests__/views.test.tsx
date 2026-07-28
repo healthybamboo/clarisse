@@ -142,9 +142,86 @@ describe("IssuesListPage", () => {
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("&lt;script&gt;");
   });
+
+  it("正常系: 配信済みなら reader の公開ページへ別タブで飛ぶリンクを出す", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage
+        issues={[sample()]}
+        total={1}
+        categories={[category()]}
+        filter={NO_FILTER}
+        readerBaseUrl="https://stg.clarisse.news"
+      />,
+    );
+    expect(html).toContain('href="https://stg.clarisse.news/issues/yen-160"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noreferrer"');
+    expect(html).toContain("公開ページ");
+  });
+
+  it("正常系: 下書きには公開ページのリンクを出さない（リンク切れを見せない）", () => {
+    const draft = new Issue({ ...sample(), status: PublishStatus.Draft, publishedAt: null });
+    const html = renderToStaticMarkup(
+      <IssuesListPage
+        issues={[draft]}
+        total={1}
+        categories={[category()]}
+        filter={NO_FILTER}
+        readerBaseUrl="https://stg.clarisse.news"
+      />,
+    );
+    expect(html).not.toContain("https://stg.clarisse.news/issues/yen-160");
+    expect(html).not.toContain("公開ページ");
+  });
+
+  it("正常系: reader の基底 URL が未設定なら配信済みでもリンクを出さない", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage issues={[sample()]} total={1} categories={[category()]} filter={NO_FILTER} />,
+    );
+    expect(html).not.toContain("公開ページ");
+  });
 });
 
 describe("IssueEditorPage", () => {
+  it("正常系: 配信済みならヘッダに reader の公開ページへのリンクを出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        aiEnabled={false}
+        canUploadImage={false}
+        readerBaseUrl="https://clarisse.news/"
+      />,
+    );
+    expect(html).toContain('href="https://clarisse.news/issues/yen-160"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noreferrer"');
+    expect(html).toContain("公開ページ");
+  });
+
+  it("正常系: 下書きのときはヘッダに公開ページのリンクを出さない", () => {
+    const draft = new Issue({ ...sample(), status: PublishStatus.Draft, publishedAt: null });
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={draft}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        aiEnabled={false}
+        canUploadImage={false}
+        readerBaseUrl="https://clarisse.news"
+      />,
+    );
+    expect(html).not.toContain("https://clarisse.news/issues/yen-160");
+    expect(html).not.toContain("公開ページ");
+  });
+
   it("正常系: メタタブは構造化フィールドを出し、生 JSON の入力欄を出さない", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage

@@ -183,6 +183,20 @@ admin の「コンテンツ → ✨ AI で作る」は、主題からイシュ�
 - k3s では `admin-r2-secret` として provision する（`infra/k3s/README.md`）。ローカルで試すなら 5 つを
   env で渡して admin を起動する（未設定なら入稿ボタンは出ず、既存画像の表示だけ動く）。
 
+## 公開ページへのプレビュー導線（admin → reader）
+admin のイシュー一覧・エディタから、**配信済み**イシューの実際の公開ページ（reader の
+`/issues/<slug>`）を別タブで開ける。
+
+| env | 種別 | 用途 |
+|---|---|---|
+| `READER_BASE_URL` | Variables | reader の基底 URL。staging = `https://stg.clarisse.news` / production = `https://clarisse.news` |
+
+- **admin の環境ごとに対応する reader を指す**（ステージング admin → ステージング reader）。k3s では
+  機密でないので kustomize overlay（`infra/k3s/overlays/{staging,production}/kustomization.yaml`）が
+  Deployment の env に足す。ローカルは `READER_BASE_URL=http://localhost:4321` などを渡す。
+- **未設定でも admin は起動できる**。その場合はプレビュー導線を出さない。
+- **配信前（下書き・取り下げ済み）はリンクを出さない**（リンク切れを見せない）。
+
 ## admin のデプロイ（自宅 k3s）
 admin は Cloudflare には載せず、自宅 k3s で運用（MariaDB も同じ namespace）。詳細は `infra/k3s/README.md`。
 

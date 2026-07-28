@@ -79,6 +79,8 @@ export const TOKENS = {
   HEALTH_PROBE: Symbol("HealthProbe") as InjectionToken<HealthProbe>,
   MARIA_DB: Symbol("MariaDb") as InjectionToken<MariaDb>,
   SERVER_PORT: Symbol("ServerPort") as InjectionToken<number>,
+  // reader（公開ページ）の基底 URL。未設定なら null で、admin はプレビュー導線を出さない。
+  READER_BASE_URL: Symbol("ReaderBaseUrl") as InjectionToken<string | null>,
   ID_GENERATOR: Symbol("IdGenerator") as InjectionToken<IdGenerator>,
 
   // AI オーサリング支援: プロバイダ別の生成器を束ねる registry・鍵の設定・各種マッパー・設定の永続化。
