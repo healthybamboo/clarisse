@@ -18,15 +18,21 @@ export interface AiModelOption {
 /**
  * プロバイダごとの選択可能モデル。先頭が既定（設定が無いときに使われる）。
  *
- * 2026-07 時点の各社ドキュメントに載っている現行モデルのみ。廃止予定のもの（OpenAI の
- * `gpt-5*`/`o3*`、Gemini の `gemini-2.5-*`）は載せない。
+ * 2026-07 時点の各社ドキュメントに載っている有効なモデルのみ。廃止予定のもの（OpenAI の
+ * `gpt-5*`/`o3*`、Gemini の `gemini-2.5-*`）は載せない。旧世代でも有効なもの
+ * （Claude Opus 4.8）は選択肢として残す。
  */
 export const AI_MODEL_CATALOG: Readonly<Record<AiProvider, readonly AiModelOption[]>> = {
   [AiProvider.Anthropic]: [
     {
+      id: "claude-opus-5",
+      label: "Claude Opus 5",
+      note: "現行の最上位。Opus 4.8 と同単価で上位互換。因果の妥当性を重視するならこれ。",
+    },
+    {
       id: "claude-opus-4-8",
       label: "Claude Opus 4.8",
-      note: "最も高性能。因果の妥当性を重視するならこれ。",
+      note: "旧世代の Opus。挙動を揃えたいときに選ぶ。",
     },
     {
       id: "claude-sonnet-5",
