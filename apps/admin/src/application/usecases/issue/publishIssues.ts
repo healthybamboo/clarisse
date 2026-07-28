@@ -2,6 +2,7 @@ import { EventGraph, type Issue, PublishStatus } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { CategoryRepository } from "../../ports/categoryRepository.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { EventGraphPublisher } from "../../ports/eventGraphPublisher.ts";
 import type { EventGraphRepository } from "../../ports/eventGraphRepository.ts";
 import type { IssuePublisher } from "../../ports/issuePublisher.ts";
@@ -18,6 +19,10 @@ const GRAPH_DEPTH = 3;
  * 編集元から Issue を読み、ドメイン不変条件と**公開の閉包**（参照する Category が公開済み）を検証してから
  * 写像する。写像は冪等（同じ状態を二度公開しても同結果）。公開状態への遷移自体は事前に UpdateIssue で
  * 行う想定（本ユースケースは公開済み Issue の D1 反映を担う）。意見マップ/記事の投影は後続（MVP 対象外）。
+ *
+ * D1 への反映が成功したら**最終適用日時を記録**する（編集後に再配信していない Issue を admin の
+ * 一覧・詳細で「未適用」と示せるようにする）。他の publish 経路（一発公開・一括再配信）は本
+ * ユースケースへ委譲するので、記録はここ 1 箇所で済む。
  */
 @injectable()
 export class PublishIssues {
@@ -27,6 +32,7 @@ export class PublishIssues {
     @inject(TOKENS.ISSUE_PUBLISHER) private readonly publisher: IssuePublisher,
     @inject(TOKENS.EVENT_GRAPH_REPOSITORY) private readonly graphs: EventGraphRepository,
     @inject(TOKENS.EVENT_GRAPH_PUBLISHER) private readonly graphPublisher: EventGraphPublisher,
+    @inject(TOKENS.CLOCK) private readonly clock: Clock,
   ) {}
 
   /**
@@ -75,5 +81,8 @@ export class PublishIssues {
     if (issue.focalEventId !== null) {
       await this.graphPublisher.publish(issue.focalEventId, graph, GRAPH_DEPTH);
     }
+    // すべての publish 経路はここを通るので、最終適用日時の記録もここに 1 箇所だけ置く
+    // （D1 への反映が成功したときだけ「適用済み」になる）。
+    await this.issues.markPublished(issueId, this.clock.nowIso());
   }
 }

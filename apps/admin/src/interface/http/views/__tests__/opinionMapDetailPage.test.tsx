@@ -14,7 +14,20 @@ import {
 } from "@clarisse/domain";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import {
+  DeliveryState,
+  type DeliveryStatus,
+} from "../../../../application/delivery/deliveryStatus.ts";
 import { OpinionMapDetailPage } from "../OpinionMapDetailPage.tsx";
+
+/** 配信状態の fake を作る。 */
+function delivery(state: DeliveryState): DeliveryStatus {
+  return {
+    state,
+    updatedAt: "2026-07-29T10:00:00Z",
+    lastPublishedAt: state === DeliveryState.Undelivered ? null : "2026-07-29T09:00:00Z",
+  };
+}
 
 function issue(): Issue {
   return new Issue({
@@ -105,6 +118,36 @@ describe("OpinionMapDetailPage", () => {
     expect(html).toContain('<span class="lg">JA</span>');
     expect(html).toContain('aria-label="左極 English"');
     expect(html).toContain('aria-label="一言 日本語"');
+  });
+
+  it("正常系: 未適用なら配信バッジを出す", () => {
+    const stale = renderToStaticMarkup(
+      <OpinionMapDetailPage
+        issue={issue()}
+        opinionMap={opinionMap()}
+        outlets={[]}
+        delivery={delivery(DeliveryState.Stale)}
+      />,
+    );
+    expect(stale).toContain("未適用（要再配信）");
+  });
+
+  it("正常系: 適用済みならバッジが「適用済み」になり、未適用の表記は出ない", () => {
+    const upToDate = renderToStaticMarkup(
+      <OpinionMapDetailPage
+        issue={issue()}
+        opinionMap={opinionMap()}
+        outlets={[]}
+        delivery={delivery(DeliveryState.UpToDate)}
+      />,
+    );
+    expect(upToDate).toContain("適用済み");
+    expect(upToDate).not.toContain("未適用（要再配信）");
+  });
+
+  it("正常系: 配信状態が未取得ならバッジを出さない", () => {
+    expect(html).not.toContain("適用済み");
+    expect(html).not.toContain("未適用");
   });
 
   it("正常系: 末尾の操作列は子を伸ばす .frow を使わない（ボタンは内容なりの幅）", () => {

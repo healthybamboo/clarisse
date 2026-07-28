@@ -51,6 +51,8 @@ function repo(initial: OpinionMap | null): {
       saved.push(m);
     },
     delete: async () => {},
+    findDeliveryRecord: async () => null,
+    markPublished: async () => {},
   };
   return { repository, saved };
 }

@@ -14,6 +14,10 @@ import {
 } from "@clarisse/domain";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import {
+  DeliveryState,
+  type DeliveryStatus,
+} from "../../../../application/delivery/deliveryStatus.ts";
 import { IssueCommandMapper } from "../../../../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import { DashboardPage } from "../DashboardPage.tsx";
 import { IssueCreatePage } from "../IssueCreatePage.tsx";
@@ -195,6 +199,126 @@ describe("IssuesListPage", () => {
       <IssuesListPage issues={[sample()]} total={1} categories={[category()]} filter={NO_FILTER} />,
     );
     expect(html).not.toContain("公開ページ");
+  });
+});
+
+/** 配信状態の fake を作る。 */
+function delivery(state: DeliveryState): DeliveryStatus {
+  return {
+    state,
+    updatedAt: "2026-07-29T10:00:00Z",
+    lastPublishedAt: state === DeliveryState.Undelivered ? null : "2026-07-29T09:00:00Z",
+  };
+}
+
+describe("配信状態バッジ（適用済み / 未適用 / 未配信）", () => {
+  it("正常系: 一覧で未適用ならバッジを出し、再配信ボタンを目立たせる", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage
+        issues={[sample()]}
+        total={1}
+        categories={[category()]}
+        filter={NO_FILTER}
+        deliveryStatuses={new Map([["i1", delivery(DeliveryState.Stale)]])}
+      />,
+    );
+    expect(html).toContain("未適用（要再配信）");
+    expect(html).toContain("pill--pending");
+    expect(html).toContain('class="btn btn--sm btn--primary" type="submit"');
+  });
+
+  it("正常系: 一覧で適用済みなら「適用済み」を出し、再配信ボタンは控えめにする", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage
+        issues={[sample()]}
+        total={1}
+        categories={[category()]}
+        filter={NO_FILTER}
+        deliveryStatuses={new Map([["i1", delivery(DeliveryState.UpToDate)]])}
+      />,
+    );
+    expect(html).toContain("適用済み");
+    expect(html).not.toContain("未適用（要再配信）");
+    // 押せない導線は作らない: disabled にせず、控えめな見た目に落とすだけ。
+    expect(html).toContain('action="/issues/i1/publish"');
+    expect(html).not.toContain("disabled");
+  });
+
+  it("正常系: 一覧で未配信なら「未配信」を出す", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage
+        issues={[sample()]}
+        total={1}
+        categories={[category()]}
+        filter={NO_FILTER}
+        deliveryStatuses={new Map([["i1", delivery(DeliveryState.Undelivered)]])}
+      />,
+    );
+    expect(html).toContain("未配信");
+    expect(html).toContain("pill--soft");
+  });
+
+  it("正常系: 配信状態が未取得ならバッジを出さない", () => {
+    const html = renderToStaticMarkup(
+      <IssuesListPage issues={[sample()]} total={1} categories={[category()]} filter={NO_FILTER} />,
+    );
+    expect(html).not.toContain("適用済み");
+    expect(html).not.toContain("未適用");
+    expect(html).not.toContain("未配信");
+  });
+
+  it("正常系: エディタで未適用ならバッジを出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        canUploadImage={false}
+        aiEnabled={false}
+        delivery={delivery(DeliveryState.Stale)}
+      />,
+    );
+    expect(html).toContain("未適用（要再配信）");
+    expect(html).toContain("配信キャッシュへ publish");
+  });
+
+  it("正常系: エディタで適用済みならバッジが「適用済み」になり publish は上書き表記になる", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        canUploadImage={false}
+        aiEnabled={false}
+        delivery={delivery(DeliveryState.UpToDate)}
+      />,
+    );
+    expect(html).toContain("適用済み");
+    expect(html).not.toContain("未適用（要再配信）");
+    expect(html).toContain("同じ内容で再配信");
+  });
+
+  it("正常系: エディタで配信状態が未取得ならバッジを出さない", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        canUploadImage={false}
+        aiEnabled={false}
+      />,
+    );
+    expect(html).not.toContain("適用済み");
+    expect(html).not.toContain("未適用");
   });
 });
 

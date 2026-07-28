@@ -16,6 +16,7 @@ import type { InjectionToken } from "tsyringe";
 import type { AiCredentialRepository } from "../application/ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../application/ports/aiSettingsRepository.ts";
 import type { CategoryRepository } from "../application/ports/categoryRepository.ts";
+import type { Clock } from "../application/ports/clock.ts";
 import type { EventGraphPublisher } from "../application/ports/eventGraphPublisher.ts";
 import type { EventGraphRepository } from "../application/ports/eventGraphRepository.ts";
 import type { IdGenerator } from "../application/ports/idGenerator.ts";
@@ -64,6 +65,7 @@ import type { CategoryMapper } from "../infrastructure/mariadb/mapper/category.m
 import type { CategoryRowMapper } from "../infrastructure/mariadb/mapper/categoryRow.mapper.ts";
 import type { CausalLinkMapper } from "../infrastructure/mariadb/mapper/causalLink.mapper.ts";
 import type { CausalLinkRowMapper } from "../infrastructure/mariadb/mapper/causalLinkRow.mapper.ts";
+import type { DeliveryRecordMapper } from "../infrastructure/mariadb/mapper/deliveryRecord.mapper.ts";
 import type { EventMapper } from "../infrastructure/mariadb/mapper/event.mapper.ts";
 import type { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
 import type { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
@@ -86,6 +88,11 @@ export const TOKENS = {
   // reader（公開ページ）の基底 URL。未設定なら null で、admin はプレビュー導線を出さない。
   READER_BASE_URL: Symbol("ReaderBaseUrl") as InjectionToken<string | null>,
   ID_GENERATOR: Symbol("IdGenerator") as InjectionToken<IdGenerator>,
+  // 現在時刻の採取口。publish の最終適用日時など、非決定な時刻はすべてここ経由にする
+  // （テストは fake clock を挿して決定的に検証する）。
+  CLOCK: Symbol("Clock") as InjectionToken<Clock>,
+  // 配信運用メタ（最終更新日時 / 最終適用日時）の行→DTO マッパー。issues と opinion_maps で共用。
+  DELIVERY_RECORD_MAPPER: Symbol("DeliveryRecordMapper") as InjectionToken<DeliveryRecordMapper>,
 
   // AI オーサリング支援: プロバイダ別の生成器を束ねる registry・鍵の設定・各種マッパー・設定の永続化。
   // 鍵が 1 つも無い環境でも起動できるよう、registry は常に登録し「使えるプロバイダ 0 件」を返す。

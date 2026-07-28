@@ -1,9 +1,13 @@
 import { NodePosition, PublishStatus } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { Hono } from "hono";
+import type { Clock } from "../../../application/ports/clock.ts";
 import type { OpinionMapDraftGeneratorRegistry } from "../../../application/ports/opinionMapDraftGeneratorRegistry.ts";
 import type { GetAiSettings } from "../../../application/usecases/aiSettings/getAiSettings.ts";
 import type { GetCategories } from "../../../application/usecases/category/getCategories.ts";
+import type { GetIssueDeliveryStatus } from "../../../application/usecases/delivery/getIssueDeliveryStatus.ts";
+import type { GetIssueDeliveryStatuses } from "../../../application/usecases/delivery/getIssueDeliveryStatuses.ts";
+import type { GetOpinionMapDeliveryStatus } from "../../../application/usecases/delivery/getOpinionMapDeliveryStatus.ts";
 import type { CreateIssueDraft } from "../../../application/usecases/issue/createIssueDraft.ts";
 import type { DeleteCausalEdge } from "../../../application/usecases/issue/deleteCausalEdge.ts";
 import type { DeleteCausalNode } from "../../../application/usecases/issue/deleteCausalNode.ts";
@@ -74,6 +78,9 @@ import { renderPage } from "../views/render.tsx";
  * @property publishIssueNow 一覧から一発で公開（状態遷移＋D1 反映）。
  * @property unpublishIssue 一覧から一発で下書きに戻す（状態遷移＋D1 から除去）。
  * @property republishIssues 公開済みを一括で再 publish（投影の作り直し）。
+ * @property getIssueDeliveryStatuses 一覧に出す配信状態（適用済み/未適用/未配信）の一括取得。
+ * @property getIssueDeliveryStatus 編集画面に出す配信状態の取得。
+ * @property clock 現在時刻の採取口（公開時刻の付与に使う。`new Date()` を直接呼ばない）。
  * @property setHeroImage ヒーロー画像の入稿/削除。
  * @property canUploadImage 画像保管（R2）が設定済みで入稿できるか。
  * @property readerBaseUrl reader（公開ページ）の基底 URL（`READER_BASE_URL` 由来）。未設定なら `null`
@@ -99,6 +106,9 @@ export interface IssueRouteDeps {
   publishIssueNow: PublishIssueNow;
   unpublishIssue: UnpublishIssue;
   republishIssues: RepublishIssues;
+  getIssueDeliveryStatuses: GetIssueDeliveryStatuses;
+  getIssueDeliveryStatus: GetIssueDeliveryStatus;
+  clock: Clock;
   setHeroImage: SetIssueHeroImage;
   canUploadImage: boolean;
   readerBaseUrl: string | null;
@@ -114,6 +124,7 @@ export interface IssueRouteDeps {
  * @property getOne 意見マップ 1 件の取得（詳細/編集のプリフィル）。
  * @property update 意見マップ詳細（論点・軸・立場）の編集保存。
  * @property remove 意見マップの削除（D1 から取り下げ＋編集元から削除）。
+ * @property getDeliveryStatus 意見マップの配信状態（適用済み/未適用/未配信）の取得。
  * @property getOutlets 立場に使える登録済み媒体の取得（詳細編集の選択肢）。
  * @property registry 意見マップ生成器（Anthropic 専用）。生成の可否判定に使う。
  */
@@ -124,6 +135,7 @@ export interface IssueOpinionDeps {
   getOne: GetOpinionMap;
   update: UpdateOpinionMap;
   remove: DeleteOpinionMap;
+  getDeliveryStatus: GetOpinionMapDeliveryStatus;
   getOutlets: GetOutlets;
   registry: OpinionMapDraftGeneratorRegistry;
 }
@@ -248,6 +260,12 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         ? await deps.opinion.getOpinionMaps.execute(issue.focalEventId)
         : [];
     const opinionAiEnabled = openingOpinion ? (await deps.opinion.registry.find()) !== null : false;
+    // 「編集内容が配信に載っているか」をヘッダのバッジで示す（意見マップは開いているときだけ引く）。
+    const delivery = await deps.getIssueDeliveryStatus.execute(issueId);
+    const firstOpinionMap = opinionMaps[0];
+    const opinionDelivery = firstOpinionMap
+      ? await deps.opinion.getDeliveryStatus.execute(firstOpinionMap.id)
+      : null;
     const html = renderPage(
       {
         title: t(issue.title, "ja") || issue.slug.value,
@@ -271,7 +289,9 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         readerBaseUrl={deps.readerBaseUrl}
         linkQuery={query.linkQuery}
         linkResults={linkResults}
-        opinionMap={opinionMaps[0] ?? null}
+        delivery={delivery}
+        opinionMap={firstOpinionMap ?? null}
+        opinionDelivery={opinionDelivery}
         newOpinionId={crypto.randomUUID()}
         opinionAiEnabled={opinionAiEnabled}
         flash={query.flash}
@@ -283,10 +303,11 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
 
   router.get("/issues", async (c) => {
     const filter = IssueFilterInputSchema.parse(c.req.query());
-    const [{ issues, total }, categories, settings] = await Promise.all([
+    const [{ issues, total }, categories, settings, deliveryStatuses] = await Promise.all([
       deps.searchIssues.execute(filter),
       deps.getCategories.execute(),
       deps.ai.getAiSettings.execute(),
+      deps.getIssueDeliveryStatuses.execute(),
     ]);
     return c.html(
       renderPage(
@@ -300,6 +321,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
             categoryId: c.req.query("categoryId") ?? "",
             status: c.req.query("status") ?? "",
           }}
+          deliveryStatuses={deliveryStatuses}
           aiEnabled={settings.effective !== null}
           readerBaseUrl={deps.readerBaseUrl}
           flash={c.req.query("flash")}
@@ -793,10 +815,11 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     opinionId: string,
     query: { flash?: string; error?: string },
   ): Promise<{ html: string; status: 200 | 404 }> => {
-    const [issue, opinionMap, outlets] = await Promise.all([
+    const [issue, opinionMap, outlets, delivery] = await Promise.all([
       deps.getIssue.execute(issueId),
       deps.opinion.getOne.execute(opinionId),
       deps.opinion.getOutlets.execute(),
+      deps.opinion.getDeliveryStatus.execute(opinionId),
     ]);
     if (!issue || !opinionMap) {
       return renderEditor(issueId, {
@@ -820,6 +843,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         issue={issue}
         opinionMap={opinionMap}
         outlets={outlets}
+        delivery={delivery}
         flash={query.flash}
         error={query.error}
       />,
@@ -859,7 +883,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     const id = c.req.param("id");
     try {
       // 公開時刻は interface 層で採る（ユースケースは決定的に保つ）。既に付いていれば据え置く。
-      await deps.publishIssueNow.execute(id, new Date().toISOString());
+      await deps.publishIssueNow.execute(id, deps.clock.nowIso());
       return c.redirect("/issues?flash=公開しました（配信キャッシュへ反映済み）");
     } catch (error) {
       const reason = formatError(error).replace(/\s+/g, " ").trim();

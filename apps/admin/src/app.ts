@@ -11,6 +11,9 @@ import { CreateCategory } from "./application/usecases/category/createCategory.t
 import { GetCategories } from "./application/usecases/category/getCategories.ts";
 import { GetCategory } from "./application/usecases/category/getCategory.ts";
 import { UpdateCategory } from "./application/usecases/category/updateCategory.ts";
+import { GetIssueDeliveryStatus } from "./application/usecases/delivery/getIssueDeliveryStatus.ts";
+import { GetIssueDeliveryStatuses } from "./application/usecases/delivery/getIssueDeliveryStatuses.ts";
+import { GetOpinionMapDeliveryStatus } from "./application/usecases/delivery/getOpinionMapDeliveryStatus.ts";
 import { CreateIssueDraft } from "./application/usecases/issue/createIssueDraft.ts";
 import { DeleteCausalEdge } from "./application/usecases/issue/deleteCausalEdge.ts";
 import { DeleteCausalNode } from "./application/usecases/issue/deleteCausalNode.ts";
@@ -110,6 +113,10 @@ const app: Hono = createServer({
     publishIssueNow: c.resolve(PublishIssueNow),
     unpublishIssue: c.resolve(UnpublishIssue),
     republishIssues: c.resolve(RepublishIssues),
+    // 「編集が配信に反映済みか」を一覧・詳細で示すための配信状態。
+    getIssueDeliveryStatuses: c.resolve(GetIssueDeliveryStatuses),
+    getIssueDeliveryStatus: c.resolve(GetIssueDeliveryStatus),
+    clock: c.resolve(TOKENS.CLOCK),
     setHeroImage: c.resolve(SetIssueHeroImage),
     canUploadImage: c.resolve(TOKENS.IMAGE_STORE).canStore(),
     // 公開ページへのプレビュー導線。env（READER_BASE_URL）未設定なら null＝導線を出さない。
@@ -129,6 +136,7 @@ const app: Hono = createServer({
       getOne: c.resolve(GetOpinionMap),
       update: c.resolve(UpdateOpinionMap),
       remove: c.resolve(DeleteOpinionMap),
+      getDeliveryStatus: c.resolve(GetOpinionMapDeliveryStatus),
       getOutlets: c.resolve(GetOutlets),
       registry: c.resolve(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY),
     },

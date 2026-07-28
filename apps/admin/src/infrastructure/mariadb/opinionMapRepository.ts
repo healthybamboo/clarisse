@@ -1,9 +1,11 @@
 import type { OpinionMap } from "@clarisse/domain";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
+import type { DeliveryRecord } from "../../application/delivery/deliveryRecord.ts";
 import type { OpinionMapRepository } from "../../application/ports/opinionMapRepository.ts";
 import { TOKENS } from "../../di/tokens.ts";
 import type { MariaDb } from "./db.ts";
+import type { DeliveryRecordMapper } from "./mapper/deliveryRecord.mapper.ts";
 import type { OpinionMapMapper } from "./mapper/opinionMap.mapper.ts";
 import type { OpinionMapRowSetMapper } from "./mapper/opinionMapRowSet.mapper.ts";
 import type { OpinionMapRow } from "./mapper/opinionMapRowSet.ts";
@@ -23,6 +25,7 @@ export class MariaDbOpinionMapRepository implements OpinionMapRepository {
     @inject(TOKENS.MARIA_DB) private readonly db: MariaDb,
     @inject(TOKENS.OPINION_MAP_MAPPER) private readonly toDomain: OpinionMapMapper,
     @inject(TOKENS.OPINION_MAP_ROW_SET_MAPPER) private readonly toRows: OpinionMapRowSetMapper,
+    @inject(TOKENS.DELIVERY_RECORD_MAPPER) private readonly deliveryMapper: DeliveryRecordMapper,
   ) {}
 
   /**
@@ -74,6 +77,10 @@ export class MariaDbOpinionMapRepository implements OpinionMapRepository {
             leftPole: rows.opinionMap.leftPole,
             rightPole: rows.opinionMap.rightPole,
             publishStatus: rows.opinionMap.publishStatus,
+            // 集約は `opinion_maps` 行 ＋ 立場なので、軸が同じでも立場だけ変わることがある。
+            // `ON UPDATE CURRENT_TIMESTAMP` は行の値が変わったときしか発火せず、その編集を
+            // 取りこぼす。集約の保存＝編集操作なので、最終更新日時は必ず進める。
+            updatedAt: sql`CURRENT_TIMESTAMP`,
           },
         });
       await tx.delete(stances).where(eq(stances.opinionMapId, rows.opinionMap.id));
@@ -92,5 +99,38 @@ export class MariaDbOpinionMapRepository implements OpinionMapRepository {
       await tx.delete(stances).where(eq(stances.opinionMapId, id));
       await tx.delete(opinionMaps).where(eq(opinionMaps.id, id));
     });
+  }
+
+  /**
+   * ID で 1 件の配信運用メタデータを取得する。
+   * @param id - 対象の意見マップ ID。
+   * @returns 該当する {@link DeliveryRecord}。存在しなければ `null`。
+   */
+  async findDeliveryRecord(id: string): Promise<DeliveryRecord | null> {
+    const [row] = await this.db
+      .select({
+        id: opinionMaps.id,
+        updatedAt: opinionMaps.updatedAt,
+        lastPublishedAt: opinionMaps.lastPublishedAt,
+      })
+      .from(opinionMaps)
+      .where(eq(opinionMaps.id, id));
+    return row ? this.deliveryMapper.map(row) : null;
+  }
+
+  /**
+   * 配信キャッシュへ反映した時刻を記録する。
+   *
+   * `updated_at` は `ON UPDATE CURRENT_TIMESTAMP` なのでこの UPDATE でも動いてしまう。「配信した
+   * 直後なのに未適用」に見えないよう、**両方の列へ同じ時刻を明示的に書く**（明示値が優先される）。
+   * @param id - 対象の意見マップ ID。
+   * @param publishedAtIso - 反映した時刻（ISO 8601 UTC）。
+   */
+  async markPublished(id: string, publishedAtIso: string): Promise<void> {
+    const at = publishedAtIso.slice(0, 19).replace("T", " ");
+    await this.db
+      .update(opinionMaps)
+      .set({ lastPublishedAt: at, updatedAt: at })
+      .where(eq(opinionMaps.id, id));
   }
 }

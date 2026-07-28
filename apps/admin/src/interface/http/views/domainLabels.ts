@@ -1,4 +1,5 @@
 import { EpistemicLabel, NodePosition, PublishStatus, RegionCode } from "@clarisse/domain";
+import { DeliveryState } from "../../../application/delivery/deliveryStatus.ts";
 import { AiProvider } from "../../../application/usecases/aiSettings/aiProvider.ts";
 import { NotificationEvent } from "../../../application/usecases/notification/notificationEvent.ts";
 
@@ -28,6 +29,35 @@ export const PUBLISH_STATUS_PILL: Readonly<Record<PublishStatus, string>> = {
  */
 export const PUBLISH_STATUS_OPTIONS: ReadonlyArray<{ value: PublishStatus; label: string }> =
   Object.values(PublishStatus).map((value) => ({ value, label: PUBLISH_STATUS_LABELS[value] }));
+
+/**
+ * 配信状態（{@link DeliveryState}）の日本語表示ラベル。
+ *
+ * 「公開状態（下書き/公開）」とは別の軸で、**編集内容が配信キャッシュに反映済みか**を表す。
+ */
+export const DELIVERY_STATE_LABELS: Readonly<Record<DeliveryState, string>> = {
+  [DeliveryState.Undelivered]: "未配信",
+  [DeliveryState.Stale]: "未適用（要再配信）",
+  [DeliveryState.UpToDate]: "適用済み",
+};
+
+/**
+ * 配信状態に対応する pill のバリアントクラス（`console.css` の `.pill--*`）。
+ */
+export const DELIVERY_STATE_PILL: Readonly<Record<DeliveryState, string>> = {
+  [DeliveryState.Undelivered]: "pill--soft",
+  [DeliveryState.Stale]: "pill--pending",
+  [DeliveryState.UpToDate]: "pill--published",
+};
+
+/**
+ * 配信状態の補足説明（バッジだけでは伝わらない「次に何をすべきか」を添える）。
+ */
+export const DELIVERY_STATE_HINTS: Readonly<Record<DeliveryState, string>> = {
+  [DeliveryState.Undelivered]: "まだ一度も配信していません。配信すると reader に出ます。",
+  [DeliveryState.Stale]: "配信したあとに編集されています。再配信すると reader へ反映されます。",
+  [DeliveryState.UpToDate]: "最新の編集内容が reader に反映済みです。",
+};
 
 /**
  * 配信国/地域コード（{@link RegionCode}）の日本語表示ラベル。

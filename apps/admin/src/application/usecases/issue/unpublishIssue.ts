@@ -12,6 +12,7 @@ import type { IssueInputMapper } from "./mapper/issueInput.mapper.ts";
  *
  * 公開状態を下書きへ戻し、配信キャッシュ(D1)から除去する（reader から取り下げる）。編集元の
  * 因果マップ・メタは残す（再公開で戻せる）。D1 からの除去は {@link IssuePublisher.unpublish} に委譲。
+ * あわせて最終適用日時をクリアし、配信状態を「未配信」へ戻す。
  */
 @injectable()
 export class UnpublishIssue {
@@ -42,5 +43,7 @@ export class UnpublishIssue {
       await this.repository.save(updated);
     }
     await this.publisher.unpublish(id);
+    // reader から消えたので「未配信」へ戻す（再公開するまで配信済みバッジを出さない）。
+    await this.repository.clearPublishedMark(id);
   }
 }
