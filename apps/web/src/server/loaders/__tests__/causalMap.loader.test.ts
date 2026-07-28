@@ -11,7 +11,7 @@ describe("buildCausalGraphView（事象グラフ経由）", () => {
     title: '{"en":"Yen 160","ja":"円160円突破"}',
     lead: '{"en":"lead","ja":"リード"}',
     focalEventId: "ev-focal",
-    heroImageUrl: null,
+    heroImageUrl: "https://img.example.com/yen-160.webp",
     publishedAt: "2026-07-15T00:00:00Z",
   };
   const category: schema.PCategoryRow = {
@@ -90,6 +90,17 @@ describe("buildCausalGraphView（事象グラフ経由）", () => {
     expect(view.futureRoots[0].isContested).toBe(true);
     expect(view.topicTitle).toBe("円160円突破");
     expect(view.categoryName).toBe("経済");
+  });
+
+  it("正常系: トピック行のヒーロー画像 URL をビューへ運ぶ（詳細ページの画像表示）", () => {
+    expect(buildCausalGraphView(rows, "ja").heroImageUrl).toBe(
+      "https://img.example.com/yen-160.webp",
+    );
+  });
+
+  it("正常系: ヒーロー画像が無いトピックでは null のまま（画像を出さない）", () => {
+    const view = buildCausalGraphView({ ...rows, topic: { ...topic, heroImageUrl: null } }, "ja");
+    expect(view.heroImageUrl).toBeNull();
   });
 
   it("正常系: 出典 JSON を解決する", () => {
