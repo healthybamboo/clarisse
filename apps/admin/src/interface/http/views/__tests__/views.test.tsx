@@ -199,6 +199,43 @@ describe("IssuesListPage", () => {
 });
 
 describe("IssueEditorPage", () => {
+  it("正常系: 因果タブのインスペクタから、その事象を中心にした編集へ潜れる", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="causal"
+        selectedNodeId="cause1"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        aiEnabled={false}
+        canUploadImage={false}
+      />,
+    );
+    expect(html).toContain('href="/events/cause1/edit"');
+    expect(html).toContain("この事象を中心に見る");
+    // イシュー編集の操作 URL は変わらない（宛先だけを共有コンポーネントに渡している）。
+    expect(html).toContain('action="/issues/i1/nodes/cause1"');
+  });
+
+  it("正常系: 焦点ノードには「中心に見る」導線を出さない（既に中心なので）", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="causal"
+        selectedNodeId="focal"
+        newNodeIds={NEW_NODE_IDS}
+        newEdgeId="new-edge"
+        aiEnabled={false}
+        canUploadImage={false}
+      />,
+    );
+    expect(html).not.toContain("この事象を中心に見る");
+  });
+
   it("正常系: 配信済みならヘッダに reader の公開ページへのリンクを出す", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage

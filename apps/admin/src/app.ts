@@ -11,6 +11,14 @@ import { CreateCategory } from "./application/usecases/category/createCategory.t
 import { GetCategories } from "./application/usecases/category/getCategories.ts";
 import { GetCategory } from "./application/usecases/category/getCategory.ts";
 import { UpdateCategory } from "./application/usecases/category/updateCategory.ts";
+import { DeleteEventLink } from "./application/usecases/event/deleteEventLink.ts";
+import { DeleteEventNode } from "./application/usecases/event/deleteEventNode.ts";
+import { ExpandEventMap } from "./application/usecases/event/expandEventMap.ts";
+import { ExtractIssueFromEvent } from "./application/usecases/event/extractIssueFromEvent.ts";
+import { GetEventMap } from "./application/usecases/event/getEventMap.ts";
+import { GetIssuesFocusedOnEvent } from "./application/usecases/event/getIssuesFocusedOnEvent.ts";
+import { SaveEventLink } from "./application/usecases/event/saveEventLink.ts";
+import { SaveEventNode } from "./application/usecases/event/saveEventNode.ts";
 import { CreateIssueDraft } from "./application/usecases/issue/createIssueDraft.ts";
 import { DeleteCausalEdge } from "./application/usecases/issue/deleteCausalEdge.ts";
 import { DeleteCausalNode } from "./application/usecases/issue/deleteCausalNode.ts";
@@ -132,6 +140,21 @@ const app: Hono = createServer({
       getOutlets: c.resolve(GetOutlets),
       registry: c.resolve(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY),
     },
+  },
+  // 事象を中心にした編集（issue を作らない）。フォームの形はイシュー編集と同じで、宛先だけが違う。
+  events: {
+    getEventMap: c.resolve(GetEventMap),
+    saveEventNode: c.resolve(SaveEventNode),
+    deleteEventNode: c.resolve(DeleteEventNode),
+    saveEventLink: c.resolve(SaveEventLink),
+    deleteEventLink: c.resolve(DeleteEventLink),
+    linkEventToFocal: c.resolve(TOKENS.LINK_EVENT_TO_FOCAL),
+    expandEventMap: c.resolve(ExpandEventMap),
+    extractIssue: c.resolve(ExtractIssueFromEvent),
+    getIssuesFocusedOnEvent: c.resolve(GetIssuesFocusedOnEvent),
+    searchEvents: c.resolve(SearchEvents),
+    getCategories: c.resolve(GetCategories),
+    getAiSettings: c.resolve(GetAiSettings),
   },
   outlets: {
     getOutlets: c.resolve(GetOutlets),

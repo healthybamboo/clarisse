@@ -6,6 +6,7 @@ import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
+import { buildExpandContext } from "./expandPromptContext.ts";
 import { appendGeneratedBranch } from "./generatedCausalTree.ts";
 import { IssueValidationError } from "./issueValidationError.ts";
 import type { IssueCommandMapper } from "./mapper/issueCommand.mapper.ts";
@@ -68,7 +69,7 @@ export class ExpandEvent {
     const draft = await generator.generate({
       model: effective.model,
       topic: t(focal.title, "en") || t(focal.title, "ja"),
-      context: this.buildContext(command.causalMap.nodes, focal),
+      context: buildExpandContext(command.causalMap.nodes, focal),
       // 採用しない向きは 0 件にして無駄な生成を減らす。
       causeCount: direction === NodePosition.Cause ? count : 0,
       futureCount: direction === NodePosition.Future ? count : 0,
@@ -86,32 +87,5 @@ export class ExpandEvent {
     }
     await this.repository.save(updated);
     return updated;
-  }
-
-  /**
-   * 生成器へ渡す文脈を組み立てる。焦点の説明と、既にマップにあるノードの見出しを渡し、
-   * 「これらを繰り返さず補完するノードを作れ」と伝える（重複生成を減らす）。
-   * @param nodes - 現在の因果マップのノード群。
-   * @param focal - 焦点ノード。
-   * @returns 生成器へ渡す文脈文字列。
-   */
-  private buildContext(nodes: readonly CausalNodeCommand[], focal: CausalNodeCommand): string {
-    const lines: string[] = [];
-    const focalDescription = t(focal.description, "en") || t(focal.description, "ja");
-    if (focalDescription) {
-      lines.push(`The focal event, in more detail: ${focalDescription}`);
-    }
-    const existing = nodes
-      .filter((node) => node.id !== focal.id)
-      .map((node) => t(node.title, "en") || t(node.title, "ja"))
-      .filter((title) => title.length > 0);
-    if (existing.length > 0) {
-      lines.push(
-        `The map already contains these nodes — generate NEW ones that complement them, do not repeat:\n${existing
-          .map((title) => `- ${title}`)
-          .join("\n")}`,
-      );
-    }
-    return lines.join("\n\n");
   }
 }

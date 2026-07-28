@@ -1,4 +1,4 @@
-import { type Issue, NodePosition } from "@clarisse/domain";
+import { NodePosition } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import {
   EPISTEMIC_LABEL_OPTIONS,
@@ -9,13 +9,14 @@ import type { EditorGraph, EditorNode } from "./editorGraph.viewModel.ts";
 
 /**
  * ノードインスペクタに渡す表示情報。
- * @property issue - 編集中の {@link Issue}（POST 先の ID に使う）。
+ * @property basePath - フォーム/リンクの宛先の基底パス（イシュー編集は `/issues/<id>`、事象中心の
+ *   編集は `/events/<id>`）。
  * @property graph - 編集中のグラフ（{@link EditorGraph}。親候補・エッジ先の選択肢に使う）。
  * @property node - 選択中のノード（{@link EditorNode}）。
  * @property newEdgeId - 「エッジを追加」で採番するエッジ ID（UUID 文字列）。
  */
 export interface NodeInspectorProps {
-  issue: Issue;
+  basePath: string;
   graph: EditorGraph;
   node: EditorNode;
   newEdgeId: string;
@@ -31,7 +32,7 @@ export interface NodeInspectorProps {
  * @param props - 表示情報（{@link NodeInspectorProps}）。
  * @returns インスペクタの React 要素。
  */
-export function NodeInspector({ issue, graph, node, newEdgeId }: NodeInspectorProps) {
+export function NodeInspector({ basePath, graph, node, newEdgeId }: NodeInspectorProps) {
   const isFocal = node.position === NodePosition.Focal;
   // CSS タブのラジオ名はノードごとに一意にする（同一ページに複数フォームがあっても干渉しない）。
   const tabName = `lang-${node.id}`;
@@ -59,7 +60,20 @@ export function NodeInspector({ issue, graph, node, newEdgeId }: NodeInspectorPr
       </div>
 
       <div className="insp-b">
-        <form method="post" action={`/issues/${issue.id}/nodes/${node.id}`}>
+        {/* 事象はイシューから独立した共有の節なので、選んだノードを中心にした地図へ潜れる。
+            遷移先は issue を作らない「事象中心の編集」。焦点ノードは既に中心なので出さない。 */}
+        {isFocal ? null : (
+          <div className="field">
+            <a className="btn btn--sm" href={`/events/${node.id}/edit`}>
+              🔎 この事象を中心に見る
+            </a>
+            <div className="hint">
+              この事象を中心にした地図へ切り替えて深掘りする（イシューは作らない）。
+            </div>
+          </div>
+        )}
+
+        <form method="post" action={`${basePath}/nodes/${node.id}`}>
           <input type="hidden" name="id" value={node.id} />
           <input type="hidden" name="position" value={node.position} />
           <input type="hidden" name="order" value={node.order} />
@@ -243,7 +257,7 @@ export function NodeInspector({ issue, graph, node, newEdgeId }: NodeInspectorPr
               <div className="edgeitem" key={edge.id}>
                 {nodeTitle.get(edge.toNodeId) ?? edge.toNodeId}
                 <span className="w">w {edge.weight.toFixed(2)}</span>
-                <form method="post" action={`/issues/${issue.id}/edges/${edge.id}/delete`}>
+                <form method="post" action={`${basePath}/edges/${edge.id}/delete`}>
                   <input type="hidden" name="fromNodeId" value={node.id} />
                   <button className="btn btn--sm btn--danger" type="submit">
                     外す
@@ -254,7 +268,7 @@ export function NodeInspector({ issue, graph, node, newEdgeId }: NodeInspectorPr
           )}
 
           {edgeTargets.length === 0 ? null : (
-            <form method="post" action={`/issues/${issue.id}/edges`} className="frow">
+            <form method="post" action={`${basePath}/edges`} className="frow">
               <input type="hidden" name="id" value={newEdgeId} />
               <input type="hidden" name="fromNodeId" value={node.id} />
               <select className="selectmini" name="toNodeId" id="toNodeId" aria-label="エッジの先">
@@ -285,7 +299,7 @@ export function NodeInspector({ issue, graph, node, newEdgeId }: NodeInspectorPr
 
       {isFocal ? null : (
         <div className="insp-b" style={{ borderTop: "1px solid var(--hairline)" }}>
-          <form method="post" action={`/issues/${issue.id}/nodes/${node.id}/delete`}>
+          <form method="post" action={`${basePath}/nodes/${node.id}/delete`}>
             <button className="btn btn--sm btn--danger" type="submit">
               このノードを削除
             </button>

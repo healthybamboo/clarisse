@@ -112,6 +112,8 @@ const BUSY_OVERLAY_SCRIPT = `(function(){
     [/\\/issues\\/generate-batch$/,'選択した話題をまとめて生成しています…'],
     [/\\/opinion-maps\\/generate$/,'意見マップを生成しています…'],
     [/\\/issues\\/[^/]+\\/expand$/,'AI が原因・未来を広げています…'],
+    [/\\/events\\/[^/]+\\/expand$/,'AI が原因・未来を広げています…'],
+    [/\\/events\\/[^/]+\\/extract-issue$/,'イシューを起こしています…'],
     [/\\/issues\\/[^/]+\\/hero$/,'画像をアップロードしています…'],
     [/\\/issues\\/[^/]+\\/go-live$/,'公開して配信しています…'],
     [/\\/issues\\/[^/]+\\/unpublish$/,'配信から取り下げています…'],

@@ -15,6 +15,7 @@ import { container } from "tsyringe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
 import type { EventGraphRepository } from "../../../ports/eventGraphRepository.ts";
+import { LinkEventToFocal } from "../../event/linkEventToFocal.ts";
 import { CreateIssueDraft } from "../createIssueDraft.ts";
 import type { IssueMetaCommand } from "../issueMetaCommand.ts";
 import { LinkExistingEvent } from "../linkExistingEvent.ts";
@@ -120,6 +121,7 @@ describe("LinkExistingEvent", () => {
     const c = container.createChildContainer();
     c.register(TOKENS.ISSUE_REPOSITORY, { useValue: repo });
     c.register(TOKENS.EVENT_GRAPH_REPOSITORY, { useValue: graphs });
+    c.register(TOKENS.LINK_EVENT_TO_FOCAL, { useClass: LinkEventToFocal });
     c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
     c.register(TOKENS.ISSUE_DRAFT_MAPPER, { useClass: IssueDraftMapper });
     createDraft = c.resolve(CreateIssueDraft);

@@ -175,7 +175,7 @@ export function IssueEditorPage({
         />
       ) : (
         <CausalTab
-          issue={issue}
+          basePath={`/issues/${issue.id}`}
           graph={graph}
           selectedNodeId={selectedNodeId}
           newNodeIds={newNodeIds}
