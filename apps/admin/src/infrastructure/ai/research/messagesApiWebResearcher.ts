@@ -55,6 +55,8 @@ export class MessagesApiWebResearcher implements WebResearcher {
         max_tokens: 8000,
         system: buildSystem(this.usesOAuth, request.systemPrompt),
         thinking: { type: "adaptive" },
+        // effort は `output_config` の中に入れる。非対応モデル（Haiku 等）では渡さない。
+        ...(request.effort ? { output_config: { effort: request.effort } } : {}),
         tools: [{ type: "web_search_20260209", name: "web_search", max_uses: request.maxSearches }],
         messages,
       });

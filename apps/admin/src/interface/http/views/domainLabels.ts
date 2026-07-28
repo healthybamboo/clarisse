@@ -1,5 +1,6 @@
 import { EpistemicLabel, NodePosition, PublishStatus, RegionCode } from "@clarisse/domain";
 import { DeliveryState } from "../../../application/delivery/deliveryStatus.ts";
+import { AiEffort } from "../../../application/usecases/aiSettings/aiEffort.ts";
 import { AiProvider } from "../../../application/usecases/aiSettings/aiProvider.ts";
 import { NotificationEvent } from "../../../application/usecases/notification/notificationEvent.ts";
 
@@ -154,6 +155,41 @@ export const AI_PROVIDER_LABELS: Readonly<Record<AiProvider, string>> = {
   [AiProvider.OpenAI]: "OpenAI",
   [AiProvider.Gemini]: "Google Gemini",
 };
+
+/**
+ * 思考の深さ（{@link AiEffort}）の日本語表示ラベル。
+ */
+export const AI_EFFORT_LABELS: Readonly<Record<AiEffort, string>> = {
+  [AiEffort.Low]: "低",
+  [AiEffort.Medium]: "中",
+  [AiEffort.High]: "高（既定）",
+  [AiEffort.XHigh]: "特高",
+  [AiEffort.Max]: "最大",
+};
+
+/**
+ * 思考の深さの使い分けの目安（選択肢に添える 1 行）。
+ */
+export const AI_EFFORT_HINTS: Readonly<Record<AiEffort, string>> = {
+  [AiEffort.Low]: "最速・最安。件数を試すとき",
+  [AiEffort.Medium]: "コスト重視",
+  [AiEffort.High]: "多くの用途はこれで足りる",
+  [AiEffort.XHigh]: "調査・構造化などエージェント的な生成向け",
+  [AiEffort.Max]: "正しさをコストより優先するとき",
+};
+
+/**
+ * 思考の深さの選択肢（値・ラベル・目安の組）。`<select>` を描くための順序付き配列。
+ */
+export const AI_EFFORT_OPTIONS: ReadonlyArray<{
+  value: AiEffort;
+  label: string;
+  hint: string;
+}> = Object.values(AiEffort).map((value) => ({
+  value,
+  label: AI_EFFORT_LABELS[value],
+  hint: AI_EFFORT_HINTS[value],
+}));
 
 /**
  * AI プロバイダの API キーを渡す環境変数名。設定画面で「何を入れれば使えるか」を示すために出す。

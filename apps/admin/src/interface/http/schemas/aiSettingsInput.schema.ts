@@ -3,6 +3,7 @@
 // 届く。ここで形（既知のプロバイダか）だけを見て分解し、「鍵が入っているか」「カタログにあるモデルか」は
 // ユースケース（UpdateAiSettings）が判断する。
 import { z } from "zod";
+import { AiEffort, DEFAULT_AI_EFFORT } from "../../../application/usecases/aiSettings/aiEffort.ts";
 import { AiProvider } from "../../../application/usecases/aiSettings/aiProvider.ts";
 import type { AiSettings } from "../../../application/usecases/aiSettings/aiSettings.ts";
 
@@ -10,20 +11,24 @@ import type { AiSettings } from "../../../application/usecases/aiSettings/aiSett
 export const AI_SELECTION_SEPARATOR = "::";
 
 /**
- * プロバイダとモデルを 1 つのセレクト値へ畳む。
- * @param settings - 対象の設定。
+ * プロバイダとモデルを 1 つの選択値へ畳む。
+ * @param settings - 対象の設定（プロバイダとモデルだけを見る）。
  * @returns `PROVIDER::model` 形式の値。
  */
-export function toAiSelectionValue(settings: AiSettings): string {
+export function toAiSelectionValue(settings: Pick<AiSettings, "provider" | "model">): string {
   return `${settings.provider}${AI_SELECTION_SEPARATOR}${settings.model}`;
 }
 
 /**
  * AI 設定の HTTP 入力スキーマ。`parse` すると {@link AiSettings} に適合した値を返す。
+ *
+ * `effort` は effort 非対応モデルを選んでいるとき画面に出ないので、欠けていれば既定
+ * （{@link DEFAULT_AI_EFFORT}）に落とす。
  */
 export const AiSettingsInputSchema = z
   .object({
     selection: z.string().min(1),
+    effort: z.nativeEnum(AiEffort).default(DEFAULT_AI_EFFORT),
   })
   .transform((v, ctx): AiSettings => {
     const index = v.selection.indexOf(AI_SELECTION_SEPARATOR);
@@ -35,7 +40,7 @@ export const AiSettingsInputSchema = z
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "モデルの選択が不正です" });
       return z.NEVER;
     }
-    return { provider, model };
+    return { provider, model, effort: v.effort };
   });
 
 /**

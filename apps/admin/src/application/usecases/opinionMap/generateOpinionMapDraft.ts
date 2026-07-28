@@ -17,6 +17,7 @@ import type { OpinionMapPublisher } from "../../ports/opinionMapPublisher.ts";
 import type { OpinionMapRepository } from "../../ports/opinionMapRepository.ts";
 import type { OutletRepository } from "../../ports/outletRepository.ts";
 import type { UrlReachabilityChecker } from "../../ports/urlReachabilityChecker.ts";
+import { DEFAULT_AI_EFFORT, resolveEffort } from "../aiSettings/aiEffort.ts";
 import { AiProvider } from "../aiSettings/aiProvider.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
@@ -117,6 +118,8 @@ export class GenerateOpinionMapDraft {
 
     const draft = await generator.generate({
       model,
+      // 意見マップは常に Anthropic で生成する。設定が別プロバイダなら深さだけ引き継ぐ。
+      effort: resolveEffort(AiProvider.Anthropic, model, effective?.effort ?? DEFAULT_AI_EFFORT),
       topicTitle: t(issue.title, "ja"),
       context: command.context,
       outlets: outlets.map((o) => ({ id: o.id, name: t(o.name, "ja") })),

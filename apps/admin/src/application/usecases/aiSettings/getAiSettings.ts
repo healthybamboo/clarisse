@@ -6,6 +6,7 @@ import type {
 } from "../../ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../../ports/aiSettingsRepository.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
+import { DEFAULT_AI_EFFORT } from "./aiEffort.ts";
 import { defaultModelFor, isKnownModel } from "./aiModelCatalog.ts";
 import type { AiProvider } from "./aiProvider.ts";
 import type { AiSettings } from "./aiSettings.ts";
@@ -58,7 +59,10 @@ export class GetAiSettings {
         : null;
     const fallback = available[0];
     const effective =
-      usable ?? (fallback ? { provider: fallback, model: defaultModelFor(fallback) } : null);
+      usable ??
+      (fallback
+        ? { provider: fallback, model: defaultModelFor(fallback), effort: DEFAULT_AI_EFFORT }
+        : null);
     return { available, credentials, canStoreKeys: this.credentials.canStore(), stored, effective };
   }
 }

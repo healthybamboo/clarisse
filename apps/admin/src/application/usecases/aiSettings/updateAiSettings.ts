@@ -11,6 +11,10 @@ import { AiSettingsValidationError } from "./aiSettingsValidationError.ts";
  *
  * 「鍵が入っていないプロバイダ」「カタログに無いモデル」を保存させない — 保存できてしまうと
  * 生成時に初めて失敗し、原因が設定画面から見えなくなるため。
+ *
+ * 思考の深さ（effort）は形の検証のみ（値は入口の zod が担保する）。非対応モデルを選んでいる間も
+ * 値は保存しておき（対応モデルへ戻したときに選び直さなくてよい）、生成時に渡さない
+ * （{@link resolveEffort}）ことで API エラーを避ける。
  */
 @injectable()
 export class UpdateAiSettings {
