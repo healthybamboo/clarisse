@@ -1,10 +1,13 @@
 import { type Issue, NodePosition, PublishStatus } from "@clarisse/domain";
+import { t } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
+import { NotificationEvent } from "../notification/notificationEvent.ts";
+import type { NotifyEvent } from "../notification/notifyEvent.ts";
 import { appendGeneratedBranch } from "./generatedCausalTree.ts";
 import type { IssueGenerationCommand } from "./issueGenerationCommand.ts";
 import { IssueValidationError } from "./issueValidationError.ts";
@@ -18,6 +21,8 @@ import type { CausalEdgeCommand, CausalNodeCommand } from "./newIssueCommand.ts"
  * 生成ポートは ID を持たない構造だけを返す。ID の採番・親子関係・エッジの向き（原因→注目→未来）は
  * ここで組み立て、保存前に {@link Issue.isValid} で検証する。
  * 生成物は必ず**下書き**（{@link PublishStatus.Draft}）にする — 人が見る前に配信対象にしない。
+ * 生成は数分かかることがあるので、保存できたら {@link NotifyEvent} で「生成が終わった」を通知する
+ * （購読していなければ何も起きない。通知の失敗で生成結果は捨てない）。
  */
 @injectable()
 export class GenerateIssueDraft {
@@ -28,6 +33,7 @@ export class GenerateIssueDraft {
     private readonly registry: IssueDraftGeneratorRegistry,
     @inject(TOKENS.GET_AI_SETTINGS) private readonly settings: GetAiSettings,
     @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
+    @inject(TOKENS.NOTIFY_EVENT) private readonly notify: NotifyEvent,
   ) {}
 
   /**
@@ -94,6 +100,10 @@ export class GenerateIssueDraft {
       throw new Error(`issue already exists: ${issue.id}`);
     }
     await this.repository.save(issue);
+    await this.notify.execute(
+      NotificationEvent.AiGenerationCompleted,
+      `[Clarisse] AI 生成が完了しました（イシューの下書き）\n${t(issue.title, "ja")}\n/issues/${issue.id}/edit`,
+    );
     return issue;
   }
 

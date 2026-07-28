@@ -1,6 +1,8 @@
 import "reflect-metadata";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { GenerateIssueDraft } from "../../application/usecases/issue/generateIssueDraft.ts";
 import { PublishIssues } from "../../application/usecases/issue/publishIssues.ts";
+import { GenerateOpinionMapDraft } from "../../application/usecases/opinionMap/generateOpinionMapDraft.ts";
 import { PublishOpinionMap } from "../../application/usecases/opinionMap/publishOpinionMap.ts";
 import { buildContainer } from "../container.ts";
 import { TOKENS } from "../tokens.ts";
@@ -44,5 +46,14 @@ describe("buildContainer", () => {
     const c = buildContainer();
     expect(() => c.resolve(PublishOpinionMap)).not.toThrow();
     expect(() => c.resolve(PublishIssues)).not.toThrow();
+  });
+
+  // 生成ユースケースは NotifyEvent を注入する。通知の宛先が未登録・マスタ鍵無しでも、AI 生成の
+  // 導線ごと起動時 DI で落ちてはいけない（通知は「あれば送る」おまけであって前提条件ではない）。
+  it("正常系: 通知が未設定でも生成ユースケースを解決できる（通知は任意）", () => {
+    const c = buildContainer();
+    expect(() => c.resolve(GenerateIssueDraft)).not.toThrow();
+    expect(() => c.resolve(GenerateOpinionMapDraft)).not.toThrow();
+    expect(c.resolve(TOKENS.NOTIFICATION_SETTINGS_REPOSITORY).canStore()).toBe(false);
   });
 });

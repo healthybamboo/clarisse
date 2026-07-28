@@ -19,6 +19,8 @@ import type { OutletRepository } from "../../ports/outletRepository.ts";
 import type { UrlReachabilityChecker } from "../../ports/urlReachabilityChecker.ts";
 import { AiProvider } from "../aiSettings/aiProvider.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
+import { NotificationEvent } from "../notification/notificationEvent.ts";
+import type { NotifyEvent } from "../notification/notifyEvent.ts";
 import type { OpinionMapGenerationCommand } from "./opinionMapGenerationCommand.ts";
 import { OpinionMapValidationError } from "./opinionMapValidationError.ts";
 
@@ -64,6 +66,8 @@ export interface OpinionMapGenerationResult {
  * 立場の媒体は登録済み Outlet（媒体マスタ）に照合し、一致しないものは捨てる（捏造媒体を作らない）。
  * ID の採番・`bucket` の導出（{@link deriveBucket}）・媒体一意性の担保はここで行い、保存前に
  * {@link OpinionMap.isValid} で検証する。生成物は必ず**下書き**（{@link PublishStatus.Draft}）にする。
+ * 保存できたら {@link NotifyEvent} で「生成が終わった」を通知する（購読していなければ何も起きない。
+ * 通知の失敗で生成結果は捨てない）。
  */
 @injectable()
 export class GenerateOpinionMapDraft {
@@ -77,6 +81,7 @@ export class GenerateOpinionMapDraft {
     @inject(TOKENS.GET_AI_SETTINGS) private readonly settings: GetAiSettings,
     @inject(TOKENS.URL_REACHABILITY_CHECKER) private readonly links: UrlReachabilityChecker,
     @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
+    @inject(TOKENS.NOTIFY_EVENT) private readonly notify: NotifyEvent,
   ) {}
 
   /**
@@ -194,6 +199,10 @@ export class GenerateOpinionMapDraft {
       await this.repository.delete(existing.id);
     }
     await this.repository.save(opinionMap);
+    await this.notify.execute(
+      NotificationEvent.AiGenerationCompleted,
+      `[Clarisse] AI 生成が完了しました（意見マップ）\n${t(issue.title, "ja")}\n立場 ${stances.length} 件 / AI 提案 ${draft.stances.length} 件\n/issues/${issue.id}/edit?tab=opinion`,
+    );
     return {
       opinionMap,
       diagnostics: {
