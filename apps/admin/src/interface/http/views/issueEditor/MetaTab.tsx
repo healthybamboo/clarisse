@@ -9,6 +9,9 @@ import type { EditorGraph } from "./editorGraph.viewModel.ts";
  *
  * ドメインの {@link Issue} が持つ項目（＋ヒーロー画像）を出す。ヒーロー画像はファイル入稿なので、
  * urlencoded のメタフォームとは別の multipart フォームで扱う（フォームは入れ子にできないため兄弟に置く）。
+ *
+ * 並びは「本文（タイトル・リード文）」→「分類と公開（slug・カテゴリ・状態・日時・注目ノード）」の
+ * 縦積み。長文の本文は横幅いっぱいを 1 パネルで使い、短い項目だけを別パネルの 2 列にまとめる。
  * @param props.issue - 編集対象の {@link Issue}。
  * @param props.categories - カテゴリ選択肢。
  * @param props.canUploadImage - 画像保管（R2）が設定済みで入稿できるなら `true`。
@@ -30,20 +33,14 @@ export function MetaTab({
     <div className="stack">
       <form method="post" action={`/issues/${issue.id}/meta`}>
         <input type="hidden" name="id" value={issue.id} />
-        <div className="grid2">
+        {/* 本文（タイトル・リード文）は横幅いっぱいの縦積み。i18n は上が EN・下が JA。 */}
+        <div className="stack">
           <div className="panel">
+            <div className="panel-h">
+              <h2>本文</h2>
+              <span className="r">上が English・下が 日本語</span>
+            </div>
             <div className="panel-b">
-              <div className="field">
-                <label htmlFor="slug">スラッグ</label>
-                <input
-                  className="input"
-                  id="slug"
-                  name="slug"
-                  defaultValue={issue.slug.value}
-                  autoComplete="off"
-                />
-                <div className="hint">URL に使う一意な識別子。英小文字・数字・ハイフン。</div>
-              </div>
               <div className="field">
                 <label htmlFor="titleEn">タイトル (i18n)</label>
                 <div className="i18n">
@@ -53,6 +50,7 @@ export function MetaTab({
                       id="titleEn"
                       name="titleEn"
                       defaultValue={issue.title.en}
+                      aria-label="タイトル English"
                     />
                     <span className="lg">EN</span>
                   </div>
@@ -62,6 +60,7 @@ export function MetaTab({
                       id="titleJa"
                       name="titleJa"
                       defaultValue={issue.title.ja}
+                      aria-label="タイトル 日本語"
                     />
                     <span className="lg">JA</span>
                   </div>
@@ -72,19 +71,21 @@ export function MetaTab({
                 <div className="i18n">
                   <div className="lc">
                     <textarea
-                      className="textarea"
+                      className="textarea textarea--tall"
                       id="leadEn"
                       name="leadEn"
                       defaultValue={issue.lead.en}
+                      aria-label="リード文 English"
                     />
                     <span className="lg">EN</span>
                   </div>
                   <div className="lc">
                     <textarea
-                      className="textarea"
+                      className="textarea textarea--tall"
                       id="leadJa"
                       name="leadJa"
                       defaultValue={issue.lead.ja}
+                      aria-label="リード文 日本語"
                     />
                     <span className="lg">JA</span>
                   </div>
@@ -93,74 +94,92 @@ export function MetaTab({
             </div>
           </div>
 
+          {/* 短い項目（slug・分類・日時）は本文と切り離して 2 列にまとめる。 */}
           <div className="panel">
+            <div className="panel-h">
+              <h2>分類と公開</h2>
+              <span className="r">短い項目</span>
+            </div>
             <div className="panel-b">
-              <div className="field">
-                <label htmlFor="categoryId">カテゴリ</label>
-                <select
-                  className="select"
-                  id="categoryId"
-                  name="categoryId"
-                  defaultValue={issue.categoryId}
-                >
-                  {categories.length === 0 ? (
-                    <option value={issue.categoryId}>（カテゴリ未登録）</option>
-                  ) : null}
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {t(category.name, "ja")}
-                    </option>
-                  ))}
-                </select>
-                <div className="hint">
-                  配信するにはカテゴリが公開済みである必要がある（公開の閉包）。
+              <div className="grid2">
+                <div className="field">
+                  <label htmlFor="slug">スラッグ</label>
+                  <input
+                    className="input"
+                    id="slug"
+                    name="slug"
+                    defaultValue={issue.slug.value}
+                    autoComplete="off"
+                  />
+                  <div className="hint">URL に使う一意な識別子。英小文字・数字・ハイフン。</div>
                 </div>
-              </div>
-              <div className="field">
-                <label htmlFor="status">公開状態</label>
-                <select className="select" id="status" name="status" defaultValue={issue.status}>
-                  {PUBLISH_STATUS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="publishedAt">公開日時</label>
-                <input
-                  className="input"
-                  id="publishedAt"
-                  name="publishedAt"
-                  defaultValue={issue.publishedAt ?? ""}
-                  placeholder="2026-07-03T09:12:00Z"
-                  autoComplete="off"
-                />
-                <div className="hint">ISO 8601 UTC。空なら未公開として扱う。</div>
-              </div>
-              <div className="field">
-                <label htmlFor="focalNode">注目ノード</label>
-                <input
-                  className="input"
-                  id="focalNode"
-                  defaultValue={t(focalTitle(graph, issue), "ja")}
-                  disabled
-                />
-                <div className="hint">
-                  注目ノードはイシューにちょうど 1 つ。「因果マップ」タブで編集する。
+                <div className="field">
+                  <label htmlFor="categoryId">カテゴリ</label>
+                  <select
+                    className="select"
+                    id="categoryId"
+                    name="categoryId"
+                    defaultValue={issue.categoryId}
+                  >
+                    {categories.length === 0 ? (
+                      <option value={issue.categoryId}>（カテゴリ未登録）</option>
+                    ) : null}
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {t(category.name, "ja")}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="hint">
+                    配信するにはカテゴリが公開済みである必要がある（公開の閉包）。
+                  </div>
+                </div>
+                <div className="field">
+                  <label htmlFor="status">公開状態</label>
+                  <select className="select" id="status" name="status" defaultValue={issue.status}>
+                    {PUBLISH_STATUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="publishedAt">公開日時</label>
+                  <input
+                    className="input"
+                    id="publishedAt"
+                    name="publishedAt"
+                    defaultValue={issue.publishedAt ?? ""}
+                    placeholder="2026-07-03T09:12:00Z"
+                    autoComplete="off"
+                  />
+                  <div className="hint">ISO 8601 UTC。空なら未公開として扱う。</div>
+                </div>
+                <div className="field">
+                  <label htmlFor="focalNode">注目ノード</label>
+                  <input
+                    className="input"
+                    id="focalNode"
+                    defaultValue={t(focalTitle(graph, issue), "ja")}
+                    disabled
+                  />
+                  <div className="hint">
+                    注目ノードはイシューにちょうど 1 つ。「因果マップ」タブで編集する。
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div className={styles.formActions}>
-          <button className="btn btn--primary" type="submit">
-            メタを保存
-          </button>
-          <a className="btn btn--ghost" href="/issues">
-            一覧へ戻る
-          </a>
+          <div className={styles.formActions}>
+            <button className="btn btn--primary" type="submit">
+              メタを保存
+            </button>
+            <a className="btn btn--ghost" href="/issues">
+              一覧へ戻る
+            </a>
+          </div>
         </div>
       </form>
 
@@ -204,7 +223,7 @@ function HeroImageSection({ issue, canUploadImage }: { issue: Issue; canUploadIm
             method="post"
             action={`/issues/${issue.id}/hero`}
             encType="multipart/form-data"
-            className="frow"
+            className={styles.uploadRow}
           >
             <input
               className="input"

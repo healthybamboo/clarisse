@@ -38,9 +38,11 @@
   flex-wrap: wrap;
 }
 
-/* フォーム末尾の操作列 */
+/* フォーム末尾の操作列。ボタンは内容なりの幅で左寄せに並べる
+   （`.frow` のように子を伸ばすと「保存が半分・戻るが半分」になって押し所が分かりにくい）。 */
 .formActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
   margin-top: 4px;
@@ -73,6 +75,17 @@
   align-items: center;
   gap: 14px;
   margin-bottom: 12px;
+}
+
+/* ヒーロー画像の入稿行。ファイル選択だけを伸ばし、ボタンは内容なりの幅にする
+   （`.frow` は子を等分に伸ばすので、ボタンが横幅の半分まで広がってしまう）。 */
+.uploadRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.uploadRow :global(.input) {
+  flex: 1;
 }
 
 .heroThumb {
