@@ -1,5 +1,10 @@
 import { type Category, type Issue, NodePosition, PublishStatus } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
+import {
+  DeliveryState,
+  type DeliveryStatus,
+} from "../../../application/delivery/deliveryStatus.ts";
+import { DeliveryPill } from "./components/DeliveryPill.tsx";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { ReaderPreviewLink } from "./components/ReaderPreviewLink.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
@@ -26,6 +31,7 @@ export interface IssueFilter {
  * @property total - 絞り込み前の総件数。
  * @property categories - カテゴリ選択肢と表示名の解決に使う {@link Category} の配列。
  * @property filter - 適用中の絞り込み条件。
+ * @property deliveryStatuses - Issue ID → 配信状態（{@link DeliveryStatus}）。渡さなければ配信列は空欄。
  * @property aiEnabled - AI 生成が使えるなら `true`（導線を出す）。既定は `false`。
  * @property readerBaseUrl - reader（公開ページ）の基底 URL。未設定なら `null` でプレビュー導線を出さない。
  * @property flash - 直前の操作結果メッセージ（成功）。
@@ -36,6 +42,7 @@ export interface IssuesListPageProps {
   total: number;
   categories: readonly Category[];
   filter: IssueFilter;
+  deliveryStatuses?: ReadonlyMap<string, DeliveryStatus>;
   aiEnabled?: boolean;
   readerBaseUrl?: string | null;
   flash?: string;
@@ -73,6 +80,7 @@ export function IssuesListPage({
   total,
   categories,
   filter,
+  deliveryStatuses,
   aiEnabled = false,
   readerBaseUrl = null,
   flash,
@@ -173,6 +181,7 @@ export function IssuesListPage({
                 <th>イシュー</th>
                 <th>カテゴリ</th>
                 <th>状態</th>
+                <th>配信</th>
                 <th>公開日時</th>
                 <th>操作</th>
               </tr>
@@ -180,65 +189,82 @@ export function IssuesListPage({
             <tbody>
               {issues.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className={styles.emptyRow}>
+                  <td colSpan={6} className={styles.emptyRow}>
                     {filtered
                       ? "条件に一致するイシューがありません。"
                       : "まだイシューがありません。「イシューを追加」から作成してください。"}
                   </td>
                 </tr>
               ) : (
-                issues.map((issue) => (
-                  <tr key={issue.id}>
-                    <td>
-                      <a className="ttl" href={`/issues/${issue.id}/edit`}>
-                        {t(issue.title, "ja")}
-                      </a>
-                      <div className="sub">
-                        {issue.slug.value} · {causalSummary(issue)}
-                      </div>
-                    </td>
-                    <td className="muted">{categoryName.get(issue.categoryId) ?? "—"}</td>
-                    <td>
-                      <StatusPill status={issue.status} />
-                    </td>
-                    <td className="mono muted">{formatDateTime(issue.publishedAt)}</td>
-                    <td>
-                      <div className={styles.rowActions}>
-                        <a className="btn btn--sm" href={`/issues/${issue.id}/edit`}>
-                          編集
+                issues.map((issue) => {
+                  const delivery = deliveryStatuses?.get(issue.id) ?? null;
+                  // 未適用なら再配信ボタンを目立たせ、適用済みなら控えめにする（押せない導線は作らない）。
+                  const needsPublish =
+                    delivery === null || delivery.state !== DeliveryState.UpToDate;
+                  return (
+                    <tr key={issue.id}>
+                      <td>
+                        <a className="ttl" href={`/issues/${issue.id}/edit`}>
+                          {t(issue.title, "ja")}
                         </a>
-                        {/* 配信済みだけ実ページへ飛ばす（配信前はリンク切れになるので出さない）。 */}
-                        <ReaderPreviewLink
-                          baseUrl={readerBaseUrl}
-                          slug={issue.slug.value}
-                          status={issue.status}
-                        />
-                        {issue.status === PublishStatus.Published ? (
-                          // 公開中: 編集後の再配信と、下書きへの取り下げを一覧から直接行える。
-                          <>
-                            <form method="post" action={`/issues/${issue.id}/publish`}>
-                              <button className="btn btn--sm" type="submit">
-                                再配信
+                        <div className="sub">
+                          {issue.slug.value} · {causalSummary(issue)}
+                        </div>
+                      </td>
+                      <td className="muted">{categoryName.get(issue.categoryId) ?? "—"}</td>
+                      <td>
+                        <StatusPill status={issue.status} />
+                      </td>
+                      <td>{delivery ? <DeliveryPill delivery={delivery} /> : null}</td>
+                      <td className="mono muted">{formatDateTime(issue.publishedAt)}</td>
+                      <td>
+                        <div className={styles.rowActions}>
+                          <a className="btn btn--sm" href={`/issues/${issue.id}/edit`}>
+                            編集
+                          </a>
+                          {/* 配信済みだけ実ページへ飛ばす（配信前はリンク切れになるので出さない）。 */}
+                          <ReaderPreviewLink
+                            baseUrl={readerBaseUrl}
+                            slug={issue.slug.value}
+                            status={issue.status}
+                          />
+                          {issue.status === PublishStatus.Published ? (
+                            // 公開中: 編集後の再配信と、下書きへの取り下げを一覧から直接行える。
+                            <>
+                              <form method="post" action={`/issues/${issue.id}/publish`}>
+                                <button
+                                  className={
+                                    needsPublish ? "btn btn--sm btn--primary" : "btn btn--sm"
+                                  }
+                                  type="submit"
+                                  title={
+                                    needsPublish
+                                      ? "編集内容がまだ配信されていません。配信すると reader へ反映されます。"
+                                      : "すでに最新の内容が配信済みです。押すと同じ内容で上書き配信します。"
+                                  }
+                                >
+                                  再配信
+                                </button>
+                              </form>
+                              <form method="post" action={`/issues/${issue.id}/unpublish`}>
+                                <button className="btn btn--sm btn--danger" type="submit">
+                                  下書きに戻す
+                                </button>
+                              </form>
+                            </>
+                          ) : (
+                            // 下書き: メタタブを経由せず、一発で公開（状態遷移＋D1 反映）できる。
+                            <form method="post" action={`/issues/${issue.id}/go-live`}>
+                              <button className="btn btn--sm btn--primary" type="submit">
+                                公開する
                               </button>
                             </form>
-                            <form method="post" action={`/issues/${issue.id}/unpublish`}>
-                              <button className="btn btn--sm btn--danger" type="submit">
-                                下書きに戻す
-                              </button>
-                            </form>
-                          </>
-                        ) : (
-                          // 下書き: メタタブを経由せず、一発で公開（状態遷移＋D1 反映）できる。
-                          <form method="post" action={`/issues/${issue.id}/go-live`}>
-                            <button className="btn btn--sm btn--primary" type="submit">
-                              公開する
-                            </button>
-                          </form>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

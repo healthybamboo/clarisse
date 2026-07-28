@@ -13,6 +13,8 @@ describe("DeleteOpinionMap", () => {
       delete: async (id: string) => {
         calls.push(`repo.delete(${id})`);
       },
+      findDeliveryRecord: async () => null,
+      markPublished: async () => {},
     };
     const publisher: OpinionMapPublisher = {
       publish: async () => {},

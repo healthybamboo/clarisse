@@ -1,5 +1,9 @@
-import { type Issue, type OpinionMap, PublishStatus } from "@clarisse/domain";
-import { t } from "@clarisse/i18n";
+import type { Issue, OpinionMap } from "@clarisse/domain";
+import {
+  DeliveryState,
+  type DeliveryStatus,
+} from "../../../../application/delivery/deliveryStatus.ts";
+import { DeliveryPill } from "../components/DeliveryPill.tsx";
 import { StatusPill } from "../components/StatusPill.tsx";
 
 /**
@@ -10,6 +14,7 @@ import { StatusPill } from "../components/StatusPill.tsx";
  * 配置し、下書きとして保存する。既にあれば「再生成」で置き換える。「配信」で D1 に反映する。
  * @param props.issue - 編集対象の {@link Issue}（生成/配信の宛先 ID に使う）。
  * @param props.opinionMap - この issue の意見マップ。まだ無ければ `null`。
+ * @param props.delivery - 意見マップの配信状態（{@link DeliveryStatus}）。未取得なら `null` でバッジを出さない。
  * @param props.aiEnabled - Anthropic が使え、AI 生成が可能なら `true`。
  * @param props.newOpinionId - 生成で採番する意見マップ ID（UUID 文字列）。
  * @returns 意見マップタブの React 要素。
@@ -17,14 +22,18 @@ import { StatusPill } from "../components/StatusPill.tsx";
 export function OpinionTab({
   issue,
   opinionMap,
+  delivery = null,
   aiEnabled,
   newOpinionId,
 }: {
   issue: Issue;
   opinionMap: OpinionMap | null;
+  delivery?: DeliveryStatus | null;
   aiEnabled: boolean;
   newOpinionId: string;
 }) {
+  // 未適用（生成/編集したまま配信していない）なら配信ボタンを目立たせる。
+  const needsPublish = delivery === null || delivery.state !== DeliveryState.UpToDate;
   if (issue.focalEventId === null) {
     return (
       <div className="panel">
@@ -95,6 +104,7 @@ export function OpinionTab({
               <div className="ombody">
                 <div className="ommeta">
                   <StatusPill status={opinionMap.status} />
+                  {delivery ? <DeliveryPill delivery={delivery} /> : null}
                   <span>立場 {opinionMap.stances.length} 件</span>
                 </div>
               </div>
@@ -109,8 +119,16 @@ export function OpinionTab({
                   method="post"
                   action={`/issues/${issue.id}/opinion-maps/${opinionMap.id}/publish`}
                 >
-                  <button className="btn btn--sm btn--primary" type="submit">
-                    {opinionMap.status === PublishStatus.Published ? "再配信" : "配信"}
+                  <button
+                    className={needsPublish ? "btn btn--sm btn--primary" : "btn btn--sm"}
+                    type="submit"
+                    title={
+                      needsPublish
+                        ? "編集内容がまだ配信されていません。配信すると reader へ反映されます。"
+                        : "すでに最新の内容が配信済みです。押すと同じ内容で上書き配信します。"
+                    }
+                  >
+                    {needsPublish ? "配信" : "再配信"}
                   </button>
                 </form>
                 <form

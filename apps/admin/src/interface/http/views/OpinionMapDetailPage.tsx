@@ -1,11 +1,10 @@
-import {
-  type Issue,
-  type OpinionMap,
-  type Outlet,
-  PublishStatus,
-  type Stance,
-} from "@clarisse/domain";
+import type { Issue, OpinionMap, Outlet, Stance } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
+import {
+  DeliveryState,
+  type DeliveryStatus,
+} from "../../../application/delivery/deliveryStatus.ts";
+import { DeliveryPill } from "./components/DeliveryPill.tsx";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { PageHead } from "./layout/PageHead.tsx";
@@ -20,6 +19,7 @@ import styles from "./ui.module.css";
  * @param props.issue - 親イシュー（戻り先・配信/生成の宛先）。
  * @param props.opinionMap - 編集対象の意見マップ。
  * @param props.outlets - 立場に使える登録済み媒体（Outlet）。
+ * @param props.delivery - 配信状態（{@link DeliveryStatus}）。未取得なら `null` でバッジを出さない。
  * @param props.flash - 直前の成功メッセージ（任意）。
  * @param props.error - 直前の失敗理由（任意）。
  * @returns 詳細/編集ページの React 要素。
@@ -28,17 +28,21 @@ export function OpinionMapDetailPage({
   issue,
   opinionMap,
   outlets,
+  delivery = null,
   flash,
   error,
 }: {
   issue: Issue;
   opinionMap: OpinionMap;
   outlets: readonly Outlet[];
+  delivery?: DeliveryStatus | null;
   flash?: string;
   error?: string;
 }) {
   // 既存の立場 ＋ 末尾に 1 つの空行（新規追加スロット）。
   const rows: (Stance | null)[] = [...opinionMap.stances, null];
+  // 未適用（保存したまま配信していない）なら配信ボタンを目立たせる。
+  const needsPublish = delivery === null || delivery.state !== DeliveryState.UpToDate;
 
   return (
     <>
@@ -53,12 +57,21 @@ export function OpinionMapDetailPage({
         actions={
           <>
             <StatusPill status={opinionMap.status} />
+            {delivery ? <DeliveryPill delivery={delivery} /> : null}
             <form
               method="post"
               action={`/issues/${issue.id}/opinion-maps/${opinionMap.id}/publish`}
             >
-              <button className="btn btn--sm btn--primary" type="submit">
-                {opinionMap.status === PublishStatus.Published ? "再配信" : "配信"}
+              <button
+                className={needsPublish ? "btn btn--sm btn--primary" : "btn btn--sm"}
+                type="submit"
+                title={
+                  needsPublish
+                    ? "編集内容がまだ配信されていません。配信すると reader へ反映されます。"
+                    : "すでに最新の内容が配信済みです。押すと同じ内容で上書き配信します。"
+                }
+              >
+                {needsPublish ? "配信" : "再配信"}
               </button>
             </form>
             <form method="post" action={`/issues/${issue.id}/opinion-maps/${opinionMap.id}/delete`}>

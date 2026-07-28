@@ -85,6 +85,7 @@ describe("OpinionMap 往復（挿入行 → 読み取り行 → ドメイン）"
         editorNote: null,
         createdAt: "2026-07-24 00:00:00",
         updatedAt: "2026-07-24 00:00:00",
+        lastPublishedAt: null,
       },
       stances: rows.stances.map((s): StanceRow => ({ ...s, articleId: s.articleId ?? null })),
     };
