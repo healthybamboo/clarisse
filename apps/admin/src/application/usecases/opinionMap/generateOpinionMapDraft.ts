@@ -22,8 +22,11 @@ import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import type { OpinionMapGenerationCommand } from "./opinionMapGenerationCommand.ts";
 import { OpinionMapValidationError } from "./opinionMapValidationError.ts";
 
-/** 設定が Anthropic 以外のときに使う既定の Anthropic モデル（意見マップ生成は Anthropic 専用）。 */
-const DEFAULT_ANTHROPIC_MODEL = "claude-opus-4-8";
+/**
+ * 設定が Anthropic 以外のときに使う既定の Anthropic モデル（意見マップ生成は Anthropic 専用）。
+ * カタログ（`AI_MODEL_CATALOG`）の Anthropic 先頭＝現行 Opus と揃える。
+ */
+const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5";
 
 /**
  * 意見マップ生成での立場の採否内訳（なぜ立場が空/少ないかを画面で説明するための診断）。
