@@ -1,5 +1,8 @@
 import "reflect-metadata";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ExtractIssueFromEvent } from "../../application/usecases/event/extractIssueFromEvent.ts";
+import { GetEventMap } from "../../application/usecases/event/getEventMap.ts";
+import { SaveEventNode } from "../../application/usecases/event/saveEventNode.ts";
 import { GenerateIssueDraft } from "../../application/usecases/issue/generateIssueDraft.ts";
 import { PublishIssues } from "../../application/usecases/issue/publishIssues.ts";
 import { GenerateOpinionMapDraft } from "../../application/usecases/opinionMap/generateOpinionMapDraft.ts";
@@ -46,6 +49,16 @@ describe("buildContainer", () => {
     const c = buildContainer();
     expect(() => c.resolve(PublishOpinionMap)).not.toThrow();
     expect(() => c.resolve(PublishIssues)).not.toThrow();
+  });
+
+  // 事象中心の編集は EVENT_MAP_COMMAND_MAPPER / LINK_EVENT_TO_FOCAL を注入する。composition root で
+  // これらの登録が漏れると、画面を開いた瞬間ではなく起動時の DI 解決で落ちるので、ここで担保する。
+  it("正常系: 事象中心の編集のユースケースを解決できる", () => {
+    const c = buildContainer();
+    expect(() => c.resolve(GetEventMap)).not.toThrow();
+    expect(() => c.resolve(SaveEventNode)).not.toThrow();
+    expect(() => c.resolve(ExtractIssueFromEvent)).not.toThrow();
+    expect(() => c.resolve(TOKENS.LINK_EVENT_TO_FOCAL)).not.toThrow();
   });
 
   // 生成ユースケースは NotifyEvent を注入する。通知の宛先が未登録・マスタ鍵無しでも、AI 生成の

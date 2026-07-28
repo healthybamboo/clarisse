@@ -1,4 +1,4 @@
-import { EpistemicLabel, type Event, type Issue, NodePosition } from "@clarisse/domain";
+import { EpistemicLabel, type Event, NodePosition } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import {
   EPISTEMIC_LABEL_LABELS,
@@ -10,7 +10,9 @@ import { NodeInspector } from "./NodeInspector.tsx";
 
 /**
  * 「因果マップ」タブに渡す表示情報。
- * @property issue - 編集中の {@link Issue}。
+ * @property basePath - フォーム/リンクの宛先の基底パス（イシュー編集は `/issues/<id>`、事象中心の
+ *   編集は `/events/<id>`）。同じ操作 URL の形を両画面で共有する。
+ * @property graph - 描画するグラフ（{@link EditorGraph}）。
  * @property selectedNodeId - インスペクタで開いているノード ID。未選択なら `undefined`。
  * @property newNodeIds - 「原因/未来を追加」で採番するノード ID（UUID 文字列）。
  * @property newEdgeId - 「エッジを追加」で採番するエッジ ID（UUID 文字列）。
@@ -19,7 +21,7 @@ import { NodeInspector } from "./NodeInspector.tsx";
  * @property linkResults - 検索にヒットした既存事象（この地図に無いもの）。検索前は `undefined`。
  */
 export interface CausalTabProps {
-  issue: Issue;
+  basePath: string;
   graph: EditorGraph;
   selectedNodeId?: string;
   newNodeIds: { cause: string; future: string };
@@ -46,19 +48,19 @@ function childrenOf(nodes: readonly EditorNode[], parentId: string | null): Edit
 
 /**
  * ノード 1 件のカード（クリックでインスペクタに開く）。
- * @param props.issue - 編集中の Issue（リンク先の組み立てに使う）。
+ * @param props.basePath - 宛先の基底パス（リンク先の組み立てに使う）。
  * @param props.node - 表示するノード。
  * @param props.selected - 選択中なら `true`。
  * @param props.childCount - 子ノード数。
  * @returns ノードカードの React 要素。
  */
 function NodeCard({
-  issue,
+  basePath,
   node,
   selected,
   childCount,
 }: {
-  issue: Issue;
+  basePath: string;
   node: EditorNode;
   selected: boolean;
   childCount: number;
@@ -67,7 +69,7 @@ function NodeCard({
   return (
     <a
       className={`ncard ${tone}${selected ? " sel" : ""}`}
-      href={`/issues/${issue.id}/edit?tab=causal&node=${node.id}`}
+      href={`${basePath}/edit?tab=causal&node=${node.id}`}
       aria-current={selected ? "true" : undefined}
     >
       <div className="nb">
@@ -86,19 +88,19 @@ function NodeCard({
 
 /**
  * 1 つの位置づけ（原因 or 未来）のノードを入れ子で描く。
- * @param props.issue - 編集中の Issue。
+ * @param props.basePath - 宛先の基底パス。
  * @param props.nodes - その位置づけのノード群。
  * @param props.parentId - 描画する階層の親 ID。
  * @param props.selectedNodeId - 選択中のノード ID。
  * @returns ノードリストの React 要素。
  */
 function NodeList({
-  issue,
+  basePath,
   nodes,
   parentId,
   selectedNodeId,
 }: {
-  issue: Issue;
+  basePath: string;
   nodes: readonly EditorNode[];
   parentId: string | null;
   selectedNodeId?: string;
@@ -110,13 +112,13 @@ function NodeList({
       {rows.map((node) => (
         <div className="nrow" key={node.id}>
           <NodeCard
-            issue={issue}
+            basePath={basePath}
             node={node}
             selected={node.id === selectedNodeId}
             childCount={childrenOf(nodes, node.id).length}
           />
           <NodeList
-            issue={issue}
+            basePath={basePath}
             nodes={nodes}
             parentId={node.id}
             selectedNodeId={selectedNodeId}
@@ -156,23 +158,23 @@ const NEW_NODE_CONFIDENCE = 50;
 
 /**
  * 「原因/未来を追加」ボタン（POST でノードを 1 件足し、インスペクタを開いた状態へ戻る）。
- * @param props.issue - 編集中の Issue。
+ * @param props.basePath - 宛先の基底パス。
  * @param props.position - 追加するノードの位置づけ（原因 or 未来）。
  * @param props.nodeId - 採番済みのノード ID。
  * @returns 追加フォームの React 要素。
  */
 function AddNodeForm({
-  issue,
+  basePath,
   position,
   nodeId,
 }: {
-  issue: Issue;
+  basePath: string;
   position: NodePosition.Cause | NodePosition.Future;
   nodeId: string;
 }) {
   const defaults = NEW_NODE_DEFAULTS[position];
   return (
-    <form method="post" action={`/issues/${issue.id}/nodes`}>
+    <form method="post" action={`${basePath}/nodes`}>
       <input type="hidden" name="id" value={nodeId} />
       <input type="hidden" name="position" value={position} />
       <input type="hidden" name="titleEn" value={defaults.titleEn} />
@@ -194,19 +196,19 @@ const EXPAND_COUNT = 3;
  *
  * AI が使えるとき（プロバイダ＋モデルあり）だけ描く。生成には時間がかかるので、押した後の
  * 二度押しを避けるため送信で無効化する余地はあるが、admin は静的 SSR なのでここでは素の submit。
- * @param props.issue - 編集中の Issue。
+ * @param props.basePath - 宛先の基底パス。
  * @param props.direction - 広げる向き（原因 or 未来）。
  * @returns 広げるフォームの React 要素。
  */
 function ExpandForm({
-  issue,
+  basePath,
   direction,
 }: {
-  issue: Issue;
+  basePath: string;
   direction: NodePosition.Cause | NodePosition.Future;
 }) {
   return (
-    <form method="post" action={`/issues/${issue.id}/expand`}>
+    <form method="post" action={`${basePath}/expand`}>
       <input type="hidden" name="direction" value={direction} />
       <input type="hidden" name="count" value={EXPAND_COUNT} />
       <button className="btn btn--sm btn--ghost" type="submit">
@@ -218,12 +220,20 @@ function ExpandForm({
 
 /**
  * 検索結果の 1 件を、原因/未来どちらの向きでもリンクできるカード。
- * @param props.issue - 編集中の Issue（POST 先の組み立てに使う）。
+ * @param props.basePath - 宛先の基底パス（POST 先の組み立てに使う）。
  * @param props.event - リンク候補の既存事象。
  * @param props.query - いま入力されている検索語（失敗時に持ち回るため hidden で送る）。
  * @returns 検索結果カードの React 要素。
  */
-function LinkResultCard({ issue, event, query }: { issue: Issue; event: Event; query: string }) {
+function LinkResultCard({
+  basePath,
+  event,
+  query,
+}: {
+  basePath: string;
+  event: Event;
+  query: string;
+}) {
   return (
     <div className="ncard">
       <div className="nb">
@@ -236,7 +246,7 @@ function LinkResultCard({ issue, event, query }: { issue: Issue; event: Event; q
       </div>
       <span className="add">
         {[NodePosition.Cause, NodePosition.Future].map((direction) => (
-          <form key={direction} method="post" action={`/issues/${issue.id}/link-event`}>
+          <form key={direction} method="post" action={`${basePath}/link-event`}>
             <input type="hidden" name="eventId" value={event.id} />
             <input type="hidden" name="direction" value={direction} />
             <input type="hidden" name="linkQuery" value={query} />
@@ -256,17 +266,17 @@ function LinkResultCard({ issue, event, query }: { issue: Issue; event: Event; q
  * 事象はイシューをまたいで共有されるので（設計: design/EVENT_GRAPH.md, approach B）、新規に作らず
  * 既存事象を検索して原因/未来に足せる。admin は静的 SSR なので、検索は GET フォームで編集画面を
  * 再描画して結果を出す（`?linkQuery=`）。
- * @param props.issue - 編集中の Issue。
+ * @param props.basePath - 宛先の基底パス。
  * @param props.query - 現在の検索語。未検索なら `undefined`。
  * @param props.results - ヒットした既存事象（この地図に無いもの）。未検索なら `undefined`。
  * @returns 検索リンクパネルの React 要素。
  */
 function LinkExistingPanel({
-  issue,
+  basePath,
   query,
   results,
 }: {
-  issue: Issue;
+  basePath: string;
   query?: string;
   results?: readonly Event[];
 }) {
@@ -274,7 +284,7 @@ function LinkExistingPanel({
     <>
       <div className="spine" />
       <div className="rolehd">🔗 既存の事象をリンク</div>
-      <form className="linkform" method="get" action={`/issues/${issue.id}/edit`}>
+      <form className="linkform" method="get" action={`${basePath}/edit`}>
         <input type="hidden" name="tab" value="causal" />
         <input
           type="search"
@@ -303,7 +313,7 @@ function LinkExistingPanel({
         <div className="nlist">
           {results.map((event) => (
             <div className="nrow" key={event.id}>
-              <LinkResultCard issue={issue} event={event} query={query ?? ""} />
+              <LinkResultCard basePath={basePath} event={event} query={query ?? ""} />
             </div>
           ))}
         </div>
@@ -320,7 +330,7 @@ function LinkExistingPanel({
  * @returns 因果マップタブの React 要素。
  */
 export function CausalTab({
-  issue,
+  basePath,
   graph,
   selectedNodeId,
   newNodeIds,
@@ -341,8 +351,12 @@ export function CausalTab({
         <div className="rolehd cause">
           ▲ 原因 — なぜ起きたか
           <span className="add">
-            {aiEnabled ? <ExpandForm issue={issue} direction={NodePosition.Cause} /> : null}
-            <AddNodeForm issue={issue} position={NodePosition.Cause} nodeId={newNodeIds.cause} />
+            {aiEnabled ? <ExpandForm basePath={basePath} direction={NodePosition.Cause} /> : null}
+            <AddNodeForm
+              basePath={basePath}
+              position={NodePosition.Cause}
+              nodeId={newNodeIds.cause}
+            />
           </span>
         </div>
         {causes.length === 0 ? (
@@ -350,7 +364,12 @@ export function CausalTab({
             <div className="panel-b hint">まだ原因ノードがありません。</div>
           </div>
         ) : (
-          <NodeList issue={issue} nodes={causes} parentId={null} selectedNodeId={selectedNodeId} />
+          <NodeList
+            basePath={basePath}
+            nodes={causes}
+            parentId={null}
+            selectedNodeId={selectedNodeId}
+          />
         )}
 
         <div className="spine" />
@@ -358,12 +377,12 @@ export function CausalTab({
         {focal ? (
           <a
             className="focusband"
-            href={`/issues/${issue.id}/edit?tab=causal&node=${focal.id}`}
+            href={`${basePath}/edit?tab=causal&node=${focal.id}`}
             aria-current={focal.id === selectedNodeId ? "true" : undefined}
           >
             <div className="nb">
               <div className="rt">{t(focal.title, "ja")}</div>
-              <div className="meta">原因と未来が集まる、このイシューの中心</div>
+              <div className="meta">原因と未来が集まる、この地図の中心</div>
             </div>
             <span className="tag tag--focus">注目</span>
           </a>
@@ -377,8 +396,12 @@ export function CausalTab({
         <div className="rolehd future">
           ▼ 未来 — この先
           <span className="add">
-            {aiEnabled ? <ExpandForm issue={issue} direction={NodePosition.Future} /> : null}
-            <AddNodeForm issue={issue} position={NodePosition.Future} nodeId={newNodeIds.future} />
+            {aiEnabled ? <ExpandForm basePath={basePath} direction={NodePosition.Future} /> : null}
+            <AddNodeForm
+              basePath={basePath}
+              position={NodePosition.Future}
+              nodeId={newNodeIds.future}
+            />
           </span>
         </div>
         {futures.length === 0 ? (
@@ -386,14 +409,19 @@ export function CausalTab({
             <div className="panel-b hint">まだ未来ノードがありません。</div>
           </div>
         ) : (
-          <NodeList issue={issue} nodes={futures} parentId={null} selectedNodeId={selectedNodeId} />
+          <NodeList
+            basePath={basePath}
+            nodes={futures}
+            parentId={null}
+            selectedNodeId={selectedNodeId}
+          />
         )}
 
-        <LinkExistingPanel issue={issue} query={linkQuery} results={linkResults} />
+        <LinkExistingPanel basePath={basePath} query={linkQuery} results={linkResults} />
       </div>
 
       {selected ? (
-        <NodeInspector issue={issue} graph={graph} node={selected} newEdgeId={newEdgeId} />
+        <NodeInspector basePath={basePath} graph={graph} node={selected} newEdgeId={newEdgeId} />
       ) : (
         <div className="inspector">
           <div className="insp-h">

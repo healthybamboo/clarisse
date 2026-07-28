@@ -37,6 +37,8 @@ import type { DeleteAiCredential } from "../application/usecases/aiSettings/dele
 import type { GetAiSettings } from "../application/usecases/aiSettings/getAiSettings.ts";
 import type { SaveAiCredential } from "../application/usecases/aiSettings/saveAiCredential.ts";
 import type { CategoryInputMapper } from "../application/usecases/category/mapper/categoryInput.mapper.ts";
+import type { LinkEventToFocal } from "../application/usecases/event/linkEventToFocal.ts";
+import type { EventMapCommandMapper } from "../application/usecases/event/mapper/eventMapCommand.mapper.ts";
 import type { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import type { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
@@ -153,6 +155,14 @@ export const TOKENS = {
   ISSUE_INPUT_MAPPER: Symbol("IssueInputMapper") as InjectionToken<IssueInputMapper>,
   ISSUE_COMMAND_MAPPER: Symbol("IssueCommandMapper") as InjectionToken<IssueCommandMapper>,
   ISSUE_DRAFT_MAPPER: Symbol("IssueDraftMapper") as InjectionToken<IssueDraftMapper>,
+
+  // 事象を中心にした編集（issue を作らない編集セッション）: 地図の view-model マッパーと、
+  // イシュー編集と共有するリンク操作。
+  EVENT_MAP_COMMAND_MAPPER: Symbol(
+    "EventMapCommandMapper",
+  ) as InjectionToken<EventMapCommandMapper>,
+  LINK_EVENT_TO_FOCAL: Symbol("LinkEventToFocal") as InjectionToken<LinkEventToFocal>,
+
   // ヒーロー画像: 公開ストレージ（R2）へ入稿するポートと、URL を差し替えるユースケース。
   IMAGE_STORE: Symbol("ImageStore") as InjectionToken<ImageStore>,
   SET_ISSUE_HERO_IMAGE: Symbol("SetIssueHeroImage") as InjectionToken<SetIssueHeroImage>,

@@ -18,6 +18,8 @@ import { DeleteAiCredential } from "../application/usecases/aiSettings/deleteAiC
 import { GetAiSettings } from "../application/usecases/aiSettings/getAiSettings.ts";
 import { SaveAiCredential } from "../application/usecases/aiSettings/saveAiCredential.ts";
 import { CategoryInputMapper } from "../application/usecases/category/mapper/categoryInput.mapper.ts";
+import { LinkEventToFocal } from "../application/usecases/event/linkEventToFocal.ts";
+import { EventMapCommandMapper } from "../application/usecases/event/mapper/eventMapCommand.mapper.ts";
 import { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
@@ -136,6 +138,7 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
   c.register(TOKENS.ISSUE_COMMAND_MAPPER, { useClass: IssueCommandMapper });
   c.register(TOKENS.ISSUE_DRAFT_MAPPER, { useClass: IssueDraftMapper });
+  c.register(TOKENS.EVENT_MAP_COMMAND_MAPPER, { useClass: EventMapCommandMapper });
   c.register(TOKENS.CATEGORY_MAPPER, { useClass: CategoryMapper });
   c.register(TOKENS.CATEGORY_ROW_MAPPER, { useClass: CategoryRowMapper });
   c.register(TOKENS.CATEGORY_INPUT_MAPPER, { useClass: CategoryInputMapper });
@@ -166,6 +169,8 @@ export function buildContainer(): DependencyContainer {
   // リポジトリ（admin-only の単一ポート）
   c.register(TOKENS.ISSUE_REPOSITORY, { useClass: MariaDbIssueRepository });
   c.register(TOKENS.EVENT_GRAPH_REPOSITORY, { useClass: MariaDbEventGraphRepository });
+  // 事象へのリンク張りは issue 編集と事象中心の編集で共有する（イシュー側は焦点を解決して委譲）。
+  c.register(TOKENS.LINK_EVENT_TO_FOCAL, { useClass: LinkEventToFocal });
   c.register(TOKENS.EVENT_GRAPH_PUBLISHER, { useClass: D1EventGraphPublisher });
   c.register(TOKENS.EVENT_GRAPH_PROJECTOR, { useClass: EventGraphProjector });
   c.register(TOKENS.CATEGORY_REPOSITORY, { useClass: MariaDbCategoryRepository });
