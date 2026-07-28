@@ -16,6 +16,7 @@ import {
   Outlet,
   PositionValue,
   PublishStatus,
+  RegionCode,
   Slug,
   Stance,
 } from "@clarisse/domain";
@@ -226,8 +227,21 @@ await publish.execute(issue.id);
 // 4) 意見マップ（§7）: サンプルのトピックに 1 論点を紐づけ、各媒体の立場を D1 へ投影する。
 //    ※ 現状は意見マップの編集元(MariaDB) authoring が未実装のため、seed が直接ドメインを組んで
 //    OpinionMapPublisher で D1 に投影する（authoring は後続）。写像は冪等。
-function outlet(id: string, slug: string, name: I18nText, type: MediaType): Outlet {
-  return new Outlet({ id, slug: new Slug(slug), name, type, status: PublishStatus.Published });
+function outlet(
+  id: string,
+  slug: string,
+  name: I18nText,
+  type: MediaType,
+  regionCode: RegionCode = RegionCode.International,
+): Outlet {
+  return new Outlet({
+    id,
+    slug: new Slug(slug),
+    name,
+    type,
+    regionCode,
+    status: PublishStatus.Published,
+  });
 }
 function stance(
   id: string,
@@ -273,7 +287,15 @@ const OUTLETS = [
     { en: "Policy Authority", ja: "政策当局" },
     MediaType.Authority,
   ),
-  outlet("outlet-life", "life-post", { en: "Life Post", ja: "くらし新報" }, MediaType.Newspaper),
+  // 日系ドメスティック紙の例。国際（en）の読者には出さず、日本（ja）の読者にだけ出す
+  // （国際読者に日系ローカル紙を出しても文脈が伝わらないため。リージョン出し分けの見本）。
+  outlet(
+    "outlet-life",
+    "life-post",
+    { en: "Life Post", ja: "くらし新報" },
+    MediaType.Newspaper,
+    RegionCode.Japan,
+  ),
 ];
 
 const OPINION = new OpinionMap({

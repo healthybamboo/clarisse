@@ -8,6 +8,7 @@ import {
   Outlet,
   PositionValue,
   PublishStatus,
+  RegionCode,
   Slug,
   Stance,
 } from "@clarisse/domain";
@@ -36,6 +37,7 @@ function outlet(id: string, ja: string): Outlet {
     slug: new Slug(id),
     name: { en: id, ja },
     type: MediaType.Newspaper,
+    regionCode: RegionCode.International,
     status: PublishStatus.Published,
   });
 }

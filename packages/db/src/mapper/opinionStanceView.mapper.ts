@@ -34,6 +34,7 @@ export class OpinionStanceViewMapper implements Mapper<OpinionStanceSource, VOpi
       mediaOutletId: outlet.id,
       outletName: packI18n(outlet.name),
       outletType: outlet.type,
+      outletRegionCode: outlet.regionCode,
       positionValue: stance.positionValue.value,
       bucket: stance.bucket,
       oneLine: packI18n(stance.oneLine),

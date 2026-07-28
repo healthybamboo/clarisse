@@ -12,6 +12,7 @@ import {
   Outlet,
   PositionValue,
   PublishStatus,
+  RegionCode,
   Slug,
   Stance,
   StanceBucket,
@@ -33,6 +34,7 @@ function outlet(id: string): Outlet {
     slug: new Slug(id),
     name: { en: `Outlet ${id}`, ja: `媒体 ${id}` },
     type: MediaType.Newspaper,
+    regionCode: RegionCode.International,
     status: PublishStatus.Published,
   });
 }

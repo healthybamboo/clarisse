@@ -1,7 +1,7 @@
 // HTTP ルート入力（admin の Outlet 作成/更新）の境界検証。フォームは平坦なフィールド（name_en/name_ja）で
 // POST されるので、zod で形・必須・enum を検証しつつ {@link NewOutletCommand} 形（name を I18nText へ畳む）に
 // 変換する。ルート(interface)がここで parse し、検証済みコマンドをユースケースへ渡す（ユースケースは parse しない）。
-import { MediaType, PublishStatus } from "@clarisse/domain";
+import { MediaType, PublishStatus, RegionCode } from "@clarisse/domain";
 import { z } from "zod";
 import type { NewOutletCommand } from "../../../application/usecases/outlet/newOutletCommand.ts";
 
@@ -18,6 +18,7 @@ export const NewOutletInputSchema = z
     nameEn: z.string(),
     nameJa: z.string(),
     type: z.nativeEnum(MediaType),
+    regionCode: z.nativeEnum(RegionCode).default(RegionCode.International),
     status: z.nativeEnum(PublishStatus),
   })
   .transform(
@@ -26,6 +27,7 @@ export const NewOutletInputSchema = z
       slug: v.slug,
       name: { en: v.nameEn, ja: v.nameJa },
       type: v.type,
+      regionCode: v.regionCode,
       status: v.status,
     }),
   );

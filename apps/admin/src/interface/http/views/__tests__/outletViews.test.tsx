@@ -1,4 +1,4 @@
-import { MediaType, Outlet, PublishStatus, Slug } from "@clarisse/domain";
+import { MediaType, Outlet, PublishStatus, RegionCode, Slug } from "@clarisse/domain";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { OutletEditorPage } from "../OutletEditorPage.tsx";
@@ -10,6 +10,7 @@ function sample(): Outlet {
     slug: new Slug("kurashi-shinpo"),
     name: { en: "Kurashi Shimpo", ja: "くらし新報" },
     type: MediaType.Newspaper,
+    regionCode: RegionCode.International,
     status: PublishStatus.Published,
   });
 }
@@ -42,6 +43,7 @@ describe("OutletEditorPage", () => {
           nameEn: "",
           nameJa: "",
           type: MediaType.Newspaper,
+          regionCode: RegionCode.International,
           status: PublishStatus.Draft,
         }}
       />,
@@ -66,6 +68,7 @@ describe("OutletEditorPage", () => {
           nameEn: "Kurashi Shimpo",
           nameJa: "くらし新報",
           type: MediaType.Newspaper,
+          regionCode: RegionCode.International,
           status: PublishStatus.Published,
         }}
       />,

@@ -1,4 +1,4 @@
-import { MediaType, Outlet, PublishStatus, Slug } from "@clarisse/domain";
+import { MediaType, Outlet, PublishStatus, RegionCode, Slug } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import { OutletMapper } from "../outlet.mapper.ts";
 import { OutletRowMapper } from "../outletRow.mapper.ts";
@@ -13,6 +13,7 @@ describe("OutletMapper (outlets 行 → Outlet)", () => {
       slug: "kurashi-shinpo",
       name: '{"en":"Kurashi Shimpo","ja":"くらし新報"}',
       type: MediaType.Newspaper,
+      regionCode: RegionCode.International,
       publishStatus: PublishStatus.Published,
     });
     expect(outlet).toBeInstanceOf(Outlet);
@@ -30,6 +31,7 @@ describe("OutletMapper (outlets 行 → Outlet)", () => {
       slug: "wire-jp",
       name: '{"en":"Wire JP","ja":"通信JP"}',
       type: MediaType.WireService,
+      regionCode: RegionCode.International,
       publishStatus: PublishStatus.Draft,
     });
     expect(outlet.status).toBe(PublishStatus.Draft);
@@ -41,6 +43,7 @@ describe("OutletMapper (outlets 行 → Outlet)", () => {
       slug: "broken",
       name: "Plain Name",
       type: MediaType.Authority,
+      regionCode: RegionCode.International,
       publishStatus: PublishStatus.Draft,
     });
     expect(outlet.name).toEqual({ en: "Plain Name", ja: "Plain Name" });
@@ -55,6 +58,7 @@ describe("OutletRowMapper (Outlet → outlets 挿入行)", () => {
         slug: Slug.of("kurashi-shinpo"),
         name: { en: "Kurashi Shimpo", ja: "くらし新報" },
         type: MediaType.Newspaper,
+        regionCode: RegionCode.International,
         status: PublishStatus.Published,
       }),
     );
@@ -63,6 +67,7 @@ describe("OutletRowMapper (Outlet → outlets 挿入行)", () => {
       slug: "kurashi-shinpo",
       name: '{"en":"Kurashi Shimpo","ja":"くらし新報"}',
       type: MediaType.Newspaper,
+      regionCode: RegionCode.International,
       publishStatus: PublishStatus.Published,
     });
   });
@@ -73,6 +78,7 @@ describe("OutletRowMapper (Outlet → outlets 挿入行)", () => {
       slug: "econ-daily",
       name: '{"en":"Econ Daily","ja":"経済日報"}',
       type: MediaType.Institute,
+      regionCode: RegionCode.International,
       publishStatus: PublishStatus.Published,
     };
     expect(toRow.map(toDomain.map(row))).toEqual(row);

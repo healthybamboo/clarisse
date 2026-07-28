@@ -1,6 +1,6 @@
 // loader = ページ用にデータを束ねる。ページはこれを呼ぶだけ（D1 は gateway 経由で触る）。
 // i18n は t(value, locale) でサーバ解決。ビューモデルの型は opinion.viewModel.ts に分離。
-import { StanceBucket } from "@clarisse/domain";
+import { RegionCode, StanceBucket } from "@clarisse/domain";
 import type { Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
 import type { D1Database } from "@cloudflare/workers-types";
@@ -17,20 +17,53 @@ function toPct(positionValue: number): number {
 }
 
 /**
+ * 読者のロケールから配信リージョンを導く。
+ *
+ * 1 言語 = 1 リージョンとして扱う（`ja` は日本の読者、`en` は英語圏＝国際の読者）。
+ * @param locale - 読者のロケール。
+ * @returns 対応する {@link RegionCode}。
+ */
+export function readerRegion(locale: Locale): RegionCode {
+  return locale === "ja" ? RegionCode.Japan : RegionCode.International;
+}
+
+/**
+ * 立場の媒体が読者に見せてよいものかを判定する（純粋）。
+ *
+ * 非対称なルール: `INTL`（英語圏のグローバル媒体）は**全読者**に見せる。`JP`/`US` などの
+ * ドメスティック媒体は**その地域の読者にだけ**見せる（例: 日系紙は日本の読者にのみ。国際読者に
+ * 日系ドメスティック媒体を出しても文脈が伝わらないため）。
+ * @param outletRegionCode - 媒体の配信リージョン（`v_opinion_stance.outlet_region_code`）。
+ * @param region - 読者のリージョン（{@link readerRegion}）。
+ * @returns 見せてよければ `true`。
+ */
+export function isVisibleToRegion(outletRegionCode: string, region: RegionCode): boolean {
+  return outletRegionCode === RegionCode.International || outletRegionCode === region;
+}
+
+/**
  * D1 の行を指定ロケールで解決して意見マップパネル用に束ねる（純粋・DB 非依存）。
+ *
+ * 立場は読者のリージョンで絞る（{@link isVisibleToRegion}）。件数（`leftCount` 等）は**絞った後**の
+ * 立場から数えるので、表示と数字が食い違わない。絞った結果 1 件も残らない意見マップは返さない
+ *（空のパネルを出さないため）。
  * @param rows - gateway が読んだ意見マップ本体＋立場の行。
- * @param locale - 解決するロケール。
- * @returns 解決済みの {@link OpinionMapView} 配列。
+ * @param locale - 解決するロケール（リージョンの導出にも使う）。
+ * @returns 解決済みの {@link OpinionMapView} 配列。表示できる立場が無ければ空配列。
  */
 export function buildOpinionViews(rows: OpinionRows, locale: Locale): OpinionMapView[] {
-  return rows.maps.map(({ map, stances }) => {
+  const region = readerRegion(locale);
+  const views: OpinionMapView[] = [];
+  for (const { map, stances } of rows.maps) {
+    const visible = stances.filter((s) => isVisibleToRegion(s.outletRegionCode, region));
+    if (visible.length === 0) continue;
     const count = (bucket: StanceBucket): number =>
-      stances.filter((s) => s.bucket === bucket).length;
-    return {
+      visible.filter((s) => s.bucket === bucket).length;
+    views.push({
       opinionMapId: map.id,
       leftPole: t(map.leftPole, locale),
       rightPole: t(map.rightPole, locale),
-      stances: stances.map((s) => ({
+      stances: visible.map((s) => ({
         outletName: t(s.outletName, locale),
         outletType: s.outletType,
         oneLine: t(s.oneLine, locale),
@@ -42,9 +75,10 @@ export function buildOpinionViews(rows: OpinionRows, locale: Locale): OpinionMap
       leftCount: count(StanceBucket.Left),
       neutralCount: count(StanceBucket.Neutral),
       rightCount: count(StanceBucket.Right),
-      analyzedCount: stances.length,
-    };
-  });
+      analyzedCount: visible.length,
+    });
+  }
+  return views;
 }
 
 /**
