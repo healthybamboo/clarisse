@@ -5,8 +5,9 @@ import { pOpinionMap } from "./pOpinionMap";
 /**
  * 意見マップ描画用の派生ビュー（写像時に算出）。
  *
- * 導出元: {@link pStance} + {@link pMediaOutlet}。媒体名/種別を結合済みで持ち、描画時に join しない。
- * `outlet_name`/`one_line` は i18n JSON、`position_value`=-1.0〜+1.0、`bucket`=StanceBucket。
+ * 導出元: {@link pStance} + {@link pMediaOutlet}。媒体名/種別/リージョンを結合済みで持ち、描画時に
+ * join しない。`outlet_name`/`one_line` は i18n JSON、`position_value`=-1.0〜+1.0、`bucket`=StanceBucket。
+ * `outlet_region_code` は媒体の配信リージョン（reader が読者リージョンで立場を出し分けるのに使う）。
  */
 export const vOpinionStance = sqliteTable("v_opinion_stance", {
   id: text("id").primaryKey(),
@@ -16,6 +17,7 @@ export const vOpinionStance = sqliteTable("v_opinion_stance", {
   mediaOutletId: text("media_outlet_id").notNull(),
   outletName: text("outlet_name").notNull(),
   outletType: text("outlet_type").notNull(),
+  outletRegionCode: text("outlet_region_code").notNull().default("INTL"),
   positionValue: real("position_value").notNull(),
   bucket: text("bucket").notNull(),
   oneLine: text("one_line").notNull(),

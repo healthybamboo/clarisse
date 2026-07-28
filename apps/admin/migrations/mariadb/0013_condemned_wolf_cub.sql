@@ -1,0 +1,1 @@
+ALTER TABLE `outlets` ADD `region_code` varchar(8) DEFAULT 'INTL' NOT NULL;

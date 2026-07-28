@@ -2,6 +2,7 @@ import { FlashMessage } from "./components/FlashMessage.tsx";
 import { PUBLISH_STATUS_OPTIONS } from "./domainLabels.ts";
 import { PageHead } from "./layout/PageHead.tsx";
 import { MEDIA_TYPE_OPTIONS } from "./mediaTypeLabel.ts";
+import { REGION_CODE_OPTIONS } from "./regionCodeLabel.ts";
 import styles from "./ui.module.css";
 
 /**
@@ -11,6 +12,7 @@ import styles from "./ui.module.css";
  * @property nameEn - 表示名（英語）。
  * @property nameJa - 表示名（日本語）。
  * @property type - 媒体の種別（{@link import("@clarisse/domain").MediaType} の値）。
+ * @property regionCode - 配信リージョン（{@link import("@clarisse/domain").RegionCode} の値）。
  * @property status - 公開状態（{@link import("@clarisse/domain").PublishStatus} の値）。
  */
 export interface OutletFormValues {
@@ -19,6 +21,7 @@ export interface OutletFormValues {
   nameEn: string;
   nameJa: string;
   type: string;
+  regionCode: string;
   status: string;
 }
 
@@ -114,6 +117,24 @@ export function OutletEditorPage({
                     </option>
                   ))}
                 </select>
+              </div>
+              <div className="field">
+                <label htmlFor="regionCode">配信リージョン</label>
+                <select
+                  className="select"
+                  id="regionCode"
+                  name="regionCode"
+                  defaultValue={values.regionCode}
+                >
+                  {REGION_CODE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="hint">
+                  国際（INTL）は全読者に表示。日本/米国はその地域の読者にだけ表示される。
+                </div>
               </div>
               <div className="field">
                 <label htmlFor="status">状態</label>

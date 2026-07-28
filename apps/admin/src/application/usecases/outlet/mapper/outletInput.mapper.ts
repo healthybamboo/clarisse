@@ -22,6 +22,7 @@ export class OutletInputMapper implements Mapper<NewOutletCommand, Outlet> {
       slug: Slug.of(input.slug),
       name: input.name,
       type: input.type,
+      regionCode: input.regionCode,
       status: input.status,
     });
   }

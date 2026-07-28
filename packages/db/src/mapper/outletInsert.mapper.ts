@@ -19,6 +19,7 @@ export class OutletInsertMapper implements Mapper<Outlet, PMediaOutletInsert> {
       slug: outlet.slug.value,
       name: packI18n(outlet.name),
       type: outlet.type,
+      regionCode: outlet.regionCode,
     };
   }
 }

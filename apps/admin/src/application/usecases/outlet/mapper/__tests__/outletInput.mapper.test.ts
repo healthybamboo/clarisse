@@ -1,4 +1,11 @@
-import { InvalidSlugError, MediaType, Outlet, PublishStatus, Slug } from "@clarisse/domain";
+import {
+  InvalidSlugError,
+  MediaType,
+  Outlet,
+  PublishStatus,
+  RegionCode,
+  Slug,
+} from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import type { NewOutletCommand } from "../../newOutletCommand.ts";
 import { OutletInputMapper } from "../outletInput.mapper.ts";
@@ -11,6 +18,7 @@ function validCommand(): NewOutletCommand {
     slug: "kurashi-shinpo",
     name: { en: "Kurashi Shimpo", ja: "くらし新報" },
     type: MediaType.Newspaper,
+    regionCode: RegionCode.International,
     status: PublishStatus.Draft,
   };
 }

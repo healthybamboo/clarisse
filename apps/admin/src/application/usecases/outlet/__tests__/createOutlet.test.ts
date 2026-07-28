@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { MediaType, type Outlet, PublishStatus } from "@clarisse/domain";
+import { MediaType, type Outlet, PublishStatus, RegionCode } from "@clarisse/domain";
 import { container } from "tsyringe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
@@ -15,6 +15,7 @@ function validInput(): NewOutletCommand {
     slug: "kurashi-shinpo",
     name: { en: "Kurashi Shimpo", ja: "くらし新報" },
     type: MediaType.Newspaper,
+    regionCode: RegionCode.International,
     status: PublishStatus.Draft,
   };
 }

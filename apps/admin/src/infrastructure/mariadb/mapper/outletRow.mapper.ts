@@ -23,6 +23,7 @@ export class OutletRowMapper implements Mapper<Outlet, OutletInsert> {
       slug: outlet.slug.value,
       name: packI18n(outlet.name),
       type: outlet.type,
+      regionCode: outlet.regionCode,
       publishStatus: outlet.status,
     };
   }

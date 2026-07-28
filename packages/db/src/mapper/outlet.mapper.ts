@@ -1,4 +1,11 @@
-import { type Mapper, type MediaType, Outlet, PublishStatus, Slug } from "@clarisse/domain";
+import {
+  type Mapper,
+  type MediaType,
+  Outlet,
+  PublishStatus,
+  type RegionCode,
+  Slug,
+} from "@clarisse/domain";
 import { parseI18n } from "@clarisse/i18n";
 import type { PMediaOutletRow } from "../schema/d1";
 
@@ -20,6 +27,7 @@ export class OutletMapper implements Mapper<PMediaOutletRow, Outlet> {
       slug: new Slug(row.slug),
       name: parseI18n(row.name) ?? { en: "", ja: "" },
       type: row.type as MediaType,
+      regionCode: row.regionCode as RegionCode,
       status: PublishStatus.Published,
     });
   }
