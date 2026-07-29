@@ -120,7 +120,13 @@ describe("GenerateIssueDrafts", () => {
     const result = await new GenerateIssueDrafts(usecase).execute([]);
 
     expect(calls).toEqual([]);
-    expect(result).toEqual({ created: [], failed: [], rateLimited: false, skipped: 0 });
+    expect(result).toEqual({
+      created: [],
+      failed: [],
+      rateLimited: false,
+      cancelled: false,
+      skipped: 0,
+    });
   });
 
   it("正常系: 1 本ごとの通知は抑止して呼ぶ（決着時に 1 通へまとめるため）", async () => {
@@ -158,5 +164,38 @@ describe("GenerateIssueDrafts", () => {
     expect(result.created.map((r) => r.topic)).toEqual(["a"]);
     expect(result.rateLimited).toBe(true);
     expect(result.skipped).toBe(2);
+  });
+
+  it("正常系: 中止を告げられたらその 1 件は残して打ち切る", async () => {
+    // その記事は作り終えているので成果として残す（捨てると、直前の生成が無駄になる）。
+    let stop = false;
+    const { usecase, calls } = fakeSingle((command) => {
+      stop = command.topic === "a";
+      return { id: `issue-${command.topic}` };
+    });
+
+    const result = await new GenerateIssueDrafts(usecase).execute(
+      [cmd("a"), cmd("b"), cmd("c")],
+      undefined,
+      () => stop,
+    );
+
+    expect(calls).toEqual(["a"]);
+    expect(result.created.map((r) => r.topic)).toEqual(["a"]);
+    expect(result.cancelled).toBe(true);
+    expect(result.skipped).toBe(2);
+  });
+
+  it("正常系: 中止を告げられなければ最後まで走る", async () => {
+    const { usecase, calls } = fakeSingle((command) => ({ id: `issue-${command.topic}` }));
+
+    const result = await new GenerateIssueDrafts(usecase).execute(
+      [cmd("a"), cmd("b")],
+      undefined,
+      () => false,
+    );
+
+    expect(calls).toEqual(["a", "b"]);
+    expect(result.cancelled).toBe(false);
   });
 });

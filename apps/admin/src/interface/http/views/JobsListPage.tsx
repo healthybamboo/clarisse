@@ -69,12 +69,13 @@ export function JobsListPage({
                 <th>進捗</th>
                 <th>結果</th>
                 <th>時刻</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {jobs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className={styles.emptyRow}>
+                  <td colSpan={6} className={styles.emptyRow}>
                     まだジョブがありません。「AI
                     で作る」「トレンドから作る」「意見マップ」の各画面で
                     「バックグラウンドで生成」を選ぶと、ここに並びます。
@@ -118,6 +119,18 @@ export function JobsListPage({
                     <td className="mono muted">
                       {formatDateTime(job.createdAt)}
                       <div className="sub">終了 {formatDateTime(job.finishedAt)}</div>
+                    </td>
+                    <td>
+                      {/* 決着済みのジョブには出さない（押せるのに何も起きない操作を並べない）。 */}
+                      {isTerminalState(job.state) ? (
+                        <span className="muted">—</span>
+                      ) : (
+                        <form method="post" action={`/jobs/${job.id}/cancel`}>
+                          <button className="btn btn--ghost btn--sm" type="submit">
+                            中止
+                          </button>
+                        </form>
+                      )}
                     </td>
                   </tr>
                 ))

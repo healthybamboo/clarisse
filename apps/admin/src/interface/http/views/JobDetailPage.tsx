@@ -1,3 +1,4 @@
+import { isTerminalState } from "../../../application/jobs/generationJobState.ts";
 import type { GenerationJobDetail } from "../../../application/usecases/generationJob/getGenerationJobDetail.ts";
 import { JobStatePill } from "./components/JobStatePill.tsx";
 import { GENERATION_JOB_KIND_LABELS } from "./domainLabels.ts";
@@ -57,9 +58,18 @@ export function JobDetailPage({ detail }: { detail: GenerationJobDetail }) {
         title={GENERATION_JOB_KIND_LABELS[job.kind]}
         description={job.label}
         actions={
-          <a className="btn btn--ghost" href="/jobs">
-            ← 生成ジョブ
-          </a>
+          <>
+            {isTerminalState(job.state) ? null : (
+              <form method="post" action={`/jobs/${job.id}/cancel`}>
+                <button className="btn btn--ghost" type="submit">
+                  中止
+                </button>
+              </form>
+            )}
+            <a className="btn btn--ghost" href="/jobs">
+              ← 生成ジョブ
+            </a>
+          </>
         }
       />
 

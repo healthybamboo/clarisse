@@ -113,15 +113,29 @@ export class RunGenerationJob {
     job: GenerationJob,
     commands: readonly IssueGenerationCommand[],
   ): Promise<JobOutcome> {
-    const result = await this.issueDrafts.execute(commands, async (done) => {
-      await this.repository.save({ ...job, done });
-    });
+    // 進捗は**いまの行を読み直して**書く。実行中に中止されると state が cancelled に変わっているので、
+    // 手元の（実行中の）姿で上書きすると中止指示を踏み潰してしまう。
+    let cancelled = false;
+    const result = await this.issueDrafts.execute(
+      commands,
+      async (done) => {
+        const current = await this.repository.findById(job.id);
+        if (current === null) return;
+        if (current.state === GenerationJobState.Cancelled) cancelled = true;
+        await this.repository.save({ ...current, done });
+      },
+      () => cancelled,
+    );
     const done = result.created.length + result.failed.length;
     const summary = summarizeIssueDraftBatch(result);
     return {
       job: {
         ...job,
-        state: result.rateLimited ? GenerationJobState.RateLimited : GenerationJobState.Succeeded,
+        state: result.cancelled
+          ? GenerationJobState.Cancelled
+          : result.rateLimited
+            ? GenerationJobState.RateLimited
+            : GenerationJobState.Succeeded,
         done,
         summary,
         error: null,

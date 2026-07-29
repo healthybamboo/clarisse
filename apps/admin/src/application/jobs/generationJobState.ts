@@ -16,6 +16,8 @@ export enum GenerationJobState {
   Failed = "failed",
   /** API のレート上限に当たったので途中で安全に停止した。 */
   RateLimited = "rate_limited",
+  /** 人が中止した（待機中の取り消し、または実行中の打ち切り）。 */
+  Cancelled = "cancelled",
 }
 
 /**
@@ -25,24 +27,35 @@ const TERMINAL_STATES: ReadonlySet<GenerationJobState> = new Set([
   GenerationJobState.Succeeded,
   GenerationJobState.Failed,
   GenerationJobState.RateLimited,
+  GenerationJobState.Cancelled,
 ]);
 
 /**
  * 状態ごとに遷移できる次の状態。
  *
  * 待機 → 実行中 → 完了 / 失敗 / 上限停止 の一方向だけを許す。待機から直接失敗になれるのは、
- * 走る前に取り消し・中断（プロセス再起動）が起きうるため。
+ * 走る前に中断（プロセス再起動）が起きうるため。
+ *
+ * **中止（{@link GenerationJobState.Cancelled}）は待機中・実行中のどちらからも入れる**。待機中は
+ * まだ走っていないので即座に、実行中は 1 件ごとの区切りで打ち切る（呼び出しの途中では止めない
+ * ——中途半端な記事を作りかけで放置しないため）。
  */
 const ALLOWED_TRANSITIONS: Readonly<Record<GenerationJobState, readonly GenerationJobState[]>> = {
-  [GenerationJobState.Queued]: [GenerationJobState.Running, GenerationJobState.Failed],
+  [GenerationJobState.Queued]: [
+    GenerationJobState.Running,
+    GenerationJobState.Failed,
+    GenerationJobState.Cancelled,
+  ],
   [GenerationJobState.Running]: [
     GenerationJobState.Succeeded,
     GenerationJobState.Failed,
     GenerationJobState.RateLimited,
+    GenerationJobState.Cancelled,
   ],
   [GenerationJobState.Succeeded]: [],
   [GenerationJobState.Failed]: [],
   [GenerationJobState.RateLimited]: [],
+  [GenerationJobState.Cancelled]: [],
 };
 
 /**

@@ -51,9 +51,12 @@ function describeItemOpinion(item: IssueDraftBatchItemResult): string {
 export function summarizeIssueDraftBatch(result: IssueDraftBatchResult): string {
   const created = result.created.length;
   const failed = result.failed.length;
+  const rest = result.skipped > 0 ? `（未処理 ${result.skipped} 件）` : "";
   if (result.rateLimited) {
-    const rest = result.skipped > 0 ? `（未処理 ${result.skipped} 件）` : "";
     return `${created} 本生成してレート上限で停止しました${rest}`;
+  }
+  if (result.cancelled) {
+    return `${created} 本生成して中止しました${rest}`;
   }
   // 意見マップは issue と 1 対 1 で作るので、揃っていない回はそれを要約に出す
   //（「n 件生成しました」だけだと、裏付けの無い記事が混ざっていても気づけない）。
