@@ -10,7 +10,9 @@ on:
     paths:
       - "apps/admin/**"
       - "packages/**"
-      - "infra/k3s/Dockerfile.admin"
+      # k3s の資材はまとめて対象にする。Dockerfile だけを挙げていたため、manifest や
+      # provision-secrets.sh を変えてもデプロイが起きず、変更が本番へ届かなかった。
+      - "infra/k3s/**"
       - ".github/workflows/deploy-admin.yml"
   workflow_dispatch:
 
