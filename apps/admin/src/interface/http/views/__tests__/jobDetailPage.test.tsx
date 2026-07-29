@@ -108,4 +108,28 @@ describe("JobDetailPage", () => {
 
     expect(html).toContain("2026-07-29 09:00"); // UTC 00:00 → JST 09:00
   });
+
+  it("正常系: 実行中は更新導線と進捗を出す", () => {
+    const running = { ...job, state: GenerationJobState.Running, done: 1 };
+    const html = renderToStaticMarkup(
+      <JobDetailPage detail={{ job: running, items: [entry()] }} />,
+    );
+
+    expect(html).toContain("⟳ 更新");
+    expect(html).toContain("実行中 1 / 3");
+  });
+
+  it("正常系: 実行中でまだ 1 件も無いときは待ちであることを伝える", () => {
+    // 「記録されていません」だと、壊れているのか待ちなのか分からない。
+    const running = { ...job, state: GenerationJobState.Running, done: 0 };
+    const html = renderToStaticMarkup(<JobDetailPage detail={{ job: running, items: [] }} />);
+
+    expect(html).toContain("まだ 1 件も出来上がっていません");
+  });
+
+  it("正常系: 決着したジョブには更新導線を出さない", () => {
+    const html = renderToStaticMarkup(<JobDetailPage detail={detail([entry()])} />);
+
+    expect(html).not.toContain("⟳ 更新");
+  });
 });

@@ -323,4 +323,41 @@ describe("RunGenerationJob", () => {
     expect((await repo.findById("job-1"))?.state).toBe(GenerationJobState.Cancelled);
     expect(repo.history).toEqual([]); // 一度も書き込まない
   });
+
+  it("正常系: 1 件できるたびに成果物を記録する（走っている間も見える）", async () => {
+    // 決着まで書かないと、実行中はずっと詳細が空で「何も作られていない」ように見えてしまう。
+    const seen: string[][] = [];
+    let repoRef: InMemoryGenerationJobRepository | null = null;
+    const { usecase, repo } = build(queuedJob(twoTopics, 2), {
+      draft: (command) => {
+        if (repoRef) seen.push([...(repoRef.items.get("job-1") ?? [])].map((item) => item.topic));
+        return { id: command.id };
+      },
+    });
+    repoRef = repo;
+
+    await usecase.execute("job-1");
+
+    // 1 件目の生成前は空、2 件目の生成前には 1 件目が記録されている。
+    expect(seen).toEqual([[], ["a"]]);
+  });
+
+  it("正常系: 途中経過を書き直しても同じ項目の ID は変わらない", async () => {
+    // 毎回採番すると、画面を更新するたび行の ID が変わってしまう。
+    const ids: string[][] = [];
+    let repoRef: InMemoryGenerationJobRepository | null = null;
+    const { usecase, repo } = build(queuedJob(twoTopics, 2), {
+      draft: (command) => {
+        if (repoRef) ids.push([...(repoRef.items.get("job-1") ?? [])].map((item) => item.id));
+        return { id: command.id };
+      },
+    });
+    repoRef = repo;
+
+    await usecase.execute("job-1");
+    const finalIds = (await repo.findItems("job-1")).map((item) => item.id);
+
+    expect(ids[1]).toHaveLength(1);
+    expect(finalIds[0]).toBe(ids[1][0]); // 1 件目の ID は最後まで同じ
+  });
 });
