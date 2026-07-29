@@ -95,7 +95,10 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
 </div>
 
 <script>
+  import { focusCausalCenterOnLoad } from "./focusOnLoad";
   import { mountCausalRails } from "./rails";
 
   mountCausalRails();
+  // レールを描いてから寄せる（描画で高さが変わると寄せ先がずれるため）。
+  focusCausalCenterOnLoad();
 </script>
