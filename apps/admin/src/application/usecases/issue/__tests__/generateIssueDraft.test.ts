@@ -16,6 +16,7 @@ import type {
   IssueDraftRequest,
 } from "../../../ports/issueDraftGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../../ports/issueDraftGeneratorRegistry.ts";
+import type { OgImageFetcher } from "../../../ports/ogImageFetcher.ts";
 import { AiEffort } from "../../aiSettings/aiEffort.ts";
 import { defaultModelFor } from "../../aiSettings/aiModelCatalog.ts";
 import { AiProvider } from "../../aiSettings/aiProvider.ts";
@@ -85,6 +86,18 @@ class FakeAiSettingsRepository implements AiSettingsRepository {
 }
 
 /**
+ * テスト用の og:image 取得 fake。URL → 画像 URL の対応を差し替えられる。
+ */
+class FakeOgImageFetcher implements OgImageFetcher {
+  readonly requested: string[] = [];
+  images = new Map<string, string>();
+  async fetch(articleUrl: string): Promise<string | null> {
+    this.requested.push(articleUrl);
+    return this.images.get(articleUrl) ?? null;
+  }
+}
+
+/**
  * テスト用の意見マップ生成 fake。
  *
  * 呼ばれた条件（対象 issue と通知の有無）を記録し、`outcome` を差し替えれば失敗も再現できる。
@@ -92,14 +105,19 @@ class FakeAiSettingsRepository implements AiSettingsRepository {
 class FakeOpinionMapGenerator {
   calls: { topicId: string; notify: boolean }[] = [];
   outcome: { matched: number } | Error = { matched: 2 };
+  /** 生成できたことにする立場（記事画像の選定に使われる）。 */
+  stances: { sourceUrl: string; positionValue: { value: number } }[] = [];
   async execute(
     command: { topicId: string },
     options?: { notify?: boolean },
-  ): Promise<{ diagnostics: { proposed: number; matched: number } }> {
+  ): Promise<{
+    opinionMap: { stances: readonly { sourceUrl: string; positionValue: { value: number } }[] };
+    diagnostics: { proposed: number; matched: number };
+  }> {
     this.calls.push({ topicId: command.topicId, notify: options?.notify !== false });
     if (this.outcome instanceof Error) throw this.outcome;
     const matched = this.outcome.matched;
-    return { diagnostics: { proposed: matched, matched } };
+    return { opinionMap: { stances: this.stances }, diagnostics: { proposed: matched, matched } };
   }
 }
 
@@ -152,6 +170,7 @@ describe("GenerateIssueDraft", () => {
   let notificationSettings: InMemoryNotificationSettingsRepository;
   let notifier: RecordingNotifier;
   let opinionMaps: FakeOpinionMapGenerator;
+  let ogImages: FakeOgImageFetcher;
 
   /**
    * 指定の下書きを返す fake を挿してユースケースを解決する。
@@ -182,6 +201,7 @@ describe("GenerateIssueDraft", () => {
     c.register(TOKENS.GENERATE_OPINION_MAP_DRAFT, {
       useValue: opinionMaps as unknown as GenerateOpinionMapDraft,
     });
+    c.register(TOKENS.OG_IMAGE_FETCHER, { useValue: ogImages });
     return c.resolve(GenerateIssueDraft);
   }
 
@@ -190,6 +210,7 @@ describe("GenerateIssueDraft", () => {
     notificationSettings = new InMemoryNotificationSettingsRepository();
     notifier = new RecordingNotifier();
     opinionMaps = new FakeOpinionMapGenerator();
+    ogImages = new FakeOgImageFetcher();
   });
 
   it("正常系: 焦点 1 つ・原因・未来を持つ妥当な下書きを保存する", async () => {
@@ -353,5 +374,76 @@ describe("GenerateIssueDraft", () => {
     await build(draft()).execute(command(), { notify: false });
 
     expect(notifier.sent).toHaveLength(0);
+  });
+
+  it("正常系: ノードごとに先頭の出典だけ og:image を取りにいく", () => {
+    // 画面が出すのは 1 枚。全出典を引くと 1 記事で数十回の外部取得になり、生成が遅くなるだけ。
+    const first = {
+      outlet: "Reuters",
+      title: "A",
+      url: "https://reuters.com/a",
+      note: { en: "n", ja: "メモ" },
+    };
+    const second = { ...first, url: "https://reuters.com/b" };
+    return build(draft({ causes: [node("Rate gap", [], [first, second])] }))
+      .execute(command())
+      .then(() => {
+        expect(ogImages.requested).toContain("https://reuters.com/a");
+        expect(ogImages.requested).not.toContain("https://reuters.com/b");
+      });
+  });
+
+  it("正常系: 取れた og:image を出典に載せる", async () => {
+    const source = {
+      outlet: "Reuters",
+      title: "A",
+      url: "https://reuters.com/a",
+      note: { en: "n", ja: "メモ" },
+    };
+    ogImages.images.set("https://reuters.com/a", "https://cdn.reuters.com/a.jpg");
+
+    const { issue } = await build(draft({ causes: [node("Rate gap", [], [source])] })).execute(
+      command(),
+    );
+
+    const cause = issue.causalMap.nodes.find((n) => n.title.en === "Rate gap");
+    expect(cause?.sources[0].imageUrl).toBe("https://cdn.reuters.com/a.jpg");
+  });
+
+  it("正常系: 中心に最も近い立場の記事画像を記事の画像にする", async () => {
+    // 偏った立場の画像を看板にすると、記事そのものが偏って見えてしまう。
+    opinionMaps.stances = [
+      { sourceUrl: "https://left.example/a", positionValue: { value: -0.9 } },
+      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 } },
+      { sourceUrl: "https://right.example/a", positionValue: { value: 0.8 } },
+    ];
+    ogImages.images.set("https://center.example/a", "https://cdn.example/center.jpg");
+    ogImages.images.set("https://left.example/a", "https://cdn.example/left.jpg");
+
+    const { issue } = await build(draft()).execute(command());
+
+    expect(issue.heroImageUrl).toBe("https://cdn.example/center.jpg");
+  });
+
+  it("正常系: 中心に近い記事から画像を取れなければ次に近い記事へ回す", async () => {
+    opinionMaps.stances = [
+      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 } },
+      { sourceUrl: "https://left.example/a", positionValue: { value: -0.4 } },
+    ];
+    ogImages.images.set("https://left.example/a", "https://cdn.example/left.jpg");
+
+    const { issue } = await build(draft()).execute(command());
+
+    expect(issue.heroImageUrl).toBe("https://cdn.example/left.jpg");
+  });
+
+  it("正常系: どの記事からも画像を取れなければ記事の画像は空のままにする", async () => {
+    opinionMaps.stances = [
+      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 } },
+    ];
+
+    const { issue } = await build(draft()).execute(command());
+
+    expect(issue.heroImageUrl).toBeNull();
   });
 });

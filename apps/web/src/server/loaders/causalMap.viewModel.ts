@@ -7,12 +7,14 @@
  * @property title 記事見出し。
  * @property url 記事 URL。
  * @property note 要点（ロケール解決済み）。
+ * @property imageUrl 記事の代表画像（og:image）。取れていなければ `null`。
  */
 export interface SourceView {
   outlet: string;
   title: string;
   url: string;
   note: string;
+  imageUrl: string | null;
 }
 
 /**

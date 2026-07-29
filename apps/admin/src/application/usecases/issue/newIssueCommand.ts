@@ -10,12 +10,14 @@ import type { I18nText } from "@clarisse/i18n";
  * @property title - 記事見出し。
  * @property url - 記事 URL（許可形は VO `Source` が担う）。
  * @property note - 要点（{@link I18nText}）。
+ * @property imageUrl - 記事の代表画像（og:image）。取れていなければ `null`／省略。
  */
 export interface SourceCommand {
   outlet: string;
   title: string;
   url: string;
   note: I18nText;
+  imageUrl?: string | null;
 }
 
 /**

@@ -1,10 +1,10 @@
 import type { OpinionMap, Outlet } from "@clarisse/domain";
 import type { I18nText } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
+import type { OgImageFetcher } from "../../application/ports/ogImageFetcher.ts";
 import type { OpinionMapPublisher } from "../../application/ports/opinionMapPublisher.ts";
 import { TOKENS } from "../../di/tokens.ts";
 import type { D1StatementSink } from "./d1StatementSink.ts";
-import type { OgImageFetcher } from "./ogImageFetcher.ts";
 import type { OpinionMapProjector } from "./opinionMapProjector.ts";
 
 /**

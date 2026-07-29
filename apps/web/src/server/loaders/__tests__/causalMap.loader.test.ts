@@ -143,8 +143,35 @@ describe("buildCausalGraphView（事象グラフ経由）", () => {
         title: "Yen slides",
         url: "https://www.reuters.com/markets/yen",
         note: "メモ",
+        imageUrl: null, // 画像を持たない旧データでも壊れない
       },
     ]);
+  });
+
+  it("正常系: 出典の代表画像（og:image）を引き継ぐ", () => {
+    const withImage = {
+      ...rows,
+      events: [
+        event("ev-focal"),
+        event(
+          "ev-cause",
+          EpistemicLabel.Fact,
+          JSON.stringify([
+            {
+              outlet: "Reuters",
+              title: "Yen slides",
+              url: "https://www.reuters.com/markets/yen",
+              note: { en: "note", ja: "メモ" },
+              imageUrl: "https://cdn.reuters.com/yen.jpg",
+            },
+          ]),
+        ),
+        event("ev-deep"),
+        event("ev-future"),
+      ],
+    };
+    const view = buildCausalGraphView(withImage, "ja");
+    expect(view.causeRoots[0].sources[0].imageUrl).toBe("https://cdn.reuters.com/yen.jpg");
   });
 
   it("異常系: 事象行が欠けている枝は落とす（描画を壊さない）", () => {

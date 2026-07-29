@@ -117,4 +117,32 @@ describe("CausalLinkInsertMapper / CausalLinkMapper", () => {
     const bare = new CausalLink({ ...domainLink(), sources: [] });
     expect(new CausalLinkInsertMapper().map(bare).sources).toBeNull();
   });
+
+  it("正常系: 出典の代表画像（og:image）が行 → ドメイン → 行 で保たれる", () => {
+    const withImage = new Source({ ...source, imageUrl: "https://cdn.reuters.com/energy.jpg" });
+    const event = new Event({ ...domainEvent(), sources: [withImage] });
+
+    const row = new EventInsertMapper().map(event);
+    const back = new EventMapper().map({ ...row, sources: row.sources } as never);
+
+    expect(back.sources[0].imageUrl).toBe("https://cdn.reuters.com/energy.jpg");
+  });
+
+  it("正常系: 画像を持たない旧データは imageUrl が null になる", () => {
+    // 既に配信済みの行には imageUrl が無い。復元で落ちず null になること。
+    const legacy = JSON.stringify([
+      {
+        outlet: "Reuters",
+        title: "T",
+        url: "https://reuters.com/a",
+        note: { en: "n", ja: "メモ" },
+      },
+    ]);
+    const back = new EventMapper().map({
+      ...new EventInsertMapper().map(domainEvent()),
+      sources: legacy,
+    } as never);
+
+    expect(back.sources[0].imageUrl).toBeNull();
+  });
 });

@@ -16,6 +16,8 @@ interface SourceJson {
   title: string;
   url: string;
   note: I18nText;
+  /** 記事の代表画像（og:image）。取れていない出典・旧データには無い。 */
+  imageUrl?: string | null;
 }
 
 /**
@@ -33,6 +35,7 @@ export function resolveSources(raw: string | null, locale: Locale): SourceView[]
       title: s.title,
       url: s.url,
       note: t(s.note, locale),
+      imageUrl: s.imageUrl ?? null,
     }));
   } catch {
     return [];
