@@ -123,6 +123,16 @@ describe("loadConfig", () => {
     expect(() => loadConfig()).toThrow();
   });
 
+  it("正常系: CLARISSE_SCHEDULE_TOKEN が未設定なら null になる（起動口は閉じる）", () => {
+    expect(loadConfig().schedule.tickToken).toBeNull();
+  });
+
+  it("正常系: CLARISSE_SCHEDULE_TOKEN があればティッカーの共有シークレットとして解決する", () => {
+    process.env.CLARISSE_SCHEDULE_TOKEN = "tick-token";
+
+    expect(loadConfig().schedule.tickToken).toBe("tick-token");
+  });
+
   it("異常系: R2 設定が一部だけなら例外を投げる", () => {
     process.env.R2_ACCOUNT_ID = "acct1";
     // 残り 4 つを欠いた誤設定。

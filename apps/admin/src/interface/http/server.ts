@@ -8,6 +8,7 @@ import { type IssueRouteDeps, issuesRoutes } from "./routes/issues.tsx";
 import { type JobRouteDeps, jobsRoutes } from "./routes/jobs.tsx";
 import { type OutletRouteDeps, outletsRoutes } from "./routes/outlets.tsx";
 import { type RegionRouteDeps, regionsRoutes } from "./routes/regions.tsx";
+import { type ScheduleRouteDeps, scheduleRoutes } from "./routes/schedule.tsx";
 import { type SettingsRouteDeps, settingsRoutes } from "./routes/settings.tsx";
 
 /**
@@ -20,6 +21,7 @@ import { type SettingsRouteDeps, settingsRoutes } from "./routes/settings.tsx";
  * @property outlets Outlet（媒体マスタ）オーサリングのユースケース束。
  * @property regions Region（配信国/地域）オーサリングのユースケース束。
  * @property settings 設定画面（AI・通知）のユースケース束。
+ * @property schedule 定期生成のスケジュール設定と、ティッカーの起動口の依存束。
  * @property categories Category（記事カテゴリ）オーサリングのユースケース束。
  */
 export interface ServerDeps {
@@ -31,6 +33,7 @@ export interface ServerDeps {
   outlets: OutletRouteDeps;
   regions: RegionRouteDeps;
   settings: SettingsRouteDeps;
+  schedule: ScheduleRouteDeps;
   categories: CategoryRouteDeps;
 }
 
@@ -40,7 +43,8 @@ export interface ServerDeps {
  * ダッシュボード（`/`）・死活（`/health`）・Issue オーサリング（`/issues*`）・バックグラウンド
  * 生成ジョブ（`/jobs`）・事象中心の編集
  * （`/events*`）・媒体マスタ
- * （`/outlets*`）・リージョン（`/regions*`）・カテゴリ（`/categories*`）を配線する。
+ * （`/outlets*`）・リージョン（`/regions*`）・カテゴリ（`/categories*`）・定期生成
+ * （`/settings/schedule` と、ティッカーの起動口 `/internal/schedule/tick`）を配線する。
  * @param deps - 注入される依存。
  * @returns 起動可能な Hono アプリ。
  */
@@ -54,6 +58,7 @@ export function createServer(deps: ServerDeps): Hono {
   app.route("/", outletsRoutes(deps.outlets));
   app.route("/", regionsRoutes(deps.regions));
   app.route("/", settingsRoutes(deps.settings));
+  app.route("/", scheduleRoutes(deps.schedule));
   app.route("/", categoriesRoutes(deps.categories));
   return app;
 }

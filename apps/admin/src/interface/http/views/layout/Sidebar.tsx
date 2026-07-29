@@ -3,6 +3,7 @@ import {
   AlertIcon,
   BellIcon,
   BrandMark,
+  CalendarIcon,
   ChartIcon,
   ContentIcon,
   DashboardIcon,
@@ -24,6 +25,7 @@ export type NavKey =
   | "dashboard"
   | "issues"
   | "jobs"
+  | "schedule"
   | "regions"
   | "outlets"
   | "categories"
@@ -121,6 +123,12 @@ export function Sidebar({ current, issueCount }: SidebarProps) {
         <SoonItem icon={<AlertIcon />} label="要確認" />
         <div className="grp">自動化</div>
         <NavItem href="/jobs" icon={<JobsIcon />} label="生成ジョブ" on={current === "jobs"} />
+        <NavItem
+          href="/settings/schedule"
+          icon={<CalendarIcon />}
+          label="スケジュール"
+          on={current === "schedule"}
+        />
         <SoonItem icon={<ShieldCheckIcon />} label="自動レビュー" />
         <div className="grp">カタログ</div>
         <NavItem

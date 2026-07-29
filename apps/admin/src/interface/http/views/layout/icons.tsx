@@ -201,6 +201,19 @@ export function JobsIcon() {
 }
 
 /**
+ * スケジュール（カレンダー）アイコン。定期実行の設定を表す。
+ * @returns SVG 要素。
+ */
+export function CalendarIcon() {
+  return (
+    <LineIcon>
+      <rect x="3.5" y="5.5" width="17" height="15" rx="2.5" />
+      <path d="M3.5 10h17M8 3.5v4M16 3.5v4" strokeLinecap="round" />
+    </LineIcon>
+  );
+}
+
+/**
  * 追加（プラス）アイコン。ボタン用に線を太くする。
  * @returns SVG 要素。
  */

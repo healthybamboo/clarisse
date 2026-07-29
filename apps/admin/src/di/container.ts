@@ -30,6 +30,7 @@ import { GenerateOpinionMapDraft } from "../application/usecases/opinionMap/gene
 import { PublishOpinionMap } from "../application/usecases/opinionMap/publishOpinionMap.ts";
 import { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
 import { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
+import { TickGenerationSchedule } from "../application/usecases/schedule/tickGenerationSchedule.ts";
 import { AiGeneratorRegistry } from "../infrastructure/ai/aiGeneratorRegistry.ts";
 import { AiOpinionMapGeneratorRegistry } from "../infrastructure/ai/aiOpinionMapGeneratorRegistry.ts";
 import { AiTrendDiscovererRegistry } from "../infrastructure/ai/aiTrendDiscovererRegistry.ts";
@@ -38,6 +39,7 @@ import { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/gene
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
+import { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
 import { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
 import { D1EventGraphPublisher } from "../infrastructure/d1/eventGraphPublisher.ts";
 import { HttpD1StatementSink } from "../infrastructure/d1/httpD1StatementSink.ts";
@@ -55,6 +57,7 @@ import { MariaDbCategoryRepository } from "../infrastructure/mariadb/categoryRep
 import { createMariaDb } from "../infrastructure/mariadb/db.ts";
 import { MariaDbEventGraphRepository } from "../infrastructure/mariadb/eventGraphRepository.ts";
 import { MariaDbGenerationJobRepository } from "../infrastructure/mariadb/generationJobRepository.ts";
+import { MariaDbGenerationScheduleRepository } from "../infrastructure/mariadb/generationScheduleRepository.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import { MariaDbIssueRepository } from "../infrastructure/mariadb/issueRepository.ts";
 import { AiCredentialMapper } from "../infrastructure/mariadb/mapper/aiCredential.mapper.ts";
@@ -69,6 +72,8 @@ import { EventMapper as MariaDbEventMapper } from "../infrastructure/mariadb/map
 import { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
 import { GenerationJobMapper } from "../infrastructure/mariadb/mapper/generationJob.mapper.ts";
 import { GenerationJobRowMapper } from "../infrastructure/mariadb/mapper/generationJobRow.mapper.ts";
+import { GenerationScheduleMapper } from "../infrastructure/mariadb/mapper/generationSchedule.mapper.ts";
+import { GenerationScheduleRowMapper } from "../infrastructure/mariadb/mapper/generationScheduleRow.mapper.ts";
 import { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
 import { IssueRowMapper } from "../infrastructure/mariadb/mapper/issueRow.mapper.ts";
 import { NotificationSettingsMapper } from "../infrastructure/mariadb/mapper/notificationSettings.mapper.ts";
@@ -246,6 +251,18 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.GENERATION_JOB_REPOSITORY, { useClass: MariaDbGenerationJobRepository });
   c.register(TOKENS.RUN_GENERATION_JOB, { useClass: RunGenerationJob });
   c.registerSingleton(TOKENS.GENERATION_JOB_QUEUE, InProcessGenerationJobQueue);
+
+  // 定期生成（スケジュール）。実行機構は上のジョブ基盤をそのまま使う（ここは設定の保管と
+  // 「いま起こすべきか」の判定だけ）。起動口の共有シークレットは env 由来で、未設定なら口は閉じる。
+  c.register(TOKENS.GENERATION_SCHEDULE_MAPPER, { useClass: GenerationScheduleMapper });
+  c.register(TOKENS.GENERATION_SCHEDULE_ROW_MAPPER, { useClass: GenerationScheduleRowMapper });
+  c.register(TOKENS.GENERATION_SCHEDULE_REPOSITORY, {
+    useClass: MariaDbGenerationScheduleRepository,
+  });
+  c.register(TOKENS.TICK_GENERATION_SCHEDULE, { useClass: TickGenerationSchedule });
+  c.register(TOKENS.SCHEDULE_TICK_GUARD, {
+    useValue: new SharedSecretGuard(cfg.schedule.tickToken),
+  });
 
   return c;
 }

@@ -35,6 +35,9 @@ const EnvSchema = z
     // reader（公開ページ）の基底 URL。staging admin は staging reader、本番 admin は本番 reader を指す。
     // 未設定でも起動でき、その場合はプレビュー導線を出さない（リンク切れを見せない）。
     READER_BASE_URL: z.string().url().optional(),
+    // 定期生成のティッカー（k8s CronJob）が admin を叩くときの共有シークレット。未設定なら
+    // 起動口は閉じる（fail closed）＝管理画面の設定は保存できるが、外から起こせない。
+    CLARISSE_SCHEDULE_TOKEN: z.string().min(1).optional(),
     // DB に置く機密値のマスタ鍵（base64 の 32 バイト）。`openssl rand -base64 32` で作る。
     // 長さが違えば誤設定として起動時に落とす（黙って平文保存や復号失敗にしない）。
     CLARISSE_SECRET_KEY: z
@@ -138,5 +141,6 @@ export function loadConfig(): AdminConfig {
           }
         : null,
     reader: env.READER_BASE_URL ? { baseUrl: env.READER_BASE_URL } : null,
+    schedule: { tickToken: env.CLARISSE_SCHEDULE_TOKEN ?? null },
   };
 }

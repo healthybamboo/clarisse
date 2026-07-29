@@ -30,7 +30,16 @@ Return only the structured object.`;
  * @returns モデルへ渡す本文。
  */
 export function buildTrendResearchPrompt(request: TrendDiscoveryRequest): string {
-  return `Find the ${request.count} most notable news topics trending right now and brief me on each.`;
+  return `Find the ${request.count} most notable news topics trending right now${focusClause(request)} and brief me on each.`;
+}
+
+/**
+ * 分野を絞る指示句を組み立てる（純粋関数）。
+ * @param request - 発見の条件。
+ * @returns `focus` があれば「その分野に限る」旨の句。無ければ空文字。
+ */
+function focusClause(request: TrendDiscoveryRequest): string {
+  return request.focus === null ? "" : ` in the ${request.focus} news category`;
 }
 
 /**
@@ -68,5 +77,5 @@ Rules:
  * @returns モデルへ渡す本文。
  */
 export function buildTrendDiscoverPrompt(request: TrendDiscoveryRequest): string {
-  return `Find the ${request.count} most notable news topics trending right now and return them as the structured list.`;
+  return `Find the ${request.count} most notable news topics trending right now${focusClause(request)} and return them as the structured list.`;
 }

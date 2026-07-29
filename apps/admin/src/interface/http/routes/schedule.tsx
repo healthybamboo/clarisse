@@ -1,0 +1,107 @@
+import { Hono } from "hono";
+import type { GetGenerationSchedule } from "../../../application/usecases/schedule/getGenerationSchedule.ts";
+import {
+  ScheduleTickOutcome,
+  type TickGenerationSchedule,
+} from "../../../application/usecases/schedule/tickGenerationSchedule.ts";
+import type { UpdateGenerationSchedule } from "../../../application/usecases/schedule/updateGenerationSchedule.ts";
+import type { SharedSecretGuard } from "../../../infrastructure/crypto/sharedSecretGuard.ts";
+import { formatError } from "../errorMessage.ts";
+import { ScheduleInputSchema } from "../schemas/scheduleInput.schema.ts";
+import { renderPage } from "../views/render.tsx";
+import { ScheduleSettingsPage } from "../views/ScheduleSettingsPage.tsx";
+
+/**
+ * ティッカーが共有シークレットを提示するリクエストヘッダ名。
+ *
+ * k8s の CronJob（`curl -H`）と admin の両方が知っている必要があるので、名前をここ 1 箇所に置く。
+ */
+export const SCHEDULE_TICK_HEADER = "x-clarisse-schedule-token";
+
+/**
+ * スケジュール設定のルート束が要求する依存。
+ * @property getGenerationSchedule いまのスケジュール設定の取得。
+ * @property updateGenerationSchedule 設定の保存（＝次回実行時刻の再計算）。
+ * @property tickGenerationSchedule ティッカーに叩かれたときの実行判定。
+ * @property tickGuard 起動口を守る共有シークレットの番人。
+ */
+export interface ScheduleRouteDeps {
+  getGenerationSchedule: GetGenerationSchedule;
+  updateGenerationSchedule: UpdateGenerationSchedule;
+  tickGenerationSchedule: TickGenerationSchedule;
+  tickGuard: SharedSecretGuard;
+}
+
+/** スケジュール設定画面の外枠（パンくず・現在地）。 */
+const SCHEDULE_PAGE = {
+  title: "スケジュール設定",
+  nav: "schedule",
+  crumbs: <b>スケジュール設定</b>,
+} as const;
+
+/**
+ * 定期生成の UI ルータと、ティッカーの起動口を組み立てる（薄く: parse → ユースケース 1 つ → 描画）。
+ *
+ * 起動口（`POST /internal/schedule/tick`）は**画面ではなくクラスタ内の CronJob 用**。共有
+ * シークレットが一致しなければ 401 を返し、未設定なら 503（口を閉じている）を返す。叩かれた側は
+ * 「いま実行すべきか」を保存済みスケジュールから判定し、該当するときだけバッチを積む。
+ * @param deps - 注入される依存（{@link ScheduleRouteDeps}）。
+ * @returns マウント可能な Hono ルータ。
+ */
+export function scheduleRoutes(deps: ScheduleRouteDeps): Hono {
+  const router = new Hono();
+
+  router.get("/settings/schedule", async (c) => {
+    const schedule = await deps.getGenerationSchedule.execute();
+    return c.html(
+      renderPage(
+        SCHEDULE_PAGE,
+        <ScheduleSettingsPage
+          schedule={schedule}
+          tickerReady={deps.tickGuard.isConfigured()}
+          flash={c.req.query("flash")}
+          error={c.req.query("error")}
+        />,
+      ),
+    );
+  });
+
+  router.post("/settings/schedule", async (c) => {
+    try {
+      const command = ScheduleInputSchema.parse(await c.req.parseBody());
+      const saved = await deps.updateGenerationSchedule.execute(command);
+      const flash = saved.enabled
+        ? `スケジュールを保存しました（次回 ${saved.nextRunAt ?? "—"}）`
+        : "スケジュールを保存しました（定期生成は停止中）";
+      return c.redirect(`/settings/schedule?flash=${encodeURIComponent(flash)}`);
+    } catch (error) {
+      const schedule = await deps.getGenerationSchedule.execute();
+      return c.html(
+        renderPage(
+          SCHEDULE_PAGE,
+          <ScheduleSettingsPage
+            schedule={schedule}
+            tickerReady={deps.tickGuard.isConfigured()}
+            error={formatError(error)}
+          />,
+        ),
+        400,
+      );
+    }
+  });
+
+  router.post("/internal/schedule/tick", async (c) => {
+    if (!deps.tickGuard.isConfigured()) {
+      return c.json({ outcome: "disabled", message: "CLARISSE_SCHEDULE_TOKEN が未設定です" }, 503);
+    }
+    if (!deps.tickGuard.authorize(c.req.header(SCHEDULE_TICK_HEADER))) {
+      return c.json({ outcome: "unauthorized" }, 401);
+    }
+    const result = await deps.tickGenerationSchedule.execute();
+    // 起動できなかった回だけ 5xx にして、k8s 側（CronJob の失敗）からも気づけるようにする。
+    // 「まだ時刻でない」は正常なので 200（ティッカーはほとんどの回これを受け取る）。
+    return c.json(result, result.outcome === ScheduleTickOutcome.Failed ? 500 : 200);
+  });
+
+  return router;
+}

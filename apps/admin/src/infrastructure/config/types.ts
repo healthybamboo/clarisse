@@ -105,6 +105,17 @@ export interface ReaderConfig {
 }
 
 /**
+ * 定期生成のティッカー（k8s CronJob）が admin を叩くための共有シークレット。
+ *
+ * 起動口（`POST /internal/schedule/tick`）は誰でも叩けると困るので、この値をヘッダで検証する。
+ * **未設定なら口は閉じる**（fail closed。設定を忘れた環境で定期生成が外から起こせないようにする）。
+ * @property tickToken - ティッカーが提示する共有シークレット。未設定なら `null`。
+ */
+export interface ScheduleConfig {
+  tickToken: string | null;
+}
+
+/**
  * admin 全体の設定。
  * @property port HTTP サーバのポート。
  * @property mariadb MariaDB 接続設定。
@@ -114,6 +125,7 @@ export interface ReaderConfig {
  * @property ai AI オーサリング支援の API キー（env フォールバック）。
  * @property secret DB に置く機密値のマスタ鍵。
  * @property reader reader（公開ページ）の所在。未設定なら `null`（プレビュー導線を出さない）。
+ * @property schedule 定期生成のティッカーを受け付けるための共有シークレット。
  */
 export interface AdminConfig {
   port: number;
@@ -124,4 +136,5 @@ export interface AdminConfig {
   secret: SecretConfig;
   r2: R2Config | null;
   reader: ReaderConfig | null;
+  schedule: ScheduleConfig;
 }

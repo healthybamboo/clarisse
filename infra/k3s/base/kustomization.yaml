@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - mariadb.yaml
   - admin.yaml
+  - schedule-ticker.yaml

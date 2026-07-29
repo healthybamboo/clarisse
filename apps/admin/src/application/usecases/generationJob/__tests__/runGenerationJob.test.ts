@@ -146,6 +146,15 @@ describe("RunGenerationJob", () => {
     expect(notifier.sent[0]?.text).toContain("2 件の下書きを生成しました");
   });
 
+  it("正常系: 完了通知に、この回で作られた記事の一覧が載る", async () => {
+    const { usecase, notifier } = build(queuedJob(twoTopics, 2), {});
+
+    await usecase.execute("job-1");
+
+    expect(notifier.sent[0]?.text).toContain("・a");
+    expect(notifier.sent[0]?.text).toContain("・b");
+  });
+
   it("正常系: レート上限に当たったら上限停止で決着し、何本作れたかを残す", async () => {
     const params: GenerationJobParams = {
       kind: GenerationJobKind.IssueDrafts,

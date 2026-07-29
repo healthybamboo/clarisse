@@ -2,6 +2,7 @@ import { EpistemicLabel, NodePosition, PublishStatus, RegionCode } from "@claris
 import { DeliveryState } from "../../../application/delivery/deliveryStatus.ts";
 import { GenerationJobKind } from "../../../application/jobs/generationJobKind.ts";
 import { GenerationJobState } from "../../../application/jobs/generationJobState.ts";
+import { ScheduleFrequency } from "../../../application/schedule/scheduleFrequency.ts";
 import { AiEffort } from "../../../application/usecases/aiSettings/aiEffort.ts";
 import { AiProvider } from "../../../application/usecases/aiSettings/aiProvider.ts";
 import { NotificationEvent } from "../../../application/usecases/notification/notificationEvent.ts";
@@ -107,6 +108,25 @@ export const GENERATION_JOB_KIND_LABELS: Readonly<Record<GenerationJobKind, stri
   [GenerationJobKind.IssueDrafts]: "イシューの下書き生成",
   [GenerationJobKind.OpinionMap]: "意見マップ生成",
 };
+
+/**
+ * 定期生成の頻度（{@link ScheduleFrequency}）の日本語表示ラベル。
+ */
+export const SCHEDULE_FREQUENCY_LABELS: Readonly<Record<ScheduleFrequency, string>> = {
+  [ScheduleFrequency.Daily]: "毎日（指定した時刻に 1 回）",
+  [ScheduleFrequency.EveryNHours]: "指定した時間ごと",
+};
+
+/**
+ * 定期生成の頻度の選択肢（値と日本語ラベルの組）。フォームの `<select>` を描くための順序付き配列。
+ */
+export const SCHEDULE_FREQUENCY_OPTIONS: ReadonlyArray<{
+  value: ScheduleFrequency;
+  label: string;
+}> = Object.values(ScheduleFrequency).map((value) => ({
+  value,
+  label: SCHEDULE_FREQUENCY_LABELS[value],
+}));
 
 /**
  * 配信国/地域コード（{@link RegionCode}）の日本語表示ラベル。

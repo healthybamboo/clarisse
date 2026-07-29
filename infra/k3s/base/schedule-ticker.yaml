@@ -1,0 +1,48 @@
+# 自動生成スケジュールのティッカー。
+#
+# ここは「時間になったか」を判断しない。10 分ごとに admin の tick エンドポイントを叩くだけで、
+# 実行すべき時刻かどうかは admin が DB のスケジュール設定（管理画面 /settings/schedule で編集）
+# から判定する。こうすることで cron 式を manifest に固定したまま、実行タイミングを管理画面だけで
+# 変えられる（将来もっと短い間隔で回したくなったら、この schedule を詰めるだけでよい）。
+#
+# tick は共有シークレット（CLARISSE_SCHEDULE_TOKEN）をヘッダで検証する。未設定なら admin 側が
+# tick を拒否するので、有効化するには admin-schedule-secret を作ること:
+#   kubectl -n <ns> create secret generic admin-schedule-secret \
+#     --from-literal=CLARISSE_SCHEDULE_TOKEN="$(openssl rand -hex 32)"
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: clarisse-schedule-ticker
+spec:
+  # 10 分ごと。実行可否は admin が判断するので、ここは「様子を見に行く間隔」でしかない。
+  schedule: "*/10 * * * *"
+  # 前回の tick が終わる前に次を始めない（バッチの二重起動を避ける）。
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  # 遅れて起動した tick は捨てる（次の 10 分で拾えばよい）。
+  startingDeadlineSeconds: 300
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: ticker
+              image: curlimages/curl:8.11.1
+              env:
+                - name: CLARISSE_SCHEDULE_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: admin-schedule-secret
+                      key: CLARISSE_SCHEDULE_TOKEN
+              # admin は同じ名前空間の Service。応答本文はログに残す（実行したか/見送ったかが分かる）。
+              command:
+                - sh
+                - -c
+                - >-
+                  curl -fsS -X POST
+                  -H "x-clarisse-schedule-token: $CLARISSE_SCHEDULE_TOKEN"
+                  --max-time 60
+                  http://clarisse-admin/internal/schedule/tick

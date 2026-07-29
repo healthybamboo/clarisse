@@ -1,0 +1,130 @@
+import { type Category, PublishStatus } from "@clarisse/domain";
+import { inject, injectable } from "tsyringe";
+import { TOKENS } from "../../../di/tokens.ts";
+import { GenerationJobKind } from "../../jobs/generationJobKind.ts";
+import { isRateLimitError } from "../../jobs/rateLimit.ts";
+import type { IdGenerator } from "../../ports/idGenerator.ts";
+import { distributeArticleQuota } from "../../schedule/articleQuota.ts";
+import { GetCategories } from "../category/getCategories.ts";
+import { EnqueueGenerationJob } from "../generationJob/enqueueGenerationJob.ts";
+import { DiscoverTrends } from "../issue/discoverTrends.ts";
+import type { IssueGenerationCommand } from "../issue/issueGenerationCommand.ts";
+
+/** 定期生成で作る因果ノードの数（原因・未来それぞれ）。画面の既定値と揃える。 */
+const NODE_COUNT = 3;
+
+/**
+ * 1 回のバッチ投入の結果。
+ * @property jobId - 積んだ生成ジョブの ID。1 件も積まなかったなら `null`。
+ * @property queued - 積んだ主題の数（＝これから作られる下書きの上限）。
+ * @property categories - 実際に主題を拾えたカテゴリ数。
+ * @property rateLimited - トレンド取得の途中でレート上限に当たって打ち切ったなら `true`。
+ */
+export interface ScheduledBatchResult {
+  jobId: string | null;
+  queued: number;
+  categories: number;
+  rateLimited: boolean;
+}
+
+/**
+ * トレンドを各カテゴリで拾い、まとめて 1 本のバックグラウンド生成ジョブに積むユースケース。
+ *
+ * 定期生成の中身。**新しい実行機構は持たない**——積むところまでが仕事で、実際の生成は既存の
+ * ジョブ基盤（{@link EnqueueGenerationJob} →`InProcessGenerationJobQueue` →`RunGenerationJob`）が
+ * 直列に処理する。1 回ぶんを **1 ジョブ**にまとめるので、完了通知も 1 通になる（何本できたかと
+ * 記事の一覧がまとまって届く）。
+ *
+ * カテゴリごとに割当本数（{@link distributeArticleQuota}）を決め、その本数だけ**そのカテゴリの
+ * 分野に絞って**トレンドを拾う。トレンド取得が**レート上限**（{@link isRateLimitError}）に当たった
+ * 時点で以降のカテゴリは諦め、**そこまでに拾えたぶんだけを積む**（全部を捨てない・無駄な呼び出しを
+ * 続けない）。上限以外の失敗はそのカテゴリだけ飛ばして続ける。
+ */
+@injectable()
+export class RunScheduledBatchGeneration {
+  constructor(
+    @inject(GetCategories) private readonly categories: GetCategories,
+    @inject(DiscoverTrends) private readonly trends: DiscoverTrends,
+    @inject(EnqueueGenerationJob) private readonly enqueue: EnqueueGenerationJob,
+    @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
+  ) {}
+
+  /**
+   * 目標本数ぶんの生成をカテゴリ横断で積む。
+   * @param targetCount - この回で作りたい記事の本数。
+   * @param triggeredAtIso - この回の予定時刻（ISO 8601 UTC）。ジョブの表示名に使う。
+   * @returns 投入結果（{@link ScheduledBatchResult}）。
+   * @throws {Error} 使える AI プロバイダが無い場合（トレンド取得が投げる例外をそのまま伝える）。
+   */
+  async execute(targetCount: number, triggeredAtIso: string): Promise<ScheduledBatchResult> {
+    const categories = (await this.categories.execute()).filter(
+      (category) => category.status === PublishStatus.Published,
+    );
+    const quota = distributeArticleQuota(targetCount, categories.length);
+
+    const commands: IssueGenerationCommand[] = [];
+    let covered = 0;
+    let rateLimited = false;
+
+    for (const [index, category] of categories.entries()) {
+      const count = quota[index] ?? 0;
+      if (count === 0) continue;
+      try {
+        const found = await this.collect(category, count);
+        commands.push(...found);
+        if (found.length > 0) covered += 1;
+      } catch (error) {
+        if (isRateLimitError(error)) {
+          rateLimited = true;
+          break;
+        }
+        // 1 カテゴリの失敗で回ごと落とさない（他のカテゴリぶんは作れる）。
+        console.warn(
+          `[schedule] トレンド取得に失敗しました (${category.name.en}):`,
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+    }
+
+    if (commands.length === 0) {
+      return { jobId: null, queued: 0, categories: covered, rateLimited };
+    }
+    const job = await this.enqueue.execute({
+      id: this.ids.next(),
+      label: this.labelOf(triggeredAtIso, covered, commands.length),
+      params: { kind: GenerationJobKind.IssueDrafts, commands },
+    });
+    return { jobId: job.id, queued: commands.length, categories: covered, rateLimited };
+  }
+
+  /**
+   * 1 カテゴリぶんの主題を拾って生成条件に直す。
+   * @param category - 対象カテゴリ。
+   * @param count - 拾いたい本数。
+   * @returns 生成条件（{@link IssueGenerationCommand}）の配列。多く返ってきても `count` で切る。
+   * @throws {Error} トレンド取得に失敗した場合。
+   */
+  private async collect(category: Category, count: number): Promise<IssueGenerationCommand[]> {
+    const candidates = await this.trends.execute({ count, focus: category.name.en });
+    return candidates.slice(0, count).map((candidate) => ({
+      id: this.ids.next(),
+      categoryId: category.id,
+      topic: candidate.headline,
+      context: candidate.summary,
+      causeCount: NODE_COUNT,
+      futureCount: NODE_COUNT,
+    }));
+  }
+
+  /**
+   * ジョブ一覧・通知に出す表示名を組み立てる。
+   * @param triggeredAtIso - この回の予定時刻（ISO 8601 UTC）。
+   * @param categories - 主題を拾えたカテゴリ数。
+   * @param queued - 積んだ主題の数。
+   * @returns 1 行の表示名。
+   */
+  private labelOf(triggeredAtIso: string, categories: number, queued: number): string {
+    const at = triggeredAtIso.slice(0, 16).replace("T", " ");
+    return `定期生成 ${at} UTC（${categories} カテゴリ / ${queued} 本）`;
+  }
+}
