@@ -13,6 +13,7 @@ import type { EnqueueGenerationJob } from "../../../application/usecases/generat
 import type { CreateIssueDraft } from "../../../application/usecases/issue/createIssueDraft.ts";
 import type { DeleteCausalEdge } from "../../../application/usecases/issue/deleteCausalEdge.ts";
 import type { DeleteCausalNode } from "../../../application/usecases/issue/deleteCausalNode.ts";
+import type { DeleteIssue } from "../../../application/usecases/issue/deleteIssue.ts";
 import type { DiscoverTrends } from "../../../application/usecases/issue/discoverTrends.ts";
 import type { ExpandEvent } from "../../../application/usecases/issue/expandEvent.ts";
 import type { GenerateIssueDraft } from "../../../application/usecases/issue/generateIssueDraft.ts";
@@ -55,6 +56,7 @@ import {
 import { parseOpinionMapEdit } from "../schemas/opinionMapEditInput.schema.ts";
 import { OpinionMapGenerationInputSchema } from "../schemas/opinionMapGenerationInput.schema.ts";
 import { IssueCreatePage } from "../views/IssueCreatePage.tsx";
+import { IssueDeletePage } from "../views/IssueDeletePage.tsx";
 import { IssueEditorPage, type IssueEditorTab } from "../views/IssueEditorPage.tsx";
 import { IssueGeneratePage } from "../views/IssueGeneratePage.tsx";
 import { IssuesListPage } from "../views/IssuesListPage.tsx";
@@ -80,6 +82,7 @@ import { renderPage } from "../views/render.tsx";
  * @property publishIssues 配信キャッシュ（D1）へ publish（公開済みの再配信）。
  * @property publishIssueNow 一覧から一発で公開（状態遷移＋D1 反映）。
  * @property unpublishIssue 一覧から一発で下書きに戻す（状態遷移＋D1 から除去）。
+ * @property deleteIssue 記事の削除（意見マップも一緒に消す。D1 から取り下げてから）。
  * @property republishIssues 公開済みを一括で再 publish（投影の作り直し）。
  * @property getIssueDeliveryStatuses 一覧に出す配信状態（適用済み/未適用/未配信）の一括取得。
  * @property getIssueDeliveryStatus 編集画面に出す配信状態の取得。
@@ -110,6 +113,7 @@ export interface IssueRouteDeps {
   publishIssues: PublishIssues;
   publishIssueNow: PublishIssueNow;
   unpublishIssue: UnpublishIssue;
+  deleteIssue: DeleteIssue;
   republishIssues: RepublishIssues;
   getIssueDeliveryStatuses: GetIssueDeliveryStatuses;
   getIssueDeliveryStatus: GetIssueDeliveryStatus;
@@ -940,6 +944,42 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     } catch (error) {
       const reason = formatError(error).replace(/\s+/g, " ").trim();
       return c.redirect(`/issues?error=${encodeURIComponent(`公開に失敗しました: ${reason}`)}`);
+    }
+  });
+
+  router.get("/issues/:id/delete", async (c) => {
+    const id = c.req.param("id");
+    const issue = await deps.getIssue.execute(id);
+    if (!issue) return c.notFound();
+    const opinionMaps =
+      issue.focalEventId === null
+        ? []
+        : await deps.opinion.getOpinionMaps.execute(issue.focalEventId);
+    return c.html(
+      renderPage(
+        { title: "記事を削除する", nav: "issues", crumbs: <b>記事を削除する</b> },
+        <IssueDeletePage
+          target={{
+            id: issue.id,
+            title: t(issue.title, "ja"),
+            slug: issue.slug.value,
+            status: issue.status,
+            nodeCount: issue.causalMap.nodes.length,
+            opinionMapCount: opinionMaps.length,
+          }}
+        />,
+      ),
+    );
+  });
+
+  router.post("/issues/:id/delete", async (c) => {
+    const id = c.req.param("id");
+    try {
+      await deps.deleteIssue.execute(id);
+      return c.redirect("/issues?flash=記事を削除しました（配信からも取り下げ済み）");
+    } catch (error) {
+      const reason = formatError(error).replace(/\s+/g, " ").trim();
+      return c.redirect(`/issues?error=${encodeURIComponent(`削除に失敗しました: ${reason}`)}`);
     }
   });
 

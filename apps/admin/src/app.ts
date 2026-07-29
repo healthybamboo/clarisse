@@ -30,6 +30,7 @@ import { RecoverInterruptedGenerationJobs } from "./application/usecases/generat
 import { CreateIssueDraft } from "./application/usecases/issue/createIssueDraft.ts";
 import { DeleteCausalEdge } from "./application/usecases/issue/deleteCausalEdge.ts";
 import { DeleteCausalNode } from "./application/usecases/issue/deleteCausalNode.ts";
+import { DeleteIssue } from "./application/usecases/issue/deleteIssue.ts";
 import { DiscoverTrends } from "./application/usecases/issue/discoverTrends.ts";
 import { ExpandEvent } from "./application/usecases/issue/expandEvent.ts";
 import { GenerateIssueDraft } from "./application/usecases/issue/generateIssueDraft.ts";
@@ -150,6 +151,7 @@ const app: Hono = createServer({
     publishIssues: c.resolve(PublishIssues),
     publishIssueNow: c.resolve(PublishIssueNow),
     unpublishIssue: c.resolve(UnpublishIssue),
+    deleteIssue: c.resolve(DeleteIssue),
     republishIssues: c.resolve(RepublishIssues),
     // 「編集が配信に反映済みか」を一覧・詳細で示すための配信状態。
     getIssueDeliveryStatuses: c.resolve(GetIssueDeliveryStatuses),
