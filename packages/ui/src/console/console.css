@@ -953,11 +953,27 @@ body {
 .tcard .selectmini {
   align-self: flex-start;
 }
-/* まとめ生成の実行バー（右寄せ・上に余白）。 */
-.tactions {
+/* ── AI 生成の実行バー（主操作＋控えめな副操作） ─────────────
+   主操作（同期生成）と副操作（バックグラウンド生成）を横並びにすると「送信ボタンが 2 つ並ぶ」
+   だけの読みにくい列になるので、縦に積んで主/副をはっきりさせる。副操作は小さめのゴースト
+   ボタンにし、説明文をその直下に置いて対応を見えるようにする。 */
+.genactions {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
   margin-top: 16px;
+}
+.genactions .genactions-alt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.genactions .genactions-alt .hint {
+  margin: 0;
+  max-width: 54ch;
+  text-align: right;
 }
 
 /* 生成/公開の主体バッジ（自動 or 人手） */

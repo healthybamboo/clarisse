@@ -1,10 +1,12 @@
+import { t } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
-import type { TrendCandidate } from "../../ports/trendDiscoverer.ts";
 import type { TrendDiscovererRegistry } from "../../ports/trendDiscovererRegistry.ts";
 import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import { AiProvider } from "../aiSettings/aiProvider.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
+import { GetCategories } from "../category/getCategories.ts";
+import { matchCategoryName } from "../category/matchCategoryName.ts";
 
 /** 一度に拾うトレンド候補の既定数（編集者が画面で選ぶぶん）。 */
 const DISCOVER_COUNT = 6;
@@ -17,6 +19,19 @@ const DISCOVER_COUNT = 6;
 export interface TrendDiscoveryQuery {
   count?: number;
   focus?: string | null;
+}
+
+/**
+ * 発見したトレンド候補 1 件（カテゴリを登録済みカテゴリの ID に解決済み）。
+ * @property headline - 主題の見出し（生成の topic に渡す）。
+ * @property summary - 要点（生成の context に渡す）。
+ * @property categoryId - AI が分類したカテゴリの ID。AI の返した名前が登録済みカテゴリと
+ *   一致しなかった・分類できなかったなら `null`（＝未選択。既定カテゴリへは寄せない）。
+ */
+export interface DiscoveredTrend {
+  headline: string;
+  summary: string;
+  categoryId: string | null;
 }
 
 /** プロバイダの表示名（未対応エラーの文言に使う）。 */
@@ -32,12 +47,17 @@ const PROVIDER_LABEL: Readonly<Record<AiProvider, string>> = {
  * 取得は**設定の実効プロバイダ**の Web 検索で行う（OpenAI = Responses の web_search、Anthropic =
  * web_search）。Web 検索に未対応のプロバイダ（現状 Gemini）や鍵未設定なら、その旨のエラーを返す。
  * 編集者はここで得た候補から 1 つ選んで、通常の生成へ渡す。
+ *
+ * カテゴリは AI に分類させる。**登録済みカテゴリの表示名だけを選択肢として見せ**、返ってきた名前を
+ * {@link matchCategoryName} で照合して ID に直す（一致しなければ `null` ＝未選択）。画面側で
+ * 「先頭の選択肢（＝速報）に全部当たる」のを防ぐのがねらい。
  */
 @injectable()
 export class DiscoverTrends {
   constructor(
     @inject(TOKENS.TREND_DISCOVERER_REGISTRY) private readonly registry: TrendDiscovererRegistry,
     @inject(TOKENS.GET_AI_SETTINGS) private readonly settings: GetAiSettings,
+    @inject(GetCategories) private readonly categories: GetCategories,
   ) {}
 
   /**
@@ -45,10 +65,10 @@ export class DiscoverTrends {
    *
    * 件数と分野を絞れる（定期生成はカテゴリごとに必要な本数だけ拾うために使う）。
    * @param query - 絞り込み条件（{@link TrendDiscoveryQuery}）。省略時は分野を限定せず既定件数。
-   * @returns トレンド候補（{@link TrendCandidate}）の配列。
+   * @returns カテゴリ解決済みのトレンド候補（{@link DiscoveredTrend}）の配列。
    * @throws {Error} 使える AI プロバイダが無い・そのプロバイダが Web 検索に未対応の場合。
    */
-  async execute(query: TrendDiscoveryQuery = {}): Promise<TrendCandidate[]> {
+  async execute(query: TrendDiscoveryQuery = {}): Promise<DiscoveredTrend[]> {
     const { effective } = await this.settings.execute();
     if (!effective) {
       throw new Error("使える AI プロバイダがありません（API キーが未設定です）。");
@@ -60,11 +80,19 @@ export class DiscoverTrends {
           "設定で OpenAI か Anthropic を選んでください。",
       );
     }
-    return discoverer.discover({
+    const categories = await this.categories.execute();
+    const candidates = await discoverer.discover({
       model: effective.model,
       effort: resolveEffort(effective.provider, effective.model, effective.effort),
       count: query.count ?? DISCOVER_COUNT,
       focus: query.focus ?? null,
+      // 選択肢は EN 表示名（プロンプトが英語なので揃える）。照合は EN/JA/slug のどれでも通る。
+      categories: categories.map((category) => t(category.name, "en")),
     });
+    return candidates.map((candidate) => ({
+      headline: candidate.headline,
+      summary: candidate.summary,
+      categoryId: matchCategoryName(categories, candidate.category)?.id ?? null,
+    }));
   }
 }

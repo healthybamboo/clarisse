@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { Category, PublishStatus, Slug } from "@clarisse/domain";
 import { container } from "tsyringe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
@@ -7,20 +8,42 @@ import type {
   AiCredentialSummary,
 } from "../../../ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../../../ports/aiSettingsRepository.ts";
+import type { CategoryRepository } from "../../../ports/categoryRepository.ts";
 import type { IssueDraftGenerator } from "../../../ports/issueDraftGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../../ports/issueDraftGeneratorRegistry.ts";
-import type { TrendCandidate, TrendDiscoverer } from "../../../ports/trendDiscoverer.ts";
+import type {
+  TrendCandidate,
+  TrendDiscoverer,
+  TrendDiscoveryRequest,
+} from "../../../ports/trendDiscoverer.ts";
 import type { TrendDiscovererRegistry } from "../../../ports/trendDiscovererRegistry.ts";
 import { AiProvider } from "../../aiSettings/aiProvider.ts";
 import type { AiSettings } from "../../aiSettings/aiSettings.ts";
 import { GetAiSettings } from "../../aiSettings/getAiSettings.ts";
 import { DiscoverTrends } from "../discoverTrends.ts";
 
+/** テスト用のカテゴリ（先頭は「速報」＝以前は全候補が当たっていた選択肢）。 */
+function category(id: string, slug: string, en: string, ja: string): Category {
+  return new Category({
+    id,
+    slug: new Slug(slug),
+    name: { en, ja },
+    colorToken: `--cat-${slug}`,
+    status: PublishStatus.Published,
+  });
+}
+
+const CATEGORIES = [
+  category("cat-breaking", "breaking", "Breaking", "速報"),
+  category("cat-econ", "economy", "Economy", "経済"),
+  category("cat-tech", "technology", "Technology", "テクノロジー"),
+];
+
 class FakeDiscoverer implements TrendDiscoverer {
-  models: string[] = [];
+  readonly requests: TrendDiscoveryRequest[] = [];
   constructor(private readonly value: TrendCandidate[]) {}
-  async discover(request: { model: string; count: number }): Promise<TrendCandidate[]> {
-    this.models.push(request.model);
+  async discover(request: TrendDiscoveryRequest): Promise<TrendCandidate[]> {
+    this.requests.push(request);
     return this.value;
   }
 }
@@ -57,6 +80,19 @@ class FakeAiSettingsRepository implements AiSettingsRepository {
   async save(): Promise<void> {}
 }
 
+/** 登録済みカテゴリを返すだけの fake（照合先）。 */
+class FakeCategoryRepository implements CategoryRepository {
+  constructor(private readonly stored: Category[] = CATEGORIES) {}
+  async findAll(): Promise<Category[]> {
+    return this.stored;
+  }
+  async findById(): Promise<Category | null> {
+    return null;
+  }
+  async save(): Promise<void> {}
+  async delete(): Promise<void> {}
+}
+
 /** GetAiSettings が使えるプロバイダを解決できるよう、Anthropic 利用可を模す。 */
 class FakeGeneratorRegistry implements IssueDraftGeneratorRegistry {
   async availableProviders(): Promise<AiProvider[]> {
@@ -67,12 +103,16 @@ class FakeGeneratorRegistry implements IssueDraftGeneratorRegistry {
   }
 }
 
-function build(registry: TrendDiscovererRegistry): DiscoverTrends {
+function build(
+  registry: TrendDiscovererRegistry,
+  categories: Category[] = CATEGORIES,
+): DiscoverTrends {
   const c = container.createChildContainer();
   c.register(TOKENS.TREND_DISCOVERER_REGISTRY, { useValue: registry });
   c.register(TOKENS.ISSUE_DRAFT_GENERATOR_REGISTRY, { useValue: new FakeGeneratorRegistry() });
   c.register(TOKENS.AI_SETTINGS_REPOSITORY, { useValue: new FakeAiSettingsRepository() });
   c.register(TOKENS.AI_CREDENTIAL_REPOSITORY, { useValue: new FakeCredentialRepository() });
+  c.register(TOKENS.CATEGORY_REPOSITORY, { useValue: new FakeCategoryRepository(categories) });
   c.register(TOKENS.GET_AI_SETTINGS, { useClass: GetAiSettings });
   return c.resolve(DiscoverTrends);
 }
@@ -82,13 +122,32 @@ describe("DiscoverTrends", () => {
     container.reset();
   });
 
-  it("正常系: 発見器が返した候補をそのまま返す", async () => {
+  it("正常系: 発見器が返した候補を返し、AI のカテゴリ名を登録済みカテゴリの ID に解決する", async () => {
     const candidates: TrendCandidate[] = [
-      { headline: "円安が加速", summary: "日米金利差でドル高円安が進む。" },
-      { headline: "AI 規制の議論", summary: "各国で生成 AI の規制案が相次ぐ。" },
+      { headline: "円安が加速", summary: "日米金利差でドル高円安が進む。", category: "Economy" },
+      { headline: "AI 規制の議論", summary: "各国で生成 AI の規制案が相次ぐ。", category: "技術" },
     ];
     const trends = await build(new FakeRegistry(new FakeDiscoverer(candidates))).execute();
-    expect(trends).toEqual(candidates);
+    expect(trends).toEqual([
+      { headline: "円安が加速", summary: "日米金利差でドル高円安が進む。", categoryId: "cat-econ" },
+      // 「技術」は登録名（Technology / テクノロジー）と一致しないので未選択に落とす。
+      { headline: "AI 規制の議論", summary: "各国で生成 AI の規制案が相次ぐ。", categoryId: null },
+    ]);
+  });
+
+  it("正常系: 一致しないカテゴリを先頭（速報）に寄せない", async () => {
+    const candidates: TrendCandidate[] = [
+      { headline: "何かの話題", summary: "要点。", category: "Entertainment" },
+      { headline: "別の話題", summary: "要点。", category: null },
+    ];
+    const trends = await build(new FakeRegistry(new FakeDiscoverer(candidates))).execute();
+    expect(trends.map((trend) => trend.categoryId)).toEqual([null, null]);
+  });
+
+  it("正常系: 登録済みカテゴリの表示名を選択肢として発見器に渡す", async () => {
+    const discoverer = new FakeDiscoverer([]);
+    await build(new FakeRegistry(discoverer)).execute();
+    expect(discoverer.requests[0]?.categories).toEqual(["Breaking", "Economy", "Technology"]);
   });
 
   it("正常系: 設定の実効プロバイダで発見器を引く", async () => {

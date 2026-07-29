@@ -64,6 +64,20 @@ describe("OpinionTab", () => {
     expect(html).not.toContain("opinion-maps/generate");
   });
 
+  it("正常系: 生成フォームは主操作と控えめな副操作（バックグラウンド）を縦に分ける", () => {
+    const html = renderToStaticMarkup(
+      <OpinionTab issue={issue("ev1")} opinionMap={null} aiEnabled newOpinionId="new-1" />,
+    );
+    expect(html).toContain('class="genactions"');
+    expect(html).toContain('class="genactions-alt"');
+    // 押せる導線は減らさない（同期生成とバックグラウンド生成の両方が残る）。
+    expect(html).toContain("意見マップを生成する");
+    expect(html).toContain('name="mode" value="background"');
+    // バックグラウンドは控えめなゴーストボタンで、説明を直下に添える。
+    expect(html).toMatch(/class="btn btn--ghost btn--sm"[^>]*name="mode"/);
+    expect(html).toContain("待てないときはこちら");
+  });
+
   it("正常系: 意見マップが未適用なら配信バッジを出す", () => {
     const html = renderToStaticMarkup(
       <OpinionTab

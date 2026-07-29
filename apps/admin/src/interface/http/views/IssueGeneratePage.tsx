@@ -162,24 +162,37 @@ export function IssueGeneratePage({
                 （<a href="/settings/ai">AI 設定</a>
                 で変更）
                 <br />
-                生成には十数秒〜1 分ほどかかる。待てないときは「バックグラウンドで生成」を選ぶと、
-                サーバ側で処理を続けるのでこのタブを閉じてよい（進行状況は
-                <a href="/jobs">生成ジョブ</a>、終了時は通知が飛ぶ）。
+                生成には十数秒〜1 分ほどかかる。
               </div>
             </div>
           </div>
         </div>
 
-        <div className={styles.formActions}>
-          <button className="btn btn--primary" type="submit">
-            下書きを生成する
-          </button>
-          <button className="btn" type="submit" name="mode" value="background">
-            バックグラウンドで生成
-          </button>
-          <a className="btn btn--ghost" href="/issues/new">
+        {/* 送信ボタンを横に 2 つ並べない。主操作を独立させ、バックグラウンドは説明付きの
+            控えめな副操作として下に置く（別導線の「手動で作る」は左に離す）。 */}
+        <div className={styles.generateActions}>
+          <a className="btn btn--ghost btn--sm" href="/issues/new">
             手動で作る
           </a>
+          <div className="genactions">
+            <button className="btn btn--primary" type="submit">
+              下書きを生成する
+            </button>
+            <div className="genactions-alt">
+              <button
+                className="btn btn--ghost btn--sm"
+                type="submit"
+                name="mode"
+                value="background"
+              >
+                バックグラウンドで生成
+              </button>
+              <p className="hint">
+                待てないときはこちら。サーバ側で処理を続けるのでこのタブを閉じてよい（進行状況は
+                <a href="/jobs">生成ジョブ</a>、終了時は通知が飛ぶ）。
+              </p>
+            </div>
+          </div>
         </div>
       </form>
     </>

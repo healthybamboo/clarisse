@@ -77,6 +77,17 @@
   margin-top: 4px;
 }
 
+/* AI 生成フォームの送信バー。別導線（手動で作る）は左に離し、生成の主操作＋控えめな副操作
+   （グローバルの .genactions）は右にまとめる。送信ボタンを横に 2 つ並べないための分離。 */
+.generateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
 /* AI 設定: プロバイダのパネルを縦に積む（左右 2 カラムだと入力欄が狭くなるため） */
 .settingsStack {
   display: flex;

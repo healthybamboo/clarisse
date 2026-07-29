@@ -8,11 +8,14 @@ import { PageHead } from "./layout/PageHead.tsx";
  * @property issueId - 生成する Issue の ID（UUID 文字列）。
  * @property headline - 主題の見出し（生成の topic）。
  * @property summary - 要点（生成の context）。
+ * @property categoryId - AI が分類したカテゴリの ID（`<select>` の初期選択）。分類できなかった
+ *   なら `null`（＝未選択。編集者が選ぶ）。
  */
 export interface TrendItem {
   issueId: string;
   headline: string;
   summary: string;
+  categoryId: string | null;
 }
 
 /**
@@ -83,11 +86,15 @@ export function IssueTrendsPage({
                   <p className="meta">{item.summary}</p>
                   <input type="hidden" name={`topic_${item.issueId}`} value={item.headline} />
                   <input type="hidden" name={`context_${item.issueId}`} value={item.summary} />
+                  {/* AI が分類したカテゴリを初期選択にする。defaultValue が無いとブラウザが
+                      先頭の選択肢（＝速報）を選んでしまい、全候補が同じカテゴリになる。 */}
                   <select
                     className="selectmini"
                     name={`categoryId_${item.issueId}`}
                     aria-label="カテゴリ"
+                    defaultValue={item.categoryId ?? ""}
                   >
+                    {item.categoryId === null ? <option value="">カテゴリを選ぶ</option> : null}
                     {categories.map((category) => (
                       <option key={category.id} value={category.id}>
                         {t(category.name, "ja")}
@@ -98,16 +105,25 @@ export function IssueTrendsPage({
               </div>
             ))}
           </div>
-          <div className="tactions">
+          {/* 主操作（まとめ生成）と副操作（バックグラウンド）を横並びにしない。縦に積んで
+              主/副の関係と、副操作の説明の対応を見えるようにする。 */}
+          <div className="genactions">
             <button className="btn btn--primary" type="submit">
               ✨ 選択した話題をまとめて生成
             </button>
-            <button className="btn" type="submit" name="mode" value="background">
-              バックグラウンドで生成
-            </button>
-            <div className="hint">
-              件数が多いときは「バックグラウンドで生成」。サーバ側で 1 件ずつ処理するので、この
-              タブを閉じてよい（進行状況は<a href="/jobs">生成ジョブ</a>、終了時は通知が飛ぶ）。
+            <div className="genactions-alt">
+              <button
+                className="btn btn--ghost btn--sm"
+                type="submit"
+                name="mode"
+                value="background"
+              >
+                バックグラウンドで生成
+              </button>
+              <p className="hint">
+                件数が多いときはこちら。サーバ側で 1 件ずつ処理するので、このタブを閉じてよい
+                （進行状況は<a href="/jobs">生成ジョブ</a>、終了時は通知が飛ぶ）。
+              </p>
             </div>
           </div>
         </form>

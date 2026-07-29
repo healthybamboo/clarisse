@@ -9,7 +9,7 @@ import type {
 } from "../../../application/ports/trendDiscoverer.ts";
 import { logAiCallError } from "../aiErrorLog.ts";
 import type { OpenAiJsonSchemaMapper } from "../mapper/openAiJsonSchema.mapper.ts";
-import { AiTrendListSchema, TREND_LIST_JSON_SCHEMA } from "../trend.schema.ts";
+import { AiTrendListSchema, buildTrendListJsonSchema } from "../trend.schema.ts";
 import { buildTrendDiscoverPrompt, TREND_DISCOVER_SYSTEM_PROMPT } from "../trendPrompt.ts";
 
 /** structured outputs のスキーマ名（OpenAI 側のラベル。内容には影響しない）。 */
@@ -57,7 +57,7 @@ export class OpenAiTrendDiscoverer implements TrendDiscoverer {
           format: {
             type: "json_schema",
             name: SCHEMA_NAME,
-            schema: this.schemaMapper.map(TREND_LIST_JSON_SCHEMA),
+            schema: this.schemaMapper.map(buildTrendListJsonSchema(request.categories)),
             strict: true,
           },
         },

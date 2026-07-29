@@ -10,7 +10,7 @@ import type {
   TrendDiscoveryRequest,
 } from "../../../application/ports/trendDiscoverer.ts";
 import { logAiCallError } from "../aiErrorLog.ts";
-import { AiTrendListSchema, TREND_LIST_JSON_SCHEMA } from "../trend.schema.ts";
+import { AiTrendListSchema, buildTrendListJsonSchema } from "../trend.schema.ts";
 import {
   buildTrendResearchPrompt,
   buildTrendStructurePrompt,
@@ -115,7 +115,7 @@ export class ClaudeTrendDiscoverer implements TrendDiscoverer {
       system: buildSystem(this.usesOAuth, TREND_STRUCTURE_SYSTEM_PROMPT),
       thinking: { type: "adaptive" },
       output_config: {
-        format: { type: "json_schema", schema: TREND_LIST_JSON_SCHEMA },
+        format: { type: "json_schema", schema: buildTrendListJsonSchema(request.categories) },
         // effort も `output_config` の中。非対応モデル（Haiku 等）では渡さない。
         ...(request.effort ? { effort: request.effort } : {}),
       },
