@@ -1,6 +1,7 @@
 // いま話題になっているニュースの主題を Web 検索で拾うためのポート。消費側 admin の application 層に
 // 契約を置き、infrastructure（Web 検索対応の AI アダプタ）が実装する（依存性逆転）。
 // 「今のトレンド」はライブ Web 検索が要るので、実装は web_search を持つプロバイダに限る。
+import type { AiEffort } from "../usecases/aiSettings/aiEffort.ts";
 
 /**
  * 発見したトレンドの候補 1 件（ID なし・下書き生成の主題に使う）。
@@ -15,10 +16,13 @@ export interface TrendCandidate {
 /**
  * トレンド発見の条件。
  * @property model - 使用するモデル ID（設定画面で選んだもの）。
+ * @property effort - 思考の深さ（{@link AiEffort}）。`null` なら実装は effort を渡さない
+ *   （モデルが非対応なので送るとエラーになる）。
  * @property count - 拾う候補数の目安。
  */
 export interface TrendDiscoveryRequest {
   model: string;
+  effort: AiEffort | null;
   count: number;
 }
 

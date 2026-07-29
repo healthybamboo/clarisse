@@ -5,6 +5,7 @@ import { TOKENS } from "../../../di/tokens.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
+import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../notification/notifyEvent.ts";
@@ -55,6 +56,7 @@ export class GenerateIssueDraft {
 
     const draft = await generator.generate({
       model: effective.model,
+      effort: resolveEffort(effective.provider, effective.model, effective.effort),
       topic: command.topic,
       context: command.context,
       causeCount: command.causeCount,

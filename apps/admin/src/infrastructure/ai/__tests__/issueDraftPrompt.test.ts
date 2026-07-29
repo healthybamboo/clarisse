@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IssueDraftRequest } from "../../../application/ports/issueDraftGenerator.ts";
+import { AiEffort } from "../../../application/usecases/aiSettings/aiEffort.ts";
 import {
   buildSourcedStructurePrompt,
   SOURCED_DRAFT_JSON_INSTRUCTION,
@@ -7,6 +8,7 @@ import {
 
 const request: IssueDraftRequest = {
   model: "claude-opus-4-8",
+  effort: AiEffort.High,
   topic: "円安が加速",
   context: null,
   causeCount: 3,

@@ -3,6 +3,7 @@
 // 生成物は「ID を持たない構造」に限る: ID の採番・bucket 導出・媒体照合はユースケースの責務にし、
 // アダプタ（＝モデル出力）に UUID や内部 ID を作らせない。
 import type { I18nText } from "@clarisse/i18n";
+import type { AiEffort } from "../usecases/aiSettings/aiEffort.ts";
 
 /**
  * AI が立場を割り当てる候補の媒体（登録済み Outlet の要約）。
@@ -20,12 +21,15 @@ export interface OpinionOutletOption {
  * 論点は issue そのものなので個別の問いは渡さない（対象は `topicTitle` の issue）。軸の両極は
  * その issue での意見の割れ方に合わせて AI が決める。
  * @property model - 使用するモデル ID（意見マップ生成は web 検索の要るディープリサーチなので Anthropic）。
+ * @property effort - 思考の深さ（{@link AiEffort}）。`null` なら実装は effort を渡さない
+ *   （モデルが非対応なので送るとエラーになる）。
  * @property topicTitle - 対象 issue の見出し（意見をまとめる対象・リサーチの手掛かり）。
  * @property context - 補足情報。無ければ `null`。
  * @property outlets - 立場を割り当てる候補の登録済み媒体（{@link OpinionOutletOption}）。
  */
 export interface OpinionMapDraftRequest {
   model: string;
+  effort: AiEffort | null;
   topicTitle: string;
   context: string | null;
   outlets: readonly OpinionOutletOption[];

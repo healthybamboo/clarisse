@@ -2,6 +2,7 @@ import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { TrendCandidate } from "../../ports/trendDiscoverer.ts";
 import type { TrendDiscovererRegistry } from "../../ports/trendDiscovererRegistry.ts";
+import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import { AiProvider } from "../aiSettings/aiProvider.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 
@@ -46,6 +47,10 @@ export class DiscoverTrends {
           "設定で OpenAI か Anthropic を選んでください。",
       );
     }
-    return discoverer.discover({ model: effective.model, count: DISCOVER_COUNT });
+    return discoverer.discover({
+      model: effective.model,
+      effort: resolveEffort(effective.provider, effective.model, effective.effort),
+      count: DISCOVER_COUNT,
+    });
   }
 }

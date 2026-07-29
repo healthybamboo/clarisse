@@ -42,6 +42,8 @@ export class MariaDbAiSettingsRepository implements AiSettingsRepository {
     await this.db
       .insert(aiSettings)
       .values(row)
-      .onDuplicateKeyUpdate({ set: { provider: row.provider, model: row.model } });
+      .onDuplicateKeyUpdate({
+        set: { provider: row.provider, model: row.model, effort: row.effort },
+      });
   }
 }

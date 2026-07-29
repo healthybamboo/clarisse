@@ -5,6 +5,7 @@
 // なぜ差し替えが要るか: Messages API のサーバツール web_search は従量課金 API でしか実結果を返さない。
 // サブスク（Pro/Max）の OAuth トークンでは検索が空になるため、その経路では Claude Agent SDK 経由の
 // WebSearch（サブスク枠で走る）を使う。生成器はこの契約にだけ依存し、経路の違いを知らない。
+import type { AiEffort } from "../../../application/usecases/aiSettings/aiEffort.ts";
 
 /**
  * web 検索で取得した実在ソース（引用候補）。
@@ -17,14 +18,17 @@ export interface ResearchedSource {
 }
 
 /**
- * web リサーチの依頼。生成器が「何を・どのモデルで・何回まで検索して調べるか」を渡す。
+ * web リサーチの依頼。生成器が「何を・どのモデルで・どれだけ考えて・何回まで検索して調べるか」を渡す。
  * @property model - 使用するモデル ID。
+ * @property effort - 思考の深さ（{@link AiEffort}）。`null` なら実装は effort を渡さない
+ *   （モデルが非対応なので送るとエラーになる）。Agent SDK 経路には該当する設定が無いので無視される。
  * @property systemPrompt - リサーチ役に与えるシステムプロンプト（Claude Code identity の付与は実装側の責務）。
  * @property userPrompt - 調べてほしい主題を書いたユーザーメッセージ。
  * @property maxSearches - 1 リクエスト内で許す web 検索の最大回数。
  */
 export interface WebResearchRequest {
   model: string;
+  effort: AiEffort | null;
   systemPrompt: string;
   userPrompt: string;
   maxSearches: number;
