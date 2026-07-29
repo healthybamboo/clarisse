@@ -19,7 +19,7 @@ function itemSchema(categories: readonly string[]): Record<string, unknown> {
 describe("buildTrendListJsonSchema", () => {
   it("正常系: category を必須にし、選択肢を enum で登録済みカテゴリに固定する", () => {
     const item = itemSchema(CATEGORIES);
-    expect(item.required).toEqual(["headline", "summary", "category"]);
+    expect(item.required).toEqual(["headline", "summary", "occurredOn", "category"]);
     const properties = item.properties as Record<string, Record<string, unknown>>;
     expect(properties.category?.enum).toEqual(CATEGORIES);
   });
@@ -53,6 +53,8 @@ describe("トレンドのプロンプト", () => {
     effort: null,
     count: 3,
     focus: null,
+    asOfIso: "2026-07-29T00:00:00Z",
+    withinDays: 7,
     categories: CATEGORIES,
   };
 

@@ -25,12 +25,14 @@ const items: TrendItem[] = [
   {
     issueId: "i-trend-1",
     headline: "円安が加速",
+    occurredOn: "2026-07-28",
     summary: "日米金利差でドル高円安が進む。",
     categoryId: "c1",
   },
   {
     issueId: "i-trend-2",
     headline: "AI 規制強化",
+    occurredOn: "2026-07-28",
     summary: "各国が生成 AI の規制を進める。",
     categoryId: "c2",
   },
@@ -117,5 +119,13 @@ describe("IssueTrendsPage", () => {
     );
     expect(html).toContain("2 件の下書きを生成しました");
     expect(html).toContain("Anthropic");
+  });
+
+  it("正常系: 候補の日付を出して鮮度を確かめられるようにする", () => {
+    const html = renderToStaticMarkup(
+      <IssueTrendsPage items={items} categories={categories} causeCount={3} futureCount={3} />,
+    );
+
+    expect(html).toContain("2026-07-28");
   });
 });

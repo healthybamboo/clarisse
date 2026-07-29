@@ -448,6 +448,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         issueId: crypto.randomUUID(),
         headline: candidate.headline,
         summary: candidate.summary,
+        occurredOn: candidate.occurredOn,
         categoryId: candidate.categoryId,
       }));
       return c.html(

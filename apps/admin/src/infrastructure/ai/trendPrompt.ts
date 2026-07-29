@@ -11,7 +11,9 @@ export const TREND_RESEARCH_SYSTEM_PROMPT = `You are a news trends scout for Cla
 
 Use the web_search tool to find what is genuinely trending in the news right now. Search several times with different angles (top world news, business, technology, politics) and prefer topics that are current and consequential — the kind a reader would want the causes and likely outcomes of.
 
-Then write a short briefing (plain prose, no JSON): a numbered list of the most notable topics trending now. For each: a one-line headline and one or two sentences on why it matters right now. Ground it in what you actually found via search; do not invent topics.`;
+**Recency is the hard requirement.** The user message gives you today's date and a cutoff. Every topic you report must be an event that happened or newly developed on or after that cutoff — you cannot rely on your own sense of "now", so check the publication dates of what you find. Long-running background (the causes behind a story) may be old; the story itself may not. If a search turns up an older story, drop it rather than reporting it.
+
+Then write a short briefing (plain prose, no JSON): a numbered list of the most notable topics trending now. For each: a one-line headline, the date it happened or last developed (YYYY-MM-DD, taken from the sources), and one or two sentences on why it matters right now. Ground it in what you actually found via search; do not invent topics or dates.`;
 
 /**
  * カテゴリ分類の指示（構造化フェーズ共通）。
@@ -30,6 +32,8 @@ Rules:
 - Each item is one distinct topic. No duplicates, no umbrella items that bundle several stories.
 - \`headline\`: a concise, specific one-line topic (this becomes the subject a causal map is built around). Write it in Japanese.
 - \`summary\`: one or two sentences on why it is notable right now, also in Japanese.
+- \`occurredOn\`: the date the event happened or last developed, as YYYY-MM-DD, copied from the briefing. Do not guess today's date when the briefing gives a different one.
+- Drop any item whose date is older than the cutoff given in the user message. Returning fewer items is correct; padding the list with stale stories is not.
 ${CATEGORY_RULES}
 Return only the structured object.`;
 
@@ -39,7 +43,28 @@ Return only the structured object.`;
  * @returns モデルへ渡す本文。
  */
 export function buildTrendResearchPrompt(request: TrendDiscoveryRequest): string {
-  return `Find the ${request.count} most notable news topics trending right now${focusClause(request)} and brief me on each.`;
+  return `Today is ${asOfDay(request)}. Only report events that happened or newly developed on or after ${cutoffDay(request)} (the last ${request.withinDays} days).
+
+Find the ${request.count} most notable news topics trending right now${focusClause(request)} and brief me on each. Include the date of each event as YYYY-MM-DD.`;
+}
+
+/**
+ * 基準日を `YYYY-MM-DD` にする（純粋関数）。
+ * @param request - 発見の条件。
+ * @returns 基準日の日付部分。
+ */
+function asOfDay(request: TrendDiscoveryRequest): string {
+  return request.asOfIso.slice(0, 10);
+}
+
+/**
+ * 「これより古いものは拾わない」下限の日付を `YYYY-MM-DD` で求める（純粋関数）。
+ * @param request - 発見の条件。
+ * @returns 下限の日付。
+ */
+function cutoffDay(request: TrendDiscoveryRequest): string {
+  const asOf = new Date(request.asOfIso).getTime();
+  return new Date(asOf - request.withinDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 /**
@@ -60,6 +85,7 @@ function focusClause(request: TrendDiscoveryRequest): string {
 export function buildTrendStructurePrompt(request: TrendDiscoveryRequest, brief: string): string {
   return [
     `Turn the briefing below into at most ${request.count} distinct trend candidates.`,
+    `Today is ${asOfDay(request)}. Drop any candidate whose event is older than ${cutoffDay(request)}.`,
     categoryClause(request),
     `Briefing:\n${brief}`,
   ]
@@ -94,6 +120,8 @@ Rules:
 - Each item is one distinct topic. No duplicates, no umbrella items bundling several stories.
 - \`headline\`: a concise, specific one-line topic (this becomes the subject a causal map is built around), written in Japanese.
 - \`summary\`: one or two sentences on why it is notable right now, also in Japanese.
+- \`occurredOn\`: the date the event happened or last developed, as YYYY-MM-DD, copied from the briefing. Do not guess today's date when the briefing gives a different one.
+- Drop any item whose date is older than the cutoff given in the user message. Returning fewer items is correct; padding the list with stale stories is not.
 ${CATEGORY_RULES}
 - Ground every item in what you actually found via search. Do not invent topics.`;
 

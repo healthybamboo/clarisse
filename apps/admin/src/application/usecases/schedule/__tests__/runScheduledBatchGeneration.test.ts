@@ -41,6 +41,7 @@ class RecordingDiscoverTrends {
     return Array.from({ length: query.count ?? 1 }, (_, index) => ({
       headline: `${query.focus} の話題 ${index + 1}`,
       summary: "要点。",
+      occurredOn: "2026-07-28",
       categoryId: null,
     }));
   }
