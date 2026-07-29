@@ -64,6 +64,8 @@ import { CreateRegion } from "./application/usecases/region/createRegion.ts";
 import { GetRegion } from "./application/usecases/region/getRegion.ts";
 import { GetRegions } from "./application/usecases/region/getRegions.ts";
 import { UpdateRegion } from "./application/usecases/region/updateRegion.ts";
+import { GetGenerationSchedule } from "./application/usecases/schedule/getGenerationSchedule.ts";
+import { UpdateGenerationSchedule } from "./application/usecases/schedule/updateGenerationSchedule.ts";
 import { buildContainer } from "./di/container.ts";
 import { TOKENS } from "./di/tokens.ts";
 import { migrateMariaDb } from "./infrastructure/mariadb/db.ts";
@@ -214,6 +216,14 @@ const app: Hono = createServer({
       deleteNotificationWebhook: c.resolve(DeleteNotificationWebhook),
       sendTestNotification: c.resolve(SendTestNotification),
     },
+  },
+  // 定期生成（スケジュール）。画面は設定を保存するだけで、実行は k8s の CronJob（ティッカー）が
+  // 叩く起動口から起きる。共有シークレット未設定なら口は閉じたままで、画面にその旨が出る。
+  schedule: {
+    getGenerationSchedule: c.resolve(GetGenerationSchedule),
+    updateGenerationSchedule: c.resolve(UpdateGenerationSchedule),
+    tickGenerationSchedule: c.resolve(TOKENS.TICK_GENERATION_SCHEDULE),
+    tickGuard: c.resolve(TOKENS.SCHEDULE_TICK_GUARD),
   },
   regions: {
     getRegions: c.resolve(GetRegions),

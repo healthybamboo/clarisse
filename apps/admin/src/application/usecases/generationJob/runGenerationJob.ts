@@ -8,12 +8,28 @@ import { isRateLimitError } from "../../jobs/rateLimit.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { GenerationJobRepository } from "../../ports/generationJobRepository.ts";
 import { GenerateIssueDrafts } from "../issue/generateIssueDrafts.ts";
-import { summarizeIssueDraftBatch } from "../issue/issueDraftBatchSummary.ts";
+import {
+  listIssueDraftBatchItems,
+  summarizeIssueDraftBatch,
+} from "../issue/issueDraftBatchSummary.ts";
 import type { IssueGenerationCommand } from "../issue/issueGenerationCommand.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../notification/notifyEvent.ts";
 import type { GenerateOpinionMapDraft } from "../opinionMap/generateOpinionMapDraft.ts";
 import type { OpinionMapGenerationCommand } from "../opinionMap/opinionMapGenerationCommand.ts";
+
+/**
+ * ジョブ 1 件の決着（永続化する姿と、通知にだけ載せる明細）。
+ *
+ * 明細（作られた記事の一覧）は 1 行要約と違って**行に残さず通知にだけ出す**——一覧表のセルに
+ * 数十行を詰め込まないため。
+ * @property job - 保存する決着後のジョブ。
+ * @property detail - 通知に添える複数行の明細。無ければ `null`。
+ */
+interface JobOutcome {
+  job: GenerationJob;
+  detail: string | null;
+}
 
 /** 種別ごとの日本語名（通知本文に出す）。画面のラベル表と同じ語を使う。 */
 const KIND_TEXT: Readonly<Record<GenerationJobKind, string>> = {
@@ -63,7 +79,7 @@ export class RunGenerationJob {
     };
     await this.repository.save(running);
 
-    let finished: GenerationJob;
+    let finished: JobOutcome;
     try {
       const params = parseGenerationJobParams(running.params);
       finished =
@@ -71,34 +87,41 @@ export class RunGenerationJob {
           ? await this.runIssueDrafts(running, params.commands)
           : await this.runOpinionMap(running, params.command);
     } catch (error) {
-      finished = this.toFailed(running, error);
+      finished = { job: this.toFailed(running, error), detail: null };
     }
-    await this.repository.save(finished);
-    await this.notify.execute(NotificationEvent.AiGenerationCompleted, this.messageOf(finished));
+    await this.repository.save(finished.job);
+    await this.notify.execute(
+      NotificationEvent.AiGenerationCompleted,
+      this.messageOf(finished.job, finished.detail),
+    );
   }
 
   /**
    * イシュー下書きのまとめ生成を実行する（1 件ごとに進捗を永続化する）。
    * @param job - 実行中に遷移済みのジョブ。
    * @param commands - 生成条件（{@link IssueGenerationCommand}）の配列。
-   * @returns 決着後のジョブ（完了 or 上限停止）。
+   * @returns 決着後のジョブ（完了 or 上限停止）と、作られた記事の明細。
    */
   private async runIssueDrafts(
     job: GenerationJob,
     commands: readonly IssueGenerationCommand[],
-  ): Promise<GenerationJob> {
+  ): Promise<JobOutcome> {
     const result = await this.issueDrafts.execute(commands, async (done) => {
       await this.repository.save({ ...job, done });
     });
     const done = result.created.length + result.failed.length;
     const summary = summarizeIssueDraftBatch(result);
     return {
-      ...job,
-      state: result.rateLimited ? GenerationJobState.RateLimited : GenerationJobState.Succeeded,
-      done,
-      summary,
-      error: null,
-      finishedAt: this.clock.nowIso(),
+      job: {
+        ...job,
+        state: result.rateLimited ? GenerationJobState.RateLimited : GenerationJobState.Succeeded,
+        done,
+        summary,
+        error: null,
+        finishedAt: this.clock.nowIso(),
+      },
+      // 定期生成のように 1 ジョブで数十本作る回でも、「何が作られたか」が 1 通で分かるようにする。
+      detail: listIssueDraftBatchItems(result),
     };
   }
 
@@ -106,32 +129,38 @@ export class RunGenerationJob {
    * 意見マップ生成を実行する（項目は 1 件）。
    * @param job - 実行中に遷移済みのジョブ。
    * @param command - 生成条件（{@link OpinionMapGenerationCommand}）。
-   * @returns 決着後のジョブ（完了 or 上限停止）。
+   * @returns 決着後のジョブ（完了 or 上限停止）。明細は持たない（項目が 1 件なので要約で足りる）。
    * @throws {Error} レート上限以外の失敗（呼び出し元が失敗として記録する）。
    */
   private async runOpinionMap(
     job: GenerationJob,
     command: OpinionMapGenerationCommand,
-  ): Promise<GenerationJob> {
+  ): Promise<JobOutcome> {
     try {
       const { diagnostics } = await this.opinionMap.execute(command);
       return {
-        ...job,
-        state: GenerationJobState.Succeeded,
-        done: 1,
-        summary: `意見マップを生成しました（AI 提案 ${diagnostics.proposed} 件 → 採用 ${diagnostics.matched} 件）`,
-        error: null,
-        finishedAt: this.clock.nowIso(),
+        job: {
+          ...job,
+          state: GenerationJobState.Succeeded,
+          done: 1,
+          summary: `意見マップを生成しました（AI 提案 ${diagnostics.proposed} 件 → 採用 ${diagnostics.matched} 件）`,
+          error: null,
+          finishedAt: this.clock.nowIso(),
+        },
+        detail: null,
       };
     } catch (error) {
       if (!isRateLimitError(error)) throw error;
       return {
-        ...job,
-        state: GenerationJobState.RateLimited,
-        done: 0,
-        summary: "0 本生成してレート上限で停止しました",
-        error: this.reasonOf(error),
-        finishedAt: this.clock.nowIso(),
+        job: {
+          ...job,
+          state: GenerationJobState.RateLimited,
+          done: 0,
+          summary: "0 本生成してレート上限で停止しました",
+          error: this.reasonOf(error),
+          finishedAt: this.clock.nowIso(),
+        },
+        detail: null,
       };
     }
   }
@@ -155,9 +184,10 @@ export class RunGenerationJob {
   /**
    * 決着したジョブから通知本文（プレーンテキスト）を組み立てる。
    * @param job - 決着後のジョブ。
+   * @param detail - 作られた記事の明細（複数行）。無ければ `null`。
    * @returns 通知に載せる本文。
    */
-  private messageOf(job: GenerationJob): string {
+  private messageOf(job: GenerationJob, detail: string | null): string {
     const kind = KIND_TEXT[job.kind];
     const head =
       job.state === GenerationJobState.RateLimited
@@ -165,8 +195,9 @@ export class RunGenerationJob {
         : job.state === GenerationJobState.Failed
           ? `[Clarisse] バックグラウンド生成が失敗しました（${kind}）`
           : `[Clarisse] バックグラウンド生成が完了しました（${kind}）`;
-    const detail = job.error ?? job.summary ?? "";
-    return `${head}\n${job.label}\n${detail}\n/jobs`;
+    const outcome = job.error ?? job.summary ?? "";
+    const items = detail === null || detail === "" ? "" : `${detail}\n`;
+    return `${head}\n${job.label}\n${outcome}\n${items}/jobs`;
   }
 
   /**

@@ -19,11 +19,14 @@ export interface TrendCandidate {
  * @property effort - 思考の深さ（{@link AiEffort}）。`null` なら実装は effort を渡さない
  *   （モデルが非対応なので送るとエラーになる）。
  * @property count - 拾う候補数の目安。
+ * @property focus - 探す分野を絞る手掛かり（カテゴリの表示名など。例 `Technology`）。`null` なら
+ *   分野を限定せず「いま話題のニュース」全般から拾う。
  */
 export interface TrendDiscoveryRequest {
   model: string;
   effort: AiEffort | null;
   count: number;
+  focus: string | null;
 }
 
 /**

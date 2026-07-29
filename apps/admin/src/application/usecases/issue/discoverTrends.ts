@@ -6,8 +6,18 @@ import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import { AiProvider } from "../aiSettings/aiProvider.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 
-/** 一度に拾うトレンド候補の目安数。 */
+/** 一度に拾うトレンド候補の既定数（編集者が画面で選ぶぶん）。 */
 const DISCOVER_COUNT = 6;
+
+/**
+ * トレンド発見の絞り込み条件（すべて任意）。
+ * @property count - 拾う候補数の目安。未指定なら既定数。
+ * @property focus - 探す分野の手掛かり（カテゴリの表示名など）。未指定なら分野を限定しない。
+ */
+export interface TrendDiscoveryQuery {
+  count?: number;
+  focus?: string | null;
+}
 
 /** プロバイダの表示名（未対応エラーの文言に使う）。 */
 const PROVIDER_LABEL: Readonly<Record<AiProvider, string>> = {
@@ -32,10 +42,13 @@ export class DiscoverTrends {
 
   /**
    * いま話題の主題候補を拾う。
+   *
+   * 件数と分野を絞れる（定期生成はカテゴリごとに必要な本数だけ拾うために使う）。
+   * @param query - 絞り込み条件（{@link TrendDiscoveryQuery}）。省略時は分野を限定せず既定件数。
    * @returns トレンド候補（{@link TrendCandidate}）の配列。
    * @throws {Error} 使える AI プロバイダが無い・そのプロバイダが Web 検索に未対応の場合。
    */
-  async execute(): Promise<TrendCandidate[]> {
+  async execute(query: TrendDiscoveryQuery = {}): Promise<TrendCandidate[]> {
     const { effective } = await this.settings.execute();
     if (!effective) {
       throw new Error("使える AI プロバイダがありません（API キーが未設定です）。");
@@ -50,7 +63,8 @@ export class DiscoverTrends {
     return discoverer.discover({
       model: effective.model,
       effort: resolveEffort(effective.provider, effective.model, effective.effort),
-      count: DISCOVER_COUNT,
+      count: query.count ?? DISCOVER_COUNT,
+      focus: query.focus ?? null,
     });
   }
 }

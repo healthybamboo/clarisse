@@ -21,6 +21,7 @@ import type { EventGraphPublisher } from "../application/ports/eventGraphPublish
 import type { EventGraphRepository } from "../application/ports/eventGraphRepository.ts";
 import type { GenerationJobQueue } from "../application/ports/generationJobQueue.ts";
 import type { GenerationJobRepository } from "../application/ports/generationJobRepository.ts";
+import type { GenerationScheduleRepository } from "../application/ports/generationScheduleRepository.ts";
 import type { IdGenerator } from "../application/ports/idGenerator.ts";
 import type { ImageStore } from "../application/ports/imageStore.ts";
 import type { IssueDraftGeneratorRegistry } from "../application/ports/issueDraftGeneratorRegistry.ts";
@@ -51,11 +52,13 @@ import type { GenerateOpinionMapDraft } from "../application/usecases/opinionMap
 import type { PublishOpinionMap } from "../application/usecases/opinionMap/publishOpinionMap.ts";
 import type { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
 import type { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
+import type { TickGenerationSchedule } from "../application/usecases/schedule/tickGenerationSchedule.ts";
 import type { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generatedIssueDraft.mapper.ts";
 import type { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/generatedOpinionMapDraft.mapper.ts";
 import type { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import type { AiConfig } from "../infrastructure/config/types.ts";
 import type { SecretBox } from "../infrastructure/crypto/secretBox.ts";
+import type { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
 import type { D1StatementSink } from "../infrastructure/d1/d1StatementSink.ts";
 import type { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
@@ -75,6 +78,8 @@ import type { EventMapper } from "../infrastructure/mariadb/mapper/event.mapper.
 import type { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
 import type { GenerationJobMapper } from "../infrastructure/mariadb/mapper/generationJob.mapper.ts";
 import type { GenerationJobRowMapper } from "../infrastructure/mariadb/mapper/generationJobRow.mapper.ts";
+import type { GenerationScheduleMapper } from "../infrastructure/mariadb/mapper/generationSchedule.mapper.ts";
+import type { GenerationScheduleRowMapper } from "../infrastructure/mariadb/mapper/generationScheduleRow.mapper.ts";
 import type { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
 import type { IssueRowMapper } from "../infrastructure/mariadb/mapper/issueRow.mapper.ts";
 import type { NotificationSettingsMapper } from "../infrastructure/mariadb/mapper/notificationSettings.mapper.ts";
@@ -154,6 +159,23 @@ export const TOKENS = {
   ) as InjectionToken<GenerationJobRowMapper>,
   GENERATION_JOB_QUEUE: Symbol("GenerationJobQueue") as InjectionToken<GenerationJobQueue>,
   RUN_GENERATION_JOB: Symbol("RunGenerationJob") as InjectionToken<RunGenerationJob>,
+
+  // 定期生成（スケジュール）: 設定 1 行の編集元リポジトリ・行↔DTO マッパーと、ティッカーに叩かれる
+  // 判定ユースケース・その口を守る共有シークレット。**実行機構はジョブ基盤を流用する**ので、
+  // ここに実行口は無い（積むところまでが定期生成の仕事）。
+  GENERATION_SCHEDULE_REPOSITORY: Symbol(
+    "GenerationScheduleRepository",
+  ) as InjectionToken<GenerationScheduleRepository>,
+  GENERATION_SCHEDULE_MAPPER: Symbol(
+    "GenerationScheduleMapper",
+  ) as InjectionToken<GenerationScheduleMapper>,
+  GENERATION_SCHEDULE_ROW_MAPPER: Symbol(
+    "GenerationScheduleRowMapper",
+  ) as InjectionToken<GenerationScheduleRowMapper>,
+  TICK_GENERATION_SCHEDULE: Symbol(
+    "TickGenerationSchedule",
+  ) as InjectionToken<TickGenerationSchedule>,
+  SCHEDULE_TICK_GUARD: Symbol("ScheduleTickGuard") as InjectionToken<SharedSecretGuard>,
 
   // Issue 集約: リポジトリ（admin-only の単一ポート）と、行↔ドメインのマッパー（DI で解決）。
   ISSUE_REPOSITORY: Symbol("IssueRepository") as InjectionToken<IssueRepository>,
