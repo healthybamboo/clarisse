@@ -17,5 +17,6 @@ export * from "./issues.ts";
 export * from "./notificationSettings.ts";
 export * from "./opinionMaps.ts";
 export * from "./outlets.ts";
+export * from "./pipelineSettings.ts";
 export * from "./regions.ts";
 export * from "./stances.ts";

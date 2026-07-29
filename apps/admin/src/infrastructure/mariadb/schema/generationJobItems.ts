@@ -1,4 +1,5 @@
 import { boolean, index, int, mysqlTable, text, varchar } from "drizzle-orm/mysql-core";
+import type { ReviewVerdict } from "../../../application/review/articleReview.ts";
 
 /**
  * 編集元(MariaDB): 生成ジョブが作った成果物 1 件ぶんの記録。admin の運用データ（D1 へは写さない）。
@@ -6,6 +7,9 @@ import { boolean, index, int, mysqlTable, text, varchar } from "drizzle-orm/mysq
  *
  * ジョブ行は「何件中何件」と 1 行要約しか持たないので、**そのジョブが何を作ったか**は辿れない。
  * この表が 1 記事 = 1 行で成果物を残し、ジョブ詳細の一覧を成り立たせる。
+ *
+ * 審査の結果（`review_*`）は**審査していなければ NULL**。`published` は審査に通ってこのパイプラインが
+ * 自動公開したかどうか（人が後から公開した場合は含まない——自動運用が何を出したかの記録なので）。
  *
  * `issue_id` は外部キーにしない——**記事を消してもジョブの記録は残す**（何を作ったかの履歴であって、
  * いま存在する記事の索引ではない）。画面は ID で引き直し、見つからなければ「削除済み」と出す。
@@ -22,6 +26,10 @@ export const generationJobItems = mysqlTable(
     opinionGenerated: boolean("opinion_generated").notNull().default(false),
     opinionStanceCount: int("opinion_stance_count").notNull().default(0),
     opinionError: text("opinion_error"),
+    reviewScore: int("review_score"),
+    reviewVerdict: varchar("review_verdict", { length: 16 }).$type<ReviewVerdict>(),
+    reviewNotes: text("review_notes"),
+    published: boolean("published").notNull().default(false),
   },
   (t) => [index("ix_generation_job_items_job").on(t.jobId, t.position)],
 );

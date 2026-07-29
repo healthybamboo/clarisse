@@ -62,6 +62,8 @@ import { CreateOutlet } from "./application/usecases/outlet/createOutlet.ts";
 import { GetOutlet } from "./application/usecases/outlet/getOutlet.ts";
 import { GetOutlets } from "./application/usecases/outlet/getOutlets.ts";
 import { UpdateOutlet } from "./application/usecases/outlet/updateOutlet.ts";
+import { GetPipelineSettings } from "./application/usecases/pipeline/getPipelineSettings.ts";
+import { UpdatePipelineSettings } from "./application/usecases/pipeline/updatePipelineSettings.ts";
 import { CreateRegion } from "./application/usecases/region/createRegion.ts";
 import { GetRegion } from "./application/usecases/region/getRegion.ts";
 import { GetRegions } from "./application/usecases/region/getRegions.ts";
@@ -180,6 +182,11 @@ const app: Hono = createServer({
       getOutlets: c.resolve(GetOutlets),
       registry: c.resolve(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY),
     },
+  },
+  // 自動運用（審査 → 公開）の設定。
+  pipeline: {
+    getPipelineSettings: c.resolve(GetPipelineSettings),
+    updatePipelineSettings: c.resolve(UpdatePipelineSettings),
   },
   // バックグラウンド生成ジョブの実行状況（実行中・直近の結果）。
   jobs: {

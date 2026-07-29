@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GenerationJob } from "../../../../application/jobs/generationJob.ts";
 import { GenerationJobKind } from "../../../../application/jobs/generationJobKind.ts";
 import { GenerationJobState } from "../../../../application/jobs/generationJobState.ts";
+import { ReviewVerdict } from "../../../../application/review/articleReview.ts";
 import type { GenerationJobDetail } from "../../../../application/usecases/generationJob/getGenerationJobDetail.ts";
 import { JobDetailPage } from "../JobDetailPage.tsx";
 
@@ -40,6 +41,10 @@ function entry(
       opinionGenerated: true,
       opinionStanceCount: 3,
       opinionError: null,
+      reviewScore: null,
+      reviewVerdict: null,
+      reviewNotes: null,
+      published: false,
       ...overrides,
     },
     title,
@@ -131,5 +136,50 @@ describe("JobDetailPage", () => {
     const html = renderToStaticMarkup(<JobDetailPage detail={detail([entry()])} />);
 
     expect(html).not.toContain("⟳ 更新");
+  });
+
+  it("正常系: 審査の判定と点数を出す", () => {
+    const html = renderToStaticMarkup(
+      <JobDetailPage
+        detail={detail([
+          entry({ reviewScore: 88, reviewVerdict: ReviewVerdict.Passed, reviewNotes: "指摘なし" }),
+        ])}
+      />,
+    );
+
+    expect(html).toContain("合格 88");
+  });
+
+  it("正常系: 保留の記事は指摘を読める形で出す", () => {
+    // 何を直せば通るのかが分からないと、保留された記事を人が扱えない。
+    const html = renderToStaticMarkup(
+      <JobDetailPage
+        detail={detail([
+          entry({ reviewScore: 55, reviewVerdict: ReviewVerdict.Held, reviewNotes: "因果が弱い" }),
+        ])}
+      />,
+    );
+
+    expect(html).toContain("保留 55");
+    expect(html).toContain("因果が弱い");
+  });
+
+  it("正常系: 自動公開した記事はそれと分かる", () => {
+    const html = renderToStaticMarkup(
+      <JobDetailPage
+        detail={detail([
+          entry({ reviewScore: 95, reviewVerdict: ReviewVerdict.Passed, published: true }),
+        ])}
+      />,
+    );
+
+    expect(html).toContain("公開済み");
+  });
+
+  it("正常系: 審査していない記事は審査欄を空にする", () => {
+    const html = renderToStaticMarkup(<JobDetailPage detail={detail([entry()])} />);
+
+    expect(html).not.toContain("合格");
+    expect(html).not.toContain("保留");
   });
 });

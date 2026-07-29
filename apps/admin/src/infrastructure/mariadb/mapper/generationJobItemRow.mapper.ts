@@ -31,6 +31,10 @@ export class GenerationJobItemRowMapper
       opinionGenerated: item.opinionGenerated,
       opinionStanceCount: item.opinionStanceCount,
       opinionError: item.opinionError,
+      reviewScore: item.reviewScore,
+      reviewVerdict: item.reviewVerdict,
+      reviewNotes: item.reviewNotes,
+      published: item.published,
     };
   }
 }

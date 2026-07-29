@@ -15,6 +15,7 @@ import type { D1HttpPublisher, D1Target, WranglerD1Publisher } from "@clarisse/d
 import type { InjectionToken } from "tsyringe";
 import type { AiCredentialRepository } from "../application/ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../application/ports/aiSettingsRepository.ts";
+import type { ArticleReviewerRegistry } from "../application/ports/articleReviewerRegistry.ts";
 import type { CategoryRepository } from "../application/ports/categoryRepository.ts";
 import type { Clock } from "../application/ports/clock.ts";
 import type { EventGraphPublisher } from "../application/ports/eventGraphPublisher.ts";
@@ -34,6 +35,7 @@ import type { OpinionMapDraftGeneratorRegistry } from "../application/ports/opin
 import type { OpinionMapPublisher } from "../application/ports/opinionMapPublisher.ts";
 import type { OpinionMapRepository } from "../application/ports/opinionMapRepository.ts";
 import type { OutletRepository } from "../application/ports/outletRepository.ts";
+import type { PipelineSettingsRepository } from "../application/ports/pipelineSettingsRepository.ts";
 import type { RegionRepository } from "../application/ports/regionRepository.ts";
 import type { TrendDiscovererRegistry } from "../application/ports/trendDiscovererRegistry.ts";
 import type { UrlReachabilityChecker } from "../application/ports/urlReachabilityChecker.ts";
@@ -89,6 +91,7 @@ import type { OpinionMapMapper } from "../infrastructure/mariadb/mapper/opinionM
 import type { OpinionMapRowSetMapper } from "../infrastructure/mariadb/mapper/opinionMapRowSet.mapper.ts";
 import type { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
 import type { OutletRowMapper } from "../infrastructure/mariadb/mapper/outletRow.mapper.ts";
+import type { PipelineSettingsMapper } from "../infrastructure/mariadb/mapper/pipelineSettings.mapper.ts";
 import type { RegionMapper } from "../infrastructure/mariadb/mapper/region.mapper.ts";
 import type { RegionRowMapper } from "../infrastructure/mariadb/mapper/regionRow.mapper.ts";
 
@@ -165,6 +168,15 @@ export const TOKENS = {
   GENERATION_JOB_ROW_MAPPER: Symbol(
     "GenerationJobRowMapper",
   ) as InjectionToken<GenerationJobRowMapper>,
+  PIPELINE_SETTINGS_REPOSITORY: Symbol(
+    "PipelineSettingsRepository",
+  ) as InjectionToken<PipelineSettingsRepository>,
+  ARTICLE_REVIEWER_REGISTRY: Symbol(
+    "ArticleReviewerRegistry",
+  ) as InjectionToken<ArticleReviewerRegistry>,
+  PIPELINE_SETTINGS_MAPPER: Symbol(
+    "PipelineSettingsMapper",
+  ) as InjectionToken<PipelineSettingsMapper>,
   GENERATION_JOB_QUEUE: Symbol("GenerationJobQueue") as InjectionToken<GenerationJobQueue>,
   RUN_GENERATION_JOB: Symbol("RunGenerationJob") as InjectionToken<RunGenerationJob>,
 

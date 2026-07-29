@@ -14,6 +14,10 @@ function row(overrides: Partial<GenerationJobItemRow> = {}): GenerationJobItemRo
     opinionGenerated: true,
     opinionStanceCount: 4,
     opinionError: null,
+    reviewScore: null,
+    reviewVerdict: null,
+    reviewNotes: null,
+    published: false,
     ...overrides,
   };
 }
@@ -32,6 +36,10 @@ describe("GenerationJobItemMapper", () => {
       opinionGenerated: true,
       opinionStanceCount: 4,
       opinionError: null,
+      reviewScore: null,
+      reviewVerdict: null,
+      reviewNotes: null,
+      published: false,
     } satisfies GenerationJobItem);
   });
 

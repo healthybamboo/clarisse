@@ -7,6 +7,7 @@ import { type HomeRouteDeps, homeRoutes } from "./routes/home.tsx";
 import { type IssueRouteDeps, issuesRoutes } from "./routes/issues.tsx";
 import { type JobRouteDeps, jobsRoutes } from "./routes/jobs.tsx";
 import { type OutletRouteDeps, outletsRoutes } from "./routes/outlets.tsx";
+import { type PipelineRouteDeps, pipelineRoutes } from "./routes/pipeline.tsx";
 import { type RegionRouteDeps, regionsRoutes } from "./routes/regions.tsx";
 import { type ScheduleRouteDeps, scheduleRoutes } from "./routes/schedule.tsx";
 import { type SettingsRouteDeps, settingsRoutes } from "./routes/settings.tsx";
@@ -34,6 +35,7 @@ export interface ServerDeps {
   regions: RegionRouteDeps;
   settings: SettingsRouteDeps;
   schedule: ScheduleRouteDeps;
+  pipeline: PipelineRouteDeps;
   categories: CategoryRouteDeps;
 }
 
@@ -59,6 +61,7 @@ export function createServer(deps: ServerDeps): Hono {
   app.route("/", regionsRoutes(deps.regions));
   app.route("/", settingsRoutes(deps.settings));
   app.route("/", scheduleRoutes(deps.schedule));
+  app.route("/", pipelineRoutes(deps.pipeline));
   app.route("/", categoriesRoutes(deps.categories));
   return app;
 }

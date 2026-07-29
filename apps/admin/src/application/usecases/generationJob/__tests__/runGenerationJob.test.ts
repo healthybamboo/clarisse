@@ -11,11 +11,15 @@ import {
 import { GenerationJobState } from "../../../jobs/generationJobState.ts";
 import type { Clock } from "../../../ports/clock.ts";
 import type { IdGenerator } from "../../../ports/idGenerator.ts";
+import { type ArticleReview, ReviewVerdict } from "../../../review/articleReview.ts";
 import { GenerateIssueDraft } from "../../issue/generateIssueDraft.ts";
 import type { IssueGenerationCommand } from "../../issue/issueGenerationCommand.ts";
+import { PublishIssueNow } from "../../issue/publishIssueNow.ts";
 import type { NotificationEvent } from "../../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../../notification/notifyEvent.ts";
 import type { GenerateOpinionMapDraft } from "../../opinionMap/generateOpinionMapDraft.ts";
+import { GetPipelineSettings } from "../../pipeline/getPipelineSettings.ts";
+import { ReviewGeneratedArticle } from "../../pipeline/reviewGeneratedArticle.ts";
 import { RunGenerationJob } from "../runGenerationJob.ts";
 import { InMemoryGenerationJobRepository } from "./inMemoryGenerationJobRepository.ts";
 
@@ -84,13 +88,20 @@ function build(
   handlers: {
     draft?: (command: IssueGenerationCommand) => { id: string };
     opinion?: () => { diagnostics: { proposed: number; matched: number } };
+    /** 審査の結果（省略時は合格 90 点）。 */
+    review?: (issueId: string) => ArticleReview;
+    /** 自動公開の設定（省略時はオフ）。 */
+    autoPublish?: boolean;
   },
 ): {
   usecase: RunGenerationJob;
   repo: InMemoryGenerationJobRepository;
   notifier: RecordingNotifyEvent;
+  /** 自動公開された issue の ID（呼ばれた順）。 */
+  published: string[];
 } {
   const repo = new InMemoryGenerationJobRepository();
+  const published: string[] = [];
   repo.store.set(job.id, job);
   const notifier = new RecordingNotifyEvent();
   const c: DependencyContainer = container.createChildContainer();
@@ -111,7 +122,34 @@ function build(
       execute: async () => handlers.opinion?.() ?? { diagnostics: { proposed: 0, matched: 0 } },
     } as unknown as GenerateOpinionMapDraft,
   });
-  return { usecase: c.resolve(RunGenerationJob), repo, notifier };
+  c.register(ReviewGeneratedArticle, {
+    useValue: {
+      execute: async (issueId: string) =>
+        handlers.review?.(issueId) ?? {
+          score: 90,
+          verdict: ReviewVerdict.Passed,
+          checks: [],
+          notes: "指摘なし",
+        },
+    } as unknown as ReviewGeneratedArticle,
+  });
+  c.register(GetPipelineSettings, {
+    useValue: {
+      execute: async () => ({
+        autoPublish: handlers.autoPublish ?? false,
+        passingScore: 80,
+        updatedAt: null,
+      }),
+    } as unknown as GetPipelineSettings,
+  });
+  c.register(PublishIssueNow, {
+    useValue: {
+      execute: async (issueId: string) => {
+        published.push(issueId);
+      },
+    } as unknown as PublishIssueNow,
+  });
+  return { usecase: c.resolve(RunGenerationJob), repo, notifier, published };
 }
 
 const twoTopics: GenerationJobParams = {
@@ -145,7 +183,7 @@ describe("RunGenerationJob", () => {
     expect(finished?.state).toBe(GenerationJobState.Succeeded);
     expect(finished?.startedAt).toBe(NOW);
     expect(finished?.finishedAt).toBe(NOW);
-    expect(finished?.summary).toBe("2 件の下書きを生成しました");
+    expect(finished?.summary).toContain("2 件の下書きを生成しました");
     expect(finished?.error).toBeNull();
   });
 
@@ -184,7 +222,7 @@ describe("RunGenerationJob", () => {
 
     const finished = await repo.findById("job-1");
     expect(finished?.state).toBe(GenerationJobState.RateLimited);
-    expect(finished?.summary).toBe("1 本生成してレート上限で停止しました（未処理 2 件）");
+    expect(finished?.summary).toContain("1 本生成してレート上限で停止しました（未処理 2 件）");
     expect(finished?.done).toBe(1);
     expect(notifier.sent[0]?.text).toContain("レート上限で停止しました");
   });
@@ -201,7 +239,7 @@ describe("RunGenerationJob", () => {
 
     const finished = await repo.findById("job-1");
     expect(finished?.state).toBe(GenerationJobState.Succeeded);
-    expect(finished?.summary).toBe("1 件の下書きを生成しました（1 件失敗）");
+    expect(finished?.summary).toContain("1 件の下書きを生成しました（1 件失敗）");
   });
 
   it("正常系: 意見マップは 1 件として完了し、採否内訳を要約に残す", async () => {
@@ -359,5 +397,69 @@ describe("RunGenerationJob", () => {
 
     expect(ids[1]).toHaveLength(1);
     expect(finalIds[0]).toBe(ids[1][0]); // 1 件目の ID は最後まで同じ
+  });
+
+  it("正常系: 審査の点数と判定を成果物に記録する", async () => {
+    const { usecase, repo } = build(queuedJob(twoTopics, 2), {
+      review: () => ({ score: 88, verdict: ReviewVerdict.Passed, checks: [], notes: "指摘なし" }),
+    });
+
+    await usecase.execute("job-1");
+
+    const items = await repo.findItems("job-1");
+    expect(items.map((item) => item.reviewScore)).toEqual([88, 88]);
+    expect(items.every((item) => item.reviewVerdict === ReviewVerdict.Passed)).toBe(true);
+  });
+
+  it("正常系: 自動公開がオフなら合格しても公開しない", async () => {
+    // 既定はオフ。設定を保存する前に記事が勝手に出ることがあってはいけない。
+    const { usecase, repo, published } = build(queuedJob(twoTopics, 2), {});
+
+    await usecase.execute("job-1");
+
+    expect(published).toEqual([]);
+    expect((await repo.findItems("job-1")).every((item) => !item.published)).toBe(true);
+  });
+
+  it("正常系: 自動公開がオンなら合格した記事だけを公開する", async () => {
+    const { usecase, repo, published } = build(queuedJob(twoTopics, 2), {
+      autoPublish: true,
+      review: (issueId) =>
+        issueId === "i-a"
+          ? { score: 95, verdict: ReviewVerdict.Passed, checks: [], notes: "指摘なし" }
+          : { score: 40, verdict: ReviewVerdict.Held, checks: [], notes: "因果が弱い" },
+    });
+
+    await usecase.execute("job-1");
+
+    expect(published).toEqual(["i-a"]);
+    const items = await repo.findItems("job-1");
+    expect(items.map((item) => item.published)).toEqual([true, false]);
+    expect(items[1].reviewNotes).toBe("因果が弱い");
+  });
+
+  it("正常系: 審査に失敗しても記事は残し、理由を記録して次へ進む", async () => {
+    // 審査は品質の目安であって、記事を捨てる仕組みではない。
+    const { usecase, repo } = build(queuedJob(twoTopics, 2), {
+      review: (issueId) => {
+        if (issueId === "i-a") throw new Error("採点器が落ちました");
+        return { score: 90, verdict: ReviewVerdict.Passed, checks: [], notes: "指摘なし" };
+      },
+    });
+
+    await usecase.execute("job-1");
+
+    const items = await repo.findItems("job-1");
+    expect(items[0].issueId).toBe("i-a"); // 記事は残る
+    expect(items[0].reviewNotes).toContain("審査できませんでした");
+    expect(items[1].reviewScore).toBe(90); // 次の記事は普通に審査される
+  });
+
+  it("正常系: 要約に合格数と公開数を出す", async () => {
+    const { usecase, repo } = build(queuedJob(twoTopics, 2), { autoPublish: true });
+
+    await usecase.execute("job-1");
+
+    expect((await repo.findById("job-1"))?.summary).toContain("合格 2/2 件 / 公開 2 件");
   });
 });
