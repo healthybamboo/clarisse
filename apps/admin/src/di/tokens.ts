@@ -19,6 +19,8 @@ import type { CategoryRepository } from "../application/ports/categoryRepository
 import type { Clock } from "../application/ports/clock.ts";
 import type { EventGraphPublisher } from "../application/ports/eventGraphPublisher.ts";
 import type { EventGraphRepository } from "../application/ports/eventGraphRepository.ts";
+import type { GenerationJobQueue } from "../application/ports/generationJobQueue.ts";
+import type { GenerationJobRepository } from "../application/ports/generationJobRepository.ts";
 import type { IdGenerator } from "../application/ports/idGenerator.ts";
 import type { ImageStore } from "../application/ports/imageStore.ts";
 import type { IssueDraftGeneratorRegistry } from "../application/ports/issueDraftGeneratorRegistry.ts";
@@ -39,6 +41,7 @@ import type { SaveAiCredential } from "../application/usecases/aiSettings/saveAi
 import type { CategoryInputMapper } from "../application/usecases/category/mapper/categoryInput.mapper.ts";
 import type { LinkEventToFocal } from "../application/usecases/event/linkEventToFocal.ts";
 import type { EventMapCommandMapper } from "../application/usecases/event/mapper/eventMapCommand.mapper.ts";
+import type { RunGenerationJob } from "../application/usecases/generationJob/runGenerationJob.ts";
 import type { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import type { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import type { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
@@ -70,6 +73,8 @@ import type { CausalLinkRowMapper } from "../infrastructure/mariadb/mapper/causa
 import type { DeliveryRecordMapper } from "../infrastructure/mariadb/mapper/deliveryRecord.mapper.ts";
 import type { EventMapper } from "../infrastructure/mariadb/mapper/event.mapper.ts";
 import type { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
+import type { GenerationJobMapper } from "../infrastructure/mariadb/mapper/generationJob.mapper.ts";
+import type { GenerationJobRowMapper } from "../infrastructure/mariadb/mapper/generationJobRow.mapper.ts";
 import type { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
 import type { IssueRowMapper } from "../infrastructure/mariadb/mapper/issueRow.mapper.ts";
 import type { NotificationSettingsMapper } from "../infrastructure/mariadb/mapper/notificationSettings.mapper.ts";
@@ -136,6 +141,19 @@ export const TOKENS = {
   ) as InjectionToken<NotificationSettingsMapper>,
   NOTIFIER: Symbol("Notifier") as InjectionToken<Notifier>,
   NOTIFY_EVENT: Symbol("NotifyEvent") as InjectionToken<NotifyEvent>,
+
+  // バックグラウンド生成（ジョブ基盤）: 状態を持つ編集元リポジトリ・行↔DTO マッパー・実行口
+  // （同一プロセスで直列）・1 件実行するユースケース。ジョブ行が唯一の実行状態なので、
+  // 実行口は状態を持たない（Pod 再起動後は起動時の拾い直しが整合を戻す）。
+  GENERATION_JOB_REPOSITORY: Symbol(
+    "GenerationJobRepository",
+  ) as InjectionToken<GenerationJobRepository>,
+  GENERATION_JOB_MAPPER: Symbol("GenerationJobMapper") as InjectionToken<GenerationJobMapper>,
+  GENERATION_JOB_ROW_MAPPER: Symbol(
+    "GenerationJobRowMapper",
+  ) as InjectionToken<GenerationJobRowMapper>,
+  GENERATION_JOB_QUEUE: Symbol("GenerationJobQueue") as InjectionToken<GenerationJobQueue>,
+  RUN_GENERATION_JOB: Symbol("RunGenerationJob") as InjectionToken<RunGenerationJob>,
 
   // Issue 集約: リポジトリ（admin-only の単一ポート）と、行↔ドメインのマッパー（DI で解決）。
   ISSUE_REPOSITORY: Symbol("IssueRepository") as InjectionToken<IssueRepository>,

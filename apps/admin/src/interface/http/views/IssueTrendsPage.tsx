@@ -102,6 +102,13 @@ export function IssueTrendsPage({
             <button className="btn btn--primary" type="submit">
               ✨ 選択した話題をまとめて生成
             </button>
+            <button className="btn" type="submit" name="mode" value="background">
+              バックグラウンドで生成
+            </button>
+            <div className="hint">
+              件数が多いときは「バックグラウンドで生成」。サーバ側で 1 件ずつ処理するので、この
+              タブを閉じてよい（進行状況は<a href="/jobs">生成ジョブ</a>、終了時は通知が飛ぶ）。
+            </div>
           </div>
         </form>
       )}

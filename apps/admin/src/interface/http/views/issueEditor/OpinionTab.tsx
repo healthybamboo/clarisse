@@ -80,12 +80,23 @@ export function OpinionTab({
                 placeholder="家計負担 vs 輸出採算の対立軸。"
               />
               <div className="hint">
-                見てほしい観点があれば書く。空でもよい。生成には十数秒〜1 分ほどかかる。
+                見てほしい観点があれば書く。空でもよい。生成には十数秒〜1 分ほどかかる。待てない
+                ときは「バックグラウンドで生成」を選ぶと、サーバ側で処理を続けるのでこのタブを
+                閉じてよい（進行状況は<a href="/jobs">生成ジョブ</a>、終了時は通知が飛ぶ）。
               </div>
             </div>
-            <div>
+            <div className="omactions">
               <button className="btn btn--primary" type="submit" disabled={!aiEnabled}>
                 {opinionMap ? "意見マップを再生成する" : "意見マップを生成する"}
+              </button>
+              <button
+                className="btn"
+                type="submit"
+                name="mode"
+                value="background"
+                disabled={!aiEnabled}
+              >
+                バックグラウンドで生成
               </button>
             </div>
           </form>

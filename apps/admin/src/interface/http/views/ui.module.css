@@ -27,6 +27,35 @@
   margin: 0;
 }
 
+/* バックグラウンド生成ジョブの進捗（「5 / 12」＋細いバー）。表セル内に収める。 */
+.jobProgress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 92px;
+}
+
+.jobProgressTrack {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.jobProgressFill {
+  display: block;
+  height: 100%;
+  background: var(--ember);
+}
+
+/* ジョブの結果要約・失敗理由（長文になるので折り返し、幅を抑える） */
+.jobOutcome {
+  max-width: 46ch;
+  white-space: normal;
+  word-break: break-word;
+}
+
 /* エディタ見出しの下に置くメタ行（slug・カテゴリ・ノード数など） */
 .metaLine {
   font-family: var(--mono);

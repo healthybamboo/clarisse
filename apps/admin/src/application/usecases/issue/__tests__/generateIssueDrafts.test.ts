@@ -37,6 +37,44 @@ describe("GenerateIssueDrafts", () => {
     expect(calls).toEqual(["a", "b"]); // 直列・投入順
     expect(result.created.map((r) => r.issueId)).toEqual(["issue-a", "issue-b"]);
     expect(result.failed).toHaveLength(0);
+    expect(result.rateLimited).toBe(false);
+    expect(result.skipped).toBe(0);
+  });
+
+  it("正常系: 1 件終えるごとに進捗を通知する", async () => {
+    const { usecase } = fakeSingle((command) => ({ id: `issue-${command.topic}` }));
+    const progress: [number, number][] = [];
+    await new GenerateIssueDrafts(usecase).execute(
+      [cmd("a"), cmd("b"), cmd("c")],
+      (done, total) => {
+        progress.push([done, total]);
+      },
+    );
+
+    expect(progress).toEqual([
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ]);
+  });
+
+  it("正常系: レート上限（429）に当たったらそこで打ち切り、残りを未処理として数える", async () => {
+    const { usecase, calls } = fakeSingle((command) => {
+      if (command.topic !== "a") {
+        const error = new Error("Rate limit reached");
+        error.name = "RateLimitError";
+        Object.assign(error, { status: 429 });
+        throw error;
+      }
+      return { id: `issue-${command.topic}` };
+    });
+    const result = await new GenerateIssueDrafts(usecase).execute([cmd("a"), cmd("b"), cmd("c")]);
+
+    expect(calls).toEqual(["a", "b"]); // c は投げない
+    expect(result.created.map((r) => r.topic)).toEqual(["a"]);
+    expect(result.failed).toHaveLength(0); // 上限は「失敗」に混ぜない
+    expect(result.rateLimited).toBe(true);
+    expect(result.skipped).toBe(2);
   });
 
   it("正常系: 途中で失敗しても止めず、成功分は残し失敗は理由を集める", async () => {
@@ -59,6 +97,6 @@ describe("GenerateIssueDrafts", () => {
     const result = await new GenerateIssueDrafts(usecase).execute([]);
 
     expect(calls).toEqual([]);
-    expect(result).toEqual({ created: [], failed: [] });
+    expect(result).toEqual({ created: [], failed: [], rateLimited: false, skipped: 0 });
   });
 });

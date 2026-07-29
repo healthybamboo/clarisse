@@ -188,6 +188,19 @@ export function SparkIcon() {
 }
 
 /**
+ * 生成ジョブ（時計）アイコン。バックグラウンド実行の待ち行列を表す。
+ * @returns SVG 要素。
+ */
+export function JobsIcon() {
+  return (
+    <LineIcon>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" strokeLinecap="round" strokeLinejoin="round" />
+    </LineIcon>
+  );
+}
+
+/**
  * 追加（プラス）アイコン。ボタン用に線を太くする。
  * @returns SVG 要素。
  */

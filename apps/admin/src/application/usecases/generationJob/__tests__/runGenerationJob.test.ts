@@ -1,0 +1,269 @@
+import "reflect-metadata";
+import { container, type DependencyContainer } from "tsyringe";
+import { describe, expect, it } from "vitest";
+import { TOKENS } from "../../../../di/tokens.ts";
+import type { GenerationJob } from "../../../jobs/generationJob.ts";
+import { GenerationJobKind } from "../../../jobs/generationJobKind.ts";
+import {
+  type GenerationJobParams,
+  packGenerationJobParams,
+} from "../../../jobs/generationJobParams.ts";
+import { GenerationJobState } from "../../../jobs/generationJobState.ts";
+import type { Clock } from "../../../ports/clock.ts";
+import { GenerateIssueDraft } from "../../issue/generateIssueDraft.ts";
+import type { IssueGenerationCommand } from "../../issue/issueGenerationCommand.ts";
+import type { NotificationEvent } from "../../notification/notificationEvent.ts";
+import type { NotifyEvent } from "../../notification/notifyEvent.ts";
+import type { GenerateOpinionMapDraft } from "../../opinionMap/generateOpinionMapDraft.ts";
+import { RunGenerationJob } from "../runGenerationJob.ts";
+import { InMemoryGenerationJobRepository } from "./inMemoryGenerationJobRepository.ts";
+
+const NOW = "2026-07-29T10:00:00.000Z";
+
+/** 決定的な時刻を返す {@link Clock} fake。 */
+class FixedClock implements Clock {
+  nowIso(): string {
+    return NOW;
+  }
+}
+
+/** 送った通知本文を記録するだけの {@link NotifyEvent} fake。 */
+class RecordingNotifyEvent {
+  readonly sent: { event: NotificationEvent; text: string }[] = [];
+  async execute(event: NotificationEvent, text: string): Promise<boolean> {
+    this.sent.push({ event, text });
+    return true;
+  }
+}
+
+/** レート上限を表す SDK エラー（HTTP 429）。 */
+function rateLimitError(): Error {
+  const error = new Error("Rate limit reached");
+  error.name = "RateLimitError";
+  Object.assign(error, { status: 429 });
+  return error;
+}
+
+function issueCommand(topic: string): IssueGenerationCommand {
+  return {
+    id: `i-${topic}`,
+    categoryId: "c1",
+    topic,
+    context: null,
+    causeCount: 3,
+    futureCount: 3,
+  };
+}
+
+function queuedJob(params: GenerationJobParams, total: number): GenerationJob {
+  return {
+    id: "job-1",
+    kind: params.kind,
+    state: GenerationJobState.Queued,
+    label: "テスト対象",
+    params: packGenerationJobParams(params),
+    total,
+    done: 0,
+    summary: null,
+    error: null,
+    createdAt: "2026-07-29T09:00:00.000Z",
+    startedAt: null,
+    finishedAt: null,
+  };
+}
+
+/**
+ * ジョブ 1 件を実行できるだけの子コンテナを組む。
+ * @param job - あらかじめ保存しておくジョブ。
+ * @param handlers - 生成の振る舞い（下書き 1 件ぶん / 意見マップ）。
+ * @returns ユースケースと、検証に使う fake 群。
+ */
+function build(
+  job: GenerationJob,
+  handlers: {
+    draft?: (command: IssueGenerationCommand) => { id: string };
+    opinion?: () => { diagnostics: { proposed: number; matched: number } };
+  },
+): {
+  usecase: RunGenerationJob;
+  repo: InMemoryGenerationJobRepository;
+  notifier: RecordingNotifyEvent;
+} {
+  const repo = new InMemoryGenerationJobRepository();
+  repo.store.set(job.id, job);
+  const notifier = new RecordingNotifyEvent();
+  const c: DependencyContainer = container.createChildContainer();
+  c.register(TOKENS.GENERATION_JOB_REPOSITORY, { useValue: repo });
+  c.register(TOKENS.CLOCK, { useValue: new FixedClock() });
+  c.register(TOKENS.NOTIFY_EVENT, { useValue: notifier as unknown as NotifyEvent });
+  c.register(GenerateIssueDraft, {
+    useValue: {
+      execute: async (command: IssueGenerationCommand) =>
+        handlers.draft?.(command) ?? { id: command.id },
+    } as unknown as GenerateIssueDraft,
+  });
+  c.register(TOKENS.GENERATE_OPINION_MAP_DRAFT, {
+    useValue: {
+      execute: async () => handlers.opinion?.() ?? { diagnostics: { proposed: 0, matched: 0 } },
+    } as unknown as GenerateOpinionMapDraft,
+  });
+  return { usecase: c.resolve(RunGenerationJob), repo, notifier };
+}
+
+const twoTopics: GenerationJobParams = {
+  kind: GenerationJobKind.IssueDrafts,
+  commands: [issueCommand("a"), issueCommand("b")],
+};
+
+describe("RunGenerationJob", () => {
+  it("正常系: 待機 → 実行中 → 完了 と遷移し、進捗を 1 件ごとに永続化する", async () => {
+    const { usecase, repo } = build(queuedJob(twoTopics, 2), {});
+
+    await usecase.execute("job-1");
+
+    expect(repo.history.map((job) => job.state)).toEqual([
+      GenerationJobState.Running,
+      GenerationJobState.Running,
+      GenerationJobState.Running,
+      GenerationJobState.Succeeded,
+    ]);
+    expect(repo.history.map((job) => job.done)).toEqual([0, 1, 2, 2]);
+    const finished = await repo.findById("job-1");
+    expect(finished?.state).toBe(GenerationJobState.Succeeded);
+    expect(finished?.startedAt).toBe(NOW);
+    expect(finished?.finishedAt).toBe(NOW);
+    expect(finished?.summary).toBe("2 件の下書きを生成しました");
+    expect(finished?.error).toBeNull();
+  });
+
+  it("正常系: 完了したら通知を 1 通だけ飛ばす", async () => {
+    const { usecase, notifier } = build(queuedJob(twoTopics, 2), {});
+
+    await usecase.execute("job-1");
+
+    expect(notifier.sent).toHaveLength(1);
+    expect(notifier.sent[0]?.text).toContain("バックグラウンド生成が完了しました");
+    expect(notifier.sent[0]?.text).toContain("2 件の下書きを生成しました");
+  });
+
+  it("正常系: レート上限に当たったら上限停止で決着し、何本作れたかを残す", async () => {
+    const params: GenerationJobParams = {
+      kind: GenerationJobKind.IssueDrafts,
+      commands: [issueCommand("a"), issueCommand("b"), issueCommand("c")],
+    };
+    const { usecase, repo, notifier } = build(queuedJob(params, 3), {
+      draft: (command) => {
+        if (command.topic !== "a") throw rateLimitError();
+        return { id: command.id };
+      },
+    });
+
+    await usecase.execute("job-1");
+
+    const finished = await repo.findById("job-1");
+    expect(finished?.state).toBe(GenerationJobState.RateLimited);
+    expect(finished?.summary).toBe("1 本生成してレート上限で停止しました（未処理 2 件）");
+    expect(finished?.done).toBe(1);
+    expect(notifier.sent[0]?.text).toContain("レート上限で停止しました");
+  });
+
+  it("正常系: 上限以外の失敗は止めずに最後まで走り、完了として決着する", async () => {
+    const { usecase, repo } = build(queuedJob(twoTopics, 2), {
+      draft: (command) => {
+        if (command.topic === "a") throw new Error("生成失敗");
+        return { id: command.id };
+      },
+    });
+
+    await usecase.execute("job-1");
+
+    const finished = await repo.findById("job-1");
+    expect(finished?.state).toBe(GenerationJobState.Succeeded);
+    expect(finished?.summary).toBe("1 件の下書きを生成しました（1 件失敗）");
+  });
+
+  it("正常系: 意見マップは 1 件として完了し、採否内訳を要約に残す", async () => {
+    const params: GenerationJobParams = {
+      kind: GenerationJobKind.OpinionMap,
+      command: { id: "om1", topicId: "issue-1", context: null },
+    };
+    const { usecase, repo } = build(queuedJob(params, 1), {
+      opinion: () => ({ diagnostics: { proposed: 8, matched: 5 } }),
+    });
+
+    await usecase.execute("job-1");
+
+    const finished = await repo.findById("job-1");
+    expect(finished?.state).toBe(GenerationJobState.Succeeded);
+    expect(finished?.done).toBe(1);
+    expect(finished?.summary).toBe("意見マップを生成しました（AI 提案 8 件 → 採用 5 件）");
+  });
+
+  it("異常系: 意見マップがレート上限で失敗したら上限停止として記録する", async () => {
+    const params: GenerationJobParams = {
+      kind: GenerationJobKind.OpinionMap,
+      command: { id: "om1", topicId: "issue-1", context: null },
+    };
+    const { usecase, repo, notifier } = build(queuedJob(params, 1), {
+      opinion: () => {
+        throw rateLimitError();
+      },
+    });
+
+    await usecase.execute("job-1");
+
+    const finished = await repo.findById("job-1");
+    expect(finished?.state).toBe(GenerationJobState.RateLimited);
+    expect(finished?.summary).toBe("0 本生成してレート上限で停止しました");
+    expect(notifier.sent[0]?.text).toContain("レート上限で停止しました");
+  });
+
+  it("異常系: 上限以外の例外は失敗として記録し、例外を外へ投げない", async () => {
+    const params: GenerationJobParams = {
+      kind: GenerationJobKind.OpinionMap,
+      command: { id: "om1", topicId: "issue-1", context: null },
+    };
+    const { usecase, repo, notifier } = build(queuedJob(params, 1), {
+      opinion: () => {
+        throw new Error("トピックが見つかりません");
+      },
+    });
+
+    await expect(usecase.execute("job-1")).resolves.toBeUndefined();
+
+    const finished = await repo.findById("job-1");
+    expect(finished?.state).toBe(GenerationJobState.Failed);
+    expect(finished?.error).toBe("トピックが見つかりません");
+    expect(notifier.sent[0]?.text).toContain("バックグラウンド生成が失敗しました");
+  });
+
+  it("異常系: 壊れたパラメータは失敗として記録する（実行しない）", async () => {
+    const broken = { ...queuedJob(twoTopics, 2), params: "{" };
+    const { usecase, repo } = build(broken, {});
+
+    await usecase.execute("job-1");
+
+    const finished = await repo.findById("job-1");
+    expect(finished?.state).toBe(GenerationJobState.Failed);
+    expect(finished?.error).not.toBeNull();
+  });
+
+  it("異常系: 決着済みのジョブは二重実行しない", async () => {
+    const done = { ...queuedJob(twoTopics, 2), state: GenerationJobState.Succeeded };
+    const { usecase, repo, notifier } = build(done, {});
+
+    await usecase.execute("job-1");
+
+    expect(repo.history).toHaveLength(0);
+    expect(notifier.sent).toHaveLength(0);
+  });
+
+  it("異常系: 存在しないジョブ ID では何もしない", async () => {
+    const { usecase, repo, notifier } = build(queuedJob(twoTopics, 2), {});
+
+    await usecase.execute("missing");
+
+    expect(repo.history).toHaveLength(0);
+    expect(notifier.sent).toHaveLength(0);
+  });
+});

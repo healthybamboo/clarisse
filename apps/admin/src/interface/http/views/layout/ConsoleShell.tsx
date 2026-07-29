@@ -103,6 +103,9 @@ export function ConsoleShell({ page, children }: { page: ConsolePage; children: 
  * フォーム送信・リンク遷移の宛先 URL を見て、時間のかかる生成/配信のときだけオーバーレイを出す。
  * ビュー側に手を入れずに済むよう、`action`/`href` のパターンで判定する。JS 無効でも従来通り動く
  * （オーバーレイが出ないだけ）。bfcache の戻りでは `pageshow` で必ず隠す。
+ *
+ * ただし「バックグラウンドで生成」（`name="mode" value="background"` の送信ボタン）で送ったときは
+ * 出さない ——待たせない導線なので「このタブを閉じずにお待ちください」は誤案内になる。
  */
 const BUSY_OVERLAY_SCRIPT = `(function(){
   var o=document.getElementById('genbusy');if(!o)return;
@@ -125,6 +128,8 @@ const BUSY_OVERLAY_SCRIPT = `(function(){
   function hide(){o.classList.remove('genbusy--on');o.setAttribute('aria-hidden','true');}
   document.addEventListener('submit',function(e){
     var f=e.target;if(!f||!f.getAttribute)return;
+    var s=e.submitter;
+    if(s&&s.name==='mode'&&s.value==='background')return;
     var a=f.getAttribute('action')||location.pathname;
     for(var i=0;i<F.length;i++){if(F[i][0].test(a)){show(F[i][1]);return;}}
   },true);

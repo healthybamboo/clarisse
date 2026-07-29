@@ -1,6 +1,7 @@
 import { NodePosition, PublishStatus } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { Hono } from "hono";
+import { GenerationJobKind } from "../../../application/jobs/generationJobKind.ts";
 import type { Clock } from "../../../application/ports/clock.ts";
 import type { OpinionMapDraftGeneratorRegistry } from "../../../application/ports/opinionMapDraftGeneratorRegistry.ts";
 import type { GetAiSettings } from "../../../application/usecases/aiSettings/getAiSettings.ts";
@@ -8,6 +9,7 @@ import type { GetCategories } from "../../../application/usecases/category/getCa
 import type { GetIssueDeliveryStatus } from "../../../application/usecases/delivery/getIssueDeliveryStatus.ts";
 import type { GetIssueDeliveryStatuses } from "../../../application/usecases/delivery/getIssueDeliveryStatuses.ts";
 import type { GetOpinionMapDeliveryStatus } from "../../../application/usecases/delivery/getOpinionMapDeliveryStatus.ts";
+import type { EnqueueGenerationJob } from "../../../application/usecases/generationJob/enqueueGenerationJob.ts";
 import type { CreateIssueDraft } from "../../../application/usecases/issue/createIssueDraft.ts";
 import type { DeleteCausalEdge } from "../../../application/usecases/issue/deleteCausalEdge.ts";
 import type { DeleteCausalNode } from "../../../application/usecases/issue/deleteCausalNode.ts";
@@ -16,6 +18,7 @@ import type { ExpandEvent } from "../../../application/usecases/issue/expandEven
 import type { GenerateIssueDraft } from "../../../application/usecases/issue/generateIssueDraft.ts";
 import type { GenerateIssueDrafts } from "../../../application/usecases/issue/generateIssueDrafts.ts";
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
+import { summarizeIssueDraftBatch } from "../../../application/usecases/issue/issueDraftBatchSummary.ts";
 import type { LinkExistingEvent } from "../../../application/usecases/issue/linkExistingEvent.ts";
 import type { IssueCommandMapper } from "../../../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import type { PublishIssueNow } from "../../../application/usecases/issue/publishIssueNow.ts";
@@ -85,6 +88,8 @@ import { renderPage } from "../views/render.tsx";
  * @property canUploadImage 画像保管（R2）が設定済みで入稿できるか。
  * @property readerBaseUrl reader（公開ページ）の基底 URL（`READER_BASE_URL` 由来）。未設定なら `null`
  *   で、公開ページへのプレビュー導線を出さない。
+ * @property enqueueGenerationJob 生成をバックグラウンド実行として積むユースケース（「バックグラウンド
+ *   で生成」を選んだときだけ使う。同期実行の既存導線はそのまま残す）。
  * @property ai AI オーサリング支援。使えるかどうかは**リクエストごと**に解決する
  *   （API キーは設定画面から登録・削除できるので、起動時の判定を固定できない）。
  */
@@ -112,6 +117,7 @@ export interface IssueRouteDeps {
   setHeroImage: SetIssueHeroImage;
   canUploadImage: boolean;
   readerBaseUrl: string | null;
+  enqueueGenerationJob: EnqueueGenerationJob;
   ai: IssueAiDeps;
   opinion: IssueOpinionDeps;
 }
@@ -179,16 +185,33 @@ function asStringArray(value: unknown): string[] {
   return typeof value === "string" ? [value] : [];
 }
 
+/** 「バックグラウンドで生成」を表すフォーム値。ビューの送信ボタンと一致させる。 */
+const BACKGROUND_MODE = "background";
+
 /**
- * まとめ生成の結果を 1 行のフラッシュ文言にする。
- * @param created - 生成に成功した件数。
- * @param failed - 生成に失敗した件数。
- * @returns 一覧画面に出す要約メッセージ。
+ * 送信されたフォームが「バックグラウンドで生成」を選んでいるかを判定する。
+ *
+ * 同じフォームに送信ボタンを 2 つ置き、押されたボタンの `name="mode"` で分岐する（JS 不要）。
+ * @param body - `parseBody()` の結果。
+ * @returns バックグラウンド実行なら `true`。既定（同期実行）は `false`。
  */
-function summarizeBatch(created: number, failed: number): string {
-  if (failed === 0) return `${created} 件の下書きを生成しました`;
-  if (created === 0) return `生成に失敗しました（${failed} 件）`;
-  return `${created} 件の下書きを生成しました（${failed} 件失敗）`;
+function wantsBackground(body: Record<string, unknown>): boolean {
+  return asString(body.mode) === BACKGROUND_MODE;
+}
+
+/** ジョブを積んだあとに出す案内（ブラウザを閉じてよいことを明示する）。 */
+const QUEUED_FLASH =
+  "バックグラウンドで生成を開始しました。このタブを閉じても処理は続きます（終わると通知が飛びます）。";
+
+/**
+ * まとめ生成の対象からジョブの表示名を組み立てる。
+ * @param topics - 生成する主題（投入順）。
+ * @returns 一覧に出す 1 行の表示名。
+ */
+function labelForTopics(topics: readonly string[]): string {
+  const [head, ...rest] = topics;
+  if (head === undefined) return "（対象なし）";
+  return rest.length === 0 ? head : `${head} ほか ${rest.length} 件`;
 }
 
 /**
@@ -460,6 +483,15 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     const body = await c.req.parseBody();
     try {
       const command = IssueGenerationInputSchema.parse(body);
+      // 「バックグラウンドで生成」ならジョブを積んで即座に返す（ブラウザを待たせない）。
+      if (wantsBackground(body)) {
+        await deps.enqueueGenerationJob.execute({
+          id: crypto.randomUUID(),
+          label: command.topic,
+          params: { kind: GenerationJobKind.IssueDrafts, commands: [command] },
+        });
+        return c.redirect(`/jobs?flash=${encodeURIComponent(QUEUED_FLASH)}`);
+      }
       const issue = await deps.ai.generateIssueDraft.execute(command);
       return c.redirect(`/issues/${issue.id}/edit?tab=causal&flash=AI が下書きを生成しました`);
     } catch (error) {
@@ -519,9 +551,17 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
           futureCount: asString(body.futureCount),
         }),
       );
+      // 「バックグラウンドで生成」ならジョブを積んで即座に返す（件数が多いほど効く導線）。
+      if (wantsBackground(body)) {
+        await deps.enqueueGenerationJob.execute({
+          id: crypto.randomUUID(),
+          label: labelForTopics(commands.map((command) => command.topic)),
+          params: { kind: GenerationJobKind.IssueDrafts, commands },
+        });
+        return c.redirect(`/jobs?flash=${encodeURIComponent(QUEUED_FLASH)}`);
+      }
       const result = await deps.ai.generateIssueDrafts.execute(commands);
-      const flash = summarizeBatch(result.created.length, result.failed.length);
-      return c.redirect(`/issues?flash=${encodeURIComponent(flash)}`);
+      return c.redirect(`/issues?flash=${encodeURIComponent(summarizeIssueDraftBatch(result))}`);
     } catch (error) {
       return c.redirect(`/issues?error=${encodeURIComponent(formatError(error))}`);
     }
@@ -755,6 +795,16 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         topicId: id,
         context: asString(body.context),
       });
+      // 「バックグラウンドで生成」ならジョブを積んで即座に返す（web リサーチは特に時間がかかる）。
+      if (wantsBackground(body)) {
+        const issue = await deps.getIssue.execute(id);
+        await deps.enqueueGenerationJob.execute({
+          id: crypto.randomUUID(),
+          label: issue ? t(issue.title, "ja") : id,
+          params: { kind: GenerationJobKind.OpinionMap, command },
+        });
+        return c.redirect(`/jobs?flash=${encodeURIComponent(QUEUED_FLASH)}`);
+      }
       const { diagnostics: d } = await deps.opinion.generate.execute(command);
       // 立場の採否内訳を画面に出す（なぜ空/少ないかを編集者が判断できるように）。捏造はしない。
       const parts = [`AI 提案 ${d.proposed} 件 → 採用 ${d.matched} 件`];

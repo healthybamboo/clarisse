@@ -1,4 +1,5 @@
 import { inject, injectable } from "tsyringe";
+import { isRateLimitError } from "../../jobs/rateLimit.ts";
 import { GenerateIssueDraft } from "./generateIssueDraft.ts";
 import type { IssueGenerationCommand } from "./issueGenerationCommand.ts";
 
@@ -18,11 +19,23 @@ export interface IssueDraftBatchItemResult {
  * まとめ生成の結果。
  * @property created - 生成に成功した件（試行順）。
  * @property failed - 生成に失敗した件（理由つき・試行順）。
+ * @property rateLimited - API のレート上限に当たって途中で止めたなら `true`。
+ * @property skipped - 上限で止めたため**着手しなかった**件数。止めていなければ 0。
  */
 export interface IssueDraftBatchResult {
   created: IssueDraftBatchItemResult[];
   failed: IssueDraftBatchItemResult[];
+  rateLimited: boolean;
+  skipped: number;
 }
+
+/**
+ * 1 件終えるたびに呼ばれる進捗通知。
+ * @param done - ここまでに決着した件数（成功・失敗を問わない）。
+ * @param total - 処理対象の総数。
+ * @returns 進捗の記録が非同期なら Promise（await される）。
+ */
+export type IssueDraftBatchProgress = (done: number, total: number) => Promise<void> | void;
 
 /**
  * 複数の主題から下書きをまとめて生成するユースケース（直列）。
@@ -30,6 +43,10 @@ export interface IssueDraftBatchResult {
  * トレンド候補を複数選んで一括生成するための入口。1 件ずつ {@link GenerateIssueDraft} を**直列**で呼び、
  * 途中の失敗で全体を止めない（成功分は残し、失敗は理由を集める）。直列にするのは、AI 呼び出しの
  * レート・コストを抑え、slug の一意採番（既存 Issue の参照）を素直に保つため。
+ *
+ * ただし**レート上限（{@link isRateLimitError}）だけは例外**で、そこで安全に停止する: 上限に当たった
+ * あとに残りを投げても同じく弾かれるだけなので、何本作れたかを結果に残して打ち切る
+ * （エラーで全部を落とさない・無駄な呼び出しを続けない）。
  */
 @injectable()
 export class GenerateIssueDrafts {
@@ -38,18 +55,36 @@ export class GenerateIssueDrafts {
   /**
    * 複数の生成条件を直列に処理し、成功・失敗をまとめて返す。
    * @param commands - interface 層で検証済みの生成条件（{@link IssueGenerationCommand}）の配列。
+   * @param onProgress - 1 件決着するたびに呼ぶ進捗通知（任意。{@link IssueDraftBatchProgress}）。
    * @returns 生成結果（{@link IssueDraftBatchResult}）。成功も失敗も試行順で入る。
    */
-  async execute(commands: readonly IssueGenerationCommand[]): Promise<IssueDraftBatchResult> {
-    const result: IssueDraftBatchResult = { created: [], failed: [] };
-    for (const command of commands) {
+  async execute(
+    commands: readonly IssueGenerationCommand[],
+    onProgress?: IssueDraftBatchProgress,
+  ): Promise<IssueDraftBatchResult> {
+    const total = commands.length;
+    const result: IssueDraftBatchResult = {
+      created: [],
+      failed: [],
+      rateLimited: false,
+      skipped: 0,
+    };
+    for (const [index, command] of commands.entries()) {
       try {
         const issue = await this.single.execute(command);
         result.created.push({ topic: command.topic, issueId: issue.id, error: null });
       } catch (error) {
+        if (isRateLimitError(error)) {
+          // 上限に当たった回は打ち切る。着手しなかった残りは skipped として数える
+          //（この 1 件も未着手扱い＝再実行できる状態のまま残す）。
+          result.rateLimited = true;
+          result.skipped = total - index;
+          return result;
+        }
         const message = error instanceof Error ? error.message : String(error);
         result.failed.push({ topic: command.topic, issueId: null, error: message });
       }
+      await onProgress?.(index + 1, total);
     }
     return result;
   }
