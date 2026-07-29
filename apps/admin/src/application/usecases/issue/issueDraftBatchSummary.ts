@@ -1,4 +1,4 @@
-import type { IssueDraftBatchResult } from "./generateIssueDrafts.ts";
+import type { IssueDraftBatchItemResult, IssueDraftBatchResult } from "./generateIssueDrafts.ts";
 
 /** 通知に並べる件数の上限（多すぎると 1 通が読めなくなるので打ち切る）。 */
 const MAX_LISTED_ITEMS = 20;
@@ -13,7 +13,9 @@ const MAX_LISTED_ITEMS = 20;
  * @returns 通知本文に差し込む複数行。1 件も無ければ空文字。
  */
 export function listIssueDraftBatchItems(result: IssueDraftBatchResult): string {
-  const lines = result.created.slice(0, MAX_LISTED_ITEMS).map((item) => `・${item.topic}`);
+  const lines = result.created
+    .slice(0, MAX_LISTED_ITEMS)
+    .map((item) => `・${item.topic}${describeItemOpinion(item)}`);
   if (result.created.length > MAX_LISTED_ITEMS) {
     lines.push(`・…ほか ${result.created.length - MAX_LISTED_ITEMS} 件`);
   }
@@ -21,6 +23,20 @@ export function listIssueDraftBatchItems(result: IssueDraftBatchResult): string 
     lines.push(`（失敗 ${result.failed.length} 件: ${result.failed[0]?.topic ?? ""} など）`);
   }
   return lines.join("\n");
+}
+
+/**
+ * 1 件ぶんの意見マップの成否を、主題の後ろに付ける短い注記にする（純粋関数）。
+ *
+ * 意見マップは issue と 1 対 1 で作るので、**作れなかった記事がひと目で分かる**必要がある
+ * （作れていない記事は「調査の裏付けが無い」状態で、そのまま公開してよい記事ではない）。
+ * @param item - まとめ生成 1 件ぶんの結果。
+ * @returns 「（立場 3 件）」のような注記。意見マップに着手していなければ空文字。
+ */
+function describeItemOpinion(item: IssueDraftBatchItemResult): string {
+  if (item.opinion === null) return "";
+  if (!item.opinion.generated) return "（意見マップなし）";
+  return `（立場 ${item.opinion.stanceCount} 件）`;
 }
 
 /**
@@ -39,7 +55,11 @@ export function summarizeIssueDraftBatch(result: IssueDraftBatchResult): string 
     const rest = result.skipped > 0 ? `（未処理 ${result.skipped} 件）` : "";
     return `${created} 本生成してレート上限で停止しました${rest}`;
   }
-  if (failed === 0) return `${created} 件の下書きを生成しました`;
+  // 意見マップは issue と 1 対 1 で作るので、揃っていない回はそれを要約に出す
+  //（「n 件生成しました」だけだと、裏付けの無い記事が混ざっていても気づけない）。
+  const withOpinion = result.created.filter((item) => item.opinion?.generated === true).length;
+  const opinions = created > 0 && withOpinion < created ? `・意見マップ ${withOpinion} 件` : "";
+  if (failed === 0) return `${created} 件の下書きを生成しました${opinions}`;
   if (created === 0) return `生成に失敗しました（${failed} 件）`;
-  return `${created} 件の下書きを生成しました（${failed} 件失敗）`;
+  return `${created} 件の下書きを生成しました（${failed} 件失敗${opinions}）`;
 }

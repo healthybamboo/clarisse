@@ -25,6 +25,7 @@ import { InMemoryNotificationSettingsRepository } from "../../notification/__tes
 import { RecordingNotifier } from "../../notification/__tests__/recordingNotifier.ts";
 import { NotificationEvent } from "../../notification/notificationEvent.ts";
 import { NotifyEvent } from "../../notification/notifyEvent.ts";
+import type { GenerateOpinionMapDraft } from "../../opinionMap/generateOpinionMapDraft.ts";
 import { GenerateIssueDraft } from "../generateIssueDraft.ts";
 import { IssueInputMapper } from "../mapper/issueInput.mapper.ts";
 import { InMemoryIssueRepository } from "./inMemoryIssueRepository.ts";
@@ -83,6 +84,25 @@ class FakeAiSettingsRepository implements AiSettingsRepository {
   async save(): Promise<void> {}
 }
 
+/**
+ * テスト用の意見マップ生成 fake。
+ *
+ * 呼ばれた条件（対象 issue と通知の有無）を記録し、`outcome` を差し替えれば失敗も再現できる。
+ */
+class FakeOpinionMapGenerator {
+  calls: { topicId: string; notify: boolean }[] = [];
+  outcome: { matched: number } | Error = { matched: 2 };
+  async execute(
+    command: { topicId: string },
+    options?: { notify?: boolean },
+  ): Promise<{ diagnostics: { proposed: number; matched: number } }> {
+    this.calls.push({ topicId: command.topicId, notify: options?.notify !== false });
+    if (this.outcome instanceof Error) throw this.outcome;
+    const matched = this.outcome.matched;
+    return { diagnostics: { proposed: matched, matched } };
+  }
+}
+
 function node(
   titleEn: string,
   children: GeneratedCausalNode[] = [],
@@ -131,6 +151,7 @@ describe("GenerateIssueDraft", () => {
   let repo: InMemoryIssueRepository;
   let notificationSettings: InMemoryNotificationSettingsRepository;
   let notifier: RecordingNotifier;
+  let opinionMaps: FakeOpinionMapGenerator;
 
   /**
    * 指定の下書きを返す fake を挿してユースケースを解決する。
@@ -158,6 +179,9 @@ describe("GenerateIssueDraft", () => {
     c.register(TOKENS.NOTIFICATION_SETTINGS_REPOSITORY, { useValue: notificationSettings });
     c.register(TOKENS.NOTIFIER, { useValue: notifier });
     c.register(TOKENS.NOTIFY_EVENT, { useClass: NotifyEvent });
+    c.register(TOKENS.GENERATE_OPINION_MAP_DRAFT, {
+      useValue: opinionMaps as unknown as GenerateOpinionMapDraft,
+    });
     return c.resolve(GenerateIssueDraft);
   }
 
@@ -165,10 +189,11 @@ describe("GenerateIssueDraft", () => {
     repo = new InMemoryIssueRepository();
     notificationSettings = new InMemoryNotificationSettingsRepository();
     notifier = new RecordingNotifier();
+    opinionMaps = new FakeOpinionMapGenerator();
   });
 
   it("正常系: 焦点 1 つ・原因・未来を持つ妥当な下書きを保存する", async () => {
-    const issue = await build(draft()).execute(command());
+    const { issue } = await build(draft()).execute(command());
     expect(issue.isValid()).toBe(true);
     expect(issue.status).toBe(PublishStatus.Draft);
     expect(issue.publishedAt).toBeNull();
@@ -181,7 +206,7 @@ describe("GenerateIssueDraft", () => {
   });
 
   it("正常系: 最上位ノードを焦点にぶら下げ、因果の向きどおりにエッジを張る", async () => {
-    const issue = await build(draft()).execute(command());
+    const { issue } = await build(draft()).execute(command());
     const focal = issue.causalMap.nodes.find((n) => n.position === NodePosition.Focal);
     const cause = issue.causalMap.nodes.find((n) => n.position === NodePosition.Cause);
     const future = issue.causalMap.nodes.find((n) => n.position === NodePosition.Future);
@@ -203,7 +228,7 @@ describe("GenerateIssueDraft", () => {
       url: "https://reuters.com/a",
       note: { en: "It crossed 160.", ja: "160円を超えた。" },
     };
-    const issue = await build(draft({ causes: [node("Rate gap", [], [source])] })).execute(
+    const { issue } = await build(draft({ causes: [node("Rate gap", [], [source])] })).execute(
       command(),
     );
     const cause = issue.causalMap.nodes.find((n) => n.title.en === "Rate gap");
@@ -214,9 +239,9 @@ describe("GenerateIssueDraft", () => {
   });
 
   it("正常系: 1 段の子ノードを親にぶら下げる", async () => {
-    const issue = await build(draft({ causes: [node("Rate gap", [node("US rates")])] })).execute(
-      command(),
-    );
+    const { issue } = await build(
+      draft({ causes: [node("Rate gap", [node("US rates")])] }),
+    ).execute(command());
     const parent = issue.causalMap.nodes.find((n) => n.title.en === "Rate gap");
     const child = issue.causalMap.nodes.find((n) => n.title.en === "US rates");
     expect(child?.parentId).toBe(parent?.id);
@@ -240,12 +265,12 @@ describe("GenerateIssueDraft", () => {
 
   it("正常系: slug が既存と衝突したら連番を付ける", async () => {
     await build(draft()).execute(command());
-    const second = await build(draft()).execute({ ...command(), id: "i2" });
+    const { issue: second } = await build(draft()).execute({ ...command(), id: "i2" });
     expect(second.slug.value).toBe("yen-breaks-160-2");
   });
 
   it("正常系: 許可形でない slug を整形する", async () => {
-    const issue = await build(draft({ slug: "Yen Breaks 160!" })).execute(command());
+    const { issue } = await build(draft({ slug: "Yen Breaks 160!" })).execute(command());
     expect(issue.slug.value).toBe("yen-breaks-160");
   });
 
@@ -264,7 +289,7 @@ describe("GenerateIssueDraft", () => {
   });
 
   it("正常系: 通知が未設定でも生成は成功する（通知は本処理を壊さない）", async () => {
-    const issue = await build(draft()).execute(command());
+    const { issue } = await build(draft()).execute(command());
     expect(repo.store.size).toBe(1);
     expect(issue.isValid()).toBe(true);
     expect(notifier.sent).toEqual([]);
@@ -275,9 +300,58 @@ describe("GenerateIssueDraft", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     notificationSettings.webhookUrl = "https://chat.googleapis.com/v1/spaces/A/messages?key=k";
     notifier = new RecordingNotifier(new Error("Google Chat が 500 を返しました"));
-    const issue = await build(draft()).execute(command());
+    const { issue } = await build(draft()).execute(command());
     expect(repo.store.size).toBe(1);
     expect(issue.isValid()).toBe(true);
     warn.mockRestore();
+  });
+
+  it("正常系: 保存した issue を対象に意見マップまで作る（issue と 1 対 1）", async () => {
+    const { issue } = await build(draft()).execute(command());
+
+    expect(opinionMaps.calls).toHaveLength(1);
+    expect(opinionMaps.calls[0].topicId).toBe(issue.id);
+  });
+
+  it("正常系: 意見マップ側の通知は抑止し、issue の 1 通に立場数をまとめる", async () => {
+    // 1 記事につき「下書き」「意見マップ」で 2 通届くと、定期生成では通知が溢れる。
+    opinionMaps.outcome = { matched: 4 };
+    notificationSettings.webhookUrl = "https://chat.googleapis.com/v1/spaces/A/messages?key=k";
+    notificationSettings.events = [NotificationEvent.AiGenerationCompleted];
+
+    await build(draft()).execute(command());
+
+    expect(opinionMaps.calls[0].notify).toBe(false);
+    expect(notifier.sent).toHaveLength(1);
+    expect(notifier.sent[0].text).toContain("意見マップ: 立場 4 件");
+  });
+
+  it("異常系: 意見マップを作れなくても issue は残し、理由を結果に載せる", async () => {
+    opinionMaps.outcome = new Error("Anthropic のキーが未設定です");
+
+    const { issue, opinion } = await build(draft()).execute(command());
+
+    expect(await repo.findById(issue.id)).not.toBeNull(); // issue は捨てない
+    expect(opinion.generated).toBe(false);
+    expect(opinion.rateLimited).toBe(false);
+    expect(opinion.error).toContain("Anthropic のキーが未設定です");
+  });
+
+  it("異常系: 意見マップがレート上限なら rateLimited として区別する", async () => {
+    // 呼び出し元（まとめ生成）が「残りに着手しても弾かれるだけ」と判断できるようにする。
+    opinionMaps.outcome = new Error("429 Too Many Requests");
+
+    const { opinion } = await build(draft()).execute(command());
+
+    expect(opinion.rateLimited).toBe(true);
+  });
+
+  it("正常系: notify を false にすると完了通知を出さない", async () => {
+    notificationSettings.webhookUrl = "https://chat.googleapis.com/v1/spaces/A/messages?key=k";
+    notificationSettings.events = [NotificationEvent.AiGenerationCompleted];
+
+    await build(draft()).execute(command(), { notify: false });
+
+    expect(notifier.sent).toHaveLength(0);
   });
 });

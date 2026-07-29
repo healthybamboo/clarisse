@@ -98,8 +98,10 @@ function build(
   c.register(TOKENS.NOTIFY_EVENT, { useValue: notifier as unknown as NotifyEvent });
   c.register(GenerateIssueDraft, {
     useValue: {
-      execute: async (command: IssueGenerationCommand) =>
-        handlers.draft?.(command) ?? { id: command.id },
+      execute: async (command: IssueGenerationCommand) => ({
+        issue: handlers.draft?.(command) ?? { id: command.id },
+        opinion: { generated: true, stanceCount: 3, rateLimited: false, error: null },
+      }),
     } as unknown as GenerateIssueDraft,
   });
   c.register(TOKENS.GENERATE_OPINION_MAP_DRAFT, {

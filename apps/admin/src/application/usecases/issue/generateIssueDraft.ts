@@ -2,6 +2,7 @@ import { type Issue, NodePosition, PublishStatus } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
+import { isRateLimitError } from "../../jobs/rateLimit.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
@@ -9,6 +10,7 @@ import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../notification/notifyEvent.ts";
+import type { GenerateOpinionMapDraft } from "../opinionMap/generateOpinionMapDraft.ts";
 import { appendGeneratedBranch } from "./generatedCausalTree.ts";
 import type { IssueGenerationCommand } from "./issueGenerationCommand.ts";
 import { IssueValidationError } from "./issueValidationError.ts";
@@ -16,7 +18,40 @@ import type { IssueInputMapper } from "./mapper/issueInput.mapper.ts";
 import type { CausalEdgeCommand, CausalNodeCommand } from "./newIssueCommand.ts";
 
 /**
+ * 生成した issue に付けた意見マップの結果。
+ *
+ * 意見マップは issue と 1 対 1 なので、issue を作ったら必ず作りにいく。ただし**作れなくても
+ * issue は捨てない**（因果マップだけでも記事として成立するし、意見マップは後から作り直せる）ので、
+ * 作れたかどうかをこの形で持ち帰り、呼び出し元が要約・通知・画面に出せるようにする。
+ * @property generated - 意見マップを作れたなら `true`。
+ * @property stanceCount - 採用できた立場の数（登録媒体に一致し、出典リンクが生きているもの）。
+ * @property rateLimited - AI のレート上限で作れなかったなら `true`（呼び出し元は打ち切りを判断する）。
+ * @property error - 作れなかった理由。作れたなら `null`。
+ */
+export interface AttachedOpinionMap {
+  generated: boolean;
+  stanceCount: number;
+  rateLimited: boolean;
+  error: string | null;
+}
+
+/**
+ * 下書き生成 1 件の結果（issue と、それに付いた意見マップ）。
+ * @property issue - 作成した {@link Issue}（下書き）。
+ * @property opinion - 付随して作った意見マップの結果（{@link AttachedOpinionMap}）。
+ */
+export interface IssueDraftResult {
+  issue: Issue;
+  opinion: AttachedOpinionMap;
+}
+
+/**
  * AI が生成した下書きを Issue として保存するユースケース。
+ *
+ * **意見マップまで作って 1 記事**とする。因果マップだけでは「LLM の出力をそのまま置いた」状態で、
+ * 各媒体がその論点をどう報じているか（実在の出典に基づく調査と検証）が欠ける。意見マップは issue と
+ * 1 対 1 なので、保存できたらそのまま {@link GenerateOpinionMapDraft} を呼ぶ。作れなかった場合でも
+ * issue は残し、理由を {@link AttachedOpinionMap} に載せて返す。
  *
  * どのプロバイダ・モデルを使うかは設定（{@link GetAiSettings}）が決め、ここは選ばれた生成器を呼ぶ。
  * 生成ポートは ID を持たない構造だけを返す。ID の採番・親子関係・エッジの向き（原因→注目→未来）は
@@ -35,16 +70,23 @@ export class GenerateIssueDraft {
     @inject(TOKENS.GET_AI_SETTINGS) private readonly settings: GetAiSettings,
     @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
     @inject(TOKENS.NOTIFY_EVENT) private readonly notify: NotifyEvent,
+    @inject(TOKENS.GENERATE_OPINION_MAP_DRAFT)
+    private readonly opinionMaps: GenerateOpinionMapDraft,
   ) {}
 
   /**
-   * 主題から下書きを生成して保存し、作成した Issue を返す。
+   * 主題から下書きを生成して保存し、続けて意見マップを作って結果を返す。
    * @param command - interface 層で検証済みの生成条件（{@link IssueGenerationCommand}）。
-   * @returns 作成した {@link Issue}（下書き）。
+   * @param options.notify - 完了通知を出すなら `true`（既定）。**まとめ生成では `false` にする**
+   *   （1 本ごとに通知すると 1 回のバッチで数十通届いてしまうため、呼び出し元が 1 通にまとめる）。
+   * @returns 作成した issue と意見マップの結果（{@link IssueDraftResult}）。
    * @throws {IssueValidationError} 生成物がドメイン不変条件を満たさない場合。
    * @throws {Error} 使えるプロバイダが無い・生成に失敗した・同じ ID の Issue が既に存在する場合。
    */
-  async execute(command: IssueGenerationCommand): Promise<Issue> {
+  async execute(
+    command: IssueGenerationCommand,
+    options?: { notify?: boolean },
+  ): Promise<IssueDraftResult> {
     const { effective } = await this.settings.execute();
     if (!effective) {
       throw new Error("使える AI プロバイダがありません（API キーが未設定です）。");
@@ -102,11 +144,66 @@ export class GenerateIssueDraft {
       throw new Error(`issue already exists: ${issue.id}`);
     }
     await this.repository.save(issue);
-    await this.notify.execute(
-      NotificationEvent.AiGenerationCompleted,
-      `[Clarisse] AI 生成が完了しました（イシューの下書き）\n${t(issue.title, "ja")}\n/issues/${issue.id}/edit`,
-    );
-    return issue;
+
+    // 保存してから作る。意見マップの生成は保存済みの issue を ID で引き直す（焦点事象 ID は
+    // リポジトリが因果マップの FOCAL ノードから導出して初めて確定するため、保存前は引けない）。
+    const opinion = await this.attachOpinionMap(issue, command.context);
+
+    if (options?.notify !== false) {
+      await this.notify.execute(
+        NotificationEvent.AiGenerationCompleted,
+        `[Clarisse] AI 生成が完了しました（イシューの下書き）\n${t(issue.title, "ja")}\n${this.describeOpinion(opinion)}\n/issues/${issue.id}/edit`,
+      );
+    }
+    return { issue, opinion };
+  }
+
+  /**
+   * 保存済みの issue に意見マップを作る。
+   *
+   * 失敗しても例外を投げない——issue は既に保存済みで、意見マップが作れないことは記事そのものを
+   * 捨てる理由にならない。理由は結果に載せて呼び出し元へ返す（レート上限だけは呼び出し元が
+   * 打ち切りを判断できるよう区別する）。
+   * @param issue - 保存済みの issue。
+   * @param context - 生成時の補足情報（意見マップの調査にも同じ文脈を渡す）。
+   * @returns 意見マップの結果（{@link AttachedOpinionMap}）。
+   */
+  private async attachOpinionMap(
+    issue: Issue,
+    context: string | null,
+  ): Promise<AttachedOpinionMap> {
+    try {
+      const { diagnostics } = await this.opinionMaps.execute(
+        { id: this.ids.next(), topicId: issue.id, context },
+        // 通知は issue 側で 1 通にまとめる（1 記事あたり 2 通は出さない）。
+        { notify: false },
+      );
+      return {
+        generated: true,
+        stanceCount: diagnostics.matched,
+        rateLimited: false,
+        error: null,
+      };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      return {
+        generated: false,
+        stanceCount: 0,
+        rateLimited: isRateLimitError(error),
+        error: reason,
+      };
+    }
+  }
+
+  /**
+   * 意見マップの結果を通知に載せる 1 行にする。
+   * @param opinion - 意見マップの結果（{@link AttachedOpinionMap}）。
+   * @returns 「意見マップ: …」の 1 行。
+   */
+  private describeOpinion(opinion: AttachedOpinionMap): string {
+    if (!opinion.generated)
+      return `意見マップ: 生成できませんでした（${opinion.error ?? "理由不明"}）`;
+    return `意見マップ: 立場 ${opinion.stanceCount} 件`;
   }
 
   /**

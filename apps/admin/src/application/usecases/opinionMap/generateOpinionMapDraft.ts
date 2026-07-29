@@ -88,11 +88,16 @@ export class GenerateOpinionMapDraft {
   /**
    * 論点から意見マップの下書きを生成して保存し、作成した意見マップを返す。
    * @param command - interface 層で検証済みの生成条件（{@link OpinionMapGenerationCommand}）。
+   * @param options.notify - 完了通知を出すなら `true`（既定）。**イシュー生成から呼ぶときは `false`**
+   *   （1 記事あたり「下書き」「意見マップ」で 2 通届いてしまうため、呼び出し元が 1 通にまとめる）。
    * @returns 作成した意見マップ（下書き）と、立場の採否内訳（{@link OpinionMapGenerationResult}）。
    * @throws {Error} Anthropic のキーが無い・トピックが存在しない・生成に失敗した場合。
    * @throws {OpinionMapValidationError} 生成物がドメイン不変条件を満たさない場合。
    */
-  async execute(command: OpinionMapGenerationCommand): Promise<OpinionMapGenerationResult> {
+  async execute(
+    command: OpinionMapGenerationCommand,
+    options?: { notify?: boolean },
+  ): Promise<OpinionMapGenerationResult> {
     const generator = await this.registry.find();
     if (!generator) {
       throw new Error(
@@ -202,10 +207,12 @@ export class GenerateOpinionMapDraft {
       await this.repository.delete(existing.id);
     }
     await this.repository.save(opinionMap);
-    await this.notify.execute(
-      NotificationEvent.AiGenerationCompleted,
-      `[Clarisse] AI 生成が完了しました（意見マップ）\n${t(issue.title, "ja")}\n立場 ${stances.length} 件 / AI 提案 ${draft.stances.length} 件\n/issues/${issue.id}/edit?tab=opinion`,
-    );
+    if (options?.notify !== false) {
+      await this.notify.execute(
+        NotificationEvent.AiGenerationCompleted,
+        `[Clarisse] AI 生成が完了しました（意見マップ）\n${t(issue.title, "ja")}\n立場 ${stances.length} 件 / AI 提案 ${draft.stances.length} 件\n/issues/${issue.id}/edit?tab=opinion`,
+      );
+    }
     return {
       opinionMap,
       diagnostics: {

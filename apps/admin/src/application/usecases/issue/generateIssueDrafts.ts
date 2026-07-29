@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { isRateLimitError } from "../../jobs/rateLimit.ts";
-import { GenerateIssueDraft } from "./generateIssueDraft.ts";
+import { type AttachedOpinionMap, GenerateIssueDraft } from "./generateIssueDraft.ts";
 import type { IssueGenerationCommand } from "./issueGenerationCommand.ts";
 
 /**
@@ -8,11 +8,14 @@ import type { IssueGenerationCommand } from "./issueGenerationCommand.ts";
  * @property topic - 生成を試みた主題。
  * @property issueId - 成功時に作成した Issue の ID。失敗時は `null`。
  * @property error - 失敗理由。成功時は `null`。
+ * @property opinion - 付随して作った意見マップの結果（{@link AttachedOpinionMap}）。issue の生成自体に
+ *   失敗した件では `null`（意見マップに着手していない）。
  */
 export interface IssueDraftBatchItemResult {
   topic: string;
   issueId: string | null;
   error: string | null;
+  opinion: AttachedOpinionMap | null;
 }
 
 /**
@@ -71,8 +74,17 @@ export class GenerateIssueDrafts {
     };
     for (const [index, command] of commands.entries()) {
       try {
-        const issue = await this.single.execute(command);
-        result.created.push({ topic: command.topic, issueId: issue.id, error: null });
+        // 1 本ごとの通知は出さない。1 回のバッチで数十通届くのを避け、決着時に 1 通へまとめる。
+        const { issue, opinion } = await this.single.execute(command, { notify: false });
+        result.created.push({ topic: command.topic, issueId: issue.id, error: null, opinion });
+        if (opinion.rateLimited) {
+          // issue は作れたが意見マップで上限に当たった。この記事は成功として残したうえで、
+          // 残りに着手しても同じく弾かれるだけなので打ち切る。
+          result.rateLimited = true;
+          result.skipped = total - index - 1;
+          await onProgress?.(index + 1, total);
+          return result;
+        }
       } catch (error) {
         if (isRateLimitError(error)) {
           // 上限に当たった回は打ち切る。着手しなかった残りは skipped として数える
@@ -82,7 +94,7 @@ export class GenerateIssueDrafts {
           return result;
         }
         const message = error instanceof Error ? error.message : String(error);
-        result.failed.push({ topic: command.topic, issueId: null, error: message });
+        result.failed.push({ topic: command.topic, issueId: null, error: message, opinion: null });
       }
       await onProgress?.(index + 1, total);
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GenerateIssueDraft } from "../generateIssueDraft.ts";
+import type { AttachedOpinionMap, GenerateIssueDraft } from "../generateIssueDraft.ts";
 import { GenerateIssueDrafts } from "../generateIssueDrafts.ts";
 import type { IssueGenerationCommand } from "../issueGenerationCommand.ts";
 
@@ -14,19 +14,40 @@ function cmd(topic: string): IssueGenerationCommand {
   };
 }
 
-/** `GenerateIssueDraft` を差し替える最小の fake（呼ばれた topic を記録し、結果 or 例外を返す）。 */
-function fakeSingle(handler: (command: IssueGenerationCommand) => { id: string }): {
+/** 意見マップまで作れた状態（既定）。 */
+const OPINION_OK: AttachedOpinionMap = {
+  generated: true,
+  stanceCount: 3,
+  rateLimited: false,
+  error: null,
+};
+
+/**
+ * `GenerateIssueDraft` を差し替える最小の fake（呼ばれた topic を記録し、結果 or 例外を返す）。
+ * @param handler - 1 件ぶんの結果を返す（例外を投げれば失敗を再現できる）。
+ * @returns fake のユースケースと、呼ばれた topic の記録。
+ */
+function fakeSingle(
+  handler: (command: IssueGenerationCommand) => {
+    id: string;
+    opinion?: AttachedOpinionMap;
+  },
+): {
   usecase: GenerateIssueDraft;
   calls: string[];
+  notifyFlags: (boolean | undefined)[];
 } {
   const calls: string[] = [];
+  const notifyFlags: (boolean | undefined)[] = [];
   const usecase = {
-    execute: async (command: IssueGenerationCommand) => {
+    execute: async (command: IssueGenerationCommand, options?: { notify?: boolean }) => {
       calls.push(command.topic);
-      return handler(command);
+      notifyFlags.push(options?.notify);
+      const { id, opinion } = handler(command);
+      return { issue: { id }, opinion: opinion ?? OPINION_OK };
     },
   } as unknown as GenerateIssueDraft;
-  return { usecase, calls };
+  return { usecase, calls, notifyFlags };
 }
 
 describe("GenerateIssueDrafts", () => {
@@ -89,7 +110,9 @@ describe("GenerateIssueDrafts", () => {
     ]);
 
     expect(result.created.map((r) => r.topic)).toEqual(["a", "b"]);
-    expect(result.failed).toEqual([{ topic: "boom", issueId: null, error: "生成失敗" }]);
+    expect(result.failed).toEqual([
+      { topic: "boom", issueId: null, error: "生成失敗", opinion: null },
+    ]);
   });
 
   it("正常系: 空配列なら何もせず空の結果を返す", async () => {
@@ -98,5 +121,42 @@ describe("GenerateIssueDrafts", () => {
 
     expect(calls).toEqual([]);
     expect(result).toEqual({ created: [], failed: [], rateLimited: false, skipped: 0 });
+  });
+
+  it("正常系: 1 本ごとの通知は抑止して呼ぶ（決着時に 1 通へまとめるため）", async () => {
+    const { usecase, notifyFlags } = fakeSingle((command) => ({ id: `issue-${command.topic}` }));
+
+    await new GenerateIssueDrafts(usecase).execute([cmd("a"), cmd("b")]);
+
+    expect(notifyFlags).toEqual([false, false]);
+  });
+
+  it("正常系: 各件の意見マップの結果を created に持ち帰る", async () => {
+    const { usecase } = fakeSingle((command) => ({
+      id: `issue-${command.topic}`,
+      opinion: { generated: true, stanceCount: 5, rateLimited: false, error: null },
+    }));
+
+    const result = await new GenerateIssueDrafts(usecase).execute([cmd("a")]);
+
+    expect(result.created[0].opinion?.stanceCount).toBe(5);
+  });
+
+  it("正常系: 意見マップでレート上限に当たったら、その記事は残したうえで打ち切る", async () => {
+    // issue は保存済みなので成功として残す。残りに着手しても同じく弾かれるだけなので進めない。
+    const { usecase, calls } = fakeSingle((command) => ({
+      id: `issue-${command.topic}`,
+      opinion:
+        command.topic === "a"
+          ? { generated: false, stanceCount: 0, rateLimited: true, error: "429" }
+          : { generated: true, stanceCount: 3, rateLimited: false, error: null },
+    }));
+
+    const result = await new GenerateIssueDrafts(usecase).execute([cmd("a"), cmd("b"), cmd("c")]);
+
+    expect(calls).toEqual(["a"]); // b・c には着手しない
+    expect(result.created.map((r) => r.topic)).toEqual(["a"]);
+    expect(result.rateLimited).toBe(true);
+    expect(result.skipped).toBe(2);
   });
 });
