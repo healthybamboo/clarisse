@@ -66,6 +66,11 @@ export function JobDetailPage({ detail }: { detail: GenerationJobDetail }) {
                 </button>
               </form>
             )}
+            {isTerminalState(job.state) ? null : (
+              <a className="btn btn--ghost" href={`/jobs/${job.id}`}>
+                ⟳ 更新
+              </a>
+            )}
             <a className="btn btn--ghost" href="/jobs">
               ← 生成ジョブ
             </a>
@@ -116,6 +121,7 @@ export function JobDetailPage({ detail }: { detail: GenerationJobDetail }) {
             <h2>作られた記事</h2>
             <span className="r">
               {created} 件 / 意見マップ {withOpinion} 件
+              {isTerminalState(job.state) ? "" : `（実行中 ${job.done} / ${job.total}）`}
             </span>
           </div>
           <div className="panel-b flush scroll-x">
@@ -132,7 +138,9 @@ export function JobDetailPage({ detail }: { detail: GenerationJobDetail }) {
                 {items.length === 0 ? (
                   <tr>
                     <td colSpan={4} className={styles.emptyRow}>
-                      このジョブの成果物は記録されていません（記録を残す前に実行されたジョブです）。
+                      {isTerminalState(job.state)
+                        ? "このジョブの成果物は記録されていません（記録を残す前に実行されたジョブです）。"
+                        : "まだ 1 件も出来上がっていません。1 件できるたびにここへ並びます（「⟳ 更新」で読み直せます）。"}
                     </td>
                   </tr>
                 ) : (

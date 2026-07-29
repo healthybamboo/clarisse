@@ -42,7 +42,11 @@ export interface IssueDraftBatchResult {
  * @param total - 処理対象の総数。
  * @returns 進捗の記録が非同期なら Promise（await される）。
  */
-export type IssueDraftBatchProgress = (done: number, total: number) => Promise<void> | void;
+export type IssueDraftBatchProgress = (
+  done: number,
+  total: number,
+  snapshot: IssueDraftBatchResult,
+) => Promise<void> | void;
 
 /**
  * 1 件終えるたびに「続けてよいか」を尋ねる問い合わせ。
@@ -52,6 +56,24 @@ export type IssueDraftBatchProgress = (done: number, total: number) => Promise<v
  * @returns 中止したいなら `true`。
  */
 export type IssueDraftBatchStopSignal = () => Promise<boolean> | boolean;
+
+/**
+ * 進捗通知へ渡す、その時点までの結果の写し（純粋関数）。
+ *
+ * 内部の結果オブジェクトはこのあとも書き換わるので、**そのまま渡さず配列を写して**から渡す
+ * （受け取った側が保持しても、あとから中身が変わらないようにする）。
+ * @param result - いまの結果。
+ * @returns 同じ内容の独立した結果。
+ */
+function snapshotOf(result: IssueDraftBatchResult): IssueDraftBatchResult {
+  return {
+    created: [...result.created],
+    failed: [...result.failed],
+    rateLimited: result.rateLimited,
+    cancelled: result.cancelled,
+    skipped: result.skipped,
+  };
+}
 
 /**
  * 複数の主題から下書きをまとめて生成するユースケース（直列）。
@@ -72,6 +94,7 @@ export class GenerateIssueDrafts {
    * 複数の生成条件を直列に処理し、成功・失敗をまとめて返す。
    * @param commands - interface 層で検証済みの生成条件（{@link IssueGenerationCommand}）の配列。
    * @param onProgress - 1 件決着するたびに呼ぶ進捗通知（任意。{@link IssueDraftBatchProgress}）。
+   *   **その時点までの結果**を受け取れるので、呼び出し元は途中経過をそのまま記録できる。
    * @param shouldStop - 1 件終えるたびに中止を確認する問い合わせ（任意。
    *   {@link IssueDraftBatchStopSignal}）。`true` を返すと、そこで打ち切る。
    * @returns 生成結果（{@link IssueDraftBatchResult}）。成功も失敗も試行順で入る。
@@ -105,7 +128,7 @@ export class GenerateIssueDrafts {
           // 残りに着手しても同じく弾かれるだけなので打ち切る。
           result.rateLimited = true;
           result.skipped = total - index - 1;
-          await onProgress?.(index + 1, total);
+          await onProgress?.(index + 1, total, snapshotOf(result));
           return result;
         }
       } catch (error) {
@@ -125,7 +148,7 @@ export class GenerateIssueDrafts {
           opinion: null,
         });
       }
-      await onProgress?.(index + 1, total);
+      await onProgress?.(index + 1, total, snapshotOf(result));
       if (await shouldStop?.()) {
         // 中止指示。この 1 件は作り終えているので成果として残し、残りには着手しない。
         result.cancelled = true;

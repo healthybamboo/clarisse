@@ -95,7 +95,7 @@ export class RunGenerationJob {
       finished = { job: this.toFailed(running, error), detail: null, items: [] };
     }
     await this.repository.save(finished.job);
-    // 成果物は決着時に 1 度だけ書く（進捗そのものはジョブ行の done が担う）。
+    // 決着時にもう一度、確定した内容で書き直す（途中経過の書き込みを最終結果で置き換える）。
     await this.repository.saveItems(finished.job.id, finished.items);
     await this.notify.execute(
       NotificationEvent.AiGenerationCompleted,
@@ -116,13 +116,26 @@ export class RunGenerationJob {
     // 進捗は**いまの行を読み直して**書く。実行中に中止されると state が cancelled に変わっているので、
     // 手元の（実行中の）姿で上書きすると中止指示を踏み潰してしまう。
     let cancelled = false;
+    // 途中経過は何度も書き直すので、**同じ項目には同じ ID を使い回す**（毎回採番すると、
+    // 画面を更新するたび行の ID が変わってしまう）。位置（投入順）で引ける表を持つ。
+    const itemIds = new Map<number, string>();
+    const idFor = (position: number): string => {
+      const existing = itemIds.get(position);
+      if (existing !== undefined) return existing;
+      const id = this.ids.next();
+      itemIds.set(position, id);
+      return id;
+    };
     const result = await this.issueDrafts.execute(
       commands,
-      async (done) => {
+      async (done, _total, snapshot) => {
         const current = await this.repository.findById(job.id);
         if (current === null) return;
         if (current.state === GenerationJobState.Cancelled) cancelled = true;
         await this.repository.save({ ...current, done });
+        // **できた分から見せる**。決着まで書かないと、走っている間ずっと詳細が空になり
+        // 「何も作られていない」ように見えてしまう。
+        await this.repository.saveItems(job.id, this.toItems(job.id, snapshot, idFor));
       },
       () => cancelled,
     );
@@ -143,7 +156,7 @@ export class RunGenerationJob {
       },
       // 定期生成のように 1 ジョブで数十本作る回でも、「何が作られたか」が 1 通で分かるようにする。
       detail: listIssueDraftBatchItems(result),
-      items: this.toItems(job.id, result),
+      items: this.toItems(job.id, result, idFor),
     };
   }
 
@@ -219,14 +232,19 @@ export class RunGenerationJob {
    * 成功と失敗は別配列に分かれているので、**投入順（`index`）で 1 本に戻してから**位置を振る
    * （どこまで進んで止まったかが並びから読めるようにする）。
    * @param jobId - 対象のジョブ ID。
-   * @param result - まとめ生成の結果。
+   * @param result - まとめ生成の結果（途中経過でもよい）。
+   * @param idFor - 投入順の位置に対して**安定した** ID を返す関数。
    * @returns 投入順に並んだ成果物の記録。
    */
-  private toItems(jobId: string, result: IssueDraftBatchResult): GenerationJobItem[] {
+  private toItems(
+    jobId: string,
+    result: IssueDraftBatchResult,
+    idFor: (position: number) => string,
+  ): GenerationJobItem[] {
     return [...result.created, ...result.failed]
       .sort((a, b) => a.index - b.index)
       .map((item) => ({
-        id: this.ids.next(),
+        id: idFor(item.index),
         jobId,
         position: item.index,
         topic: item.topic,
