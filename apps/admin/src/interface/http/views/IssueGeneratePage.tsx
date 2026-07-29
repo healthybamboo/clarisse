@@ -157,7 +157,9 @@ export function IssueGeneratePage({
                 <code className="mono">{settings.model}</code>（<a href="/settings/ai">AI 設定</a>
                 で変更）
                 <br />
-                生成には十数秒〜1 分ほどかかる。送信後はこのまま待つ。
+                生成には十数秒〜1 分ほどかかる。待てないときは「バックグラウンドで生成」を選ぶと、
+                サーバ側で処理を続けるのでこのタブを閉じてよい（進行状況は
+                <a href="/jobs">生成ジョブ</a>、終了時は通知が飛ぶ）。
               </div>
             </div>
           </div>
@@ -166,6 +168,9 @@ export function IssueGeneratePage({
         <div className={styles.formActions}>
           <button className="btn btn--primary" type="submit">
             下書きを生成する
+          </button>
+          <button className="btn" type="submit" name="mode" value="background">
+            バックグラウンドで生成
           </button>
           <a className="btn btn--ghost" href="/issues/new">
             手動で作る

@@ -22,6 +22,9 @@ import { GetEventMap } from "./application/usecases/event/getEventMap.ts";
 import { GetIssuesFocusedOnEvent } from "./application/usecases/event/getIssuesFocusedOnEvent.ts";
 import { SaveEventLink } from "./application/usecases/event/saveEventLink.ts";
 import { SaveEventNode } from "./application/usecases/event/saveEventNode.ts";
+import { EnqueueGenerationJob } from "./application/usecases/generationJob/enqueueGenerationJob.ts";
+import { GetGenerationJobs } from "./application/usecases/generationJob/getGenerationJobs.ts";
+import { RecoverInterruptedGenerationJobs } from "./application/usecases/generationJob/recoverInterruptedGenerationJobs.ts";
 import { CreateIssueDraft } from "./application/usecases/issue/createIssueDraft.ts";
 import { DeleteCausalEdge } from "./application/usecases/issue/deleteCausalEdge.ts";
 import { DeleteCausalNode } from "./application/usecases/issue/deleteCausalNode.ts";
@@ -72,6 +75,7 @@ import { createServer } from "./interface/http/server.ts";
 interface AdminBootstrap {
   container?: DependencyContainer;
   migrated?: Promise<void>;
+  jobsRecovered?: Promise<void>;
 }
 const globalScope = globalThis as unknown as { __clarisseAdmin?: AdminBootstrap };
 if (!globalScope.__clarisseAdmin) {
@@ -89,6 +93,28 @@ if (!bootstrap.migrated) {
   bootstrap.migrated = migrateMariaDb(c.resolve(TOKENS.MARIA_DB));
 }
 await bootstrap.migrated;
+
+// バックグラウンド生成ジョブは同一プロセス内で走るので、Pod が落ちると `running` の行が宙に浮く。
+// migration の直後に 1 度だけ拾い直す（`running` は失敗として記録し直し、`queued` は積み直す）。
+// dev の再評価で二重に走らせないよう、こちらも globalThis に載せる。
+if (!bootstrap.jobsRecovered) {
+  bootstrap.jobsRecovered = c
+    .resolve(RecoverInterruptedGenerationJobs)
+    .execute()
+    .then(({ interrupted, requeued }) => {
+      if (interrupted > 0 || requeued > 0) {
+        console.log(
+          `[jobs] 起動時の拾い直し: 中断扱い ${interrupted} 件 / 積み直し ${requeued} 件`,
+        );
+      }
+    })
+    .catch((error: unknown) => {
+      // 拾い直しに失敗しても admin は起動させる（readiness を落とさない）。
+      const reason = error instanceof Error ? error.message : String(error);
+      console.error("[jobs] 起動時の拾い直しに失敗しました:", reason);
+    });
+}
+await bootstrap.jobsRecovered;
 
 /** HTTP サーバのポート（config 由来）。main.ts（Node 配信）が listen に使う。 */
 export const port: number = c.resolve(TOKENS.SERVER_PORT);
@@ -129,6 +155,8 @@ const app: Hono = createServer({
     canUploadImage: c.resolve(TOKENS.IMAGE_STORE).canStore(),
     // 公開ページへのプレビュー導線。env（READER_BASE_URL）未設定なら null＝導線を出さない。
     readerBaseUrl: c.resolve(TOKENS.READER_BASE_URL),
+    // 「バックグラウンドで生成」を選んだときだけ使う（同期実行の既存導線はそのまま残す）。
+    enqueueGenerationJob: c.resolve(EnqueueGenerationJob),
     // 鍵は設定画面から登録・削除できるので、導線を出すかはルートがリクエストごとに判定する。
     ai: {
       generateIssueDraft: c.resolve(GenerateIssueDraft),
@@ -148,6 +176,10 @@ const app: Hono = createServer({
       getOutlets: c.resolve(GetOutlets),
       registry: c.resolve(TOKENS.OPINION_MAP_DRAFT_GENERATOR_REGISTRY),
     },
+  },
+  // バックグラウンド生成ジョブの実行状況（実行中・直近の結果）。
+  jobs: {
+    getGenerationJobs: c.resolve(GetGenerationJobs),
   },
   // 事象を中心にした編集（issue を作らない）。フォームの形はイシュー編集と同じで、宛先だけが違う。
   events: {

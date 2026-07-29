@@ -20,6 +20,7 @@ import { SaveAiCredential } from "../application/usecases/aiSettings/saveAiCrede
 import { CategoryInputMapper } from "../application/usecases/category/mapper/categoryInput.mapper.ts";
 import { LinkEventToFocal } from "../application/usecases/event/linkEventToFocal.ts";
 import { EventMapCommandMapper } from "../application/usecases/event/mapper/eventMapCommand.mapper.ts";
+import { RunGenerationJob } from "../application/usecases/generationJob/runGenerationJob.ts";
 import { IssueCommandMapper } from "../application/usecases/issue/mapper/issueCommand.mapper.ts";
 import { IssueDraftMapper } from "../application/usecases/issue/mapper/issueDraft.mapper.ts";
 import { IssueInputMapper } from "../application/usecases/issue/mapper/issueInput.mapper.ts";
@@ -47,11 +48,13 @@ import { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts
 import { D1OpinionMapPublisher } from "../infrastructure/d1/opinionMapPublisher.ts";
 import { WranglerD1StatementSink } from "../infrastructure/d1/wranglerD1StatementSink.ts";
 import { HttpUrlReachabilityChecker } from "../infrastructure/http/httpUrlReachabilityChecker.ts";
+import { InProcessGenerationJobQueue } from "../infrastructure/jobs/inProcessGenerationJobQueue.ts";
 import { MariaDbAiCredentialRepository } from "../infrastructure/mariadb/aiCredentialRepository.ts";
 import { MariaDbAiSettingsRepository } from "../infrastructure/mariadb/aiSettingsRepository.ts";
 import { MariaDbCategoryRepository } from "../infrastructure/mariadb/categoryRepository.ts";
 import { createMariaDb } from "../infrastructure/mariadb/db.ts";
 import { MariaDbEventGraphRepository } from "../infrastructure/mariadb/eventGraphRepository.ts";
+import { MariaDbGenerationJobRepository } from "../infrastructure/mariadb/generationJobRepository.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import { MariaDbIssueRepository } from "../infrastructure/mariadb/issueRepository.ts";
 import { AiCredentialMapper } from "../infrastructure/mariadb/mapper/aiCredential.mapper.ts";
@@ -64,6 +67,8 @@ import { CausalLinkRowMapper } from "../infrastructure/mariadb/mapper/causalLink
 import { DeliveryRecordMapper } from "../infrastructure/mariadb/mapper/deliveryRecord.mapper.ts";
 import { EventMapper as MariaDbEventMapper } from "../infrastructure/mariadb/mapper/event.mapper.ts";
 import { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
+import { GenerationJobMapper } from "../infrastructure/mariadb/mapper/generationJob.mapper.ts";
+import { GenerationJobRowMapper } from "../infrastructure/mariadb/mapper/generationJobRow.mapper.ts";
 import { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
 import { IssueRowMapper } from "../infrastructure/mariadb/mapper/issueRow.mapper.ts";
 import { NotificationSettingsMapper } from "../infrastructure/mariadb/mapper/notificationSettings.mapper.ts";
@@ -232,6 +237,15 @@ export function buildContainer(): DependencyContainer {
   });
   c.register(TOKENS.GENERATE_OPINION_MAP_DRAFT, { useClass: GenerateOpinionMapDraft });
   c.register(TOKENS.PUBLISH_OPINION_MAP, { useClass: PublishOpinionMap });
+
+  // バックグラウンド生成（ジョブ基盤）。実行口は同一プロセスで直列に走らせるだけの薄い実装で、
+  // 状態はすべて generation_jobs 行が持つ（Pod が落ちても起動時に拾い直せる）。
+  // 実行口は singleton にする（待ち行列＝Promise の鎖をインスタンス間で分けない）。
+  c.register(TOKENS.GENERATION_JOB_MAPPER, { useClass: GenerationJobMapper });
+  c.register(TOKENS.GENERATION_JOB_ROW_MAPPER, { useClass: GenerationJobRowMapper });
+  c.register(TOKENS.GENERATION_JOB_REPOSITORY, { useClass: MariaDbGenerationJobRepository });
+  c.register(TOKENS.RUN_GENERATION_JOB, { useClass: RunGenerationJob });
+  c.registerSingleton(TOKENS.GENERATION_JOB_QUEUE, InProcessGenerationJobQueue);
 
   return c;
 }

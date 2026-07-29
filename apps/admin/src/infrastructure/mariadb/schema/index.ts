@@ -10,6 +10,7 @@ export * from "./articles.ts";
 export * from "./categories.ts";
 export * from "./causalLinks.ts";
 export * from "./events.ts";
+export * from "./generationJobs.ts";
 export * from "./issues.ts";
 export * from "./notificationSettings.ts";
 export * from "./opinionMaps.ts";

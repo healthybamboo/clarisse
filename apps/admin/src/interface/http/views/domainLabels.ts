@@ -1,5 +1,7 @@
 import { EpistemicLabel, NodePosition, PublishStatus, RegionCode } from "@clarisse/domain";
 import { DeliveryState } from "../../../application/delivery/deliveryStatus.ts";
+import { GenerationJobKind } from "../../../application/jobs/generationJobKind.ts";
+import { GenerationJobState } from "../../../application/jobs/generationJobState.ts";
 import { AiProvider } from "../../../application/usecases/aiSettings/aiProvider.ts";
 import { NotificationEvent } from "../../../application/usecases/notification/notificationEvent.ts";
 
@@ -57,6 +59,52 @@ export const DELIVERY_STATE_HINTS: Readonly<Record<DeliveryState, string>> = {
   [DeliveryState.Undelivered]: "まだ一度も配信していません。配信すると reader に出ます。",
   [DeliveryState.Stale]: "配信したあとに編集されています。再配信すると reader へ反映されます。",
   [DeliveryState.UpToDate]: "最新の編集内容が reader に反映済みです。",
+};
+
+/**
+ * バックグラウンド生成ジョブの状態（{@link GenerationJobState}）の日本語表示ラベル。
+ */
+export const GENERATION_JOB_STATE_LABELS: Readonly<Record<GenerationJobState, string>> = {
+  [GenerationJobState.Queued]: "待機中",
+  [GenerationJobState.Running]: "実行中",
+  [GenerationJobState.Succeeded]: "完了",
+  [GenerationJobState.Failed]: "失敗",
+  [GenerationJobState.RateLimited]: "上限で停止",
+};
+
+/**
+ * ジョブ状態に対応する pill のバリアントクラス（`console.css` の `.pill--*`）。
+ *
+ * 配信状態バッジ（{@link DELIVERY_STATE_PILL}）と同じ流儀で色を割り当てる: これから/途中は
+ * 中間色、決着した成功は published、要対応は breaking。
+ */
+export const GENERATION_JOB_STATE_PILL: Readonly<Record<GenerationJobState, string>> = {
+  [GenerationJobState.Queued]: "pill--soft",
+  [GenerationJobState.Running]: "pill--pending",
+  [GenerationJobState.Succeeded]: "pill--published",
+  [GenerationJobState.Failed]: "pill--breaking",
+  [GenerationJobState.RateLimited]: "pill--draft",
+};
+
+/**
+ * ジョブ状態の補足説明（バッジだけでは伝わらない「いま何が起きているか」を添える）。
+ */
+export const GENERATION_JOB_STATE_HINTS: Readonly<Record<GenerationJobState, string>> = {
+  [GenerationJobState.Queued]: "順番待ちです。前のジョブが終わり次第、自動で始まります。",
+  [GenerationJobState.Running]:
+    "サーバ側で実行中です。ブラウザを閉じても処理は続きます（終わると通知が飛びます）。",
+  [GenerationJobState.Succeeded]: "最後まで実行し終えました。生成物は下書きとして残っています。",
+  [GenerationJobState.Failed]: "実行できずに終わりました。理由を確認してもう一度実行してください。",
+  [GenerationJobState.RateLimited]:
+    "AI のレート上限に当たったため、その時点で安全に停止しました。時間をおいて残りを実行してください。",
+};
+
+/**
+ * バックグラウンド生成ジョブの種別（{@link GenerationJobKind}）の日本語表示ラベル。
+ */
+export const GENERATION_JOB_KIND_LABELS: Readonly<Record<GenerationJobKind, string>> = {
+  [GenerationJobKind.IssueDrafts]: "イシューの下書き生成",
+  [GenerationJobKind.OpinionMap]: "意見マップ生成",
 };
 
 /**

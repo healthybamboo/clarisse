@@ -1,0 +1,180 @@
+import { inject, injectable } from "tsyringe";
+import { TOKENS } from "../../../di/tokens.ts";
+import type { GenerationJob } from "../../jobs/generationJob.ts";
+import { GenerationJobKind } from "../../jobs/generationJobKind.ts";
+import { parseGenerationJobParams } from "../../jobs/generationJobParams.ts";
+import { canTransition, GenerationJobState } from "../../jobs/generationJobState.ts";
+import { isRateLimitError } from "../../jobs/rateLimit.ts";
+import type { Clock } from "../../ports/clock.ts";
+import type { GenerationJobRepository } from "../../ports/generationJobRepository.ts";
+import { GenerateIssueDrafts } from "../issue/generateIssueDrafts.ts";
+import { summarizeIssueDraftBatch } from "../issue/issueDraftBatchSummary.ts";
+import type { IssueGenerationCommand } from "../issue/issueGenerationCommand.ts";
+import { NotificationEvent } from "../notification/notificationEvent.ts";
+import type { NotifyEvent } from "../notification/notifyEvent.ts";
+import type { GenerateOpinionMapDraft } from "../opinionMap/generateOpinionMapDraft.ts";
+import type { OpinionMapGenerationCommand } from "../opinionMap/opinionMapGenerationCommand.ts";
+
+/** 種別ごとの日本語名（通知本文に出す）。画面のラベル表と同じ語を使う。 */
+const KIND_TEXT: Readonly<Record<GenerationJobKind, string>> = {
+  [GenerationJobKind.IssueDrafts]: "イシューの下書き",
+  [GenerationJobKind.OpinionMap]: "意見マップ",
+};
+
+/**
+ * 積まれた生成ジョブを 1 件実行するユースケース。
+ *
+ * 状態は「待機 → 実行中 → 完了 / 失敗 / 上限停止」の一方向に進み、**節目ごとに必ず DB へ書く**
+ * （進捗も 1 件ごとに書くので、Pod が落ちてもどこまで進んだかが残る）。既に実行中/決着済みの
+ * ジョブを渡されても二重実行しない（{@link canTransition} で弾く）。
+ *
+ * レート上限（{@link isRateLimitError}）に当たった回は**その回だけ安全に停止**し、何本作れたかを
+ * 要約に残す。他の例外は通常の失敗として記録する。決着したら {@link NotifyEvent} で成功・失敗・
+ * 上限停止をそれぞれ通知する（購読していなければ何も起きない）。
+ */
+@injectable()
+export class RunGenerationJob {
+  constructor(
+    @inject(TOKENS.GENERATION_JOB_REPOSITORY)
+    private readonly repository: GenerationJobRepository,
+    @inject(GenerateIssueDrafts) private readonly issueDrafts: GenerateIssueDrafts,
+    @inject(TOKENS.GENERATE_OPINION_MAP_DRAFT)
+    private readonly opinionMap: GenerateOpinionMapDraft,
+    @inject(TOKENS.CLOCK) private readonly clock: Clock,
+    @inject(TOKENS.NOTIFY_EVENT) private readonly notify: NotifyEvent,
+  ) {}
+
+  /**
+   * ジョブを 1 件実行し、結果を永続化して通知する。
+   *
+   * 例外は投げない（実行結果はすべてジョブ行に残る）。ジョブが見つからない・既に実行中/決着済みの
+   * 場合は何もしない。
+   * @param jobId - 実行するジョブの ID。
+   */
+  async execute(jobId: string): Promise<void> {
+    const job = await this.repository.findById(jobId);
+    if (!job) return;
+    if (!canTransition(job.state, GenerationJobState.Running)) return;
+
+    const running: GenerationJob = {
+      ...job,
+      state: GenerationJobState.Running,
+      startedAt: this.clock.nowIso(),
+    };
+    await this.repository.save(running);
+
+    let finished: GenerationJob;
+    try {
+      const params = parseGenerationJobParams(running.params);
+      finished =
+        params.kind === GenerationJobKind.IssueDrafts
+          ? await this.runIssueDrafts(running, params.commands)
+          : await this.runOpinionMap(running, params.command);
+    } catch (error) {
+      finished = this.toFailed(running, error);
+    }
+    await this.repository.save(finished);
+    await this.notify.execute(NotificationEvent.AiGenerationCompleted, this.messageOf(finished));
+  }
+
+  /**
+   * イシュー下書きのまとめ生成を実行する（1 件ごとに進捗を永続化する）。
+   * @param job - 実行中に遷移済みのジョブ。
+   * @param commands - 生成条件（{@link IssueGenerationCommand}）の配列。
+   * @returns 決着後のジョブ（完了 or 上限停止）。
+   */
+  private async runIssueDrafts(
+    job: GenerationJob,
+    commands: readonly IssueGenerationCommand[],
+  ): Promise<GenerationJob> {
+    const result = await this.issueDrafts.execute(commands, async (done) => {
+      await this.repository.save({ ...job, done });
+    });
+    const done = result.created.length + result.failed.length;
+    const summary = summarizeIssueDraftBatch(result);
+    return {
+      ...job,
+      state: result.rateLimited ? GenerationJobState.RateLimited : GenerationJobState.Succeeded,
+      done,
+      summary,
+      error: null,
+      finishedAt: this.clock.nowIso(),
+    };
+  }
+
+  /**
+   * 意見マップ生成を実行する（項目は 1 件）。
+   * @param job - 実行中に遷移済みのジョブ。
+   * @param command - 生成条件（{@link OpinionMapGenerationCommand}）。
+   * @returns 決着後のジョブ（完了 or 上限停止）。
+   * @throws {Error} レート上限以外の失敗（呼び出し元が失敗として記録する）。
+   */
+  private async runOpinionMap(
+    job: GenerationJob,
+    command: OpinionMapGenerationCommand,
+  ): Promise<GenerationJob> {
+    try {
+      const { diagnostics } = await this.opinionMap.execute(command);
+      return {
+        ...job,
+        state: GenerationJobState.Succeeded,
+        done: 1,
+        summary: `意見マップを生成しました（AI 提案 ${diagnostics.proposed} 件 → 採用 ${diagnostics.matched} 件）`,
+        error: null,
+        finishedAt: this.clock.nowIso(),
+      };
+    } catch (error) {
+      if (!isRateLimitError(error)) throw error;
+      return {
+        ...job,
+        state: GenerationJobState.RateLimited,
+        done: 0,
+        summary: "0 本生成してレート上限で停止しました",
+        error: this.reasonOf(error),
+        finishedAt: this.clock.nowIso(),
+      };
+    }
+  }
+
+  /**
+   * 例外で決着したジョブを失敗状態にする。
+   * @param job - 実行中のジョブ。
+   * @param error - 捕まえた例外。
+   * @returns 失敗として記録するジョブ。
+   */
+  private toFailed(job: GenerationJob, error: unknown): GenerationJob {
+    return {
+      ...job,
+      state: GenerationJobState.Failed,
+      summary: "生成に失敗しました",
+      error: this.reasonOf(error),
+      finishedAt: this.clock.nowIso(),
+    };
+  }
+
+  /**
+   * 決着したジョブから通知本文（プレーンテキスト）を組み立てる。
+   * @param job - 決着後のジョブ。
+   * @returns 通知に載せる本文。
+   */
+  private messageOf(job: GenerationJob): string {
+    const kind = KIND_TEXT[job.kind];
+    const head =
+      job.state === GenerationJobState.RateLimited
+        ? `[Clarisse] バックグラウンド生成がレート上限で停止しました（${kind}）`
+        : job.state === GenerationJobState.Failed
+          ? `[Clarisse] バックグラウンド生成が失敗しました（${kind}）`
+          : `[Clarisse] バックグラウンド生成が完了しました（${kind}）`;
+    const detail = job.error ?? job.summary ?? "";
+    return `${head}\n${job.label}\n${detail}\n/jobs`;
+  }
+
+  /**
+   * 例外から画面/通知に出せる理由だけを取り出す。
+   * @param error - 捕まえた例外。
+   * @returns 理由の文字列。
+   */
+  private reasonOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+  }
+}

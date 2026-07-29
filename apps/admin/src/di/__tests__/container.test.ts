@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ExtractIssueFromEvent } from "../../application/usecases/event/extractIssueFromEvent.ts";
 import { GetEventMap } from "../../application/usecases/event/getEventMap.ts";
 import { SaveEventNode } from "../../application/usecases/event/saveEventNode.ts";
+import { EnqueueGenerationJob } from "../../application/usecases/generationJob/enqueueGenerationJob.ts";
+import { GetGenerationJobs } from "../../application/usecases/generationJob/getGenerationJobs.ts";
+import { RecoverInterruptedGenerationJobs } from "../../application/usecases/generationJob/recoverInterruptedGenerationJobs.ts";
 import { GenerateIssueDraft } from "../../application/usecases/issue/generateIssueDraft.ts";
 import { PublishIssues } from "../../application/usecases/issue/publishIssues.ts";
 import { GenerateOpinionMapDraft } from "../../application/usecases/opinionMap/generateOpinionMapDraft.ts";
@@ -68,5 +71,21 @@ describe("buildContainer", () => {
     expect(() => c.resolve(GenerateIssueDraft)).not.toThrow();
     expect(() => c.resolve(GenerateOpinionMapDraft)).not.toThrow();
     expect(c.resolve(TOKENS.NOTIFICATION_SETTINGS_REPOSITORY).canStore()).toBe(false);
+  });
+
+  // バックグラウンド生成はジョブ投入・実行・起動時の拾い直しが 1 本の鎖でつながる（投入 → 実行口 →
+  // 実行ユースケース → 各生成ユースケース）。どこか 1 つでも登録が漏れると、画面を開いた瞬間ではなく
+  // 起動時（app.ts の拾い直し）で落ちるので、ここで鎖ごと解決できることを担保する。
+  it("正常系: バックグラウンド生成のユースケースと実行口を解決できる", () => {
+    const c = buildContainer();
+    expect(() => c.resolve(EnqueueGenerationJob)).not.toThrow();
+    expect(() => c.resolve(GetGenerationJobs)).not.toThrow();
+    expect(() => c.resolve(RecoverInterruptedGenerationJobs)).not.toThrow();
+    expect(() => c.resolve(TOKENS.RUN_GENERATION_JOB)).not.toThrow();
+  });
+
+  it("正常系: ジョブの実行口は singleton（待ち行列をインスタンス間で分けない）", () => {
+    const c = buildContainer();
+    expect(c.resolve(TOKENS.GENERATION_JOB_QUEUE)).toBe(c.resolve(TOKENS.GENERATION_JOB_QUEUE));
   });
 });
