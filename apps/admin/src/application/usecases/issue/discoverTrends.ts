@@ -1,12 +1,14 @@
 import { t } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { TrendDiscovererRegistry } from "../../ports/trendDiscovererRegistry.ts";
 import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import { AiProvider } from "../aiSettings/aiProvider.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import { GetCategories } from "../category/getCategories.ts";
 import { matchCategoryName } from "../category/matchCategoryName.ts";
+import { isRecentTrend, TREND_RECENCY_DAYS } from "./trendRecency.ts";
 
 /** 一度に拾うトレンド候補の既定数（編集者が画面で選ぶぶん）。 */
 const DISCOVER_COUNT = 6;
@@ -15,22 +17,26 @@ const DISCOVER_COUNT = 6;
  * トレンド発見の絞り込み条件（すべて任意）。
  * @property count - 拾う候補数の目安。未指定なら既定数。
  * @property focus - 探す分野の手掛かり（カテゴリの表示名など）。未指定なら分野を限定しない。
+ * @property withinDays - 中心に据えてよい新しさ（日数）。未指定なら {@link TREND_RECENCY_DAYS}。
  */
 export interface TrendDiscoveryQuery {
   count?: number;
   focus?: string | null;
+  withinDays?: number;
 }
 
 /**
  * 発見したトレンド候補 1 件（カテゴリを登録済みカテゴリの ID に解決済み）。
  * @property headline - 主題の見出し（生成の topic に渡す）。
  * @property summary - 要点（生成の context に渡す）。
+ * @property occurredOn - その出来事の日（`YYYY-MM-DD`）。画面に出して鮮度を確かめられるようにする。
  * @property categoryId - AI が分類したカテゴリの ID。AI の返した名前が登録済みカテゴリと
  *   一致しなかった・分類できなかったなら `null`（＝未選択。既定カテゴリへは寄せない）。
  */
 export interface DiscoveredTrend {
   headline: string;
   summary: string;
+  occurredOn: string | null;
   categoryId: string | null;
 }
 
@@ -58,6 +64,7 @@ export class DiscoverTrends {
     @inject(TOKENS.TREND_DISCOVERER_REGISTRY) private readonly registry: TrendDiscovererRegistry,
     @inject(TOKENS.GET_AI_SETTINGS) private readonly settings: GetAiSettings,
     @inject(GetCategories) private readonly categories: GetCategories,
+    @inject(TOKENS.CLOCK) private readonly clock: Clock,
   ) {}
 
   /**
@@ -81,18 +88,27 @@ export class DiscoverTrends {
       );
     }
     const categories = await this.categories.execute();
+    const asOfIso = this.clock.nowIso();
+    const withinDays = query.withinDays ?? TREND_RECENCY_DAYS;
     const candidates = await discoverer.discover({
       model: effective.model,
       effort: resolveEffort(effective.provider, effective.model, effective.effort),
       count: query.count ?? DISCOVER_COUNT,
       focus: query.focus ?? null,
+      asOfIso,
+      withinDays,
       // 選択肢は EN 表示名（プロンプトが英語なので揃える）。照合は EN/JA/slug のどれでも通る。
       categories: categories.map((category) => t(category.name, "en")),
     });
-    return candidates.map((candidate) => ({
-      headline: candidate.headline,
-      summary: candidate.summary,
-      categoryId: matchCategoryName(categories, candidate.category)?.id ?? null,
-    }));
+    // 期間はプロンプトでも指示しているが、**モデルの申告を信じずここでも落とす**。古い出来事を
+    // 中心に据えた記事は「いまの話」にならないので、通してしまうと後段では取り返せない。
+    return candidates
+      .filter((candidate) => isRecentTrend(candidate.occurredOn, asOfIso, withinDays))
+      .map((candidate) => ({
+        headline: candidate.headline,
+        summary: candidate.summary,
+        occurredOn: candidate.occurredOn,
+        categoryId: matchCategoryName(categories, candidate.category)?.id ?? null,
+      }));
   }
 }

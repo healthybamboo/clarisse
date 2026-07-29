@@ -27,12 +27,17 @@ export function buildTrendListJsonSchema(
         items: {
           type: "object",
           additionalProperties: false,
-          required: ["headline", "summary", "category"],
+          required: ["headline", "summary", "occurredOn", "category"],
           properties: {
             headline: { type: "string", description: "One-line topic headline." },
             summary: {
               type: "string",
               description: "Why it is notable right now, with brief context.",
+            },
+            occurredOn: {
+              type: "string",
+              description:
+                "The date the event happened or last developed, as YYYY-MM-DD. Use the date reported by the sources you found, not today's date by default.",
             },
             category: {
               type: "string",
@@ -57,6 +62,11 @@ export const AiTrendListSchema = z.object({
     z.object({
       headline: z.string(),
       summary: z.string(),
+      // 日付はモデルが落とすことがある。任意にし、無ければ null（＝新しさ不明）に正規化する。
+      occurredOn: z
+        .string()
+        .nullish()
+        .transform((v) => v ?? null),
       category: z
         .string()
         .nullish()

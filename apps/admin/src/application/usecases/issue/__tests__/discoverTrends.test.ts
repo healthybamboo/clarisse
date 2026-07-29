@@ -114,6 +114,8 @@ function build(
   c.register(TOKENS.AI_CREDENTIAL_REPOSITORY, { useValue: new FakeCredentialRepository() });
   c.register(TOKENS.CATEGORY_REPOSITORY, { useValue: new FakeCategoryRepository(categories) });
   c.register(TOKENS.GET_AI_SETTINGS, { useClass: GetAiSettings });
+  // 鮮度の判定に使う「いま」。候補の日付（2026-07-28）が期間内になるよう固定する。
+  c.register(TOKENS.CLOCK, { useValue: { nowIso: () => "2026-07-29T00:00:00Z" } });
   return c.resolve(DiscoverTrends);
 }
 
@@ -124,21 +126,46 @@ describe("DiscoverTrends", () => {
 
   it("正常系: 発見器が返した候補を返し、AI のカテゴリ名を登録済みカテゴリの ID に解決する", async () => {
     const candidates: TrendCandidate[] = [
-      { headline: "円安が加速", summary: "日米金利差でドル高円安が進む。", category: "Economy" },
-      { headline: "AI 規制の議論", summary: "各国で生成 AI の規制案が相次ぐ。", category: "技術" },
+      {
+        headline: "円安が加速",
+        summary: "日米金利差でドル高円安が進む。",
+        occurredOn: "2026-07-28",
+        category: "Economy",
+      },
+      {
+        headline: "AI 規制の議論",
+        summary: "各国で生成 AI の規制案が相次ぐ。",
+        occurredOn: "2026-07-28",
+        category: "技術",
+      },
     ];
     const trends = await build(new FakeRegistry(new FakeDiscoverer(candidates))).execute();
     expect(trends).toEqual([
-      { headline: "円安が加速", summary: "日米金利差でドル高円安が進む。", categoryId: "cat-econ" },
+      {
+        headline: "円安が加速",
+        summary: "日米金利差でドル高円安が進む。",
+        occurredOn: "2026-07-28",
+        categoryId: "cat-econ",
+      },
       // 「技術」は登録名（Technology / テクノロジー）と一致しないので未選択に落とす。
-      { headline: "AI 規制の議論", summary: "各国で生成 AI の規制案が相次ぐ。", categoryId: null },
+      {
+        headline: "AI 規制の議論",
+        summary: "各国で生成 AI の規制案が相次ぐ。",
+        occurredOn: "2026-07-28",
+        categoryId: null,
+      },
     ]);
   });
 
   it("正常系: 一致しないカテゴリを先頭（速報）に寄せない", async () => {
     const candidates: TrendCandidate[] = [
-      { headline: "何かの話題", summary: "要点。", category: "Entertainment" },
-      { headline: "別の話題", summary: "要点。", category: null },
+      {
+        headline: "何かの話題",
+        summary: "要点。",
+        occurredOn: "2026-07-28",
+        category: "Entertainment",
+      },
+      { headline: "別の話題", summary: "要点。", occurredOn: "2026-07-28", category: null },
     ];
     const trends = await build(new FakeRegistry(new FakeDiscoverer(candidates))).execute();
     expect(trends.map((trend) => trend.categoryId)).toEqual([null, null]);
@@ -159,5 +186,57 @@ describe("DiscoverTrends", () => {
 
   it("異常系: そのプロバイダが Web 検索に未対応なら拒否する", async () => {
     await expect(build(new FakeRegistry(null)).execute()).rejects.toThrow(/未対応/);
+  });
+
+  it("正常系: 期間より古い候補は落とす（モデルの申告を信じない）", async () => {
+    // 古い出来事を中心に据えた記事は「いまの話」にならない。ここで落とさないと後段では戻せない。
+    const usecase = build(
+      new FakeRegistry(
+        new FakeDiscoverer([
+          { headline: "新しい話題", summary: "s", occurredOn: "2026-07-27", category: "Economy" },
+          { headline: "古い話題", summary: "s", occurredOn: "2025-03-01", category: "Economy" },
+        ]),
+      ),
+    );
+
+    const trends = await usecase.execute();
+
+    expect(trends.map((trend) => trend.headline)).toEqual(["新しい話題"]);
+  });
+
+  it("正常系: 日付が分からない候補も落とす", async () => {
+    // 通すと、日付を書かないだけで古いニュースが素通りしてしまう。
+    const usecase = build(
+      new FakeRegistry(
+        new FakeDiscoverer([
+          { headline: "日付不明", summary: "s", occurredOn: null, category: "Economy" },
+        ]),
+      ),
+    );
+
+    expect(await usecase.execute()).toEqual([]);
+  });
+
+  it("正常系: 基準日と期間を発見器へ渡す", async () => {
+    const discoverer = new FakeDiscoverer([]);
+    await build(new FakeRegistry(discoverer)).execute();
+
+    expect(discoverer.requests[0]?.asOfIso).toBe("2026-07-29T00:00:00Z");
+    expect(discoverer.requests[0]?.withinDays).toBe(7);
+  });
+
+  it("正常系: 期間を指定すればその日数で絞る", async () => {
+    const usecase = build(
+      new FakeRegistry(
+        new FakeDiscoverer([
+          { headline: "10 日前", summary: "s", occurredOn: "2026-07-19", category: "Economy" },
+        ]),
+      ),
+    );
+
+    expect(await usecase.execute()).toEqual([]);
+    expect((await usecase.execute({ withinDays: 14 })).map((trend) => trend.headline)).toEqual([
+      "10 日前",
+    ]);
   });
 });

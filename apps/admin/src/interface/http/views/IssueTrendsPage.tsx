@@ -8,6 +8,7 @@ import { PageHead } from "./layout/PageHead.tsx";
  * @property issueId - 生成する Issue の ID（UUID 文字列）。
  * @property headline - 主題の見出し（生成の topic）。
  * @property summary - 要点（生成の context）。
+ * @property occurredOn - その出来事の日（`YYYY-MM-DD`）。編集者が鮮度を確かめられるように出す。
  * @property categoryId - AI が分類したカテゴリの ID（`<select>` の初期選択）。分類できなかった
  *   なら `null`（＝未選択。編集者が選ぶ）。
  */
@@ -15,6 +16,7 @@ export interface TrendItem {
   issueId: string;
   headline: string;
   summary: string;
+  occurredOn: string | null;
   categoryId: string | null;
 }
 
@@ -83,7 +85,12 @@ export function IssueTrendsPage({
                     <input type="checkbox" name="selected" value={item.issueId} />
                     <span className="tt">{item.headline}</span>
                   </label>
-                  <p className="meta">{item.summary}</p>
+                  <p className="meta">
+                    {item.occurredOn === null ? null : (
+                      <span className="mono">{item.occurredOn}　</span>
+                    )}
+                    {item.summary}
+                  </p>
                   <input type="hidden" name={`topic_${item.issueId}`} value={item.headline} />
                   <input type="hidden" name={`context_${item.issueId}`} value={item.summary} />
                   {/* AI が分類したカテゴリを初期選択にする。defaultValue が無いとブラウザが
