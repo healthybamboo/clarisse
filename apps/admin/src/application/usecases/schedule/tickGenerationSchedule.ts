@@ -2,6 +2,8 @@ import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { GenerationScheduleRepository } from "../../ports/generationScheduleRepository.ts";
+import type { IdGenerator } from "../../ports/idGenerator.ts";
+import type { ScheduleRunRepository } from "../../ports/scheduleRunRepository.ts";
 import type { GenerationSchedule } from "../../schedule/generationSchedule.ts";
 import { computeNextRunAt, isScheduleDue } from "../../schedule/scheduleTiming.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
@@ -62,6 +64,8 @@ export class TickGenerationSchedule {
     @inject(RunScheduledBatchGeneration) private readonly batch: RunScheduledBatchGeneration,
     @inject(TOKENS.CLOCK) private readonly clock: Clock,
     @inject(TOKENS.NOTIFY_EVENT) private readonly notify: NotifyEvent,
+    @inject(TOKENS.SCHEDULE_RUN_REPOSITORY) private readonly runs: ScheduleRunRepository,
+    @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
   ) {}
 
   /**
@@ -99,6 +103,7 @@ export class TickGenerationSchedule {
           this.messageOf(outcome, batch.queued, advanced.nextRunAt, null),
         );
       }
+      await this.record(now, outcome, batch.queued, batch.jobId, null);
       return {
         outcome,
         queued: batch.queued,
@@ -112,6 +117,7 @@ export class TickGenerationSchedule {
         NotificationEvent.AiGenerationCompleted,
         this.messageOf(ScheduleTickOutcome.Failed, 0, advanced.nextRunAt, reason),
       );
+      await this.record(now, ScheduleTickOutcome.Failed, 0, null, reason);
       return {
         outcome: ScheduleTickOutcome.Failed,
         queued: 0,
@@ -119,6 +125,40 @@ export class TickGenerationSchedule {
         nextRunAt: advanced.nextRunAt,
         error: reason,
       };
+    }
+  }
+
+  /**
+   * 起動した 1 回ぶんを記録する。
+   *
+   * **起動した回はすべて残す**（積めた回だけでなく、1 本も積めなかった回・失敗した回も）。
+   * 実行実績（`lastRunAt`）は二重起動を防ぐためバッチの前に進めるので、これが無いと
+   * 「起動したのに生成ジョブが無い」状態の理由が追えない。記録に失敗しても実行結果は返す
+   * （履歴のために本処理を落とさない）。
+   * @param ranAt - 起動した時刻（ISO 8601 UTC）。
+   * @param outcome - その回の結末。
+   * @param queued - 積んだ主題の数。
+   * @param jobId - 積んだ生成ジョブの ID。無ければ `null`。
+   * @param error - 失敗理由。無ければ `null`。
+   */
+  private async record(
+    ranAt: string,
+    outcome: ScheduleTickOutcome,
+    queued: number,
+    jobId: string | null,
+    error: string | null,
+  ): Promise<void> {
+    try {
+      await this.runs.record({
+        id: this.ids.next(),
+        ranAt,
+        outcome,
+        queuedCount: queued,
+        jobId,
+        error,
+      });
+    } catch (failure) {
+      console.warn("[schedule] failed to record run", failure);
     }
   }
 

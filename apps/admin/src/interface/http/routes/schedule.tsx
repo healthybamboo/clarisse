@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { GetGenerationSchedule } from "../../../application/usecases/schedule/getGenerationSchedule.ts";
+import type { GetScheduleRuns } from "../../../application/usecases/schedule/getScheduleRuns.ts";
 import {
   ScheduleTickOutcome,
   type TickGenerationSchedule,
@@ -23,12 +24,14 @@ export const SCHEDULE_TICK_HEADER = "x-clarisse-schedule-token";
  * @property getGenerationSchedule いまのスケジュール設定の取得。
  * @property updateGenerationSchedule 設定の保存（＝次回実行時刻の再計算）。
  * @property tickGenerationSchedule ティッカーに叩かれたときの実行判定。
+ * @property getScheduleRuns 実行記録の取得（ページ単位）。
  * @property tickGuard 起動口を守る共有シークレットの番人。
  */
 export interface ScheduleRouteDeps {
   getGenerationSchedule: GetGenerationSchedule;
   updateGenerationSchedule: UpdateGenerationSchedule;
   tickGenerationSchedule: TickGenerationSchedule;
+  getScheduleRuns: GetScheduleRuns;
   tickGuard: SharedSecretGuard;
 }
 
@@ -52,12 +55,16 @@ export function scheduleRoutes(deps: ScheduleRouteDeps): Hono {
   const router = new Hono();
 
   router.get("/settings/schedule", async (c) => {
-    const schedule = await deps.getGenerationSchedule.execute();
+    const [schedule, runs] = await Promise.all([
+      deps.getGenerationSchedule.execute(),
+      deps.getScheduleRuns.execute(Number(c.req.query("page") ?? 1)),
+    ]);
     return c.html(
       renderPage(
         SCHEDULE_PAGE,
         <ScheduleSettingsPage
           schedule={schedule}
+          runs={runs}
           tickerReady={deps.tickGuard.isConfigured()}
           flash={c.req.query("flash")}
           error={c.req.query("error")}
@@ -75,12 +82,16 @@ export function scheduleRoutes(deps: ScheduleRouteDeps): Hono {
         : "スケジュールを保存しました（定期生成は停止中）";
       return c.redirect(`/settings/schedule?flash=${encodeURIComponent(flash)}`);
     } catch (error) {
-      const schedule = await deps.getGenerationSchedule.execute();
+      const [schedule, runs] = await Promise.all([
+        deps.getGenerationSchedule.execute(),
+        deps.getScheduleRuns.execute(),
+      ]);
       return c.html(
         renderPage(
           SCHEDULE_PAGE,
           <ScheduleSettingsPage
             schedule={schedule}
+            runs={runs}
             tickerReady={deps.tickGuard.isConfigured()}
             error={formatError(error)}
           />,

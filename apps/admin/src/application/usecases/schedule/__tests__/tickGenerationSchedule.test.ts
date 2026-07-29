@@ -3,8 +3,10 @@ import { container } from "tsyringe";
 import { describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
 import type { Clock } from "../../../ports/clock.ts";
+import type { ScheduleRunRepository } from "../../../ports/scheduleRunRepository.ts";
 import type { GenerationSchedule } from "../../../schedule/generationSchedule.ts";
 import { ScheduleFrequency } from "../../../schedule/scheduleFrequency.ts";
+import type { ScheduleRun } from "../../../schedule/scheduleRun.ts";
 import type { NotificationEvent } from "../../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../../notification/notifyEvent.ts";
 import {
@@ -73,6 +75,20 @@ function dueSchedule(overrides: Partial<GenerationSchedule> = {}): GenerationSch
  * @param batch - バッチの fake。
  * @returns ユースケースと、検証に使う fake 群。
  */
+/** 記録された実行履歴を溜めるだけの fake（{@link ScheduleRunRepository}）。 */
+class RecordingScheduleRuns implements ScheduleRunRepository {
+  readonly recorded: ScheduleRun[] = [];
+  async record(run: ScheduleRun): Promise<void> {
+    this.recorded.push(run);
+  }
+  async findRecent(): Promise<ScheduleRun[]> {
+    return [...this.recorded];
+  }
+  async count(): Promise<number> {
+    return this.recorded.length;
+  }
+}
+
 function build(
   schedule: GenerationSchedule | null,
   batch: RecordingBatch = new RecordingBatch(),
@@ -81,18 +97,24 @@ function build(
   repo: InMemoryGenerationScheduleRepository;
   notifier: RecordingNotifyEvent;
   batch: RecordingBatch;
+  runs: RecordingScheduleRuns;
 } {
+  const runs = new RecordingScheduleRuns();
   const repo = new InMemoryGenerationScheduleRepository();
   repo.current = schedule;
   const notifier = new RecordingNotifyEvent();
   const c = container.createChildContainer();
   c.register(TOKENS.GENERATION_SCHEDULE_REPOSITORY, { useValue: repo });
   c.register(TOKENS.CLOCK, { useValue: new FixedClock() });
+  c.register(TOKENS.SCHEDULE_RUN_REPOSITORY, { useValue: runs });
+  c.register(TOKENS.ID_GENERATOR, {
+    useValue: { next: () => `run-${runs.recorded.length + 1}` },
+  });
   c.register(TOKENS.NOTIFY_EVENT, { useValue: notifier as unknown as NotifyEvent });
   c.register(RunScheduledBatchGeneration, {
     useValue: batch as unknown as RunScheduledBatchGeneration,
   });
-  return { usecase: c.resolve(TickGenerationSchedule), repo, notifier, batch };
+  return { usecase: c.resolve(TickGenerationSchedule), repo, notifier, batch, runs };
 }
 
 describe("TickGenerationSchedule", () => {
@@ -207,5 +229,54 @@ describe("TickGenerationSchedule", () => {
     expect(result.error).toBe("使える AI プロバイダがありません。");
     expect(notifier.sent[0]?.text).toContain("定期生成の起動に失敗しました");
     expect(repo.current?.nextRunAt).toBe("2026-07-29T12:00:00Z");
+  });
+
+  it("正常系: 1 本も積めなかった回も記録に残す（ジョブが無い理由が追える）", async () => {
+    // 実行実績はバッチの前に進むので、これが無いと「起動したのにジョブが無い」が説明できない。
+    const batch = new RecordingBatch({ jobId: null, queued: 0, categories: 0, rateLimited: false });
+    const { usecase, runs } = build(dueSchedule(), batch);
+
+    await usecase.execute();
+
+    expect(runs.recorded).toHaveLength(1);
+    expect(runs.recorded[0].outcome).toBe(ScheduleTickOutcome.NothingToQueue);
+    expect(runs.recorded[0].jobId).toBeNull();
+    expect(runs.recorded[0].queuedCount).toBe(0);
+  });
+
+  it("正常系: 積めた回はジョブ ID つきで記録する", async () => {
+    const batch = new RecordingBatch({
+      jobId: "job-1",
+      queued: 3,
+      categories: 2,
+      rateLimited: false,
+    });
+    const { usecase, runs } = build(dueSchedule(), batch);
+
+    await usecase.execute();
+
+    expect(runs.recorded[0].outcome).toBe(ScheduleTickOutcome.Queued);
+    expect(runs.recorded[0].jobId).toBe("job-1");
+    expect(runs.recorded[0].queuedCount).toBe(3);
+  });
+
+  it("正常系: 失敗した回も理由つきで記録する", async () => {
+    const batch = new RecordingBatch(() => {
+      throw new Error("トレンド取得に失敗しました");
+    });
+    const { usecase, runs } = build(dueSchedule(), batch);
+
+    await usecase.execute();
+
+    expect(runs.recorded[0].outcome).toBe(ScheduleTickOutcome.Failed);
+    expect(runs.recorded[0].error).toContain("トレンド取得に失敗しました");
+  });
+
+  it("正常系: 実行対象外の回は記録しない（10 分ごとの空振りで埋まらないようにする）", async () => {
+    const { usecase, runs } = build(null);
+
+    await usecase.execute();
+
+    expect(runs.recorded).toEqual([]);
   });
 });
