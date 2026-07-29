@@ -7,10 +7,14 @@ import type { AiEffort } from "../usecases/aiSettings/aiEffort.ts";
  * 発見したトレンドの候補 1 件（ID なし・下書き生成の主題に使う）。
  * @property headline - 主題の見出し（短い 1 行。生成の topic に渡す）。
  * @property summary - 要点（なぜ今話題か・背景。生成の context に渡す）。
+ * @property category - AI が選んだカテゴリの表示名（{@link TrendDiscoveryRequest.categories} の
+ *   いずれか）。選べなかった・返さなかったなら `null`。**ID ではなく名前**なので、消費側で
+ *   登録済みカテゴリへ照合してから使う。
  */
 export interface TrendCandidate {
   headline: string;
   summary: string;
+  category: string | null;
 }
 
 /**
@@ -21,12 +25,15 @@ export interface TrendCandidate {
  * @property count - 拾う候補数の目安。
  * @property focus - 探す分野を絞る手掛かり（カテゴリの表示名など。例 `Technology`）。`null` なら
  *   分野を限定せず「いま話題のニュース」全般から拾う。
+ * @property categories - 候補に付けさせるカテゴリの選択肢（登録済みカテゴリの表示名）。実装は
+ *   この一覧の中からだけ選ばせる（勝手なカテゴリ名を作らせない）。空配列なら分類させない。
  */
 export interface TrendDiscoveryRequest {
   model: string;
   effort: AiEffort | null;
   count: number;
   focus: string | null;
+  categories: readonly string[];
 }
 
 /**

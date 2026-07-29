@@ -99,6 +99,11 @@ export class RunScheduledBatchGeneration {
 
   /**
    * 1 カテゴリぶんの主題を拾って生成条件に直す。
+   *
+   * カテゴリは**そのカテゴリに絞って拾った以上その分野で確定**なので、AI が候補ごとに付けた分類
+   * （{@link DiscoverTrends} が解決する `categoryId`）ではなく、走査中のカテゴリを割り当てる。
+   * こうすると 1 回の定期生成が必ずカテゴリ横断になり、「全部が同じカテゴリ（速報）になる」ことが
+   * 構造的に起こらない。AI の分類は照合に失敗すると未選択になり得るので、ここでは使わない。
    * @param category - 対象カテゴリ。
    * @param count - 拾いたい本数。
    * @returns 生成条件（{@link IssueGenerationCommand}）の配列。多く返ってきても `count` で切る。

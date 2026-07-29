@@ -14,6 +14,14 @@ Use the web_search tool to find what is genuinely trending in the news right now
 Then write a short briefing (plain prose, no JSON): a numbered list of the most notable topics trending now. For each: a one-line headline and one or two sentences on why it matters right now. Ground it in what you actually found via search; do not invent topics.`;
 
 /**
+ * カテゴリ分類の指示（構造化フェーズ共通）。
+ *
+ * 「速報」のような当たり障りのない箱に全部を放り込ませないことが目的。主題そのものの分野で
+ * 選ばせ、速報性は分野ではないと明示する。
+ */
+const CATEGORY_RULES = `- \`category\`: classify the topic into exactly one category, copied verbatim from the allowed list given in the user message. Pick the category that matches the topic's subject matter (politics, economy, technology, sports, …). Do not default to a breaking-news category just because the story is recent — recency is not a subject. Use a breaking-news category only for a still-unfolding emergency with no better subject fit. Never invent a category name outside the list.`;
+
+/**
  * トレンド構造化フェーズのシステムプロンプト。
  */
 export const TREND_STRUCTURE_SYSTEM_PROMPT = `You turn a trends briefing into a clean, structured list for an editor to pick from.
@@ -22,6 +30,7 @@ Rules:
 - Each item is one distinct topic. No duplicates, no umbrella items that bundle several stories.
 - \`headline\`: a concise, specific one-line topic (this becomes the subject a causal map is built around). Write it in Japanese.
 - \`summary\`: one or two sentences on why it is notable right now, also in Japanese.
+${CATEGORY_RULES}
 Return only the structured object.`;
 
 /**
@@ -51,8 +60,24 @@ function focusClause(request: TrendDiscoveryRequest): string {
 export function buildTrendStructurePrompt(request: TrendDiscoveryRequest, brief: string): string {
   return [
     `Turn the briefing below into at most ${request.count} distinct trend candidates.`,
+    categoryClause(request),
     `Briefing:\n${brief}`,
-  ].join("\n\n");
+  ]
+    .filter((part) => part.length > 0)
+    .join("\n\n");
+}
+
+/**
+ * 分類させるカテゴリ選択肢の指示句を組み立てる（純粋関数）。
+ * @param request - 発見の条件。
+ * @returns 選択肢があれば「この一覧から選べ」という句。空なら空文字。
+ */
+function categoryClause(request: TrendDiscoveryRequest): string {
+  if (request.categories.length === 0) return "";
+  return [
+    "Allowed categories (copy one verbatim into `category` for each item):",
+    request.categories.map((name) => `- ${name}`).join("\n"),
+  ].join("\n");
 }
 
 /**
@@ -69,6 +94,7 @@ Rules:
 - Each item is one distinct topic. No duplicates, no umbrella items bundling several stories.
 - \`headline\`: a concise, specific one-line topic (this becomes the subject a causal map is built around), written in Japanese.
 - \`summary\`: one or two sentences on why it is notable right now, also in Japanese.
+${CATEGORY_RULES}
 - Ground every item in what you actually found via search. Do not invent topics.`;
 
 /**
@@ -77,5 +103,10 @@ Rules:
  * @returns モデルへ渡す本文。
  */
 export function buildTrendDiscoverPrompt(request: TrendDiscoveryRequest): string {
-  return `Find the ${request.count} most notable news topics trending right now${focusClause(request)} and return them as the structured list.`;
+  return [
+    `Find the ${request.count} most notable news topics trending right now${focusClause(request)} and return them as the structured list.`,
+    categoryClause(request),
+  ]
+    .filter((part) => part.length > 0)
+    .join("\n\n");
 }
