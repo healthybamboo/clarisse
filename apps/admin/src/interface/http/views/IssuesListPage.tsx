@@ -251,6 +251,11 @@ export function IssuesListPage({
                               </button>
                             </form>
                           )}
+                          {/* 削除は確認画面を挟む（admin はクライアント JS を出さないので、ここで
+                              いきなり消すと押し間違いが取り返しのつかない操作になる）。 */}
+                          <a className="btn btn--sm" href={`/issues/${issue.id}/delete`}>
+                            削除
+                          </a>
                         </div>
                       </td>
                     </tr>
