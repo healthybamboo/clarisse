@@ -78,7 +78,7 @@ export function ScheduleSettingsPage({
     <>
       <PageHead
         title="スケジュール設定"
-        description="トレンドから記事を作るバッチを定期実行する。カテゴリを横断して主題を集め、1 回ぶんをまとめて生成ジョブに積む。cron 式は書かない——ここで選んだ内容から次回の実行時刻が決まる。"
+        description="トレンドから記事を作るバッチを定期実行する。cron 式は書かず、ここで選んだ内容から次回の実行時刻が決まる。"
         actions={
           <a className="btn btn--ghost" href="/jobs">
             生成ジョブを見る →
@@ -254,9 +254,9 @@ export function ScheduleSettingsPage({
               <span className="muted">次回の予定</span>
               <span className="mono">{formatDateTime(schedule.nextRunAt)}</span>
             </div>
-            <div className="hint">
-              実行そのものは「生成ジョブ」に 1 本のジョブとして積まれ、順番に処理される。終わると
-              通知（Webhook）に、その回で作られた記事の一覧がまとめて届く。
+            <div className={styles.metaLine}>
+              <span className="muted">実行の結果</span>
+              <a href="/jobs">生成ジョブで見る →</a>
             </div>
           </div>
         </section>
