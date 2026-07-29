@@ -20,6 +20,9 @@ const rootVariant = variant === "cause" ? styles.rootCause : styles.rootFuture;
 // この事象を中心に据えた地図へ。現在の言語を引き継ぐ（既定 en では付けない）。
 const centerHref = locale === "ja" ? `/map/${node.slug}?lang=ja` : `/map/${node.slug}`;
 const centerLabel = t({ en: "Center on this →", ja: "この事象を中心に見る →" }, locale);
+// 出典記事の代表画像。持っている出典の先頭を使う（無ければ何も出さない）。外部ドメインの画像なので
+// referrerpolicy=no-referrer で参照元を渡さない（意見マップの立場カードと同じ扱い）。
+const nodeImageUrl = node.sources.find((source) => source.imageUrl !== null)?.imageUrl ?? null;
 // 子ノード（この節よりさらに奥の階層）は既定で畳む。ページを開いた時点で全階層が開いていると
 // 一覧が縦に伸びきって「どこを読めばいいか」が分からなくなるため、読者が辿ると決めた枝だけ開く。
 // `<details>` にしているのは JS 無しで開閉でき、キーボード操作と検索（Ctrl+F）にも乗るため。
@@ -52,6 +55,17 @@ const expandLabel =
     class:list={[styles.node, styles[variant], node.isContested && styles.contested]}
     data-rail-card
   >
+    {
+      nodeImageUrl && (
+        <img
+          class={styles.image}
+          src={nodeImageUrl}
+          alt=""
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        />
+      )
+    }
     <div class={styles.head}>
       <span class={styles.kind}>{node.kindLabel}</span>
     </div>

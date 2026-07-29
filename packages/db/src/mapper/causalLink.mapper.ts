@@ -8,6 +8,8 @@ interface SourceJson {
   title: string;
   url: string;
   note: I18nText;
+  /** 記事の代表画像（og:image）。取得できていない出典・旧データには無い。 */
+  imageUrl?: string | null;
 }
 
 /**
@@ -41,7 +43,14 @@ export class CausalLinkMapper implements Mapper<PCausalLinkRow, CausalLink> {
     if (!raw) return [];
     const items = JSON.parse(raw) as SourceJson[];
     return items.map(
-      (s) => new Source({ outlet: s.outlet, title: s.title, url: s.url, note: s.note }),
+      (s) =>
+        new Source({
+          outlet: s.outlet,
+          title: s.title,
+          url: s.url,
+          note: s.note,
+          imageUrl: s.imageUrl ?? null,
+        }),
     );
   }
 }

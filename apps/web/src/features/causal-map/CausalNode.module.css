@@ -92,6 +92,17 @@
   opacity: 1;
 }
 
+/* 出典記事の代表画像。カードの上辺いっぱいに敷く（カードの余白ぶん外へ広げ、上辺だけ角を丸める）。
+   説明のための添え物なので高さは低めに抑え、見出しより目立たせない。 */
+.image {
+  display: block;
+  width: calc(100% + 28px);
+  height: 132px;
+  object-fit: cover;
+  margin: -12px -14px 10px;
+  border-radius: calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0 0;
+}
+
 .desc {
   font-size: 12px;
   line-height: 1.6;

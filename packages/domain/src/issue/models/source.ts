@@ -8,6 +8,8 @@ import { ValueObjectBase } from "../../kernel";
  * ディープリサーチで見つけた「どの記事がこの点についてどう述べているか」を保持する。
  * `outlet`・`title` は外部媒体の事実（原文ママの文字列）、`note` は「なぜこの節の根拠に
  * なるか」の Clarisse 側の要約なので {@link I18nText}（配信時にロケール解決される）。
+ * `imageUrl` は記事の代表画像（og:image）で、**取れないことが普通にある**ので任意。
+ * 画像の有無は出典としての妥当性に関係しないため {@link isValid} では見ない。
  * ID を持たない値オブジェクトなので {@link ValueObjectBase} を継承する。
  */
 export class Source extends ValueObjectBase {
@@ -19,6 +21,8 @@ export class Source extends ValueObjectBase {
   readonly url: string;
   /** 要点（この節の根拠になる理由。{@link I18nText}）。 */
   readonly note: I18nText;
+  /** 記事の代表画像（og:image）の絶対 URL。取得できていなければ `null`。 */
+  readonly imageUrl: string | null;
 
   /**
    * 検証せずに包む。妥当性は {@link isValid} で確認する（再帰的検証のため構築は失敗しない）。
@@ -28,13 +32,21 @@ export class Source extends ValueObjectBase {
    * @param params.title - 記事見出し。
    * @param params.url - 記事 URL（http/https）。
    * @param params.note - 要点（{@link I18nText}）。
+   * @param params.imageUrl - 記事の代表画像（og:image）。無ければ `null`（既定）。
    */
-  constructor(params: { outlet: string; title: string; url: string; note: I18nText }) {
+  constructor(params: {
+    outlet: string;
+    title: string;
+    url: string;
+    note: I18nText;
+    imageUrl?: string | null;
+  }) {
     super();
     this.outlet = params.outlet;
     this.title = params.title;
     this.url = params.url;
     this.note = params.note;
+    this.imageUrl = params.imageUrl ?? null;
   }
 
   /**
@@ -70,7 +82,13 @@ export class Source extends ValueObjectBase {
    * @returns 検証済みの {@link Source}。
    * @throws {InvalidSourceError} 媒体名・見出し・要点(EN) が空、または URL が http/https でない場合。
    */
-  static of(params: { outlet: string; title: string; url: string; note: I18nText }): Source {
+  static of(params: {
+    outlet: string;
+    title: string;
+    url: string;
+    note: I18nText;
+    imageUrl?: string | null;
+  }): Source {
     const source = new Source(params);
     if (!source.isValid()) {
       throw new InvalidSourceError(

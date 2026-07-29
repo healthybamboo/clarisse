@@ -1,16 +1,8 @@
-// 立場の出典記事から OG 画像（og:image）を取得する publish 時の運用契約＋実装。infra 固有なので
-// 実装アダプタと同居させる（HealthProbe と同じ方針）。サーバ側 fetch は Referer を送らないため、
-// 「refer を消す」要件は取得側でも満たす（reader 側は img の referrerpolicy=no-referrer で担保）。
-
-/** 記事 URL から代表画像（og:image）を引く契約。 */
-export interface OgImageFetcher {
-  /**
-   * 記事ページの og:image（無ければ twitter:image）を絶対 URL で返す。
-   * @param articleUrl - 記事の URL。
-   * @returns 画像の絶対 URL。取得・解析に失敗したら `null`（無理に埋めない）。
-   */
-  fetch(articleUrl: string): Promise<string | null>;
-}
+// 出典記事から OG 画像（og:image）を取得する実装。契約は application 層
+// （`application/ports/ogImageFetcher.ts`）——publish 時の投影に加えて生成時にも使うため。
+// サーバ側 fetch は Referer を送らないので「refer を消す」要件は取得側でも満たす
+// （reader 側は img の referrerpolicy=no-referrer で担保）。
+import type { OgImageFetcher } from "../../application/ports/ogImageFetcher.ts";
 
 /** 取得のタイムアウト（ms）。publish を長引かせないよう短め。 */
 const FETCH_TIMEOUT_MS = 4000;

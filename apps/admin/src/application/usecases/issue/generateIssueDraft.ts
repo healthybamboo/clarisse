@@ -1,4 +1,4 @@
-import { type Issue, NodePosition, PublishStatus } from "@clarisse/domain";
+import { type Issue, NodePosition, PublishStatus, type Stance } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
@@ -6,6 +6,7 @@ import { isRateLimitError } from "../../jobs/rateLimit.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
+import type { OgImageFetcher } from "../../ports/ogImageFetcher.ts";
 import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
@@ -72,6 +73,7 @@ export class GenerateIssueDraft {
     @inject(TOKENS.NOTIFY_EVENT) private readonly notify: NotifyEvent,
     @inject(TOKENS.GENERATE_OPINION_MAP_DRAFT)
     private readonly opinionMaps: GenerateOpinionMapDraft,
+    @inject(TOKENS.OG_IMAGE_FETCHER) private readonly ogImages: OgImageFetcher,
   ) {}
 
   /**
@@ -125,8 +127,11 @@ export class GenerateIssueDraft {
     appendGeneratedBranch(nextId, draft.causes, NodePosition.Cause, focalId, nodes, edges);
     appendGeneratedBranch(nextId, draft.futures, NodePosition.Future, focalId, nodes, edges);
 
+    // 出典記事の代表画像を取り込む（reader が各ノードに出す）。
+    await this.attachNodeImages(nodes);
+
     const existing = await this.repository.findAll();
-    const issue = this.inputMapper.map({
+    const input = {
       id: command.id,
       slug: this.uniqueSlug(draft.slug, existing),
       categoryId: command.categoryId,
@@ -134,9 +139,10 @@ export class GenerateIssueDraft {
       lead: draft.lead,
       status: PublishStatus.Draft,
       publishedAt: null,
-      heroImageUrl: null,
+      heroImageUrl: null as string | null,
       causalMap: { nodes, edges },
-    });
+    };
+    const issue = this.inputMapper.map(input);
     if (!issue.isValid()) {
       throw new IssueValidationError(issue);
     }
@@ -147,7 +153,13 @@ export class GenerateIssueDraft {
 
     // 保存してから作る。意見マップの生成は保存済みの issue を ID で引き直す（焦点事象 ID は
     // リポジトリが因果マップの FOCAL ノードから導出して初めて確定するため、保存前は引けない）。
-    const opinion = await this.attachOpinionMap(issue, command.context);
+    const { attached: opinion, stances } = await this.attachOpinionMap(issue, command.context);
+
+    // 記事の画像は意見マップから借りる。自前の画像は無いが、各媒体の報道記事には代表画像がある
+    // ——**論点の中心に最も近い立場**の記事画像なら、その記事を代表させて大きく崩れない。
+    const heroImageUrl = await this.pickHeroImage(stances);
+    const saved = heroImageUrl === null ? issue : this.inputMapper.map({ ...input, heroImageUrl });
+    if (heroImageUrl !== null) await this.repository.save(saved);
 
     if (options?.notify !== false) {
       await this.notify.execute(
@@ -155,7 +167,7 @@ export class GenerateIssueDraft {
         `[Clarisse] AI 生成が完了しました（イシューの下書き）\n${t(issue.title, "ja")}\n${this.describeOpinion(opinion)}\n/issues/${issue.id}/edit`,
       );
     }
-    return { issue, opinion };
+    return { issue: saved, opinion };
   }
 
   /**
@@ -166,33 +178,76 @@ export class GenerateIssueDraft {
    * 打ち切りを判断できるよう区別する）。
    * @param issue - 保存済みの issue。
    * @param context - 生成時の補足情報（意見マップの調査にも同じ文脈を渡す）。
-   * @returns 意見マップの結果（{@link AttachedOpinionMap}）。
+   * @returns 意見マップの結果と、作れたときはその立場（記事画像の選定に使う）。
    */
   private async attachOpinionMap(
     issue: Issue,
     context: string | null,
-  ): Promise<AttachedOpinionMap> {
+  ): Promise<{ attached: AttachedOpinionMap; stances: readonly Stance[] }> {
     try {
-      const { diagnostics } = await this.opinionMaps.execute(
+      const { opinionMap, diagnostics } = await this.opinionMaps.execute(
         { id: this.ids.next(), topicId: issue.id, context },
         // 通知は issue 側で 1 通にまとめる（1 記事あたり 2 通は出さない）。
         { notify: false },
       );
       return {
-        generated: true,
-        stanceCount: diagnostics.matched,
-        rateLimited: false,
-        error: null,
+        attached: {
+          generated: true,
+          stanceCount: diagnostics.matched,
+          rateLimited: false,
+          error: null,
+        },
+        stances: opinionMap.stances,
       };
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       return {
-        generated: false,
-        stanceCount: 0,
-        rateLimited: isRateLimitError(error),
-        error: reason,
+        attached: {
+          generated: false,
+          stanceCount: 0,
+          rateLimited: isRateLimitError(error),
+          error: reason,
+        },
+        stances: [],
       };
     }
+  }
+
+  /**
+   * 各ノードの出典から代表画像（og:image）を取り込む。
+   *
+   * 取りにいくのは**ノードごとに先頭の出典 1 件だけ**。画面が出すのは 1 枚なので、全出典を引くと
+   * 1 記事で数十回の外部取得になり、生成が遅くなるわりに使われない。取得に失敗しても何もしない
+   * （画像は無くてよい情報で、生成を落とす理由にならない）。
+   * @param nodes - 画像を取り込む対象のノード（その場で書き換える）。
+   */
+  private async attachNodeImages(nodes: readonly CausalNodeCommand[]): Promise<void> {
+    await Promise.all(
+      nodes.map(async (node) => {
+        const source = node.sources?.[0];
+        if (!source || source.url.trim().length === 0) return;
+        source.imageUrl = await this.ogImages.fetch(source.url);
+      }),
+    );
+  }
+
+  /**
+   * 意見マップの立場から、記事の代表画像に使う 1 枚を選ぶ。
+   *
+   * **論点の中心に最も近い立場**（`positionValue` の絶対値が最小）の記事画像を選ぶ。どちらかに
+   * 寄った立場の画像を看板にすると、記事そのものが偏って見えてしまうため。
+   * @param stances - 生成できた意見マップの立場。
+   * @returns 代表画像の URL。立場が無い・どの記事からも画像を取れなければ `null`。
+   */
+  private async pickHeroImage(stances: readonly Stance[]): Promise<string | null> {
+    const ordered = [...stances]
+      .filter((stance) => stance.sourceUrl.trim().length > 0)
+      .sort((a, b) => Math.abs(a.positionValue.value) - Math.abs(b.positionValue.value));
+    for (const stance of ordered) {
+      const image = await this.ogImages.fetch(stance.sourceUrl);
+      if (image !== null) return image;
+    }
+    return null;
   }
 
   /**

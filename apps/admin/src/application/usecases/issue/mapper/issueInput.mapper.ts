@@ -50,7 +50,13 @@ export class IssueInputMapper implements Mapper<NewIssueCommand, Issue> {
               parentId: n.parentId,
               order: n.order,
               sources: (n.sources ?? []).map((s) =>
-                Source.of({ outlet: s.outlet, title: s.title, url: s.url, note: s.note }),
+                Source.of({
+                  outlet: s.outlet,
+                  title: s.title,
+                  url: s.url,
+                  note: s.note,
+                  imageUrl: s.imageUrl ?? null,
+                }),
               ),
             }),
         ),

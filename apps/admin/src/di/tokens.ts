@@ -29,6 +29,7 @@ import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
 import type { IssueRepository } from "../application/ports/issueRepository.ts";
 import type { NotificationSettingsRepository } from "../application/ports/notificationSettingsRepository.ts";
 import type { Notifier } from "../application/ports/notifier.ts";
+import type { OgImageFetcher } from "../application/ports/ogImageFetcher.ts";
 import type { OpinionMapDraftGeneratorRegistry } from "../application/ports/opinionMapDraftGeneratorRegistry.ts";
 import type { OpinionMapPublisher } from "../application/ports/opinionMapPublisher.ts";
 import type { OpinionMapRepository } from "../application/ports/opinionMapRepository.ts";
@@ -62,7 +63,6 @@ import type { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGua
 import type { D1StatementSink } from "../infrastructure/d1/d1StatementSink.ts";
 import type { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
-import type { OgImageFetcher } from "../infrastructure/d1/ogImageFetcher.ts";
 import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
 import type { HealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
