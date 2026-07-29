@@ -37,6 +37,7 @@ import type { OpinionMapRepository } from "../application/ports/opinionMapReposi
 import type { OutletRepository } from "../application/ports/outletRepository.ts";
 import type { PipelineSettingsRepository } from "../application/ports/pipelineSettingsRepository.ts";
 import type { RegionRepository } from "../application/ports/regionRepository.ts";
+import type { ScheduleRunRepository } from "../application/ports/scheduleRunRepository.ts";
 import type { TrendDiscovererRegistry } from "../application/ports/trendDiscovererRegistry.ts";
 import type { UrlReachabilityChecker } from "../application/ports/urlReachabilityChecker.ts";
 import type { DeleteAiCredential } from "../application/usecases/aiSettings/deleteAiCredential.ts";
@@ -94,6 +95,7 @@ import type { OutletRowMapper } from "../infrastructure/mariadb/mapper/outletRow
 import type { PipelineSettingsMapper } from "../infrastructure/mariadb/mapper/pipelineSettings.mapper.ts";
 import type { RegionMapper } from "../infrastructure/mariadb/mapper/region.mapper.ts";
 import type { RegionRowMapper } from "../infrastructure/mariadb/mapper/regionRow.mapper.ts";
+import type { ScheduleRunMapper } from "../infrastructure/mariadb/mapper/scheduleRun.mapper.ts";
 
 /**
  * DI トークンのレジストリ（運用系の契約も infra の値も全部ここ）。
@@ -168,6 +170,8 @@ export const TOKENS = {
   GENERATION_JOB_ROW_MAPPER: Symbol(
     "GenerationJobRowMapper",
   ) as InjectionToken<GenerationJobRowMapper>,
+  SCHEDULE_RUN_REPOSITORY: Symbol("ScheduleRunRepository") as InjectionToken<ScheduleRunRepository>,
+  SCHEDULE_RUN_MAPPER: Symbol("ScheduleRunMapper") as InjectionToken<ScheduleRunMapper>,
   PIPELINE_SETTINGS_REPOSITORY: Symbol(
     "PipelineSettingsRepository",
   ) as InjectionToken<PipelineSettingsRepository>,

@@ -6,6 +6,7 @@ import { ScheduleFrequency } from "../../../application/schedule/scheduleFrequen
 import { AiEffort } from "../../../application/usecases/aiSettings/aiEffort.ts";
 import { AiProvider } from "../../../application/usecases/aiSettings/aiProvider.ts";
 import { NotificationEvent } from "../../../application/usecases/notification/notificationEvent.ts";
+import { ScheduleTickOutcome } from "../../../application/usecases/schedule/tickGenerationSchedule.ts";
 
 // admin UI は日本語運用。言語非依存の domain enum を画面に出すための日本語ラベル表。
 // 表示専用の対応表なので interface 層（ビュー）に置く（ドメインには持ち込まない）。
@@ -299,3 +300,27 @@ export const NOTIFICATION_EVENT_OPTIONS: ReadonlyArray<{
   label: NOTIFICATION_EVENT_LABELS[value],
   hint: NOTIFICATION_EVENT_HINTS[value],
 }));
+
+/**
+ * 定期実行の結末（{@link ScheduleTickOutcome}）の日本語表示ラベル。
+ */
+export const SCHEDULE_OUTCOME_LABELS: Readonly<Record<ScheduleTickOutcome, string>> = {
+  [ScheduleTickOutcome.NotDue]: "実行対象外",
+  [ScheduleTickOutcome.Queued]: "積んだ",
+  [ScheduleTickOutcome.NothingToQueue]: "対象なし",
+  [ScheduleTickOutcome.RateLimited]: "上限で停止",
+  [ScheduleTickOutcome.Failed]: "失敗",
+};
+
+/**
+ * 定期実行の結末に対応する pill のバリアントクラス。
+ *
+ * 「対象なし」は失敗ではないが**放っておくと記事が増えない**ので、成功と同じ色にはしない。
+ */
+export const SCHEDULE_OUTCOME_PILL: Readonly<Record<ScheduleTickOutcome, string>> = {
+  [ScheduleTickOutcome.NotDue]: "pill--soft",
+  [ScheduleTickOutcome.Queued]: "pill--published",
+  [ScheduleTickOutcome.NothingToQueue]: "pill--pending",
+  [ScheduleTickOutcome.RateLimited]: "pill--draft",
+  [ScheduleTickOutcome.Failed]: "pill--breaking",
+};

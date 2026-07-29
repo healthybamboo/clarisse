@@ -70,6 +70,7 @@ import { GetRegion } from "./application/usecases/region/getRegion.ts";
 import { GetRegions } from "./application/usecases/region/getRegions.ts";
 import { UpdateRegion } from "./application/usecases/region/updateRegion.ts";
 import { GetGenerationSchedule } from "./application/usecases/schedule/getGenerationSchedule.ts";
+import { GetScheduleRuns } from "./application/usecases/schedule/getScheduleRuns.ts";
 import { UpdateGenerationSchedule } from "./application/usecases/schedule/updateGenerationSchedule.ts";
 import { buildContainer } from "./di/container.ts";
 import { TOKENS } from "./di/tokens.ts";
@@ -236,6 +237,7 @@ const app: Hono = createServer({
     getGenerationSchedule: c.resolve(GetGenerationSchedule),
     updateGenerationSchedule: c.resolve(UpdateGenerationSchedule),
     tickGenerationSchedule: c.resolve(TOKENS.TICK_GENERATION_SCHEDULE),
+    getScheduleRuns: c.resolve(GetScheduleRuns),
     tickGuard: c.resolve(TOKENS.SCHEDULE_TICK_GUARD),
   },
   regions: {

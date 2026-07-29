@@ -4,9 +4,14 @@ import {
   SCHEDULE_MINUTES,
 } from "../../../application/schedule/scheduleFrequency.ts";
 import { SCHEDULE_TIME_ZONES } from "../../../application/schedule/scheduleTimeZone.ts";
+import type { ScheduleRunPage } from "../../../application/usecases/schedule/getScheduleRuns.ts";
 import { ARTICLES_PER_RUN_OPTIONS } from "../schemas/scheduleInput.schema.ts";
 import { FlashMessage } from "./components/FlashMessage.tsx";
-import { SCHEDULE_FREQUENCY_OPTIONS } from "./domainLabels.ts";
+import {
+  SCHEDULE_FREQUENCY_OPTIONS,
+  SCHEDULE_OUTCOME_LABELS,
+  SCHEDULE_OUTCOME_PILL,
+} from "./domainLabels.ts";
 import { formatDateTimeWithZone as formatDateTime } from "./formatDateTime.ts";
 import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
@@ -58,6 +63,7 @@ function ScheduleStatus({
  * 変換して持つ。実際に叩きに来るのは k8s の CronJob（数分おきのティッカー）で、cron 式は manifest に
  * 固定してある——だから**この画面を保存するだけで実行タイミングを変えられる**（デプロイ不要）。
  * @param props.schedule - いまのスケジュール設定（{@link GenerationSchedule}）。
+ * @param props.runs - 実行記録の 1 ページぶん（{@link ScheduleRunPage}）。
  * @param props.tickerReady - 起動口の共有シークレット（`CLARISSE_SCHEDULE_TOKEN`）が設定済みなら `true`。
  * @param props.flash - 直前の操作結果メッセージ。
  * @param props.error - 直前の失敗理由。
@@ -65,11 +71,13 @@ function ScheduleStatus({
  */
 export function ScheduleSettingsPage({
   schedule,
+  runs,
   tickerReady,
   flash,
   error,
 }: {
   schedule: GenerationSchedule;
+  runs: ScheduleRunPage;
   tickerReady: boolean;
   flash?: string;
   error?: string;
@@ -243,22 +251,71 @@ export function ScheduleSettingsPage({
         <section className="panel">
           <div className="panel-h">
             <h2>実行の記録</h2>
-            <span className="r">最終保存 {formatDateTime(schedule.updatedAt)}</span>
+            <span className="r">
+              次回 {formatDateTime(schedule.nextRunAt)}・全 {runs.total} 件
+            </span>
           </div>
-          <div className="panel-b">
-            <div className={styles.metaLine}>
-              <span className="muted">前回の起動</span>
-              <span className="mono">{formatDateTime(schedule.lastRunAt)}</span>
-            </div>
-            <div className={styles.metaLine}>
-              <span className="muted">次回の予定</span>
-              <span className="mono">{formatDateTime(schedule.nextRunAt)}</span>
-            </div>
-            <div className={styles.metaLine}>
-              <span className="muted">実行の結果</span>
-              <a href="/jobs">生成ジョブで見る →</a>
-            </div>
+          <div className="panel-b flush scroll-x">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>起動</th>
+                  <th>結果</th>
+                  <th>積んだ本数</th>
+                  <th>生成ジョブ</th>
+                  <th>理由</th>
+                </tr>
+              </thead>
+              <tbody>
+                {runs.runs.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className={styles.emptyRow}>
+                      まだ実行されていません。有効にすると、次回の予定時刻から記録が並びます。
+                    </td>
+                  </tr>
+                ) : (
+                  runs.runs.map((run) => (
+                    <tr key={run.id}>
+                      <td className="mono muted">{formatDateTime(run.ranAt)}</td>
+                      <td>
+                        <span className={`pill ${SCHEDULE_OUTCOME_PILL[run.outcome]}`}>
+                          <span className="dot" />
+                          {SCHEDULE_OUTCOME_LABELS[run.outcome]}
+                        </span>
+                      </td>
+                      <td className="mono muted">{run.queuedCount}</td>
+                      <td>
+                        {run.jobId === null ? (
+                          <span className="muted">—</span>
+                        ) : (
+                          <a href={`/jobs/${run.jobId}`}>見る →</a>
+                        )}
+                      </td>
+                      <td className={styles.jobOutcome}>
+                        {run.error ?? <span className="muted">—</span>}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
+          {runs.hasPrev || runs.hasNext ? (
+            <div className="panel-b">
+              <div className={styles.formActions}>
+                {runs.hasPrev ? (
+                  <a className="btn btn--ghost" href={`/settings/schedule?page=${runs.page - 1}`}>
+                    ← 新しい
+                  </a>
+                ) : null}
+                {runs.hasNext ? (
+                  <a className="btn btn--ghost" href={`/settings/schedule?page=${runs.page + 1}`}>
+                    古い →
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </section>
       </div>
     </>

@@ -87,12 +87,14 @@ import { OutletRowMapper } from "../infrastructure/mariadb/mapper/outletRow.mapp
 import { PipelineSettingsMapper } from "../infrastructure/mariadb/mapper/pipelineSettings.mapper.ts";
 import { RegionMapper } from "../infrastructure/mariadb/mapper/region.mapper.ts";
 import { RegionRowMapper } from "../infrastructure/mariadb/mapper/regionRow.mapper.ts";
+import { ScheduleRunMapper } from "../infrastructure/mariadb/mapper/scheduleRun.mapper.ts";
 import { MariaDbNotificationSettingsRepository } from "../infrastructure/mariadb/notificationSettingsRepository.ts";
 import { MariaDbOpinionMapRepository } from "../infrastructure/mariadb/opinionMapRepository.ts";
 import { MariaDbOutletRepository } from "../infrastructure/mariadb/outletRepository.ts";
 import { MariaDbPipelineSettingsRepository } from "../infrastructure/mariadb/pipelineSettingsRepository.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
 import { MariaDbRegionRepository } from "../infrastructure/mariadb/regionRepository.ts";
+import { MariaDbScheduleRunRepository } from "../infrastructure/mariadb/scheduleRunRepository.ts";
 import { GoogleChatNotifier } from "../infrastructure/notification/googleChatNotifier.ts";
 import { R2ImageStore } from "../infrastructure/r2/r2ImageStore.ts";
 import { SystemClock } from "../infrastructure/time/systemClock.ts";
@@ -255,6 +257,8 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.GENERATION_JOB_ROW_MAPPER, { useClass: GenerationJobRowMapper });
   c.register(TOKENS.GENERATION_JOB_ITEM_MAPPER, { useClass: GenerationJobItemMapper });
   c.register(TOKENS.PIPELINE_SETTINGS_MAPPER, { useClass: PipelineSettingsMapper });
+  c.register(TOKENS.SCHEDULE_RUN_MAPPER, { useClass: ScheduleRunMapper });
+  c.register(TOKENS.SCHEDULE_RUN_REPOSITORY, { useClass: MariaDbScheduleRunRepository });
   c.register(TOKENS.PIPELINE_SETTINGS_REPOSITORY, {
     useClass: MariaDbPipelineSettingsRepository,
   });
