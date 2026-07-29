@@ -16,6 +16,7 @@ import type {
   IssueDraftRequest,
 } from "../../../ports/issueDraftGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../../ports/issueDraftGeneratorRegistry.ts";
+import { AiEffort } from "../../aiSettings/aiEffort.ts";
 import { defaultModelFor } from "../../aiSettings/aiModelCatalog.ts";
 import { AiProvider } from "../../aiSettings/aiProvider.ts";
 import type { AiSettings } from "../../aiSettings/aiSettings.ts";
@@ -227,8 +228,9 @@ describe("GenerateIssueDraft", () => {
     const generator = new FakeDraftGenerator(draft());
     await buildWith(generator).execute({ ...command(), context: "背景あり", causeCount: 4 });
     expect(generator.requests[0]).toEqual({
-      // 保存済み設定が無いので、使えるプロバイダの既定モデルへ落ちる。
+      // 保存済み設定が無いので、使えるプロバイダの既定モデルと既定の思考の深さへ落ちる。
       model: defaultModelFor(AiProvider.Anthropic),
+      effort: AiEffort.High,
       topic: "円が160円を突破",
       context: "背景あり",
       causeCount: 4,

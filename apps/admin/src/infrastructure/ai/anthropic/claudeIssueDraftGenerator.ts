@@ -86,6 +86,7 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
   ): Promise<{ brief: string; sources: ResearchedSource[] }> {
     return this.researcher.research({
       model: request.model,
+      effort: request.effort,
       systemPrompt: ISSUE_RESEARCH_SYSTEM_PROMPT,
       userPrompt: buildResearchPrompt(request),
       maxSearches: WEB_SEARCH_MAX_USES,
@@ -114,6 +115,8 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
       max_tokens: STRUCTURE_MAX_TOKENS,
       system: buildSystem(this.usesOAuth, ISSUE_DRAFT_SYSTEM_PROMPT),
       thinking: { type: "adaptive" },
+      // effort は `output_config` の中に入れる。非対応モデル（Haiku 等）では渡さない。
+      ...(request.effort ? { output_config: { effort: request.effort } } : {}),
       messages: [
         {
           role: "user",

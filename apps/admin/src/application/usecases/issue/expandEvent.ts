@@ -5,6 +5,7 @@ import { TOKENS } from "../../../di/tokens.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
+import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import { buildExpandContext } from "./expandPromptContext.ts";
 import { appendGeneratedBranch } from "./generatedCausalTree.ts";
@@ -68,6 +69,7 @@ export class ExpandEvent {
 
     const draft = await generator.generate({
       model: effective.model,
+      effort: resolveEffort(effective.provider, effective.model, effective.effort),
       topic: t(focal.title, "en") || t(focal.title, "ja"),
       context: buildExpandContext(command.causalMap.nodes, focal),
       // 採用しない向きは 0 件にして無駄な生成を減らす。

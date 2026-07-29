@@ -77,6 +77,86 @@
   margin-top: 4px;
 }
 
+/* AI 設定: プロバイダのパネルを縦に積む（左右 2 カラムだと入力欄が狭くなるため） */
+.settingsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* AI 設定: キー入力（伸びる）＋登録ボタン、その右に削除ボタンを並べる行 */
+.keyRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.keyRow :global(form) {
+  margin: 0;
+}
+
+/* キー登録フォーム。入力欄が横幅を使い切るように伸ばす */
+.keyForm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 320px;
+}
+.keyForm :global(input) {
+  flex: 1;
+}
+
+/* label 要素にできない見出し（ラジオ群の説明）を label と同じ見た目にする */
+.fieldLabel {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+/* プロバイダのブロック内に並ぶモデル選択肢（ラジオ） */
+.modelChoices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modelChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.modelChoice:hover {
+  border-color: var(--ember);
+}
+.modelChoice :global(input:disabled) {
+  cursor: not-allowed;
+}
+
+.modelBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.modelName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.modelNote {
+  font-size: 12px;
+  color: var(--muted);
+}
+
 /* 通知設定のチェック行（有効/無効・イベント選択）を縦に並べる */
 .checkList {
   display: flex;

@@ -14,6 +14,7 @@ import { TOKENS } from "../../../di/tokens.ts";
 import type { EventGraphRepository } from "../../ports/eventGraphRepository.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
+import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import { buildExpandContext } from "../issue/expandPromptContext.ts";
 import { appendGeneratedBranch } from "../issue/generatedCausalTree.ts";
@@ -78,6 +79,7 @@ export class ExpandEventMap {
 
     const draft = await generator.generate({
       model: effective.model,
+      effort: resolveEffort(effective.provider, effective.model, effective.effort),
       topic: t(focalEvent.title, "en") || t(focalEvent.title, "ja"),
       context: buildExpandContext(map.nodes, focal),
       // 採用しない向きは 0 件にして無駄な生成を減らす。

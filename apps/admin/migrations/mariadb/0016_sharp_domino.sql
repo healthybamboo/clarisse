@@ -1,0 +1,1 @@
+ALTER TABLE `ai_settings` ADD `effort` varchar(8) DEFAULT 'high' NOT NULL;

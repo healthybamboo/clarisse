@@ -4,10 +4,13 @@
 // アダプタ（＝モデル出力）に UUID を作らせない。
 import type { EpistemicLabel } from "@clarisse/domain";
 import type { I18nText } from "@clarisse/i18n";
+import type { AiEffort } from "../usecases/aiSettings/aiEffort.ts";
 
 /**
  * AI に渡す生成条件。
  * @property model - 使用するモデル ID（設定画面で選んだもの。プロバイダは呼び出す実装が決まる）。
+ * @property effort - 思考の深さ（{@link AiEffort}）。`null` なら実装は effort を渡さない
+ *   （モデルが非対応なので送るとエラーになる）。
  * @property topic - 生成したいイシューの主題（日本語 or 英語の自由文）。
  * @property context - 補足情報（既知の事実・参照したい観点）。無ければ `null`。
  * @property causeCount - 生成したい最上位の原因ノード数の目安。
@@ -15,6 +18,7 @@ import type { I18nText } from "@clarisse/i18n";
  */
 export interface IssueDraftRequest {
   model: string;
+  effort: AiEffort | null;
   topic: string;
   context: string | null;
   causeCount: number;

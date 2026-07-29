@@ -1,8 +1,9 @@
 import type { Category } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
+import { supportsEffort } from "../../../application/usecases/aiSettings/aiEffort.ts";
 import type { AiSettings } from "../../../application/usecases/aiSettings/aiSettings.ts";
 import { FlashMessage } from "./components/FlashMessage.tsx";
-import { AI_PROVIDER_LABELS } from "./domainLabels.ts";
+import { AI_EFFORT_LABELS, AI_PROVIDER_LABELS } from "./domainLabels.ts";
 import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
 
@@ -154,7 +155,11 @@ export function IssueGeneratePage({
               <hr className="hr" />
               <div className="field hint">
                 {AI_PROVIDER_LABELS[settings.provider]} /{" "}
-                <code className="mono">{settings.model}</code>（<a href="/settings/ai">AI 設定</a>
+                <code className="mono">{settings.model}</code>
+                {supportsEffort(settings.provider, settings.model)
+                  ? ` / 思考の深さ ${AI_EFFORT_LABELS[settings.effort]}`
+                  : null}
+                （<a href="/settings/ai">AI 設定</a>
                 で変更）
                 <br />
                 生成には十数秒〜1 分ほどかかる。待てないときは「バックグラウンドで生成」を選ぶと、

@@ -25,6 +25,7 @@ export class AiSettingsRowMapper implements Mapper<AiSettings, AiSettingsInsert>
       id: AI_SETTINGS_ROW_ID,
       provider: settings.provider,
       model: settings.model,
+      effort: settings.effort,
     };
   }
 }

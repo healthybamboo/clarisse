@@ -69,7 +69,11 @@ export class ClaudeOpinionMapDraftGenerator implements OpinionMapDraftGenerator 
       max_tokens: STRUCTURE_MAX_TOKENS,
       system: buildSystem(this.usesOAuth, OPINION_STRUCTURE_SYSTEM_PROMPT),
       thinking: { type: "adaptive" },
-      output_config: { format: { type: "json_schema", schema: OPINION_MAP_JSON_SCHEMA } },
+      output_config: {
+        format: { type: "json_schema", schema: OPINION_MAP_JSON_SCHEMA },
+        // effort も `output_config` の中。非対応モデル（Haiku 等）では渡さない。
+        ...(request.effort ? { effort: request.effort } : {}),
+      },
       messages: [{ role: "user", content: buildOpinionStructurePrompt(request, brief, sources) }],
     });
 
@@ -98,6 +102,7 @@ export class ClaudeOpinionMapDraftGenerator implements OpinionMapDraftGenerator 
   ): Promise<{ brief: string; sources: ResearchedSource[] }> {
     return this.researcher.research({
       model: request.model,
+      effort: request.effort,
       systemPrompt: OPINION_RESEARCH_SYSTEM_PROMPT,
       userPrompt: buildOpinionResearchPrompt(request),
       maxSearches: MAX_WEB_SEARCHES,

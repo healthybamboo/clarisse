@@ -81,6 +81,8 @@ export class ClaudeTrendDiscoverer implements TrendDiscoverer {
         max_tokens: RESEARCH_MAX_TOKENS,
         system: buildSystem(this.usesOAuth, TREND_RESEARCH_SYSTEM_PROMPT),
         thinking: { type: "adaptive" },
+        // effort は `output_config` の中に入れる。非対応モデル（Haiku 等）では渡さない。
+        ...(request.effort ? { output_config: { effort: request.effort } } : {}),
         tools: [{ type: "web_search_20260209", name: "web_search", max_uses: WEB_SEARCH_MAX_USES }],
         messages,
       });
@@ -112,7 +114,11 @@ export class ClaudeTrendDiscoverer implements TrendDiscoverer {
       max_tokens: STRUCTURE_MAX_TOKENS,
       system: buildSystem(this.usesOAuth, TREND_STRUCTURE_SYSTEM_PROMPT),
       thinking: { type: "adaptive" },
-      output_config: { format: { type: "json_schema", schema: TREND_LIST_JSON_SCHEMA } },
+      output_config: {
+        format: { type: "json_schema", schema: TREND_LIST_JSON_SCHEMA },
+        // effort も `output_config` の中。非対応モデル（Haiku 等）では渡さない。
+        ...(request.effort ? { effort: request.effort } : {}),
+      },
       messages: [{ role: "user", content: buildTrendStructurePrompt(request, brief) }],
     });
     if (response.stop_reason === "refusal") {
