@@ -493,7 +493,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         });
         return c.redirect(`/jobs?flash=${encodeURIComponent(QUEUED_FLASH)}`);
       }
-      const issue = await deps.ai.generateIssueDraft.execute(command);
+      const { issue } = await deps.ai.generateIssueDraft.execute(command);
       return c.redirect(`/issues/${issue.id}/edit?tab=causal&flash=AI が下書きを生成しました`);
     } catch (error) {
       const [categories, settings] = await Promise.all([

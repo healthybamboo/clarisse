@@ -1,18 +1,32 @@
 import { describe, expect, it } from "vitest";
 import type { IssueDraftBatchResult } from "../generateIssueDrafts.ts";
-import { summarizeIssueDraftBatch } from "../issueDraftBatchSummary.ts";
+import { listIssueDraftBatchItems, summarizeIssueDraftBatch } from "../issueDraftBatchSummary.ts";
 
-function result(created: number, failed: number, rateLimited = false, skipped = 0) {
+function result(
+  created: number,
+  failed: number,
+  rateLimited = false,
+  skipped = 0,
+  /** 意見マップまで作れた件数（既定は生成できた全件）。 */
+  withOpinion = created,
+) {
   const batch: IssueDraftBatchResult = {
     created: Array.from({ length: created }, (_, i) => ({
       topic: `ok-${i}`,
       issueId: `id-${i}`,
       error: null,
+      opinion: {
+        generated: i < withOpinion,
+        stanceCount: i < withOpinion ? 3 : 0,
+        rateLimited: false,
+        error: i < withOpinion ? null : "媒体に一致しませんでした",
+      },
     })),
     failed: Array.from({ length: failed }, (_, i) => ({
       topic: `ng-${i}`,
       issueId: null,
       error: "失敗",
+      opinion: null,
     })),
     rateLimited,
     skipped,
@@ -43,5 +57,24 @@ describe("summarizeIssueDraftBatch", () => {
     expect(summarizeIssueDraftBatch(result(12, 0, true, 0))).toBe(
       "12 本生成してレート上限で停止しました",
     );
+  });
+
+  it("正常系: 意見マップが全件そろっていれば要約に注記を出さない", () => {
+    expect(summarizeIssueDraftBatch(result(3, 0))).toBe("3 件の下書きを生成しました");
+  });
+
+  it("正常系: 意見マップが欠けている回は要約に本数を出す", () => {
+    // 「3 件生成しました」だけだと、裏付けの無い記事が混ざっていても気づけない。
+    expect(summarizeIssueDraftBatch(result(3, 0, false, 0, 1))).toBe(
+      "3 件の下書きを生成しました・意見マップ 1 件",
+    );
+  });
+
+  it("正常系: 明細に各記事の立場数を出す", () => {
+    expect(listIssueDraftBatchItems(result(2, 0))).toBe("・ok-0（立場 3 件）\n・ok-1（立場 3 件）");
+  });
+
+  it("正常系: 意見マップを作れなかった記事は明細でそう分かる", () => {
+    expect(listIssueDraftBatchItems(result(1, 0, false, 0, 0))).toBe("・ok-0（意見マップなし）");
   });
 });
