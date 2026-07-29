@@ -23,6 +23,7 @@ import { GetIssuesFocusedOnEvent } from "./application/usecases/event/getIssuesF
 import { SaveEventLink } from "./application/usecases/event/saveEventLink.ts";
 import { SaveEventNode } from "./application/usecases/event/saveEventNode.ts";
 import { EnqueueGenerationJob } from "./application/usecases/generationJob/enqueueGenerationJob.ts";
+import { GetGenerationJobDetail } from "./application/usecases/generationJob/getGenerationJobDetail.ts";
 import { GetGenerationJobs } from "./application/usecases/generationJob/getGenerationJobs.ts";
 import { RecoverInterruptedGenerationJobs } from "./application/usecases/generationJob/recoverInterruptedGenerationJobs.ts";
 import { CreateIssueDraft } from "./application/usecases/issue/createIssueDraft.ts";
@@ -182,6 +183,7 @@ const app: Hono = createServer({
   // バックグラウンド生成ジョブの実行状況（実行中・直近の結果）。
   jobs: {
     getGenerationJobs: c.resolve(GetGenerationJobs),
+    getGenerationJobDetail: c.resolve(GetGenerationJobDetail),
   },
   // 事象を中心にした編集（issue を作らない）。フォームの形はイシュー編集と同じで、宛先だけが違う。
   events: {

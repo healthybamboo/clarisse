@@ -111,7 +111,7 @@ describe("GenerateIssueDrafts", () => {
 
     expect(result.created.map((r) => r.topic)).toEqual(["a", "b"]);
     expect(result.failed).toEqual([
-      { topic: "boom", issueId: null, error: "生成失敗", opinion: null },
+      { index: 1, topic: "boom", issueId: null, error: "生成失敗", opinion: null },
     ]);
   });
 

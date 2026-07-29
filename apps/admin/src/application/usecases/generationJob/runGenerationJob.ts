@@ -1,13 +1,15 @@
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { GenerationJob } from "../../jobs/generationJob.ts";
+import type { GenerationJobItem } from "../../jobs/generationJobItem.ts";
 import { GenerationJobKind } from "../../jobs/generationJobKind.ts";
 import { parseGenerationJobParams } from "../../jobs/generationJobParams.ts";
 import { canTransition, GenerationJobState } from "../../jobs/generationJobState.ts";
 import { isRateLimitError } from "../../jobs/rateLimit.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { GenerationJobRepository } from "../../ports/generationJobRepository.ts";
-import { GenerateIssueDrafts } from "../issue/generateIssueDrafts.ts";
+import type { IdGenerator } from "../../ports/idGenerator.ts";
+import { GenerateIssueDrafts, type IssueDraftBatchResult } from "../issue/generateIssueDrafts.ts";
 import {
   listIssueDraftBatchItems,
   summarizeIssueDraftBatch,
@@ -25,10 +27,12 @@ import type { OpinionMapGenerationCommand } from "../opinionMap/opinionMapGenera
  * 数十行を詰め込まないため。
  * @property job - 保存する決着後のジョブ。
  * @property detail - 通知に添える複数行の明細。無ければ `null`。
+ * @property items - 詳細画面に残す成果物の記録（{@link GenerationJobItem}）。
  */
 interface JobOutcome {
   job: GenerationJob;
   detail: string | null;
+  items: GenerationJobItem[];
 }
 
 /** 種別ごとの日本語名（通知本文に出す）。画面のラベル表と同じ語を使う。 */
@@ -58,6 +62,7 @@ export class RunGenerationJob {
     private readonly opinionMap: GenerateOpinionMapDraft,
     @inject(TOKENS.CLOCK) private readonly clock: Clock,
     @inject(TOKENS.NOTIFY_EVENT) private readonly notify: NotifyEvent,
+    @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
   ) {}
 
   /**
@@ -87,9 +92,11 @@ export class RunGenerationJob {
           ? await this.runIssueDrafts(running, params.commands)
           : await this.runOpinionMap(running, params.command);
     } catch (error) {
-      finished = { job: this.toFailed(running, error), detail: null };
+      finished = { job: this.toFailed(running, error), detail: null, items: [] };
     }
     await this.repository.save(finished.job);
+    // 成果物は決着時に 1 度だけ書く（進捗そのものはジョブ行の done が担う）。
+    await this.repository.saveItems(finished.job.id, finished.items);
     await this.notify.execute(
       NotificationEvent.AiGenerationCompleted,
       this.messageOf(finished.job, finished.detail),
@@ -122,6 +129,7 @@ export class RunGenerationJob {
       },
       // 定期生成のように 1 ジョブで数十本作る回でも、「何が作られたか」が 1 通で分かるようにする。
       detail: listIssueDraftBatchItems(result),
+      items: this.toItems(job.id, result),
     };
   }
 
@@ -148,6 +156,19 @@ export class RunGenerationJob {
           finishedAt: this.clock.nowIso(),
         },
         detail: null,
+        items: [
+          {
+            id: this.ids.next(),
+            jobId: job.id,
+            position: 0,
+            topic: job.label,
+            issueId: command.topicId,
+            error: null,
+            opinionGenerated: true,
+            opinionStanceCount: diagnostics.matched,
+            opinionError: null,
+          },
+        ],
       };
     } catch (error) {
       if (!isRateLimitError(error)) throw error;
@@ -161,8 +182,46 @@ export class RunGenerationJob {
           finishedAt: this.clock.nowIso(),
         },
         detail: null,
+        items: [
+          {
+            id: this.ids.next(),
+            jobId: job.id,
+            position: 0,
+            topic: job.label,
+            issueId: command.topicId,
+            error: null,
+            opinionGenerated: false,
+            opinionStanceCount: 0,
+            opinionError: this.reasonOf(error),
+          },
+        ],
       };
     }
+  }
+
+  /**
+   * まとめ生成の結果を、詳細画面に残す成果物の記録へ写す。
+   *
+   * 成功と失敗は別配列に分かれているので、**投入順（`index`）で 1 本に戻してから**位置を振る
+   * （どこまで進んで止まったかが並びから読めるようにする）。
+   * @param jobId - 対象のジョブ ID。
+   * @param result - まとめ生成の結果。
+   * @returns 投入順に並んだ成果物の記録。
+   */
+  private toItems(jobId: string, result: IssueDraftBatchResult): GenerationJobItem[] {
+    return [...result.created, ...result.failed]
+      .sort((a, b) => a.index - b.index)
+      .map((item) => ({
+        id: this.ids.next(),
+        jobId,
+        position: item.index,
+        topic: item.topic,
+        issueId: item.issueId,
+        error: item.error,
+        opinionGenerated: item.opinion?.generated ?? false,
+        opinionStanceCount: item.opinion?.stanceCount ?? 0,
+        opinionError: item.opinion?.error ?? null,
+      }));
   }
 
   /**

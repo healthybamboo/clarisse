@@ -12,6 +12,7 @@ function result(
 ) {
   const batch: IssueDraftBatchResult = {
     created: Array.from({ length: created }, (_, i) => ({
+      index: i,
       topic: `ok-${i}`,
       issueId: `id-${i}`,
       error: null,
@@ -23,6 +24,7 @@ function result(
       },
     })),
     failed: Array.from({ length: failed }, (_, i) => ({
+      index: created + i,
       topic: `ng-${i}`,
       issueId: null,
       error: "失敗",

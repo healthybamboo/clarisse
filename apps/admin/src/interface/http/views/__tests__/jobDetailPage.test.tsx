@@ -1,0 +1,111 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GenerationJob } from "../../../../application/jobs/generationJob.ts";
+import { GenerationJobKind } from "../../../../application/jobs/generationJobKind.ts";
+import { GenerationJobState } from "../../../../application/jobs/generationJobState.ts";
+import type { GenerationJobDetail } from "../../../../application/usecases/generationJob/getGenerationJobDetail.ts";
+import { JobDetailPage } from "../JobDetailPage.tsx";
+
+const job: GenerationJob = {
+  id: "job-1",
+  kind: GenerationJobKind.IssueDrafts,
+  state: GenerationJobState.Succeeded,
+  label: "トレンドから 3 件",
+  params: "{}",
+  total: 3,
+  done: 3,
+  summary: "3 件の下書きを生成しました・意見マップ 1 件",
+  error: null,
+  createdAt: "2026-07-29T00:00:00Z",
+  startedAt: "2026-07-29T00:00:01Z",
+  finishedAt: "2026-07-29T00:05:00Z",
+};
+
+function detail(items: GenerationJobDetail["items"]): GenerationJobDetail {
+  return { job, items };
+}
+
+function entry(
+  overrides: Partial<GenerationJobDetail["items"][number]["item"]> = {},
+  title: string | null = "円、1ドル160円突破",
+): GenerationJobDetail["items"][number] {
+  return {
+    item: {
+      id: `item-${overrides.position ?? 0}`,
+      jobId: "job-1",
+      position: 0,
+      topic: "円が160円を突破",
+      issueId: "issue-1",
+      error: null,
+      opinionGenerated: true,
+      opinionStanceCount: 3,
+      opinionError: null,
+      ...overrides,
+    },
+    title,
+    slug: title === null ? null : "yen-160",
+  };
+}
+
+describe("JobDetailPage", () => {
+  it("正常系: そのジョブが作った記事を編集画面へのリンクで並べる", () => {
+    const html = renderToStaticMarkup(<JobDetailPage detail={detail([entry()])} />);
+
+    expect(html).toContain("円、1ドル160円突破");
+    expect(html).toContain('href="/issues/issue-1/edit"');
+  });
+
+  it("正常系: 意見マップの立場数を出す", () => {
+    const html = renderToStaticMarkup(
+      <JobDetailPage detail={detail([entry({ opinionStanceCount: 5 })])} />,
+    );
+
+    expect(html).toContain("立場 5 件");
+  });
+
+  it("正常系: 意見マップが無い記事はそれと分かる状態を出す", () => {
+    // 裏付けを欠く記事はそのまま公開してよいものではないので、一覧で見分けられる必要がある。
+    const html = renderToStaticMarkup(
+      <JobDetailPage
+        detail={detail([
+          entry({ opinionGenerated: false, opinionStanceCount: 0, opinionError: "媒体に一致せず" }),
+        ])}
+      />,
+    );
+
+    expect(html).toContain("意見マップなし");
+    expect(html).toContain("媒体に一致せず");
+  });
+
+  it("正常系: 生成に失敗した件は主題と理由を残す", () => {
+    const html = renderToStaticMarkup(
+      <JobDetailPage
+        detail={detail([
+          entry({ issueId: null, error: "生成に失敗しました", opinionGenerated: false }, null),
+        ])}
+      />,
+    );
+
+    expect(html).toContain("生成失敗");
+    expect(html).toContain("生成に失敗しました");
+    expect(html).not.toContain('href="/issues/');
+  });
+
+  it("正常系: 記事が削除されていればその旨を出す", () => {
+    const html = renderToStaticMarkup(<JobDetailPage detail={detail([entry({}, null)])} />);
+
+    expect(html).toContain("記事は削除されています");
+  });
+
+  it("正常系: 記録が無いジョブでも空表示で成り立つ", () => {
+    const html = renderToStaticMarkup(<JobDetailPage detail={detail([])} />);
+
+    expect(html).toContain("成果物は記録されていません");
+  });
+
+  it("正常系: 実行の結果を日本時間で出す", () => {
+    const html = renderToStaticMarkup(<JobDetailPage detail={detail([entry()])} />);
+
+    expect(html).toContain("2026-07-29 09:00"); // UTC 00:00 → JST 09:00
+  });
+});

@@ -1,0 +1,167 @@
+import type { GenerationJobDetail } from "../../../application/usecases/generationJob/getGenerationJobDetail.ts";
+import { JobStatePill } from "./components/JobStatePill.tsx";
+import { GENERATION_JOB_KIND_LABELS } from "./domainLabels.ts";
+import { formatDateTime } from "./formatDateTime.ts";
+import { PageHead } from "./layout/PageHead.tsx";
+import styles from "./ui.module.css";
+
+/**
+ * 成果物 1 件の状態を表す pill。
+ *
+ * 「作れたか」だけでなく**意見マップまで揃っているか**を出す。意見マップが無い記事は各媒体の
+ * 報じ方という裏付けを欠くので、そのまま公開してよい記事ではない——一覧で見分けられる必要がある。
+ * @param props.item - 表示する成果物（記録）。
+ * @returns 状態を表す pill の React 要素。
+ */
+function ItemStatePill({ item }: { item: GenerationJobDetail["items"][number]["item"] }) {
+  if (item.issueId === null) {
+    return (
+      <span className="pill pill--failed">
+        <span className="dot" />
+        生成失敗
+      </span>
+    );
+  }
+  if (!item.opinionGenerated) {
+    return (
+      <span className="pill pill--pending">
+        <span className="dot" />
+        意見マップなし
+      </span>
+    );
+  }
+  return (
+    <span className="pill pill--published">
+      <span className="dot" />
+      生成済み
+    </span>
+  );
+}
+
+/**
+ * 生成ジョブの詳細ページ。そのジョブが作った記事を 1 件ずつ並べる。
+ *
+ * 一覧では「何件中何件」と 1 行要約しか出せず、**何が作られたのか・どれが失敗したのか**が追えなかった。
+ * ここでは記録した成果物をそのまま並べ、記事の編集画面へ直接飛べるようにする。
+ * @param props.detail - 表示するジョブと成果物（{@link GenerationJobDetail}）。
+ * @returns ジョブ詳細ページの React 要素。
+ */
+export function JobDetailPage({ detail }: { detail: GenerationJobDetail }) {
+  const { job, items } = detail;
+  const created = items.filter((entry) => entry.item.issueId !== null).length;
+  const withOpinion = items.filter((entry) => entry.item.opinionGenerated).length;
+
+  return (
+    <>
+      <PageHead
+        title={GENERATION_JOB_KIND_LABELS[job.kind]}
+        description={job.label}
+        actions={
+          <a className="btn btn--ghost" href="/jobs">
+            ← 生成ジョブ
+          </a>
+        }
+      />
+
+      <div className={styles.settingsStack}>
+        <section className="panel">
+          <div className="panel-h">
+            <h2>実行の結果</h2>
+            <span className="r">
+              <JobStatePill state={job.state} />
+            </span>
+          </div>
+          <div className="panel-b">
+            <div className={styles.metaLine}>
+              <span className="muted">要約</span>
+              <span>{job.summary ?? "—"}</span>
+            </div>
+            {job.error === null ? null : (
+              <div className={styles.metaLine}>
+                <span className="muted">失敗理由</span>
+                <span role="status">{job.error}</span>
+              </div>
+            )}
+            <div className={styles.metaLine}>
+              <span className="muted">進捗</span>
+              <span className="mono">
+                {job.done} / {job.total}
+              </span>
+            </div>
+            <div className={styles.metaLine}>
+              <span className="muted">積んだ時刻</span>
+              <span className="mono">{formatDateTime(job.createdAt)}</span>
+            </div>
+            <div className={styles.metaLine}>
+              <span className="muted">開始 / 終了</span>
+              <span className="mono">
+                {formatDateTime(job.startedAt)} / {formatDateTime(job.finishedAt)}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-h">
+            <h2>作られた記事</h2>
+            <span className="r">
+              {created} 件 / 意見マップ {withOpinion} 件
+            </span>
+          </div>
+          <div className="panel-b flush scroll-x">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>主題 / 記事</th>
+                  <th>状態</th>
+                  <th>意見マップ</th>
+                  <th>備考</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className={styles.emptyRow}>
+                      このジョブの成果物は記録されていません（記録を残す前に実行されたジョブです）。
+                    </td>
+                  </tr>
+                ) : (
+                  items.map((entry) => (
+                    <tr key={entry.item.id}>
+                      <td>
+                        {entry.item.issueId === null || entry.title === null ? (
+                          <span className="ttl">{entry.item.topic}</span>
+                        ) : (
+                          <a className="ttl" href={`/issues/${entry.item.issueId}/edit`}>
+                            {entry.title}
+                          </a>
+                        )}
+                        <div className="sub">{entry.item.topic}</div>
+                      </td>
+                      <td>
+                        <ItemStatePill item={entry.item} />
+                      </td>
+                      <td className="mono muted">
+                        {entry.item.opinionGenerated
+                          ? `立場 ${entry.item.opinionStanceCount} 件`
+                          : "—"}
+                      </td>
+                      <td className={styles.jobOutcome}>
+                        {entry.item.error ?? entry.item.opinionError ?? (
+                          <span className="muted">—</span>
+                        )}
+                        {entry.item.issueId !== null && entry.title === null ? (
+                          <div className="sub">記事は削除されています</div>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}

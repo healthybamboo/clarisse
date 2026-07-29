@@ -42,7 +42,7 @@ export function JobsListPage({
     <>
       <PageHead
         title="生成ジョブ"
-        description="「バックグラウンドで生成」で積んだ AI 生成の実行状況。サーバ側で 1 件ずつ順番に処理するので、このタブを閉じても処理は続きます。終わると通知（Webhook）が飛びます。"
+        description="「バックグラウンドで生成」で積んだ AI 生成の実行状況。サーバ側で 1 件ずつ順番に処理するので、このタブを閉じても処理は続きます。ジョブ名を押すと、その回で作られた記事の一覧が見られます。"
         actions={
           <a className="btn btn--ghost" href="/jobs">
             ⟳ 更新
@@ -84,7 +84,11 @@ export function JobsListPage({
                 jobs.map((job) => (
                   <tr key={job.id}>
                     <td>
-                      <span className="ttl">{GENERATION_JOB_KIND_LABELS[job.kind]}</span>
+                      {/* 行の主役（ジョブ名）自体を詳細への導線にする。別に「詳細」列を足すより、
+                          押せる場所が名前と一致していて迷わない。 */}
+                      <a className="ttl" href={`/jobs/${job.id}`}>
+                        {GENERATION_JOB_KIND_LABELS[job.kind]}
+                      </a>
                       <div className="sub">{job.label}</div>
                     </td>
                     <td>

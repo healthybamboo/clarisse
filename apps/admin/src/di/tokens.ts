@@ -77,6 +77,8 @@ import type { DeliveryRecordMapper } from "../infrastructure/mariadb/mapper/deli
 import type { EventMapper } from "../infrastructure/mariadb/mapper/event.mapper.ts";
 import type { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
 import type { GenerationJobMapper } from "../infrastructure/mariadb/mapper/generationJob.mapper.ts";
+import type { GenerationJobItemMapper } from "../infrastructure/mariadb/mapper/generationJobItem.mapper.ts";
+import type { GenerationJobItemRowMapper } from "../infrastructure/mariadb/mapper/generationJobItemRow.mapper.ts";
 import type { GenerationJobRowMapper } from "../infrastructure/mariadb/mapper/generationJobRow.mapper.ts";
 import type { GenerationScheduleMapper } from "../infrastructure/mariadb/mapper/generationSchedule.mapper.ts";
 import type { GenerationScheduleRowMapper } from "../infrastructure/mariadb/mapper/generationScheduleRow.mapper.ts";
@@ -154,6 +156,12 @@ export const TOKENS = {
     "GenerationJobRepository",
   ) as InjectionToken<GenerationJobRepository>,
   GENERATION_JOB_MAPPER: Symbol("GenerationJobMapper") as InjectionToken<GenerationJobMapper>,
+  GENERATION_JOB_ITEM_MAPPER: Symbol(
+    "GenerationJobItemMapper",
+  ) as InjectionToken<GenerationJobItemMapper>,
+  GENERATION_JOB_ITEM_ROW_MAPPER: Symbol(
+    "GenerationJobItemRowMapper",
+  ) as InjectionToken<GenerationJobItemRowMapper>,
   GENERATION_JOB_ROW_MAPPER: Symbol(
     "GenerationJobRowMapper",
   ) as InjectionToken<GenerationJobRowMapper>,
