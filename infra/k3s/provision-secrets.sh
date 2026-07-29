@@ -4,7 +4,8 @@
 #   使い方: provision-secrets.sh <namespace>
 #   要 env: MARIADB_ROOT_PASSWORD, MARIADB_PASSWORD, GHCR_PULL_PAT, GHCR_USER
 #   任意 env: MARIADB_USER(=clarisse), MARIADB_DATABASE(=clarisse_admin),
-#             CLARISSE_SECRET_KEY(未指定なら初回に自動生成し、以降は既存値を維持)
+#             CLARISSE_SECRET_KEY / CLARISSE_SCHEDULE_TOKEN
+#             （どちらも未指定なら初回に自動生成し、以降は既存値を維持する）
 #   任意 env（D1 publish。4 つ揃ったときだけ admin-publish-secret を作る＝remote publish 有効）:
 #     CLARISSE_PUBLISH_ENV(production|staging), CLOUDFLARE_ACCOUNT_ID,
 #     CLOUDFLARE_API_TOKEN, CLOUDFLARE_D1_DATABASE_ID
@@ -66,6 +67,23 @@ if [ -n "${R2_ACCOUNT_ID:-}" ] && [ -n "${R2_BUCKET:-}" ] && [ -n "${R2_ACCESS_K
     --dry-run=client -o yaml | "${K[@]}" apply -f -
 fi
 
+# 自動生成スケジュールの tick 認証（admin ⇔ schedule-ticker CronJob の共有シークレット）。
+# admin-secret と同じく**既存があれば絶対に上書きしない**。理由は鍵の互換ではなく「両者が同じ値を
+# 持ち続ける必要がある」ため: CronJob は tick のたびに新しい Pod で secret を読み直すが、admin は
+# Pod 起動時の env で固定される。毎回作り直すと、admin が再起動しないデプロイ（イメージタグ据え置きの
+# set image は no-op）で両者の値がズレ、tick が 401 で弾かれ続ける。
+# この値は namespace 内の照合にしか使わず人も外部も知る必要がないので、GitHub secret にはせず
+# **初回に自動生成**する（env で渡せば初回だけそれを使う）。
+EXISTING_SCHEDULE_TOKEN="$("${K[@]}" -n "$NS" get secret admin-schedule-secret -o jsonpath='{.data.CLARISSE_SCHEDULE_TOKEN}' 2>/dev/null || true)"
+if [ -n "$EXISTING_SCHEDULE_TOKEN" ]; then
+  SCHEDULE_TOKEN="$(printf %s "$EXISTING_SCHEDULE_TOKEN" | base64 -d)"
+else
+  SCHEDULE_TOKEN="${CLARISSE_SCHEDULE_TOKEN:-$(openssl rand -hex 32)}"
+fi
+"${K[@]}" -n "$NS" create secret generic admin-schedule-secret \
+  --from-literal=CLARISSE_SCHEDULE_TOKEN="$SCHEDULE_TOKEN" \
+  --dry-run=client -o yaml | "${K[@]}" apply -f -
+
 # GHCR pull（private イメージ用）。docker-username は owner、password は read:packages の PAT。
 "${K[@]}" -n "$NS" create secret docker-registry ghcr-pull \
   --docker-server=ghcr.io \
@@ -83,7 +101,7 @@ if [ -n "${CLARISSE_PUBLISH_ENV:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] &&
     --from-literal=CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_TOKEN" \
     --from-literal=CLOUDFLARE_D1_DATABASE_ID="$CLOUDFLARE_D1_DATABASE_ID" \
     --dry-run=client -o yaml | "${K[@]}" apply -f -
-  echo "provisioned secrets in namespace '$NS' (mariadb-secret, admin-secret, admin-publish-secret, ghcr-pull)"
+  echo "provisioned secrets in namespace '$NS' (mariadb-secret, admin-secret, admin-schedule-secret, admin-publish-secret, ghcr-pull)"
 else
-  echo "provisioned secrets in namespace '$NS' (mariadb-secret, admin-secret, ghcr-pull); D1 publish creds not set → local publish"
+  echo "provisioned secrets in namespace '$NS' (mariadb-secret, admin-secret, admin-schedule-secret, ghcr-pull); D1 publish creds not set → local publish"
 fi

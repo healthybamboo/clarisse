@@ -53,7 +53,8 @@ spec:
                 name: admin-r2-secret # R2_ACCOUNT_ID / R2_BUCKET / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_PUBLIC_BASE_URL
                 optional: true
             # 自動生成スケジュールの tick 認証。CronJob（schedule-ticker.yaml）と同じ値を共有する。
-            # 未作成なら admin は tick を拒否する＝自動生成が動かないだけで起動はできる。optional=true。
+            # provision-secrets.sh がデプロイ時に自動生成するので通常は必ず存在する。素の
+            # `kubectl apply -k`（script を通さない手動適用）でも起動できるよう optional=true のまま。
             - secretRef:
                 name: admin-schedule-secret # CLARISSE_SCHEDULE_TOKEN
                 optional: true
