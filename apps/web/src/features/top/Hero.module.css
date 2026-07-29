@@ -25,11 +25,22 @@
 }
 
 .kicker {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 1px;
   color: var(--ember-soft);
   text-transform: uppercase;
+}
+
+/* 公開日はカテゴリの隣に。大文字化・字間はカテゴリの装飾なので日付には効かせない。 */
+.published {
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgba(247, 243, 235, 0.62);
 }
 
 .h1 {

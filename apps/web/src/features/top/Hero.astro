@@ -1,7 +1,9 @@
 ---
-// リード（主役）: 先頭トピックを大きく。ヒーロー画像があれば主役の上に出す。裏側シェルフに
+// リード（主役）: 先頭トピックを大きく。カテゴリの隣に公開日を出す（未公開なら出さない）。
+// ヒーロー画像があれば主役の上に出す。裏側シェルフに
 // 原因→この先の確信度チェーンを出す（因果ノードの文言は v_topic_card に無いため当面は確信度のみ）。
 import { t, type Locale } from "@clarisse/i18n";
+import PublishedDate from "../../components/PublishedDate.astro";
 import type { TopicCardView } from "../../server/loaders/home.viewModel";
 import styles from "./Hero.module.css";
 
@@ -22,7 +24,14 @@ const hasChain = hero.leadCauseConfidence !== null || hero.leadFutureConfidence 
 <article class={styles.hero}>
   <a class={styles.main} href={href}>
     {hero.heroImageUrl && <img class={styles.img} src={hero.heroImageUrl} alt={hero.title} />}
-    <div class={styles.kicker}>{hero.categoryName}</div>
+    <div class={styles.kicker}>
+      <span>{hero.categoryName}</span>
+      <PublishedDate
+        dateTime={hero.publishedAt}
+        label={hero.publishedAtLabel}
+        class={styles.published}
+      />
+    </div>
     <h1 class={styles.h1}>{hero.title}</h1>
     <span class={styles.trace}>{trace}</span>
   </a>

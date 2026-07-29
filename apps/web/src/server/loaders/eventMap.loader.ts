@@ -5,6 +5,7 @@ import { CausalLinkMapper, EventMapper } from "@clarisse/db";
 import { EpistemicLabel, type EventBranch, EventDirection, EventGraph } from "@clarisse/domain";
 import { type Locale, t } from "@clarisse/i18n";
 import type { D1Database } from "@cloudflare/workers-types";
+import { formatPublishedDate } from "../../lib/publishedDate";
 import {
   EVENT_MAP_DEPTH,
   type EventMapRows,
@@ -63,6 +64,8 @@ export function buildEventMapView(rows: EventMapRows, locale: Locale): CausalMap
     categoryName: rows.category ? t(rows.category.name, locale) : "",
     categoryColorToken: rows.category?.colorToken ?? "--muted",
     heroImageUrl: rows.topic?.heroImageUrl ?? null,
+    publishedAt: rows.topic?.publishedAt ?? null,
+    publishedAtLabel: formatPublishedDate(rows.topic?.publishedAt ?? null, locale),
     causeRoots: causes.map(toView),
     futureRoots: futures.map(toView),
     causeCount: countTree(causes),

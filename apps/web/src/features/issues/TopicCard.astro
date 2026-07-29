@@ -1,7 +1,9 @@
 ---
 // 記事カード（「いま追うべき出来事」グリッドの 1 枚）。裏側マップ（/issues/slug）への導線。
-// ヒーロー画像があればサムネイルを出す（無ければテキストのみ）。
+// ヒーロー画像があればサムネイルを出す（無ければテキストのみ）。公開日は見出しの直下に出す
+// （未公開・日付なしなら何も出さない）。
 import { t, type Locale } from "@clarisse/i18n";
+import PublishedDate from "../../components/PublishedDate.astro";
 import type { TopicCardView } from "../../server/loaders/home.viewModel";
 import styles from "./TopicCard.module.css";
 
@@ -20,6 +22,11 @@ const breakingLabel = t({ en: "BREAKING", ja: "速報" }, locale);
   <span class={styles.kick}>{card.categoryName}</span>
   <h3 class={styles.title}>{card.title}</h3>
   <div class={styles.meta}>
+    <PublishedDate
+      dateTime={card.publishedAt}
+      label={card.publishedAtLabel}
+      class={styles.published}
+    />
     {card.leadCauseConfidence !== null && (
       <span class={styles.gauge}>
         {causeLabel}

@@ -21,6 +21,8 @@ const { env } = Astro.locals.runtime;
 const { hero, breaking, stories, categoryGroups, ranking, contestedPoints, categories, error } =
   await loadHomeData(env.DB, locale);
 
+// マストヘッドの日付は「この号（＝いま見ているトップ）の日付」であって記事の日付ではない。
+// 記事の日付は各カード／リードが自分の公開日を出す（UtilBar からは日付を外した）。
 const now = new Date();
 const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
 const sectionTitle = t({ en: "Stories to follow", ja: "いま追うべき出来事" }, locale);
@@ -34,7 +36,7 @@ const title = t({ en: "Clarisse — News", ja: "Clarisse — ニュース" }, lo
   description="Clarisse — news that traces the story behind the story, served from Cloudflare D1."
   lang={locale}
 >
-  <UtilBar locale={locale} dateLabel={dateLabel} />
+  <UtilBar locale={locale} />
   <Masthead locale={locale} dateLabel={dateLabel} categories={categories} />
   {contestedPoints.length > 0 && <ContestedTicker locale={locale} points={contestedPoints} />}
 

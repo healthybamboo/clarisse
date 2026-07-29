@@ -6,6 +6,7 @@ import { EpistemicLabel, EventDirection } from "@clarisse/domain";
 import type { I18nText, Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
 import type { D1Database } from "@cloudflare/workers-types";
+import { formatPublishedDate } from "../../lib/publishedDate";
 import { type CausalGraphRows, fetchCausalGraphRows } from "../gateways/causalMap.gateway";
 import type { CausalMapView, CausalNodeView, SourceView } from "./causalMap.viewModel";
 
@@ -113,6 +114,8 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
     categoryName: category ? t(category.name, locale) : "",
     categoryColorToken: category?.colorToken ?? "--muted",
     heroImageUrl: topic.heroImageUrl,
+    publishedAt: topic.publishedAt,
+    publishedAtLabel: formatPublishedDate(topic.publishedAt, locale),
     causeRoots: byDirection(EventDirection.Cause),
     futureRoots: byDirection(EventDirection.Future),
     causeCount: branches.filter((b) => b.direction === EventDirection.Cause).length,

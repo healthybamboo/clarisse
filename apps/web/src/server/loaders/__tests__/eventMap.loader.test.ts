@@ -150,6 +150,22 @@ describe("buildEventMapView", () => {
     expect(view.heroImageUrl).toBe(url);
   });
 
+  it("正常系: 代表トピックの公開日を ISO と読者向け表記でビューへ運ぶ", () => {
+    const base = rows();
+    const dated = rows({
+      topic: base.topic && { ...base.topic, publishedAt: "2026-07-28T09:00:00Z" },
+    });
+    expect(buildEventMapView(dated, "ja").publishedAt).toBe("2026-07-28T09:00:00Z");
+    expect(buildEventMapView(dated, "ja").publishedAtLabel).toBe("2026年7月28日");
+    expect(buildEventMapView(dated, "en").publishedAtLabel).toBe("July 28, 2026");
+  });
+
+  it("正常系: 代表トピックが無ければ公開日も出さない（null）", () => {
+    const view = buildEventMapView(rows({ topic: null, category: null }), "ja");
+    expect(view.publishedAt).toBeNull();
+    expect(view.publishedAtLabel).toBeNull();
+  });
+
   it("正常系: 孤立した事象（リンク無し）は原因も未来も空", () => {
     const view = buildEventMapView(rows({ events: [event("focal", "孤立")], links: [] }), "ja");
     expect(view.causeRoots).toEqual([]);

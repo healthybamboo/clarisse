@@ -51,6 +51,11 @@
   color: var(--muted);
 }
 
+/* 公開日。メタ行の先頭に置き、確信度バーとは薄さで区別する。 */
+.published {
+  color: var(--faint);
+}
+
 .breaking {
   color: var(--ember);
   font-weight: 700;

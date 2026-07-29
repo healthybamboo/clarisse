@@ -28,19 +28,19 @@ const opinions = await loadOpinionViews(env.DB, view.focalEventId, locale);
 const openLabel = t({ en: "Where the outlets stand", ja: "各メディアの立場" }, locale);
 const closeLabel = t({ en: "Close", ja: "閉じる" }, locale);
 
-const now = new Date();
-const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
 const title = `${view.topicTitle} — Clarisse`;
 ---
 
 <BaseLayout title={title} description={view.lead} lang={locale}>
-  <UtilBar locale={locale} dateLabel={dateLabel} />
+  <UtilBar locale={locale} />
   <MapHeader
     locale={locale}
     categoryName={view.categoryName}
     categoryColorToken={view.categoryColorToken}
     topicTitle={view.topicTitle}
     heroImageUrl={view.heroImageUrl}
+    publishedAt={view.publishedAt}
+    publishedAtLabel={view.publishedAtLabel}
   />
   <main>
     <div class:list={[styles.detail, opinions.length > 0 && styles.twoCol]}>

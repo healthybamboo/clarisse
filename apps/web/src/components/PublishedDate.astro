@@ -1,0 +1,24 @@
+---
+// 記事の公開日を機械可読な <time datetime="…"> で出す最小の共通 UI（SEO・アクセシビリティ）。
+// 日付が無い／解釈できない記事では何も描かない。色や字送りは親のクラスから継承させる
+// （module 側で色を固定すると、暗い hero と明るいカードで使い回せないため）。
+import styles from "./PublishedDate.module.css";
+
+interface Props {
+  /** `datetime` 属性に入れる ISO 8601 UTC 文字列。無ければ何も描かない。 */
+  dateTime: string | null;
+  /** 読者に見せる整形済みの表記（ロケール解決済み）。無ければ何も描かない。 */
+  label: string | null;
+  /** 追加クラス（余白・文字サイズなど、置き場所ごとの調整）。 */
+  class?: string;
+}
+const { dateTime, label, class: className } = Astro.props;
+---
+
+{
+  dateTime && label && (
+    <time class:list={[styles.time, className]} datetime={dateTime}>
+      {label}
+    </time>
+  )
+}
