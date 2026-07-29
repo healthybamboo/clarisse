@@ -1,4 +1,5 @@
 import type { GenerationJob } from "../../../jobs/generationJob.ts";
+import type { GenerationJobItem } from "../../../jobs/generationJobItem.ts";
 import type { GenerationJobState } from "../../../jobs/generationJobState.ts";
 import type { GenerationJobRepository } from "../../../ports/generationJobRepository.ts";
 
@@ -12,6 +13,8 @@ export class InMemoryGenerationJobRepository implements GenerationJobRepository 
   readonly store = new Map<string, GenerationJob>();
   /** `save` された順のスナップショット（呼び出し時点のコピー）。 */
   readonly history: GenerationJob[] = [];
+  /** ジョブ ID ごとの成果物の記録。 */
+  readonly items = new Map<string, GenerationJobItem[]>();
 
   async save(job: GenerationJob): Promise<void> {
     this.store.set(job.id, { ...job });
@@ -33,5 +36,16 @@ export class InMemoryGenerationJobRepository implements GenerationJobRepository 
     return [...this.store.values()]
       .filter((job) => job.state === state)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  async saveItems(jobId: string, items: readonly GenerationJobItem[]): Promise<void> {
+    this.items.set(
+      jobId,
+      items.map((item) => ({ ...item })),
+    );
+  }
+
+  async findItems(jobId: string): Promise<GenerationJobItem[]> {
+    return [...(this.items.get(jobId) ?? [])].sort((a, b) => a.position - b.position);
   }
 }

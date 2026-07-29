@@ -5,6 +5,7 @@ import type { IssueGenerationCommand } from "./issueGenerationCommand.ts";
 
 /**
  * まとめ生成の 1 件ぶんの結果。
+ * @property index - 投入順の位置（0 始まり）。成功と失敗を別配列に分けても**実行順を復元できる**ように持つ。
  * @property topic - 生成を試みた主題。
  * @property issueId - 成功時に作成した Issue の ID。失敗時は `null`。
  * @property error - 失敗理由。成功時は `null`。
@@ -12,6 +13,7 @@ import type { IssueGenerationCommand } from "./issueGenerationCommand.ts";
  *   失敗した件では `null`（意見マップに着手していない）。
  */
 export interface IssueDraftBatchItemResult {
+  index: number;
   topic: string;
   issueId: string | null;
   error: string | null;
@@ -76,7 +78,13 @@ export class GenerateIssueDrafts {
       try {
         // 1 本ごとの通知は出さない。1 回のバッチで数十通届くのを避け、決着時に 1 通へまとめる。
         const { issue, opinion } = await this.single.execute(command, { notify: false });
-        result.created.push({ topic: command.topic, issueId: issue.id, error: null, opinion });
+        result.created.push({
+          index,
+          topic: command.topic,
+          issueId: issue.id,
+          error: null,
+          opinion,
+        });
         if (opinion.rateLimited) {
           // issue は作れたが意見マップで上限に当たった。この記事は成功として残したうえで、
           // 残りに着手しても同じく弾かれるだけなので打ち切る。
@@ -94,7 +102,13 @@ export class GenerateIssueDrafts {
           return result;
         }
         const message = error instanceof Error ? error.message : String(error);
-        result.failed.push({ topic: command.topic, issueId: null, error: message, opinion: null });
+        result.failed.push({
+          index,
+          topic: command.topic,
+          issueId: null,
+          error: message,
+          opinion: null,
+        });
       }
       await onProgress?.(index + 1, total);
     }

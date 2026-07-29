@@ -71,6 +71,8 @@ import { DeliveryRecordMapper } from "../infrastructure/mariadb/mapper/deliveryR
 import { EventMapper as MariaDbEventMapper } from "../infrastructure/mariadb/mapper/event.mapper.ts";
 import { EventRowMapper } from "../infrastructure/mariadb/mapper/eventRow.mapper.ts";
 import { GenerationJobMapper } from "../infrastructure/mariadb/mapper/generationJob.mapper.ts";
+import { GenerationJobItemMapper } from "../infrastructure/mariadb/mapper/generationJobItem.mapper.ts";
+import { GenerationJobItemRowMapper } from "../infrastructure/mariadb/mapper/generationJobItemRow.mapper.ts";
 import { GenerationJobRowMapper } from "../infrastructure/mariadb/mapper/generationJobRow.mapper.ts";
 import { GenerationScheduleMapper } from "../infrastructure/mariadb/mapper/generationSchedule.mapper.ts";
 import { GenerationScheduleRowMapper } from "../infrastructure/mariadb/mapper/generationScheduleRow.mapper.ts";
@@ -248,6 +250,8 @@ export function buildContainer(): DependencyContainer {
   // 実行口は singleton にする（待ち行列＝Promise の鎖をインスタンス間で分けない）。
   c.register(TOKENS.GENERATION_JOB_MAPPER, { useClass: GenerationJobMapper });
   c.register(TOKENS.GENERATION_JOB_ROW_MAPPER, { useClass: GenerationJobRowMapper });
+  c.register(TOKENS.GENERATION_JOB_ITEM_MAPPER, { useClass: GenerationJobItemMapper });
+  c.register(TOKENS.GENERATION_JOB_ITEM_ROW_MAPPER, { useClass: GenerationJobItemRowMapper });
   c.register(TOKENS.GENERATION_JOB_REPOSITORY, { useClass: MariaDbGenerationJobRepository });
   c.register(TOKENS.RUN_GENERATION_JOB, { useClass: RunGenerationJob });
   c.registerSingleton(TOKENS.GENERATION_JOB_QUEUE, InProcessGenerationJobQueue);

@@ -1,13 +1,16 @@
 import { asc, desc, eq } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
 import type { GenerationJob } from "../../application/jobs/generationJob.ts";
+import type { GenerationJobItem } from "../../application/jobs/generationJobItem.ts";
 import type { GenerationJobState } from "../../application/jobs/generationJobState.ts";
 import type { GenerationJobRepository } from "../../application/ports/generationJobRepository.ts";
 import { TOKENS } from "../../di/tokens.ts";
 import type { MariaDb } from "./db.ts";
 import type { GenerationJobMapper } from "./mapper/generationJob.mapper.ts";
+import type { GenerationJobItemMapper } from "./mapper/generationJobItem.mapper.ts";
+import type { GenerationJobItemRowMapper } from "./mapper/generationJobItemRow.mapper.ts";
 import type { GenerationJobRowMapper } from "./mapper/generationJobRow.mapper.ts";
-import { generationJobs } from "./schema/index.ts";
+import { generationJobItems, generationJobs } from "./schema/index.ts";
 
 /**
  * 生成ジョブ保管の MariaDB 実装（{@link GenerationJobRepository}）。
@@ -22,6 +25,9 @@ export class MariaDbGenerationJobRepository implements GenerationJobRepository {
     @inject(TOKENS.MARIA_DB) private readonly db: MariaDb,
     @inject(TOKENS.GENERATION_JOB_MAPPER) private readonly toJob: GenerationJobMapper,
     @inject(TOKENS.GENERATION_JOB_ROW_MAPPER) private readonly toRow: GenerationJobRowMapper,
+    @inject(TOKENS.GENERATION_JOB_ITEM_MAPPER) private readonly toItem: GenerationJobItemMapper,
+    @inject(TOKENS.GENERATION_JOB_ITEM_ROW_MAPPER)
+    private readonly toItemRow: GenerationJobItemRowMapper,
   ) {}
 
   /**
@@ -84,5 +90,31 @@ export class MariaDbGenerationJobRepository implements GenerationJobRepository {
       .where(eq(generationJobs.state, state))
       .orderBy(asc(generationJobs.createdAt));
     return rows.map((row) => this.toJob.map(row));
+  }
+
+  /**
+   * ジョブの成果物をまとめて記録する（そのジョブの既存の記録は置き換える）。
+   * @param jobId - 対象のジョブ ID。
+   * @param items - 記録する成果物。空配列なら既存の記録を消すだけ。
+   */
+  async saveItems(jobId: string, items: readonly GenerationJobItem[]): Promise<void> {
+    // 消してから入れ直す。取り残しの拾い直しで同じジョブが再実行されても記録が二重にならない。
+    await this.db.delete(generationJobItems).where(eq(generationJobItems.jobId, jobId));
+    if (items.length === 0) return;
+    await this.db.insert(generationJobItems).values(items.map((item) => this.toItemRow.map(item)));
+  }
+
+  /**
+   * ジョブの成果物を処理順に取る。
+   * @param jobId - 対象のジョブ ID。
+   * @returns `position` の昇順に並んだ成果物。1 件も無ければ空配列。
+   */
+  async findItems(jobId: string): Promise<GenerationJobItem[]> {
+    const rows = await this.db
+      .select()
+      .from(generationJobItems)
+      .where(eq(generationJobItems.jobId, jobId))
+      .orderBy(asc(generationJobItems.position));
+    return rows.map((row) => this.toItem.map(row));
   }
 }

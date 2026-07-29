@@ -1,4 +1,5 @@
 import type { GenerationJob } from "../jobs/generationJob.ts";
+import type { GenerationJobItem } from "../jobs/generationJobItem.ts";
 import type { GenerationJobState } from "../jobs/generationJobState.ts";
 
 // バックグラウンド生成ジョブの永続化契約。admin でしか使わない（reader は D1 を読む）ので
@@ -37,4 +38,21 @@ export interface GenerationJobRepository {
    * @returns 該当ジョブ。1 件も無ければ空配列。
    */
   findByState(state: GenerationJobState): Promise<GenerationJob[]>;
+
+  /**
+   * ジョブの成果物をまとめて記録する（そのジョブの既存の記録は置き換える）。
+   *
+   * 決着時に 1 度だけ呼ぶ。置き換えにするのは、取り残しの拾い直しで同じジョブが再実行されても
+   * 記録が二重にならないようにするため。
+   * @param jobId - 対象のジョブ ID。
+   * @param items - 記録する成果物（{@link GenerationJobItem}）。空配列なら既存の記録を消すだけ。
+   */
+  saveItems(jobId: string, items: readonly GenerationJobItem[]): Promise<void>;
+
+  /**
+   * ジョブの成果物を処理順に取る（詳細画面用）。
+   * @param jobId - 対象のジョブ ID。
+   * @returns `position` の昇順に並んだ成果物。1 件も無ければ空配列。
+   */
+  findItems(jobId: string): Promise<GenerationJobItem[]>;
 }

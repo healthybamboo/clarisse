@@ -10,6 +10,7 @@ import {
 } from "../../../jobs/generationJobParams.ts";
 import { GenerationJobState } from "../../../jobs/generationJobState.ts";
 import type { Clock } from "../../../ports/clock.ts";
+import type { IdGenerator } from "../../../ports/idGenerator.ts";
 import { GenerateIssueDraft } from "../../issue/generateIssueDraft.ts";
 import type { IssueGenerationCommand } from "../../issue/issueGenerationCommand.ts";
 import type { NotificationEvent } from "../../notification/notificationEvent.ts";
@@ -104,6 +105,7 @@ function build(
       }),
     } as unknown as GenerateIssueDraft,
   });
+  c.register(TOKENS.ID_GENERATOR, { useValue: new SequentialIdGenerator() });
   c.register(TOKENS.GENERATE_OPINION_MAP_DRAFT, {
     useValue: {
       execute: async () => handlers.opinion?.() ?? { diagnostics: { proposed: 0, matched: 0 } },
@@ -116,6 +118,15 @@ const twoTopics: GenerationJobParams = {
   kind: GenerationJobKind.IssueDrafts,
   commands: [issueCommand("a"), issueCommand("b")],
 };
+
+/** テスト用の決定的な {@link IdGenerator}（`item-1`, `item-2`, … を順に返す）。 */
+class SequentialIdGenerator implements IdGenerator {
+  private count = 0;
+  next(): string {
+    this.count += 1;
+    return `item-${this.count}`;
+  }
+}
 
 describe("RunGenerationJob", () => {
   it("正常系: 待機 → 実行中 → 完了 と遷移し、進捗を 1 件ごとに永続化する", async () => {
