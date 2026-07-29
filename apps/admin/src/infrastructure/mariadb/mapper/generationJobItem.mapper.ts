@@ -31,6 +31,10 @@ export class GenerationJobItemMapper implements Mapper<GenerationJobItemRow, Gen
       opinionGenerated: row.opinionGenerated,
       opinionStanceCount: row.opinionStanceCount,
       opinionError: row.opinionError,
+      reviewScore: row.reviewScore,
+      reviewVerdict: row.reviewVerdict,
+      reviewNotes: row.reviewNotes,
+      published: row.published,
     };
   }
 }

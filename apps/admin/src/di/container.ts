@@ -31,6 +31,7 @@ import { PublishOpinionMap } from "../application/usecases/opinionMap/publishOpi
 import { OutletInputMapper } from "../application/usecases/outlet/mapper/outletInput.mapper.ts";
 import { RegionInputMapper } from "../application/usecases/region/mapper/regionInput.mapper.ts";
 import { TickGenerationSchedule } from "../application/usecases/schedule/tickGenerationSchedule.ts";
+import { AiArticleReviewerRegistry } from "../infrastructure/ai/aiArticleReviewerRegistry.ts";
 import { AiGeneratorRegistry } from "../infrastructure/ai/aiGeneratorRegistry.ts";
 import { AiOpinionMapGeneratorRegistry } from "../infrastructure/ai/aiOpinionMapGeneratorRegistry.ts";
 import { AiTrendDiscovererRegistry } from "../infrastructure/ai/aiTrendDiscovererRegistry.ts";
@@ -83,11 +84,13 @@ import { OpinionMapMapper } from "../infrastructure/mariadb/mapper/opinionMap.ma
 import { OpinionMapRowSetMapper } from "../infrastructure/mariadb/mapper/opinionMapRowSet.mapper.ts";
 import { OutletMapper } from "../infrastructure/mariadb/mapper/outlet.mapper.ts";
 import { OutletRowMapper } from "../infrastructure/mariadb/mapper/outletRow.mapper.ts";
+import { PipelineSettingsMapper } from "../infrastructure/mariadb/mapper/pipelineSettings.mapper.ts";
 import { RegionMapper } from "../infrastructure/mariadb/mapper/region.mapper.ts";
 import { RegionRowMapper } from "../infrastructure/mariadb/mapper/regionRow.mapper.ts";
 import { MariaDbNotificationSettingsRepository } from "../infrastructure/mariadb/notificationSettingsRepository.ts";
 import { MariaDbOpinionMapRepository } from "../infrastructure/mariadb/opinionMapRepository.ts";
 import { MariaDbOutletRepository } from "../infrastructure/mariadb/outletRepository.ts";
+import { MariaDbPipelineSettingsRepository } from "../infrastructure/mariadb/pipelineSettingsRepository.ts";
 import { createPool } from "../infrastructure/mariadb/pool.ts";
 import { MariaDbRegionRepository } from "../infrastructure/mariadb/regionRepository.ts";
 import { GoogleChatNotifier } from "../infrastructure/notification/googleChatNotifier.ts";
@@ -251,6 +254,11 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.GENERATION_JOB_MAPPER, { useClass: GenerationJobMapper });
   c.register(TOKENS.GENERATION_JOB_ROW_MAPPER, { useClass: GenerationJobRowMapper });
   c.register(TOKENS.GENERATION_JOB_ITEM_MAPPER, { useClass: GenerationJobItemMapper });
+  c.register(TOKENS.PIPELINE_SETTINGS_MAPPER, { useClass: PipelineSettingsMapper });
+  c.register(TOKENS.PIPELINE_SETTINGS_REPOSITORY, {
+    useClass: MariaDbPipelineSettingsRepository,
+  });
+  c.register(TOKENS.ARTICLE_REVIEWER_REGISTRY, { useClass: AiArticleReviewerRegistry });
   c.register(TOKENS.GENERATION_JOB_ITEM_ROW_MAPPER, { useClass: GenerationJobItemRowMapper });
   c.register(TOKENS.GENERATION_JOB_REPOSITORY, { useClass: MariaDbGenerationJobRepository });
   c.register(TOKENS.RUN_GENERATION_JOB, { useClass: RunGenerationJob });

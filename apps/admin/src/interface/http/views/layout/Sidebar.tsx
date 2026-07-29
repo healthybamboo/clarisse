@@ -26,6 +26,7 @@ export type NavKey =
   | "issues"
   | "jobs"
   | "schedule"
+  | "pipeline"
   | "regions"
   | "outlets"
   | "categories"
@@ -129,7 +130,12 @@ export function Sidebar({ current, issueCount }: SidebarProps) {
           label="スケジュール"
           on={current === "schedule"}
         />
-        <SoonItem icon={<ShieldCheckIcon />} label="自動レビュー" />
+        <NavItem
+          href="/settings/pipeline"
+          icon={<ShieldCheckIcon />}
+          label="自動レビュー"
+          on={current === "pipeline"}
+        />
         <div className="grp">カタログ</div>
         <NavItem
           href="/regions"

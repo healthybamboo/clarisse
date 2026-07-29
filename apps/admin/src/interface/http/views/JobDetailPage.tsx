@@ -1,4 +1,5 @@
 import { isTerminalState } from "../../../application/jobs/generationJobState.ts";
+import { ReviewVerdict } from "../../../application/review/articleReview.ts";
 import type { GenerationJobDetail } from "../../../application/usecases/generationJob/getGenerationJobDetail.ts";
 import { JobStatePill } from "./components/JobStatePill.tsx";
 import { GENERATION_JOB_KIND_LABELS } from "./domainLabels.ts";
@@ -131,13 +132,14 @@ export function JobDetailPage({ detail }: { detail: GenerationJobDetail }) {
                   <th>主題 / 記事</th>
                   <th>状態</th>
                   <th>意見マップ</th>
+                  <th>審査</th>
                   <th>備考</th>
                 </tr>
               </thead>
               <tbody>
                 {items.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className={styles.emptyRow}>
+                    <td colSpan={5} className={styles.emptyRow}>
                       {isTerminalState(job.state)
                         ? "このジョブの成果物は記録されていません（記録を残す前に実行されたジョブです）。"
                         : "まだ 1 件も出来上がっていません。1 件できるたびにここへ並びます（「⟳ 更新」で読み直せます）。"}
@@ -165,6 +167,29 @@ export function JobDetailPage({ detail }: { detail: GenerationJobDetail }) {
                           : "—"}
                       </td>
                       <td className={styles.jobOutcome}>
+                        {entry.item.reviewVerdict === null ? (
+                          <span className="muted">—</span>
+                        ) : (
+                          <>
+                            <span
+                              className={`pill ${
+                                entry.item.reviewVerdict === ReviewVerdict.Passed
+                                  ? "pill--published"
+                                  : "pill--pending"
+                              }`}
+                            >
+                              <span className="dot" />
+                              {entry.item.reviewVerdict === ReviewVerdict.Passed ? "合格" : "保留"}
+                              {entry.item.reviewScore === null ? "" : ` ${entry.item.reviewScore}`}
+                            </span>
+                            {entry.item.published ? <div className="sub">公開済み</div> : null}
+                          </>
+                        )}
+                      </td>
+                      <td className={styles.jobOutcome}>
+                        {entry.item.reviewNotes === null ? null : (
+                          <div className={styles.reviewNotes}>{entry.item.reviewNotes}</div>
+                        )}
                         {entry.item.error ?? entry.item.opinionError ?? (
                           <span className="muted">—</span>
                         )}

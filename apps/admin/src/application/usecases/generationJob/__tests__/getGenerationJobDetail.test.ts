@@ -39,6 +39,10 @@ function item(overrides: Partial<GenerationJobItem> = {}): GenerationJobItem {
     opinionGenerated: true,
     opinionStanceCount: 3,
     opinionError: null,
+    reviewScore: null,
+    reviewVerdict: null,
+    reviewNotes: null,
+    published: false,
     ...overrides,
   };
 }

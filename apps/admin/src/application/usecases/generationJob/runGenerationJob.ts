@@ -9,16 +9,20 @@ import { isRateLimitError } from "../../jobs/rateLimit.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { GenerationJobRepository } from "../../ports/generationJobRepository.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
+import { ReviewVerdict } from "../../review/articleReview.ts";
 import { GenerateIssueDrafts, type IssueDraftBatchResult } from "../issue/generateIssueDrafts.ts";
 import {
   listIssueDraftBatchItems,
   summarizeIssueDraftBatch,
 } from "../issue/issueDraftBatchSummary.ts";
 import type { IssueGenerationCommand } from "../issue/issueGenerationCommand.ts";
+import { PublishIssueNow } from "../issue/publishIssueNow.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../notification/notifyEvent.ts";
 import type { GenerateOpinionMapDraft } from "../opinionMap/generateOpinionMapDraft.ts";
 import type { OpinionMapGenerationCommand } from "../opinionMap/opinionMapGenerationCommand.ts";
+import { GetPipelineSettings } from "../pipeline/getPipelineSettings.ts";
+import { ReviewGeneratedArticle } from "../pipeline/reviewGeneratedArticle.ts";
 
 /**
  * ジョブ 1 件の決着（永続化する姿と、通知にだけ載せる明細）。
@@ -63,6 +67,9 @@ export class RunGenerationJob {
     @inject(TOKENS.CLOCK) private readonly clock: Clock,
     @inject(TOKENS.NOTIFY_EVENT) private readonly notify: NotifyEvent,
     @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
+    @inject(ReviewGeneratedArticle) private readonly review: ReviewGeneratedArticle,
+    @inject(GetPipelineSettings) private readonly pipeline: GetPipelineSettings,
+    @inject(PublishIssueNow) private readonly publishNow: PublishIssueNow,
   ) {}
 
   /**
@@ -140,7 +147,11 @@ export class RunGenerationJob {
       () => cancelled,
     );
     const done = result.created.length + result.failed.length;
-    const summary = summarizeIssueDraftBatch(result);
+    const items = this.toItems(job.id, result, idFor);
+    // 生成し終えてから審査する。1 本ごとに挟むと、生成の途中で外部への往復（リンク確認・採点）が
+    // 入って全体が長引くため。審査の結果は 1 件ごとに書くので、途中経過は画面で追える。
+    const publishedCount = await this.reviewAndGate(job.id, items);
+    const summary = `${summarizeIssueDraftBatch(result)}${this.describeGate(items, publishedCount)}`;
     return {
       job: {
         ...job,
@@ -156,7 +167,7 @@ export class RunGenerationJob {
       },
       // 定期生成のように 1 ジョブで数十本作る回でも、「何が作られたか」が 1 通で分かるようにする。
       detail: listIssueDraftBatchItems(result),
-      items: this.toItems(job.id, result, idFor),
+      items,
     };
   }
 
@@ -194,6 +205,10 @@ export class RunGenerationJob {
             opinionGenerated: true,
             opinionStanceCount: diagnostics.matched,
             opinionError: null,
+            reviewScore: null,
+            reviewVerdict: null,
+            reviewNotes: null,
+            published: false,
           },
         ],
       };
@@ -220,10 +235,61 @@ export class RunGenerationJob {
             opinionGenerated: false,
             opinionStanceCount: 0,
             opinionError: this.reasonOf(error),
+            reviewScore: null,
+            reviewVerdict: null,
+            reviewNotes: null,
+            published: false,
           },
         ],
       };
     }
+  }
+
+  /**
+   * 作られた記事を 1 本ずつ審査し、合格かつ自動公開が有効なら公開する。
+   *
+   * 審査に失敗しても**記事は残す**（審査は品質の目安であって、記事を捨てる仕組みではない）。
+   * 自動公開が無効なら判定だけを記録し、公開は人の判断に委ねる。結果は 1 件ごとに書くので、
+   * 走っている間も画面で追える。
+   * @param jobId - 対象のジョブ ID。
+   * @param items - 成果物の記録（審査結果をその場で書き込む）。
+   * @returns 自動公開した本数。
+   */
+  private async reviewAndGate(jobId: string, items: GenerationJobItem[]): Promise<number> {
+    const { autoPublish } = await this.pipeline.execute();
+    let published = 0;
+    for (const item of items) {
+      if (item.issueId === null) continue;
+      try {
+        const review = await this.review.execute(item.issueId);
+        item.reviewScore = review.score;
+        item.reviewVerdict = review.verdict;
+        item.reviewNotes = review.notes;
+        if (autoPublish && review.verdict === ReviewVerdict.Passed) {
+          await this.publishNow.execute(item.issueId, this.clock.nowIso());
+          item.published = true;
+          published += 1;
+        }
+      } catch (error) {
+        // 審査・公開でつまずいても次の記事へ進む（1 本の失敗で回全体を落とさない）。
+        item.reviewNotes = `審査できませんでした: ${this.reasonOf(error)}`;
+      }
+      await this.repository.saveItems(jobId, items);
+    }
+    return published;
+  }
+
+  /**
+   * 審査とゲートの結果を要約の末尾に足す 1 節にする。
+   * @param items - 審査済みの成果物。
+   * @param published - 自動公開した本数。
+   * @returns 「・合格 3 件 / 公開 3 件」のような節。審査していなければ空文字。
+   */
+  private describeGate(items: readonly GenerationJobItem[], published: number): string {
+    const reviewed = items.filter((item) => item.reviewVerdict !== null);
+    if (reviewed.length === 0) return "";
+    const passed = reviewed.filter((item) => item.reviewVerdict === ReviewVerdict.Passed).length;
+    return `・合格 ${passed}/${reviewed.length} 件 / 公開 ${published} 件`;
   }
 
   /**
@@ -253,6 +319,10 @@ export class RunGenerationJob {
         opinionGenerated: item.opinion?.generated ?? false,
         opinionStanceCount: item.opinion?.stanceCount ?? 0,
         opinionError: item.opinion?.error ?? null,
+        reviewScore: null,
+        reviewVerdict: null,
+        reviewNotes: null,
+        published: false,
       }));
   }
 
