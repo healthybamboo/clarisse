@@ -43,7 +43,7 @@ docker save clarisse-admin:latest | sudo k3s ctr images import -
 
 ## 2) Secret は CI が自動作成（人手は PAT の登録だけ）
 deploy ジョブが apply 前に `infra/k3s/provision-secrets.sh <namespace>` を実行し、
-GitHub の secret から **`mariadb-secret` / `admin-secret` / `ghcr-pull` を冪等 upsert** する
+GitHub の secret から **`mariadb-secret` / `admin-secret` / `admin-schedule-secret` / `ghcr-pull` を冪等 upsert** する
 （手動 `kubectl create` 不要）。
 
 必要な GitHub secret:
@@ -65,6 +65,16 @@ admin が AI の API キーを封緘するマスタ鍵。**GitHub secret は不�
 初回に `openssl rand -base64 32` で生成し、**2 回目以降は既存の値をそのまま維持**する
 （鍵が変わると DB の暗号文を開けなくなるため上書きしない）。自分で決めた値を使いたいときだけ
 `CLARISSE_SECRET_KEY` を env で渡す。鍵を失うと、admin の設定画面から API キーを登録し直すことになる。
+
+### `admin-schedule-secret`（`CLARISSE_SCHEDULE_TOKEN`）
+自動生成スケジュールの tick を認証する共有シークレット。admin と `schedule-ticker` CronJob が
+**同じ namespace 内で照合するだけ**で人も外部も値を知る必要がないため、**GitHub secret は不要** —
+`provision-secrets.sh` が初回に `openssl rand -hex 32` で生成し、**2 回目以降は既存の値を維持**する。
+
+維持するのは鍵の互換のためではなく、**両者が同じ値を持ち続ける必要がある**ため。CronJob は tick の
+たびに新しい Pod で secret を読み直すが、admin は Pod 起動時の env で値が固定される。毎回作り直すと、
+admin が再起動しないデプロイ（イメージタグ据え置きの `set image` は no-op）で値がズレ、tick が
+拒否され続ける。実行タイミング自体は管理画面（`/settings/schedule`）で変える。
 
 ### `admin-publish-secret`（D1 publish：admin → reader の配信キャッシュ）
 admin の「配信キャッシュへ publish」は、remote では **Cloudflare D1 の REST API** を直接叩く

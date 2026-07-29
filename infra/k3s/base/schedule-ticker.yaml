@@ -5,10 +5,10 @@
 # から判定する。こうすることで cron 式を manifest に固定したまま、実行タイミングを管理画面だけで
 # 変えられる（将来もっと短い間隔で回したくなったら、この schedule を詰めるだけでよい）。
 #
-# tick は共有シークレット（CLARISSE_SCHEDULE_TOKEN）をヘッダで検証する。未設定なら admin 側が
-# tick を拒否するので、有効化するには admin-schedule-secret を作ること:
-#   kubectl -n <ns> create secret generic admin-schedule-secret \
-#     --from-literal=CLARISSE_SCHEDULE_TOKEN="$(openssl rand -hex 32)"
+# tick は共有シークレット（CLARISSE_SCHEDULE_TOKEN）をヘッダで検証する。この値は admin とこの
+# CronJob が同じ namespace 内で照合するだけで人も外部も知る必要がないため、**デプロイ時に
+# provision-secrets.sh が admin-schedule-secret を自動生成**する（GitHub secret への登録は不要。
+# 初回に生成し、以降は既存値を維持する＝両者の値がズレない）。手動の kubectl create は要らない。
 apiVersion: batch/v1
 kind: CronJob
 metadata:
