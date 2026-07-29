@@ -2,6 +2,7 @@
 import type { schema } from "@clarisse/db";
 import type { Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
+import { formatPublishedDate } from "../../lib/publishedDate";
 import type { TopicCardView } from "./home.viewModel";
 
 /**
@@ -23,5 +24,6 @@ export function resolveTopicCard(row: schema.VTopicCardRow, locale: Locale): Top
     leadFutureConfidence: row.leadFutureConfidence,
     isBreaking: row.isBreaking === 1,
     publishedAt: row.publishedAt,
+    publishedAtLabel: formatPublishedDate(row.publishedAt, locale),
   };
 }

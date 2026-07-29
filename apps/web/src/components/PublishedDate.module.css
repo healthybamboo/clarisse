@@ -1,0 +1,7 @@
+/* 色・文字サイズは親から継承する（暗い hero でも明るいカードでも使えるように固定しない）。
+   ここで決めるのは「日付らしい見え方」だけ。 */
+.time {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

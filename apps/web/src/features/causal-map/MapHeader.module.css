@@ -73,6 +73,24 @@
   font-weight: 600;
 }
 
+/* 公開日。パンくずの直下に「公開日 2026年7月28日」と明示する（記事がいつのものか誤解させない）。 */
+.published {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.publishedKey {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
 /* ヒーロー画像。トップ（Hero/TopicCard）と同じく object-fit: cover で帯状に切り出し、
    パンくずの直下に本文と同じ幅で敷く。画像が無いトピックでは要素ごと出さない。 */
 .hero {

@@ -1,14 +1,16 @@
 ---
-// 上部ユーティリティ帯（商用メディアのクローム）。日付・ダーク切替・言語切替。
+// 上部ユーティリティ帯（商用メディアのクローム）。ダーク切替・言語切替だけを持つ。
+// かつては「アクセスした今日の日付」を左端に出していたが、記事ページでは記事の日付と
+// 読み違えられる（どんなに古い記事でも常に「今日」に見える）ため、この帯からは日付を外した。
+// 記事の日付は記事本体（マップヘッダ／カード）に、実際の公開日として出す。
 // ダーク切替はテーマのみ切り替える最小の inline スクリプト（SPA にはしない）。
 import { t, type Locale } from "@clarisse/i18n";
 import styles from "./UtilBar.module.css";
 
 interface Props {
   locale: Locale;
-  dateLabel: string;
 }
-const { locale, dateLabel } = Astro.props;
+const { locale } = Astro.props;
 
 // 言語トグルは「いま見ているページ」の ?lang を差し替えるだけ（/ に飛ばさない）。他のクエリは保つ。
 // middleware が ?lang を cookie に記憶するので、以降のページ遷移でも選択が保たれる。
@@ -23,7 +25,6 @@ const langHref = `${langUrl.pathname}${langUrl.search}`;
 
 <div class={styles.util}>
   <div class={styles.in}>
-    <span>{dateLabel}</span>
     <div class={styles.right}>
       <button type="button" id="darktoggle" class={styles.toggle}>🌙 {darkLabel}</button>
       <span class={styles.sep}>|</span>

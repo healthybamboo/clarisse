@@ -1,8 +1,10 @@
 ---
 // 因果マップページのヘッダ: ブランド ＋ ルール ＋ パンくず（← トップ / カテゴリ / 焦点タイトル）
-// ＋ ヒーロー画像（トップと同じ R2 の公開 URL。無いトピックでは何も出さない）。
+// ＋ 公開日 ＋ ヒーロー画像（トップと同じ R2 の公開 URL。無いトピックでは何も出さない）。
+// 公開日は「この記事がいつのものか」を読者に明示するために見出しの直前へ置く（未公開なら出さない）。
 import { t, type Locale } from "@clarisse/i18n";
 import Brand from "../../components/Brand.astro";
+import PublishedDate from "../../components/PublishedDate.astro";
 import styles from "./MapHeader.module.css";
 
 interface Props {
@@ -11,10 +13,23 @@ interface Props {
   categoryColorToken: string;
   topicTitle: string;
   heroImageUrl: string | null;
+  /** 公開日時（ISO 8601 UTC）。無ければ日付を出さない。 */
+  publishedAt: string | null;
+  /** 公開日の読者向け表記（ロケール解決済み）。無ければ日付を出さない。 */
+  publishedAtLabel: string | null;
 }
-const { locale, categoryName, categoryColorToken, topicTitle, heroImageUrl } = Astro.props;
+const {
+  locale,
+  categoryName,
+  categoryColorToken,
+  topicTitle,
+  heroImageUrl,
+  publishedAt,
+  publishedAtLabel,
+} = Astro.props;
 const backLabel = t({ en: "← News top", ja: "← ニューストップ" }, locale);
 const mapLabel = t({ en: "Causal map", ja: "因果マップ" }, locale);
+const publishedLabel = t({ en: "Published", ja: "公開日" }, locale);
 const homeHref = locale === "ja" ? "/?lang=ja" : "/";
 ---
 
@@ -40,6 +55,14 @@ const homeHref = locale === "ja" ? "/?lang=ja" : "/";
       <span class={styles.sep}>›</span>
       <b class={styles.focal}>{topicTitle}</b>
     </nav>
+    {
+      publishedAt && publishedAtLabel && (
+        <p class={styles.published}>
+          <span class={styles.publishedKey}>{publishedLabel}</span>
+          <PublishedDate dateTime={publishedAt} label={publishedAtLabel} />
+        </p>
+      )
+    }
     {heroImageUrl && <img class={styles.hero} src={heroImageUrl} alt={topicTitle} />}
   </div>
 </header>

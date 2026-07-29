@@ -16,6 +16,7 @@ const categoryId = Astro.url.searchParams.get("category");
 const { env } = Astro.locals.runtime;
 const data = await loadListData(env.DB, { categoryId, query }, locale);
 
+// マストヘッドの日付は「この号の日付」であって記事の日付ではない（記事の日付は各カードが出す）。
 const now = new Date();
 const dateLabel = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
 const langSuffix = locale === "ja" ? "&lang=ja" : "";
@@ -41,7 +42,7 @@ const title = t({ en: "Search — Clarisse", ja: "検索 — Clarisse" }, locale
 ---
 
 <BaseLayout title={title} description="Clarisse — search and browse published stories." lang={locale}>
-  <UtilBar locale={locale} dateLabel={dateLabel} />
+  <UtilBar locale={locale} />
   <Masthead
     locale={locale}
     dateLabel={dateLabel}

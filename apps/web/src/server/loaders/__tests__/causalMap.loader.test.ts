@@ -103,6 +103,18 @@ describe("buildCausalGraphView（事象グラフ経由）", () => {
     expect(view.heroImageUrl).toBeNull();
   });
 
+  it("正常系: 公開日を機械可読な ISO と読者向け表記の両方でビューへ運ぶ", () => {
+    expect(buildCausalGraphView(rows, "ja").publishedAt).toBe("2026-07-15T00:00:00Z");
+    expect(buildCausalGraphView(rows, "ja").publishedAtLabel).toBe("2026年7月15日");
+    expect(buildCausalGraphView(rows, "en").publishedAtLabel).toBe("July 15, 2026");
+  });
+
+  it("正常系: 公開日が無いトピックでは日付を出さない（null のまま）", () => {
+    const view = buildCausalGraphView({ ...rows, topic: { ...topic, publishedAt: null } }, "ja");
+    expect(view.publishedAt).toBeNull();
+    expect(view.publishedAtLabel).toBeNull();
+  });
+
   it("正常系: 出典 JSON を解決する", () => {
     const withSource = {
       ...rows,

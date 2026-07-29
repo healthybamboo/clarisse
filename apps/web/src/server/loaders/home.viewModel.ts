@@ -13,7 +13,8 @@
  * @property leadCauseConfidence 代表的な原因の確信度（0–100）。無ければ `null`。
  * @property leadFutureConfidence 代表的な未来の確信度（0–100）。無ければ `null`。
  * @property isBreaking 速報か。
- * @property publishedAt 公開日時（ISO 8601 UTC）。無ければ `null`。
+ * @property publishedAt 公開日時（ISO 8601 UTC。`<time datetime>` にそのまま入れる）。無ければ `null`。
+ * @property publishedAtLabel 公開日の読者向け表記（ロケール解決済み）。日付が無い／読めなければ `null`。
  */
 export interface TopicCardView {
   topicId: string;
@@ -27,6 +28,7 @@ export interface TopicCardView {
   leadFutureConfidence: number | null;
   isBreaking: boolean;
   publishedAt: string | null;
+  publishedAtLabel: string | null;
 }
 
 /**

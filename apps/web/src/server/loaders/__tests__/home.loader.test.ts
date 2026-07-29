@@ -59,6 +59,24 @@ describe("buildHomeData", () => {
     expect(data.stories[0]?.heroImageUrl).toBeNull();
   });
 
+  it("正常系: 記事カードに公開日を ISO と読者向け表記で載せる（ロケール別）", () => {
+    const rows: HomeRows = { topicCards: [topicRow()], contestedPoints: [], rankingEntries: [] };
+    const en = buildHomeData(rows, "en");
+    const ja = buildHomeData(rows, "ja");
+    expect(en.hero?.publishedAt).toBe("2026-07-16T00:00:00Z");
+    expect(en.hero?.publishedAtLabel).toBe("July 16, 2026");
+    expect(ja.hero?.publishedAtLabel).toBe("2026年7月16日");
+  });
+
+  it("正常系: 公開日が無いカードは表記も null（何も表示しない）", () => {
+    const data = buildHomeData(
+      { topicCards: [topicRow({ publishedAt: null })], contestedPoints: [], rankingEntries: [] },
+      "en",
+    );
+    expect(data.hero?.publishedAt).toBeNull();
+    expect(data.hero?.publishedAtLabel).toBeNull();
+  });
+
   it("正常系: isBreaking の先頭を breaking に入れ、無ければ null", () => {
     const withBreaking = buildHomeData(
       {
