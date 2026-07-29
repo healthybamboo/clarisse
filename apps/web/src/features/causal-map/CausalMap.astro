@@ -2,6 +2,10 @@
 // フォーカスマップ本体: 原因ツリー（上・▲）→ 焦点ノード（中央）→ 未来ツリー（下・▼）。
 // DAG のスパニング木（parentId）を上下に描く。ノードは CausalNode（再帰）が描画する。
 //
+// **概要（lead）は焦点ノードの中に置く**。以前はマップの外側・上に独立した段落として出していたが、
+// 説明と説明対象（中心の事象）が離れていて対応関係が読み取れなかった（近接の法則）。
+// 中心の見出しの直下に入れれば、他のノードが自分の説明を抱えているのと同じ形になる。
+//
 // 接続線は **SVG のパス 1 本ずつ**で描く（rails.ts）。矩形を上下に継ぎ足す方式だと、
 // 継ぎ目でどうしても段差・にじみが出るため。JS が動かない場合だけ CSS のフォールバック線を出す
 // （`data-rails` が `svg` になるとフォールバックは消える）。
@@ -29,8 +33,6 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
 ---
 
 <div class={styles.wrap}>
-  <p class={styles.lead}>{view.lead}</p>
-
   <div class={styles.map} data-causal-map data-rails="css">
     <svg class={styles.rails} data-rails-svg aria-hidden="true" focusable="false">
       <defs>
@@ -64,6 +66,7 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
       data-rail-focal
     >
       <div class={styles.focalTitle}>{view.topicTitle}</div>
+      {view.lead && <p class={styles.focalLead}>{view.lead}</p>}
       <div class={styles.focalMeta}>{counts}</div>
     </div>
 

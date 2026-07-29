@@ -140,11 +140,17 @@ function drawMap(map: HTMLElement): void {
 
   // ── 入れ子: 親カードの下端から末尾の子の枝までを 1 本の幹で結ぶ ──
   for (const list of map.querySelectorAll<HTMLElement>("[data-rail-children]")) {
+    // 畳まれた `<details>` の中にあるリストは描かない。閉じていると矩形が 0 になり、
+    // そのまま座標にすると原点付近へ線が伸びて画面を横切る。
+    if (list.getClientRects().length === 0) continue;
     const items = itemsOf(list);
     const firstCard = items.length > 0 ? cardOf(items[0]) : null;
     if (firstCard === null) continue;
     const trunkX = relativeRect(origin, firstCard).left - RAIL_GAP;
-    const listTop = relativeRect(origin, list).top;
+    // 幹の始点は開閉つまみ（`<details>`）の上端に取り、親カードから子へ線を途切れさせない。
+    // つまみは幹より右にあるので、線はその左脇を通って子ツリーへ降りる。
+    const branch = list.closest<HTMLElement>("[data-rail-branch]");
+    const listTop = relativeRect(origin, branch ?? list).top;
     const anchors = items
       .map((item) => {
         const card = cardOf(item);
@@ -214,6 +220,15 @@ export function mountCausalRails(): void {
       drawMap(map);
     });
     observer.observe(map);
+    // 枝の開閉でノードの位置が変わる。`toggle` は伝播しないのでキャプチャで受ける。
+    // ResizeObserver も追随するが、高さが変わらない開閉（横に収まる場合）を取りこぼすため両方張る。
+    map.addEventListener(
+      "toggle",
+      () => {
+        drawMap(map);
+      },
+      true,
+    );
   }
   document.fonts?.ready.then(() => {
     for (const map of maps) drawMap(map);

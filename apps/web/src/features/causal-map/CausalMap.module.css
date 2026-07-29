@@ -6,13 +6,6 @@
   padding: 0 0 10px;
 }
 
-.lead {
-  font-size: 15px;
-  line-height: 1.8;
-  color: var(--muted);
-  margin: 22px 0 8px;
-}
-
 .map {
   position: relative;
   display: flex;
@@ -156,6 +149,15 @@
   font-weight: 600;
   line-height: 1.35;
   color: #f7f3eb;
+}
+
+/* 中心の事象の概要。説明対象（見出し）の直下に置くことで対応関係を明示する（近接の法則）。
+   濃色パネルの上なので本文色は落とし、見出しとの主従を保つ。 */
+.focalLead {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--on-night-mute);
+  margin: 12px 0 0;
 }
 
 .focalMeta {

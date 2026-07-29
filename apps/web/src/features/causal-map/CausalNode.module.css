@@ -99,6 +99,63 @@
   margin: 5px 0 0;
 }
 
+/* 子ノードの開閉（`<details>`）。既定は畳んでおき、読者が辿ると決めた枝だけ開く。
+   全階層を開いたまま出すと縦に伸びきって読む起点を失うため。JS は使わない（`<details>` だけで
+   開閉・キーボード操作が成立する）。 */
+.branch {
+  margin-top: 8px;
+}
+
+/* 開閉のつまみ。既定の三角マーカーは消し、開閉で向きが変わる印を自前で出す。 */
+.branchToggle {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--muted);
+  padding: 6px 11px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-pill);
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.branchToggle::-webkit-details-marker {
+  display: none;
+}
+
+.branchToggle::before {
+  content: "▸";
+  font-size: 9px;
+}
+
+.branch[open] > .branchToggle::before {
+  content: "▾";
+}
+
+.branchToggle:hover,
+.branchToggle:focus-visible {
+  color: var(--ink);
+  border-color: currentColor;
+}
+
+/* つまみの色は枝の向き（原因＝上流 / 未来＝下流）に合わせて、どちらへ辿るのかを示す。 */
+.causeRail > .branch > .branchToggle:hover,
+.causeRail > .branch > .branchToggle:focus-visible {
+  color: var(--cause);
+}
+
+.futureRail > .branch > .branchToggle:hover,
+.futureRail > .branch > .branchToggle:focus-visible {
+  color: var(--future);
+}
+
 /* 入れ子の子ノード。左 20px が接続線のみぞ。
    **縦幹はリストにつき 1 本の要素**（末尾の子が引き、上へ 9999px 伸ばして親側のリスト箱で
    切り落とす）。区間を継ぎ足さないので継ぎ目が存在せず、ズレ・段差が原理的に起きない。

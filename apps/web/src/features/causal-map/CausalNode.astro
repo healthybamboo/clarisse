@@ -20,6 +20,26 @@ const rootVariant = variant === "cause" ? styles.rootCause : styles.rootFuture;
 // この事象を中心に据えた地図へ。現在の言語を引き継ぐ（既定 en では付けない）。
 const centerHref = locale === "ja" ? `/map/${node.slug}?lang=ja` : `/map/${node.slug}`;
 const centerLabel = t({ en: "Center on this →", ja: "この事象を中心に見る →" }, locale);
+// 子ノード（この節よりさらに奥の階層）は既定で畳む。ページを開いた時点で全階層が開いていると
+// 一覧が縦に伸びきって「どこを読めばいいか」が分からなくなるため、読者が辿ると決めた枝だけ開く。
+// `<details>` にしているのは JS 無しで開閉でき、キーボード操作と検索（Ctrl+F）にも乗るため。
+const childCount = node.children.length;
+const expandLabel =
+  variant === "cause"
+    ? t(
+        {
+          en: `Trace ${childCount} earlier ${childCount === 1 ? "cause" : "causes"}`,
+          ja: `さらに前の原因を ${childCount} 件みる`,
+        },
+        locale,
+      )
+    : t(
+        {
+          en: `See ${childCount} ${childCount === 1 ? "step" : "steps"} further ahead`,
+          ja: `この先を ${childCount} 件みる`,
+        },
+        locale,
+      );
 ---
 
 <li
@@ -61,11 +81,14 @@ const centerLabel = t({ en: "Center on this →", ja: "この事象を中心に�
   </div>
   {
     node.children.length > 0 && (
-      <ul class={styles.children} data-rail-children>
-        {node.children.map((child) => (
-          <Astro.self node={child} variant={variant} locale={locale} />
-        ))}
-      </ul>
+      <details class={styles.branch} data-rail-branch>
+        <summary class={styles.branchToggle}>{expandLabel}</summary>
+        <ul class={styles.children} data-rail-children>
+          {node.children.map((child) => (
+            <Astro.self node={child} variant={variant} locale={locale} />
+          ))}
+        </ul>
+      </details>
     )
   }
 </li>
