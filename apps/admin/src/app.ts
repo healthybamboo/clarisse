@@ -22,6 +22,7 @@ import { GetEventMap } from "./application/usecases/event/getEventMap.ts";
 import { GetIssuesFocusedOnEvent } from "./application/usecases/event/getIssuesFocusedOnEvent.ts";
 import { SaveEventLink } from "./application/usecases/event/saveEventLink.ts";
 import { SaveEventNode } from "./application/usecases/event/saveEventNode.ts";
+import { CancelGenerationJob } from "./application/usecases/generationJob/cancelGenerationJob.ts";
 import { EnqueueGenerationJob } from "./application/usecases/generationJob/enqueueGenerationJob.ts";
 import { GetGenerationJobDetail } from "./application/usecases/generationJob/getGenerationJobDetail.ts";
 import { GetGenerationJobs } from "./application/usecases/generationJob/getGenerationJobs.ts";
@@ -184,6 +185,7 @@ const app: Hono = createServer({
   jobs: {
     getGenerationJobs: c.resolve(GetGenerationJobs),
     getGenerationJobDetail: c.resolve(GetGenerationJobDetail),
+    cancelGenerationJob: c.resolve(CancelGenerationJob),
   },
   // 事象を中心にした編集（issue を作らない）。フォームの形はイシュー編集と同じで、宛先だけが違う。
   events: {

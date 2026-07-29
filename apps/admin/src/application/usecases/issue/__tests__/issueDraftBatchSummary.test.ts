@@ -31,6 +31,7 @@ function result(
       opinion: null,
     })),
     rateLimited,
+    cancelled: false,
     skipped,
   };
   return batch;

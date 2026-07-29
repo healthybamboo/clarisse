@@ -25,12 +25,14 @@ export interface IssueDraftBatchItemResult {
  * @property created - 生成に成功した件（試行順）。
  * @property failed - 生成に失敗した件（理由つき・試行順）。
  * @property rateLimited - API のレート上限に当たって途中で止めたなら `true`。
- * @property skipped - 上限で止めたため**着手しなかった**件数。止めていなければ 0。
+ * @property cancelled - 人の中止指示で途中で止めたなら `true`。
+ * @property skipped - 上限・中止で止めたため**着手しなかった**件数。止めていなければ 0。
  */
 export interface IssueDraftBatchResult {
   created: IssueDraftBatchItemResult[];
   failed: IssueDraftBatchItemResult[];
   rateLimited: boolean;
+  cancelled: boolean;
   skipped: number;
 }
 
@@ -41,6 +43,15 @@ export interface IssueDraftBatchResult {
  * @returns 進捗の記録が非同期なら Promise（await される）。
  */
 export type IssueDraftBatchProgress = (done: number, total: number) => Promise<void> | void;
+
+/**
+ * 1 件終えるたびに「続けてよいか」を尋ねる問い合わせ。
+ *
+ * 人が中止したかどうかを実行側が知るための口。**呼び出しの途中では止めない**（作りかけの記事を
+ * 残さないため）ので、判定は 1 件の区切りでだけ行う。
+ * @returns 中止したいなら `true`。
+ */
+export type IssueDraftBatchStopSignal = () => Promise<boolean> | boolean;
 
 /**
  * 複数の主題から下書きをまとめて生成するユースケース（直列）。
@@ -61,17 +72,21 @@ export class GenerateIssueDrafts {
    * 複数の生成条件を直列に処理し、成功・失敗をまとめて返す。
    * @param commands - interface 層で検証済みの生成条件（{@link IssueGenerationCommand}）の配列。
    * @param onProgress - 1 件決着するたびに呼ぶ進捗通知（任意。{@link IssueDraftBatchProgress}）。
+   * @param shouldStop - 1 件終えるたびに中止を確認する問い合わせ（任意。
+   *   {@link IssueDraftBatchStopSignal}）。`true` を返すと、そこで打ち切る。
    * @returns 生成結果（{@link IssueDraftBatchResult}）。成功も失敗も試行順で入る。
    */
   async execute(
     commands: readonly IssueGenerationCommand[],
     onProgress?: IssueDraftBatchProgress,
+    shouldStop?: IssueDraftBatchStopSignal,
   ): Promise<IssueDraftBatchResult> {
     const total = commands.length;
     const result: IssueDraftBatchResult = {
       created: [],
       failed: [],
       rateLimited: false,
+      cancelled: false,
       skipped: 0,
     };
     for (const [index, command] of commands.entries()) {
@@ -111,6 +126,12 @@ export class GenerateIssueDrafts {
         });
       }
       await onProgress?.(index + 1, total);
+      if (await shouldStop?.()) {
+        // 中止指示。この 1 件は作り終えているので成果として残し、残りには着手しない。
+        result.cancelled = true;
+        result.skipped = total - index - 1;
+        return result;
+      }
     }
     return result;
   }

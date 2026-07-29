@@ -288,4 +288,39 @@ describe("RunGenerationJob", () => {
     expect(repo.history).toHaveLength(0);
     expect(notifier.sent).toHaveLength(0);
   });
+
+  it("正常系: 実行中に中止されたら次の項目へ進まず中止として決着する", async () => {
+    // 1 件目を作り終えた直後に人が中止した状況。作り終えた分は成果として残す。
+    let repoRef: InMemoryGenerationJobRepository | null = null;
+    const { usecase, repo } = build(queuedJob(twoTopics, 2), {
+      draft: (command) => {
+        if (command.topic === "a" && repoRef) {
+          const current = repoRef.store.get("job-1");
+          if (current) {
+            repoRef.store.set("job-1", { ...current, state: GenerationJobState.Cancelled });
+          }
+        }
+        return { id: command.id };
+      },
+    });
+    repoRef = repo;
+
+    await usecase.execute("job-1");
+
+    const finished = await repo.findById("job-1");
+    expect(finished?.state).toBe(GenerationJobState.Cancelled);
+    expect(finished?.done).toBe(1); // 2 件目には着手しない
+    expect(finished?.summary).toContain("1 本生成して中止しました");
+    expect((await repo.findItems("job-1")).map((item) => item.topic)).toEqual(["a"]);
+  });
+
+  it("正常系: 中止済みのジョブを実行しようとしても走らせない", async () => {
+    const cancelled = { ...queuedJob(twoTopics, 2), state: GenerationJobState.Cancelled };
+    const { usecase, repo } = build(cancelled, {});
+
+    await usecase.execute("job-1");
+
+    expect((await repo.findById("job-1"))?.state).toBe(GenerationJobState.Cancelled);
+    expect(repo.history).toEqual([]); // 一度も書き込まない
+  });
 });

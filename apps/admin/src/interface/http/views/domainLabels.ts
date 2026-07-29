@@ -72,6 +72,7 @@ export const GENERATION_JOB_STATE_LABELS: Readonly<Record<GenerationJobState, st
   [GenerationJobState.Succeeded]: "完了",
   [GenerationJobState.Failed]: "失敗",
   [GenerationJobState.RateLimited]: "上限で停止",
+  [GenerationJobState.Cancelled]: "中止",
 };
 
 /**
@@ -86,6 +87,7 @@ export const GENERATION_JOB_STATE_PILL: Readonly<Record<GenerationJobState, stri
   [GenerationJobState.Succeeded]: "pill--published",
   [GenerationJobState.Failed]: "pill--breaking",
   [GenerationJobState.RateLimited]: "pill--draft",
+  [GenerationJobState.Cancelled]: "pill--draft",
 };
 
 /**
@@ -99,6 +101,8 @@ export const GENERATION_JOB_STATE_HINTS: Readonly<Record<GenerationJobState, str
   [GenerationJobState.Failed]: "実行できずに終わりました。理由を確認してもう一度実行してください。",
   [GenerationJobState.RateLimited]:
     "AI のレート上限に当たったため、その時点で安全に停止しました。時間をおいて残りを実行してください。",
+  [GenerationJobState.Cancelled]:
+    "中止しました。実行中だった場合、その時点までに作られた記事は下書きとして残っています。",
 };
 
 /**
