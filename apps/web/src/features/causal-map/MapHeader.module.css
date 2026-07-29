@@ -93,22 +93,3 @@
 
 /* ヒーロー画像。トップ（Hero/TopicCard）と同じく object-fit: cover で帯状に切り出し、
    パンくずの直下に本文と同じ幅で敷く。画像が無いトピックでは要素ごと出さない。 */
-.hero {
-  display: block;
-  width: 100%;
-  height: 300px;
-  margin-top: 16px;
-  object-fit: cover;
-  border-radius: var(--r-md);
-}
-
-@media (max-width: 700px) {
-  /* 狭い画面ではガターぶん外へ広げて画面幅いっぱいの帯にする（角丸も落とす）。 */
-  .hero {
-    width: calc(100% + var(--gutter) * 2);
-    height: 180px;
-    margin-left: calc(var(--gutter) * -1);
-    margin-right: calc(var(--gutter) * -1);
-    border-radius: 0;
-  }
-}

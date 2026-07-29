@@ -65,6 +65,11 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
       ]}
       data-rail-focal
     >
+      {
+        view.heroImageUrl && (
+          <img class={styles.focalHero} src={view.heroImageUrl} alt={view.topicTitle} />
+        )
+      }
       <div class={styles.focalTitle}>{view.topicTitle}</div>
       {view.lead && <p class={styles.focalLead}>{view.lead}</p>}
       <div class={styles.focalMeta}>{counts}</div>
