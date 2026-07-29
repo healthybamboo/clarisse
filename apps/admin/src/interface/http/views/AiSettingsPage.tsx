@@ -6,6 +6,7 @@ import type { AiSettingsView } from "../../../application/usecases/aiSettings/ge
 import { toAiSelectionValue } from "../schemas/aiSettingsInput.schema.ts";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { AI_EFFORT_OPTIONS, AI_PROVIDER_ENV_KEYS, AI_PROVIDER_LABELS } from "./domainLabels.ts";
+import { formatDateTimeWithZone } from "./formatDateTime.ts";
 import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
 
@@ -35,7 +36,7 @@ function ProviderKeyStatus({
     return (
       <span className="pill pill--published">
         <span className="dot" />
-        登録済み ····{credential.hint}（{credential.updatedAt.slice(0, 16)} UTC）
+        登録済み ····{credential.hint}（{formatDateTimeWithZone(credential.updatedAt)}）
       </span>
     );
   }

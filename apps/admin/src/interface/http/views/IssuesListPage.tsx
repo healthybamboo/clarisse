@@ -9,6 +9,7 @@ import { FlashMessage } from "./components/FlashMessage.tsx";
 import { ReaderPreviewLink } from "./components/ReaderPreviewLink.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { PUBLISH_STATUS_OPTIONS } from "./domainLabels.ts";
+import { formatDateTime } from "./formatDateTime.ts";
 import { PlusIcon, SearchIcon } from "./layout/icons.tsx";
 import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
@@ -58,16 +59,6 @@ function causalSummary(issue: Issue): string {
   const causes = issue.causalMap.nodes.filter((n) => n.position === NodePosition.Cause).length;
   const futures = issue.causalMap.nodes.filter((n) => n.position === NodePosition.Future).length;
   return `原因${causes}・未来${futures}`;
-}
-
-/**
- * ISO 8601 の時刻を admin 表示用（`YYYY-MM-DD HH:mm`）に整える。
- * @param iso - ISO 8601 UTC の時刻。未設定なら `null`。
- * @returns 整形済み文字列。未設定なら `—`。
- */
-function formatDateTime(iso: string | null): string {
-  if (iso === null) return "—";
-  return iso.replace("T", " ").slice(0, 16);
 }
 
 /**
