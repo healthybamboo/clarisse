@@ -7,21 +7,12 @@ import { SCHEDULE_TIME_ZONES } from "../../../application/schedule/scheduleTimeZ
 import { ARTICLES_PER_RUN_OPTIONS } from "../schemas/scheduleInput.schema.ts";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { SCHEDULE_FREQUENCY_OPTIONS } from "./domainLabels.ts";
+import { formatDateTimeWithZone as formatDateTime } from "./formatDateTime.ts";
 import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
 
 /** 時刻の「時」の選択肢（0–23）。 */
 const HOUR_OPTIONS: readonly number[] = Array.from({ length: 24 }, (_, hour) => hour);
-
-/**
- * ISO 8601 の時刻を admin 表示用（`YYYY-MM-DD HH:mm`）に整える。
- * @param iso - ISO 8601 UTC の時刻。未設定なら `null`。
- * @returns 整形済み文字列。未設定なら `—`。
- */
-function formatDateTime(iso: string | null): string {
-  if (iso === null) return "—";
-  return `${iso.replace("T", " ").slice(0, 16)} UTC`;
-}
 
 /**
  * 稼働状態バッジ（実行中 / 停止中 / 起動口が未設定）。

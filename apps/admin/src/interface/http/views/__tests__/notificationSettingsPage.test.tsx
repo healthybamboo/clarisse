@@ -46,7 +46,7 @@ describe("NotificationSettingsPage", () => {
   it("正常系: 登録済みならマスク表示だけを出す（平文は出さない）", () => {
     const html = render({ canStoreKeys: true, settings: summary() });
     expect(html).toContain("登録済み ····-key");
-    expect(html).toContain("2026-07-29 09:15 UTC");
+    expect(html).toContain("2026-07-29 18:15 JST");
   });
 
   it("正常系: 通知イベントのチェックボックスを列挙から描く", () => {

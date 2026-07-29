@@ -7,16 +7,7 @@ import {
   DELIVERY_STATE_LABELS,
   DELIVERY_STATE_PILL,
 } from "../domainLabels.ts";
-
-/**
- * ISO 8601 の時刻を admin 表示用（`YYYY-MM-DD HH:mm`）に整える。
- * @param iso - ISO 8601 UTC の時刻。未設定なら `null`。
- * @returns 整形済み文字列。未設定なら `—`。
- */
-function formatDateTime(iso: string | null): string {
-  if (iso === null) return "—";
-  return iso.replace("T", " ").slice(0, 16);
-}
+import { formatDateTime } from "../formatDateTime.ts";
 
 /**
  * バッジにマウスを載せたときに出す説明文（状態の理由と根拠の時刻）。

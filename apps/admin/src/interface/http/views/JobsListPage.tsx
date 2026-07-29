@@ -3,18 +3,9 @@ import { isTerminalState } from "../../../application/jobs/generationJobState.ts
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { JobStatePill } from "./components/JobStatePill.tsx";
 import { GENERATION_JOB_KIND_LABELS } from "./domainLabels.ts";
+import { formatDateTime } from "./formatDateTime.ts";
 import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
-
-/**
- * ISO 8601 の時刻を admin 表示用（`YYYY-MM-DD HH:mm`）に整える。
- * @param iso - ISO 8601 UTC の時刻。未設定なら `null`。
- * @returns 整形済み文字列。未設定なら `—`。
- */
-function formatDateTime(iso: string | null): string {
-  if (iso === null) return "—";
-  return iso.replace("T", " ").slice(0, 16);
-}
 
 /**
  * 進捗の割合（0–100）を求める。

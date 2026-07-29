@@ -2,6 +2,7 @@ import type { NotificationSettingsSummary } from "../../../application/ports/not
 import type { NotificationSettingsView } from "../../../application/usecases/notification/getNotificationSettings.ts";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { NOTIFICATION_EVENT_OPTIONS } from "./domainLabels.ts";
+import { formatDateTimeWithZone } from "./formatDateTime.ts";
 import { PageHead } from "./layout/PageHead.tsx";
 import styles from "./ui.module.css";
 
@@ -15,7 +16,7 @@ function WebhookStatus({ settings }: { settings: NotificationSettingsSummary | n
     return (
       <span className="pill pill--published">
         <span className="dot" />
-        登録済み ····{settings.hint}（{settings.updatedAt.slice(0, 16)} UTC）
+        登録済み ····{settings.hint}（{formatDateTimeWithZone(settings.updatedAt)}）
       </span>
     );
   }
