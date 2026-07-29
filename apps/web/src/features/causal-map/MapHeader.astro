@@ -1,7 +1,9 @@
 ---
-// 因果マップページのヘッダ: ブランド ＋ ルール ＋ パンくず（← トップ / カテゴリ / 焦点タイトル）
-// ＋ 公開日 ＋ ヒーロー画像（トップと同じ R2 の公開 URL。無いトピックでは何も出さない）。
+// 因果マップページのヘッダ: ブランド ＋ ルール ＋ パンくず（← トップ / カテゴリ / 焦点タイトル）＋ 公開日。
 // 公開日は「この記事がいつのものか」を読者に明示するために見出しの直前へ置く（未公開なら出さない）。
+//
+// 記事の画像はここには出さない。画像が説明するのは「中心の事象」なので、中心ノードの中
+// （見出しの直上）へ置く（CausalMap）。ページ最上部に置くと何の画像なのか対応が取れない。
 import { t, type Locale } from "@clarisse/i18n";
 import Brand from "../../components/Brand.astro";
 import PublishedDate from "../../components/PublishedDate.astro";
@@ -12,7 +14,6 @@ interface Props {
   categoryName: string;
   categoryColorToken: string;
   topicTitle: string;
-  heroImageUrl: string | null;
   /** 公開日時（ISO 8601 UTC）。無ければ日付を出さない。 */
   publishedAt: string | null;
   /** 公開日の読者向け表記（ロケール解決済み）。無ければ日付を出さない。 */
@@ -23,7 +24,6 @@ const {
   categoryName,
   categoryColorToken,
   topicTitle,
-  heroImageUrl,
   publishedAt,
   publishedAtLabel,
 } = Astro.props;
@@ -63,6 +63,5 @@ const homeHref = locale === "ja" ? "/?lang=ja" : "/";
         </p>
       )
     }
-    {heroImageUrl && <img class={styles.hero} src={heroImageUrl} alt={topicTitle} />}
   </div>
 </header>

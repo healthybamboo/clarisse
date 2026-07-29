@@ -151,6 +151,24 @@
   color: #f7f3eb;
 }
 
+/* 記事の画像。説明する対象（中心の事象）と同じ塊に入れ、見出しの直上に置く。
+   パネルの余白ぶん外へ広げて上辺いっぱいの帯にする（枠線 1px ぶん角丸を内側に詰める）。
+   `.focal` は背骨（::before）を外側へ出すため overflow を切れないので、負のマージンで合わせる。 */
+.focalHero {
+  display: block;
+  width: calc(100% + 44px);
+  height: 220px;
+  object-fit: cover;
+  margin: -20px -22px 16px;
+  border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;
+}
+
+@media (max-width: 700px) {
+  .focalHero {
+    height: 160px;
+  }
+}
+
 /* 中心の事象の概要。説明対象（見出し）の直下に置くことで対応関係を明示する（近接の法則）。
    濃色パネルの上なので本文色は落とし、見出しとの主従を保つ。 */
 .focalLead {
