@@ -12,6 +12,8 @@ describe("buildCausalGraphView（事象グラフ経由）", () => {
     lead: '{"en":"lead","ja":"リード"}',
     focalEventId: "ev-focal",
     heroImageUrl: "https://img.example.com/yen-160.webp",
+    heroImageCreditOutlet: null,
+    heroImageCreditUrl: null,
     publishedAt: "2026-07-15T00:00:00Z",
   };
   const category: schema.PCategoryRow = {

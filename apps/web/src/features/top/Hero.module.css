@@ -173,3 +173,19 @@
 .future .fill {
   background: var(--future);
 }
+
+/* 画像のクレジット。借用元の記事へのリンク。主役リンクの外に置く（リンクの入れ子は作れない）。 */
+.credit {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-decoration: none;
+  margin-top: 6px;
+}
+
+.credit:hover,
+.credit:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+}

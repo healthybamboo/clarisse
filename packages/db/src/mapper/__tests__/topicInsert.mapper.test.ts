@@ -29,6 +29,8 @@ describe("TopicInsertMapper (Issue → p_topic 挿入行)", () => {
       lead: '{"en":"lead","ja":"リード"}',
       focalEventId: null,
       heroImageUrl: null,
+      heroImageCreditOutlet: null,
+      heroImageCreditUrl: null,
       publishedAt: "2026-07-15T00:00:00Z",
     });
     expect("publishStatus" in row).toBe(false);

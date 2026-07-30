@@ -21,6 +21,8 @@ export const pTopic = sqliteTable(
     lead: text("lead").notNull(),
     focalEventId: text("focal_event_id"),
     heroImageUrl: text("hero_image_url"),
+    heroImageCreditOutlet: text("hero_image_credit_outlet"),
+    heroImageCreditUrl: text("hero_image_credit_url"),
     publishedAt: text("published_at"),
   },
   (t) => [index("ix_p_topic_category").on(t.categoryId)],

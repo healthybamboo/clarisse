@@ -30,6 +30,8 @@ const emptyMsg = t(
   locale,
 );
 const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
+// 画像は各媒体の報道記事から借りているので、**誰の画像かを必ず添える**（押せば元記事へ行ける）。
+const creditLabel = t({ en: "Photo", ja: "画像" }, locale);
 ---
 
 <div class={styles.wrap}>
@@ -67,7 +69,24 @@ const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
     >
       {
         view.heroImageUrl && (
-          <img class={styles.focalHero} src={view.heroImageUrl} alt={view.topicTitle} />
+          <img
+            class={styles.focalHero}
+            src={view.heroImageUrl}
+            alt={view.topicTitle}
+            referrerpolicy="no-referrer"
+          />
+        )
+      }
+      {
+        view.heroImageCredit && (
+          <a
+            class={styles.focalCredit}
+            href={view.heroImageCredit.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {creditLabel}: {view.heroImageCredit.outlet} ↗
+          </a>
         )
       }
       <div class={styles.focalTitle}>{view.topicTitle}</div>

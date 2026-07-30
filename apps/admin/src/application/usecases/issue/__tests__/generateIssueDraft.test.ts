@@ -17,6 +17,7 @@ import type {
 } from "../../../ports/issueDraftGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../../ports/issueDraftGeneratorRegistry.ts";
 import type { OgImageFetcher } from "../../../ports/ogImageFetcher.ts";
+import type { OutletRepository } from "../../../ports/outletRepository.ts";
 import { AiEffort } from "../../aiSettings/aiEffort.ts";
 import { defaultModelFor } from "../../aiSettings/aiModelCatalog.ts";
 import { AiProvider } from "../../aiSettings/aiProvider.ts";
@@ -85,6 +86,19 @@ class FakeAiSettingsRepository implements AiSettingsRepository {
   async save(): Promise<void> {}
 }
 
+/** テスト用の媒体リポジトリ fake（クレジットに出す媒体名の解決に使う）。 */
+class FakeOutletRepository {
+  readonly store = new Map<string, { id: string; name: { en: string; ja: string } }>();
+  async findById(id: string) {
+    return this.store.get(id) ?? null;
+  }
+  async findAll() {
+    return [...this.store.values()];
+  }
+  async save() {}
+  async delete() {}
+}
+
 /**
  * テスト用の og:image 取得 fake。URL → 画像 URL の対応を差し替えられる。
  */
@@ -106,12 +120,18 @@ class FakeOpinionMapGenerator {
   calls: { topicId: string; notify: boolean }[] = [];
   outcome: { matched: number } | Error = { matched: 2 };
   /** 生成できたことにする立場（記事画像の選定に使われる）。 */
-  stances: { sourceUrl: string; positionValue: { value: number } }[] = [];
+  stances: { sourceUrl: string; positionValue: { value: number }; outletId?: string }[] = [];
   async execute(
     command: { topicId: string },
     options?: { notify?: boolean },
   ): Promise<{
-    opinionMap: { stances: readonly { sourceUrl: string; positionValue: { value: number } }[] };
+    opinionMap: {
+      stances: readonly {
+        sourceUrl: string;
+        positionValue: { value: number };
+        outletId?: string;
+      }[];
+    };
     diagnostics: { proposed: number; matched: number };
   }> {
     this.calls.push({ topicId: command.topicId, notify: options?.notify !== false });
@@ -171,6 +191,7 @@ describe("GenerateIssueDraft", () => {
   let notifier: RecordingNotifier;
   let opinionMaps: FakeOpinionMapGenerator;
   let ogImages: FakeOgImageFetcher;
+  let outlets: FakeOutletRepository;
 
   /**
    * 指定の下書きを返す fake を挿してユースケースを解決する。
@@ -202,6 +223,9 @@ describe("GenerateIssueDraft", () => {
       useValue: opinionMaps as unknown as GenerateOpinionMapDraft,
     });
     c.register(TOKENS.OG_IMAGE_FETCHER, { useValue: ogImages });
+    c.register(TOKENS.OUTLET_REPOSITORY, {
+      useValue: outlets as unknown as OutletRepository,
+    });
     return c.resolve(GenerateIssueDraft);
   }
 
@@ -211,6 +235,7 @@ describe("GenerateIssueDraft", () => {
     notifier = new RecordingNotifier();
     opinionMaps = new FakeOpinionMapGenerator();
     ogImages = new FakeOgImageFetcher();
+    outlets = new FakeOutletRepository();
   });
 
   it("正常系: 焦点 1 つ・原因・未来を持つ妥当な下書きを保存する", async () => {
@@ -413,10 +438,11 @@ describe("GenerateIssueDraft", () => {
   it("正常系: 中心に最も近い立場の記事画像を記事の画像にする", async () => {
     // 偏った立場の画像を看板にすると、記事そのものが偏って見えてしまう。
     opinionMaps.stances = [
-      { sourceUrl: "https://left.example/a", positionValue: { value: -0.9 } },
-      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 } },
-      { sourceUrl: "https://right.example/a", positionValue: { value: 0.8 } },
+      { sourceUrl: "https://left.example/a", positionValue: { value: -0.9 }, outletId: "o1" },
+      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 }, outletId: "o1" },
+      { sourceUrl: "https://right.example/a", positionValue: { value: 0.8 }, outletId: "o1" },
     ];
+    outlets.store.set("o1", { id: "o1", name: { en: "Reuters", ja: "ロイター" } });
     ogImages.images.set("https://center.example/a", "https://cdn.example/center.jpg");
     ogImages.images.set("https://left.example/a", "https://cdn.example/left.jpg");
 
@@ -427,9 +453,10 @@ describe("GenerateIssueDraft", () => {
 
   it("正常系: 中心に近い記事から画像を取れなければ次に近い記事へ回す", async () => {
     opinionMaps.stances = [
-      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 } },
-      { sourceUrl: "https://left.example/a", positionValue: { value: -0.4 } },
+      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 }, outletId: "o1" },
+      { sourceUrl: "https://left.example/a", positionValue: { value: -0.4 }, outletId: "o1" },
     ];
+    outlets.store.set("o1", { id: "o1", name: { en: "Reuters", ja: "ロイター" } });
     ogImages.images.set("https://left.example/a", "https://cdn.example/left.jpg");
 
     const { issue } = await build(draft()).execute(command());
@@ -439,11 +466,45 @@ describe("GenerateIssueDraft", () => {
 
   it("正常系: どの記事からも画像を取れなければ記事の画像は空のままにする", async () => {
     opinionMaps.stances = [
-      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 } },
+      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 }, outletId: "o1" },
     ];
+    outlets.store.set("o1", { id: "o1", name: { en: "Reuters", ja: "ロイター" } });
 
     const { issue } = await build(draft()).execute(command());
 
     expect(issue.heroImageUrl).toBeNull();
+  });
+
+  it("正常系: 借りた画像には出所（媒体名と記事 URL）を必ず添える", () => {
+    // 誰の画像かを示さずに他社の画像を載せるわけにはいかない。
+    opinionMaps.stances = [
+      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 }, outletId: "o1" },
+    ];
+    ogImages.images.set("https://center.example/a", "https://cdn.example/center.jpg");
+    outlets.store.set("o1", { id: "o1", name: { en: "Reuters", ja: "ロイター" } });
+
+    return build(draft())
+      .execute(command())
+      .then(({ issue }) => {
+        expect(issue.heroImageUrl).toBe("https://cdn.example/center.jpg");
+        expect(issue.heroImageCredit?.outlet).toBe("ロイター");
+        expect(issue.heroImageCredit?.url).toBe("https://center.example/a");
+      });
+  });
+
+  it("正常系: 媒体名が引けない立場の画像は使わない（出所不明の画像を載せない）", async () => {
+    opinionMaps.stances = [
+      {
+        sourceUrl: "https://unknown.example/a",
+        positionValue: { value: 0.1 },
+        outletId: "missing",
+      },
+    ];
+    ogImages.images.set("https://unknown.example/a", "https://cdn.example/unknown.jpg");
+
+    const { issue } = await build(draft()).execute(command());
+
+    expect(issue.heroImageUrl).toBeNull();
+    expect(issue.heroImageCredit).toBeNull();
   });
 });

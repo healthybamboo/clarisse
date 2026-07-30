@@ -4,6 +4,7 @@ import type { Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
 import { formatPublishedDate } from "../../lib/publishedDate";
 import type { TopicCardView } from "./home.viewModel";
+import { resolveImageCredit } from "./imageCredit.resolve";
 
 /**
  * `v_topic_card` の行を指定ロケールで記事カードのビューモデルへ解決する。
@@ -20,6 +21,7 @@ export function resolveTopicCard(row: schema.VTopicCardRow, locale: Locale): Top
     categoryName: t(row.categoryName, locale),
     categoryColorToken: row.categoryColorToken,
     heroImageUrl: row.heroImageUrl,
+    heroImageCredit: resolveImageCredit(row.heroImageCreditOutlet, row.heroImageCreditUrl),
     leadCauseConfidence: row.leadCauseConfidence,
     leadFutureConfidence: row.leadFutureConfidence,
     isBreaking: row.isBreaking === 1,

@@ -27,6 +27,10 @@ export const issues = mysqlTable(
     publishStatus: varchar("publish_status", { length: 16 }).$type<PublishStatus>().notNull(),
     publishedAt: varchar("published_at", { length: 32 }),
     heroImageUrl: varchar("hero_image_url", { length: 1024 }),
+    // 借りてきた画像の出所。自前入稿なら NULL。画像があるのにここが空なら「誰の画像か不明」なので、
+    // 生成経路では必ず一緒に入る。
+    heroImageCreditOutlet: varchar("hero_image_credit_outlet", { length: 255 }),
+    heroImageCreditUrl: varchar("hero_image_credit_url", { length: 2048 }),
     editorNote: text("editor_note"),
     createdAt: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow().onUpdateNow().notNull(),

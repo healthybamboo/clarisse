@@ -23,6 +23,8 @@ export class TopicInsertMapper implements Mapper<Issue, PTopicInsert> {
       lead: packI18n(issue.lead),
       focalEventId: issue.focalEventId,
       heroImageUrl: issue.heroImageUrl,
+      heroImageCreditOutlet: issue.heroImageCredit?.outlet ?? null,
+      heroImageCreditUrl: issue.heroImageCredit?.url ?? null,
       publishedAt: issue.publishedAt,
     };
   }
