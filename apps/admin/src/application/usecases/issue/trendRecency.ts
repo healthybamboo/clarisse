@@ -1,5 +1,6 @@
 // トレンド候補の「新しさ」の判定（純粋関数）。中心に据えるニュースが古いと、記事がトレンドとして
 // 成立しない——原因や背景は何年前でもよいが、**中心の事象そのものは直近**でなければならない。
+import { parseTrendDate } from "./trendDate.ts";
 
 /**
  * 中心のニュースとして認める新しさ（日数）。
@@ -13,16 +14,17 @@ export const TREND_RECENCY_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * 日付文字列（`YYYY-MM-DD` または ISO 8601）を UTC の時刻値にする。
- * @param value - 日付文字列。
+ * 日付表記を UTC の時刻値（暦日に丸めたもの）にする。
+ *
+ * 書式のゆらぎは {@link parseTrendDate} が吸収する（`/` 区切り・和文・月名表記など）。
+ * @param value - 日付表記。
  * @returns 時刻値（ms）。解釈できなければ `null`。
  */
 function toTime(value: string): number | null {
-  const trimmed = value.trim();
-  if (trimmed.length === 0) return null;
+  const day = parseTrendDate(value);
+  if (day === null) return null;
   // 日付だけの表記はゾーンが無い。UTC の 0 時として読む（実行環境の TZ で判定がぶれないように）。
-  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? `${trimmed}T00:00:00Z` : trimmed;
-  const time = new Date(normalized).getTime();
+  const time = new Date(`${day}T00:00:00Z`).getTime();
   if (Number.isNaN(time)) return null;
   // **暦日**で比べる。「7 日以内」は日単位の感覚なので、時刻まで含めて引くと 7 日前の朝の
   // ニュースが「7 日と数時間前」になって落ちてしまう。両辺を UTC の 0 時へ丸めて日数で比べる。

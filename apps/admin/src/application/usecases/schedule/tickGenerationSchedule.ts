@@ -6,6 +6,8 @@ import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { ScheduleRunRepository } from "../../ports/scheduleRunRepository.ts";
 import type { GenerationSchedule } from "../../schedule/generationSchedule.ts";
 import { computeNextRunAt, isScheduleDue } from "../../schedule/scheduleTiming.ts";
+import { describeTrendDiscard } from "../issue/trendDiscardReport.ts";
+import { TREND_RECENCY_DAYS } from "../issue/trendRecency.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../notification/notifyEvent.ts";
 import { RunScheduledBatchGeneration } from "./runScheduledBatchGeneration.ts";
@@ -103,7 +105,17 @@ export class TickGenerationSchedule {
           this.messageOf(outcome, batch.queued, advanced.nextRunAt, null),
         );
       }
-      await this.record(now, outcome, batch.queued, batch.jobId, null);
+      // 1 本も積めなかった回は**なぜ 0 件なのか**を残す。「対象なし」だけでは、書式違いで日付が
+      // 読めていないのか本当に古い話題しか無いのかを切り分けられない。
+      await this.record(
+        now,
+        outcome,
+        batch.queued,
+        batch.jobId,
+        outcome === ScheduleTickOutcome.NothingToQueue
+          ? describeTrendDiscard(batch.discarded, TREND_RECENCY_DAYS) || null
+          : null,
+      );
       return {
         outcome,
         queued: batch.queued,

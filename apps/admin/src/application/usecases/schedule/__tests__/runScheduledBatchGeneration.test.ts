@@ -7,9 +7,14 @@ import { GenerationJobKind } from "../../../jobs/generationJobKind.ts";
 import { GetCategories } from "../../category/getCategories.ts";
 import { EnqueueGenerationJob } from "../../generationJob/enqueueGenerationJob.ts";
 import type { NewGenerationJobCommand } from "../../generationJob/newGenerationJobCommand.ts";
-import type { DiscoveredTrend, TrendDiscoveryQuery } from "../../issue/discoverTrends.ts";
+import type {
+  DiscoveredTrend,
+  TrendDiscoveryOutcome,
+  TrendDiscoveryQuery,
+} from "../../issue/discoverTrends.ts";
 import { DiscoverTrends } from "../../issue/discoverTrends.ts";
 import type { IssueGenerationCommand } from "../../issue/issueGenerationCommand.ts";
+import { buildTrendDiscardReport } from "../../issue/trendDiscardReport.ts";
 import { RunScheduledBatchGeneration } from "../runScheduledBatchGeneration.ts";
 
 const TRIGGERED_AT = "2026-07-29T06:00:00.000Z";
@@ -36,14 +41,20 @@ const CATEGORIES = [
 class RecordingDiscoverTrends {
   readonly queries: TrendDiscoveryQuery[] = [];
   /** AI がカテゴリを解決できなかった体（categoryId は常に null）。 */
-  async execute(query: TrendDiscoveryQuery = {}): Promise<DiscoveredTrend[]> {
+  /** 鮮度で落ちた体にする件数（0 件だった回の記録を確かめるのに使う）。 */
+  discardedDates: (string | null)[] = [];
+  async execute(query: TrendDiscoveryQuery = {}): Promise<TrendDiscoveryOutcome> {
     this.queries.push(query);
-    return Array.from({ length: query.count ?? 1 }, (_, index) => ({
-      headline: `${query.focus} の話題 ${index + 1}`,
-      summary: "要点。",
-      occurredOn: "2026-07-28",
-      categoryId: null,
-    }));
+    return {
+      trends: Array.from({ length: query.count ?? 1 }, (_, index) => ({
+        headline: `${query.focus} の話題 ${index + 1}`,
+        summary: "要点。",
+        occurredOn: "2026-07-28",
+        categoryId: null,
+      })),
+      discarded: buildTrendDiscardReport(this.discardedDates),
+      withinDays: 7,
+    };
   }
 }
 
