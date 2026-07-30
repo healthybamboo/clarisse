@@ -447,8 +447,8 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
     const flash = c.req.query("flash");
     const queryError = c.req.query("error");
     try {
-      const candidates = await deps.ai.discoverTrends.execute();
-      const items = candidates.map((candidate) => ({
+      const discovery = await deps.ai.discoverTrends.execute();
+      const items = discovery.trends.map((candidate) => ({
         issueId: crypto.randomUUID(),
         headline: candidate.headline,
         summary: candidate.summary,

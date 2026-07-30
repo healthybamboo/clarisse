@@ -43,6 +43,7 @@ class RecordingBatch {
       queued: 25,
       categories: 11,
       rateLimited: false,
+      discarded: { total: 0, undated: 0, stale: 0, samples: [] },
     },
   ) {}
   async execute(targetCount: number, dueAt: string): Promise<ScheduledBatchResult> {
@@ -192,6 +193,7 @@ describe("TickGenerationSchedule", () => {
       queued: 8,
       categories: 4,
       rateLimited: true,
+      discarded: { total: 0, undated: 0, stale: 0, samples: [] },
     });
     const { usecase, notifier } = build(dueSchedule(), batch);
 
@@ -208,6 +210,7 @@ describe("TickGenerationSchedule", () => {
       queued: 0,
       categories: 0,
       rateLimited: false,
+      discarded: { total: 0, undated: 0, stale: 0, samples: [] },
     });
     const { usecase, notifier } = build(dueSchedule(), batch);
 
@@ -233,7 +236,13 @@ describe("TickGenerationSchedule", () => {
 
   it("正常系: 1 本も積めなかった回も記録に残す（ジョブが無い理由が追える）", async () => {
     // 実行実績はバッチの前に進むので、これが無いと「起動したのにジョブが無い」が説明できない。
-    const batch = new RecordingBatch({ jobId: null, queued: 0, categories: 0, rateLimited: false });
+    const batch = new RecordingBatch({
+      jobId: null,
+      queued: 0,
+      categories: 0,
+      rateLimited: false,
+      discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+    });
     const { usecase, runs } = build(dueSchedule(), batch);
 
     await usecase.execute();
@@ -250,6 +259,7 @@ describe("TickGenerationSchedule", () => {
       queued: 3,
       categories: 2,
       rateLimited: false,
+      discarded: { total: 0, undated: 0, stale: 0, samples: [] },
     });
     const { usecase, runs } = build(dueSchedule(), batch);
 
@@ -278,5 +288,33 @@ describe("TickGenerationSchedule", () => {
     await usecase.execute();
 
     expect(runs.recorded).toEqual([]);
+  });
+
+  it("正常系: 1 本も積めなかった回は理由（除外の内訳と AI の返り値）を記録に残す", () => {
+    // 「対象なし」だけでは、書式違いで日付が読めていないのか本当に古い話題しか無いのか分からない。
+    const batch = new RecordingBatch({
+      jobId: null,
+      queued: 0,
+      categories: 0,
+      rateLimited: false,
+      discarded: { total: 3, undated: 2, stale: 1, samples: ["2026/07/28", "(未記入)"] },
+    });
+    const { usecase, runs } = build(dueSchedule(), batch);
+
+    return usecase.execute().then(() => {
+      expect(runs.recorded[0].outcome).toBe(ScheduleTickOutcome.NothingToQueue);
+      expect(runs.recorded[0].error).toContain("3 件を除外");
+      expect(runs.recorded[0].error).toContain("日付が読めない 2 件");
+      expect(runs.recorded[0].error).toContain("2026/07/28");
+    });
+  });
+
+  it("正常系: 積めた回には除外の理由を残さない（余計な行を作らない）", async () => {
+    const { usecase, runs } = build(dueSchedule());
+
+    await usecase.execute();
+
+    expect(runs.recorded[0].outcome).toBe(ScheduleTickOutcome.Queued);
+    expect(runs.recorded[0].error).toBeNull();
   });
 });

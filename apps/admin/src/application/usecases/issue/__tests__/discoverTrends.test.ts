@@ -139,7 +139,7 @@ describe("DiscoverTrends", () => {
         category: "技術",
       },
     ];
-    const trends = await build(new FakeRegistry(new FakeDiscoverer(candidates))).execute();
+    const { trends } = await build(new FakeRegistry(new FakeDiscoverer(candidates))).execute();
     expect(trends).toEqual([
       {
         headline: "円安が加速",
@@ -167,7 +167,7 @@ describe("DiscoverTrends", () => {
       },
       { headline: "別の話題", summary: "要点。", occurredOn: "2026-07-28", category: null },
     ];
-    const trends = await build(new FakeRegistry(new FakeDiscoverer(candidates))).execute();
+    const { trends } = await build(new FakeRegistry(new FakeDiscoverer(candidates))).execute();
     expect(trends.map((trend) => trend.categoryId)).toEqual([null, null]);
   });
 
@@ -199,7 +199,7 @@ describe("DiscoverTrends", () => {
       ),
     );
 
-    const trends = await usecase.execute();
+    const { trends } = await usecase.execute();
 
     expect(trends.map((trend) => trend.headline)).toEqual(["新しい話題"]);
   });
@@ -214,7 +214,7 @@ describe("DiscoverTrends", () => {
       ),
     );
 
-    expect(await usecase.execute()).toEqual([]);
+    expect((await usecase.execute()).trends).toEqual([]);
   });
 
   it("正常系: 基準日と期間を発見器へ渡す", async () => {
@@ -234,9 +234,9 @@ describe("DiscoverTrends", () => {
       ),
     );
 
-    expect(await usecase.execute()).toEqual([]);
-    expect((await usecase.execute({ withinDays: 14 })).map((trend) => trend.headline)).toEqual([
-      "10 日前",
-    ]);
+    expect((await usecase.execute()).trends).toEqual([]);
+    expect(
+      (await usecase.execute({ withinDays: 14 })).trends.map((trend) => trend.headline),
+    ).toEqual(["10 日前"]);
   });
 });

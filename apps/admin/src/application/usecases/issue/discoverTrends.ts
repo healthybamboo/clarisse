@@ -2,12 +2,14 @@ import { t } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { TrendCandidate } from "../../ports/trendDiscoverer.ts";
 import type { TrendDiscovererRegistry } from "../../ports/trendDiscovererRegistry.ts";
 import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import { AiProvider } from "../aiSettings/aiProvider.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import { GetCategories } from "../category/getCategories.ts";
 import { matchCategoryName } from "../category/matchCategoryName.ts";
+import { buildTrendDiscardReport, type TrendDiscardReport } from "./trendDiscardReport.ts";
 import { isRecentTrend, TREND_RECENCY_DAYS } from "./trendRecency.ts";
 
 /** 一度に拾うトレンド候補の既定数（編集者が画面で選ぶぶん）。 */
@@ -38,6 +40,19 @@ export interface DiscoveredTrend {
   summary: string;
   occurredOn: string | null;
   categoryId: string | null;
+}
+
+/**
+ * トレンド取得 1 回ぶんの結果。
+ * @property trends - 採用した候補（{@link DiscoveredTrend}）。
+ * @property discarded - 鮮度で落とした内訳（{@link TrendDiscardReport}）。**0 件になった回の原因を
+ *   記録だけで切り分けられるように持ち帰る**。
+ * @property withinDays - 適用した期間（日数）。文言の組み立てに使う。
+ */
+export interface TrendDiscoveryOutcome {
+  trends: DiscoveredTrend[];
+  discarded: TrendDiscardReport;
+  withinDays: number;
 }
 
 /** プロバイダの表示名（未対応エラーの文言に使う）。 */
@@ -72,10 +87,10 @@ export class DiscoverTrends {
    *
    * 件数と分野を絞れる（定期生成はカテゴリごとに必要な本数だけ拾うために使う）。
    * @param query - 絞り込み条件（{@link TrendDiscoveryQuery}）。省略時は分野を限定せず既定件数。
-   * @returns カテゴリ解決済みのトレンド候補（{@link DiscoveredTrend}）の配列。
+   * @returns 採用した候補と、鮮度で落とした内訳（{@link TrendDiscoveryOutcome}）。
    * @throws {Error} 使える AI プロバイダが無い・そのプロバイダが Web 検索に未対応の場合。
    */
-  async execute(query: TrendDiscoveryQuery = {}): Promise<DiscoveredTrend[]> {
+  async execute(query: TrendDiscoveryQuery = {}): Promise<TrendDiscoveryOutcome> {
     const { effective } = await this.settings.execute();
     if (!effective) {
       throw new Error("使える AI プロバイダがありません（API キーが未設定です）。");
@@ -102,13 +117,23 @@ export class DiscoverTrends {
     });
     // 期間はプロンプトでも指示しているが、**モデルの申告を信じずここでも落とす**。古い出来事を
     // 中心に据えた記事は「いまの話」にならないので、通してしまうと後段では取り返せない。
-    return candidates
-      .filter((candidate) => isRecentTrend(candidate.occurredOn, asOfIso, withinDays))
-      .map((candidate) => ({
+    const kept: TrendCandidate[] = [];
+    const discarded: (string | null)[] = [];
+    for (const candidate of candidates) {
+      if (isRecentTrend(candidate.occurredOn, asOfIso, withinDays)) kept.push(candidate);
+      else discarded.push(candidate.occurredOn);
+    }
+
+    return {
+      trends: kept.map((candidate) => ({
         headline: candidate.headline,
         summary: candidate.summary,
         occurredOn: candidate.occurredOn,
         categoryId: matchCategoryName(categories, candidate.category)?.id ?? null,
-      }));
+      })),
+      // 何件をどんな理由で落としたかを持ち帰る。0 件になった回の原因を記録だけで切り分けるため。
+      discarded: buildTrendDiscardReport(discarded),
+      withinDays,
+    };
   }
 }

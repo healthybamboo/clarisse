@@ -9,6 +9,7 @@ import { GetCategories } from "../category/getCategories.ts";
 import { EnqueueGenerationJob } from "../generationJob/enqueueGenerationJob.ts";
 import { DiscoverTrends } from "../issue/discoverTrends.ts";
 import type { IssueGenerationCommand } from "../issue/issueGenerationCommand.ts";
+import { mergeTrendDiscardReports, type TrendDiscardReport } from "../issue/trendDiscardReport.ts";
 
 /** 定期生成で作る因果ノードの数（原因・未来それぞれ）。画面の既定値と揃える。 */
 const NODE_COUNT = 3;
@@ -18,6 +19,8 @@ const NODE_COUNT = 3;
  * @property jobId - 積んだ生成ジョブの ID。1 件も積まなかったなら `null`。
  * @property queued - 積んだ主題の数（＝これから作られる下書きの上限）。
  * @property categories - 実際に主題を拾えたカテゴリ数。
+ * @property discarded - 鮮度で落とした候補の内訳（{@link TrendDiscardReport}）。**1 本も積めなかった
+ *   回の原因**（書式違いで日付が読めない / 本当に古い話題しか無い）を記録から切り分けるために持つ。
  * @property rateLimited - トレンド取得の途中でレート上限に当たって打ち切ったなら `true`。
  */
 export interface ScheduledBatchResult {
@@ -25,6 +28,7 @@ export interface ScheduledBatchResult {
   queued: number;
   categories: number;
   rateLimited: boolean;
+  discarded: TrendDiscardReport;
 }
 
 /**
@@ -65,14 +69,17 @@ export class RunScheduledBatchGeneration {
     const commands: IssueGenerationCommand[] = [];
     let covered = 0;
     let rateLimited = false;
+    // 鮮度で落とした内訳をカテゴリ横断で合算する（0 件だった回の原因を記録に残すため）。
+    let discarded: TrendDiscardReport = { total: 0, undated: 0, stale: 0, samples: [] };
 
     for (const [index, category] of categories.entries()) {
       const count = quota[index] ?? 0;
       if (count === 0) continue;
       try {
         const found = await this.collect(category, count);
-        commands.push(...found);
-        if (found.length > 0) covered += 1;
+        commands.push(...found.commands);
+        discarded = mergeTrendDiscardReports(discarded, found.discarded);
+        if (found.commands.length > 0) covered += 1;
       } catch (error) {
         if (isRateLimitError(error)) {
           rateLimited = true;
@@ -87,14 +94,14 @@ export class RunScheduledBatchGeneration {
     }
 
     if (commands.length === 0) {
-      return { jobId: null, queued: 0, categories: covered, rateLimited };
+      return { jobId: null, queued: 0, categories: covered, rateLimited, discarded };
     }
     const job = await this.enqueue.execute({
       id: this.ids.next(),
       label: this.labelOf(triggeredAtIso, covered, commands.length),
       params: { kind: GenerationJobKind.IssueDrafts, commands },
     });
-    return { jobId: job.id, queued: commands.length, categories: covered, rateLimited };
+    return { jobId: job.id, queued: commands.length, categories: covered, rateLimited, discarded };
   }
 
   /**
@@ -109,16 +116,22 @@ export class RunScheduledBatchGeneration {
    * @returns 生成条件（{@link IssueGenerationCommand}）の配列。多く返ってきても `count` で切る。
    * @throws {Error} トレンド取得に失敗した場合。
    */
-  private async collect(category: Category, count: number): Promise<IssueGenerationCommand[]> {
-    const candidates = await this.trends.execute({ count, focus: category.name.en });
-    return candidates.slice(0, count).map((candidate) => ({
-      id: this.ids.next(),
-      categoryId: category.id,
-      topic: candidate.headline,
-      context: candidate.summary,
-      causeCount: NODE_COUNT,
-      futureCount: NODE_COUNT,
-    }));
+  private async collect(
+    category: Category,
+    count: number,
+  ): Promise<{ commands: IssueGenerationCommand[]; discarded: TrendDiscardReport }> {
+    const outcome = await this.trends.execute({ count, focus: category.name.en });
+    return {
+      commands: outcome.trends.slice(0, count).map((candidate) => ({
+        id: this.ids.next(),
+        categoryId: category.id,
+        topic: candidate.headline,
+        context: candidate.summary,
+        causeCount: NODE_COUNT,
+        futureCount: NODE_COUNT,
+      })),
+      discarded: outcome.discarded,
+    };
   }
 
   /**
