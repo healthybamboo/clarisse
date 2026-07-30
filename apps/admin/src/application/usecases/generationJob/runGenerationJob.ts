@@ -3,7 +3,10 @@ import { TOKENS } from "../../../di/tokens.ts";
 import type { GenerationJob } from "../../jobs/generationJob.ts";
 import type { GenerationJobItem } from "../../jobs/generationJobItem.ts";
 import { GenerationJobKind } from "../../jobs/generationJobKind.ts";
-import { parseGenerationJobParams } from "../../jobs/generationJobParams.ts";
+import {
+  type GenerationJobParams,
+  parseGenerationJobParams,
+} from "../../jobs/generationJobParams.ts";
 import { canTransition, GenerationJobState } from "../../jobs/generationJobState.ts";
 import { isRateLimitError } from "../../jobs/rateLimit.ts";
 import type { Clock } from "../../ports/clock.ts";
@@ -23,6 +26,8 @@ import type { GenerateOpinionMapDraft } from "../opinionMap/generateOpinionMapDr
 import type { OpinionMapGenerationCommand } from "../opinionMap/opinionMapGenerationCommand.ts";
 import { GetPipelineSettings } from "../pipeline/getPipelineSettings.ts";
 import { ReviewGeneratedArticle } from "../pipeline/reviewGeneratedArticle.ts";
+import { describeBatchShortfall } from "../schedule/batchShortfall.ts";
+import { RunScheduledBatchGeneration } from "../schedule/runScheduledBatchGeneration.ts";
 
 /**
  * ジョブ 1 件の決着（永続化する姿と、通知にだけ載せる明細）。
@@ -41,6 +46,7 @@ interface JobOutcome {
 
 /** 種別ごとの日本語名（通知本文に出す）。画面のラベル表と同じ語を使う。 */
 const KIND_TEXT: Readonly<Record<GenerationJobKind, string>> = {
+  [GenerationJobKind.TrendDiscovery]: "トピックの抽出",
   [GenerationJobKind.IssueDrafts]: "イシューの下書き",
   [GenerationJobKind.OpinionMap]: "意見マップ",
 };
@@ -62,6 +68,7 @@ export class RunGenerationJob {
     @inject(TOKENS.GENERATION_JOB_REPOSITORY)
     private readonly repository: GenerationJobRepository,
     @inject(GenerateIssueDrafts) private readonly issueDrafts: GenerateIssueDrafts,
+    @inject(RunScheduledBatchGeneration) private readonly batch: RunScheduledBatchGeneration,
     @inject(TOKENS.GENERATE_OPINION_MAP_DRAFT)
     private readonly opinionMap: GenerateOpinionMapDraft,
     @inject(TOKENS.CLOCK) private readonly clock: Clock,
@@ -94,10 +101,7 @@ export class RunGenerationJob {
     let finished: JobOutcome;
     try {
       const params = parseGenerationJobParams(running.params);
-      finished =
-        params.kind === GenerationJobKind.IssueDrafts
-          ? await this.runIssueDrafts(running, params.commands)
-          : await this.runOpinionMap(running, params.command);
+      finished = await this.runByKind(running, params);
     } catch (error) {
       finished = { job: this.toFailed(running, error), detail: null, items: [] };
     }
@@ -108,6 +112,58 @@ export class RunGenerationJob {
       NotificationEvent.AiGenerationCompleted,
       this.messageOf(finished.job, finished.detail),
     );
+  }
+
+  /**
+   * 種別ごとの実行へ振り分ける。
+   * @param job - 実行中に遷移済みのジョブ。
+   * @param params - 検証済みの入力。
+   * @returns 決着後のジョブと通知の明細。
+   */
+  private async runByKind(job: GenerationJob, params: GenerationJobParams): Promise<JobOutcome> {
+    if (params.kind === GenerationJobKind.TrendDiscovery) {
+      return await this.runTrendDiscovery(job, params.targetCount, params.triggeredAtIso);
+    }
+    if (params.kind === GenerationJobKind.IssueDrafts) {
+      return await this.runIssueDrafts(job, params.commands);
+    }
+    return await this.runOpinionMap(job, params.command);
+  }
+
+  /**
+   * トピックの抽出を実行し、拾えたぶんで次の段（下書き生成）を積む。
+   *
+   * **抽出を独立した段にする**のがこのジョブの意味。以前は定期実行の起動口が抽出を同期で抱えていて、
+   * 抽出の失敗が起動口の中に埋もれ、ジョブ一覧からは「何も作られなかった」ようにしか見えなかった。
+   * 段を分けると、抽出・生成・審査のどこで止まったかが一覧の行として残る。
+   * @param job - 実行中に遷移済みのジョブ。
+   * @param targetCount - この回で作りたい記事の本数。
+   * @param triggeredAtIso - どの予定回の抽出か（次の段のジョブ名に使う）。
+   * @returns 決着後のジョブ（完了 or 上限停止）。
+   */
+  private async runTrendDiscovery(
+    job: GenerationJob,
+    targetCount: number,
+    triggeredAtIso: string,
+  ): Promise<JobOutcome> {
+    const batch = await this.batch.execute(targetCount, triggeredAtIso);
+    const reason = describeBatchShortfall(batch);
+    return {
+      job: {
+        ...job,
+        state: batch.rateLimited ? GenerationJobState.RateLimited : GenerationJobState.Succeeded,
+        done: 1,
+        summary:
+          batch.queued > 0
+            ? `${batch.queued} 件の主題を抽出し、生成ジョブを積みました（${batch.categories} カテゴリ）`
+            : "主題を 1 件も抽出できませんでした",
+        // 0 件だった回は**なぜ 0 件か**をジョブ自身に残す（起動口ではなくこの段の責任）。
+        error: batch.queued > 0 ? null : reason,
+        finishedAt: this.clock.nowIso(),
+      },
+      detail: null,
+      items: [],
+    };
   }
 
   /**

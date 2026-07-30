@@ -13,7 +13,11 @@ import {
   TopicInsertMapper,
 } from "@clarisse/db";
 import { D1HttpPublisher, type D1Target, WranglerD1Publisher } from "@clarisse/db/node";
-import { type DependencyContainer, container as rootContainer } from "tsyringe";
+import {
+  type DependencyContainer,
+  instanceCachingFactory,
+  container as rootContainer,
+} from "tsyringe";
 import { DeleteAiCredential } from "../application/usecases/aiSettings/deleteAiCredential.ts";
 import { GetAiSettings } from "../application/usecases/aiSettings/getAiSettings.ts";
 import { SaveAiCredential } from "../application/usecases/aiSettings/saveAiCredential.ts";
@@ -266,7 +270,15 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.GENERATION_JOB_ITEM_ROW_MAPPER, { useClass: GenerationJobItemRowMapper });
   c.register(TOKENS.GENERATION_JOB_REPOSITORY, { useClass: MariaDbGenerationJobRepository });
   c.register(TOKENS.RUN_GENERATION_JOB, { useClass: RunGenerationJob });
-  c.registerSingleton(TOKENS.GENERATION_JOB_QUEUE, InProcessGenerationJobQueue);
+  // ジョブは次のジョブを積む（抽出 → 生成 → 審査）ため、実行器と待ち行列は相互に必要になる。
+  // 待ち行列には**実行器を解決する関数**を渡し、構築時の循環を避ける（解決は enqueue の時点）。
+  // **singleton を保つ**（`instanceCachingFactory`）。待ち行列は自分の tail で直列化するので、
+  // インスタンスが分かれると並列に走ってしまう。
+  c.register(TOKENS.GENERATION_JOB_QUEUE, {
+    useFactory: instanceCachingFactory(
+      (dep) => new InProcessGenerationJobQueue(() => dep.resolve(TOKENS.RUN_GENERATION_JOB)),
+    ),
+  });
 
   // 定期生成（スケジュール）。実行機構は上のジョブ基盤をそのまま使う（ここは設定の保管と
   // 「いま起こすべきか」の判定だけ）。起動口の共有シークレットは env 由来で、未設定なら口は閉じる。

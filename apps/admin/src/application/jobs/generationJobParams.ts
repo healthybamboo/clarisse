@@ -31,6 +31,13 @@ const OpinionMapGenerationCommandSchema = z.object({
  */
 export const GenerationJobParamsSchema = z.discriminatedUnion("kind", [
   z.object({
+    kind: z.literal(GenerationJobKind.TrendDiscovery),
+    /** この回で作りたい記事の本数（カテゴリへ割り振る前の総数）。 */
+    targetCount: z.number(),
+    /** どの予定回の抽出か（ジョブ名に出す。ISO 8601 UTC）。 */
+    triggeredAtIso: z.string(),
+  }),
+  z.object({
     kind: z.literal(GenerationJobKind.IssueDrafts),
     commands: z.array(IssueGenerationCommandSchema),
   }),
@@ -71,5 +78,6 @@ export function parseGenerationJobParams(packed: string): GenerationJobParams {
  * @returns 項目数。意見マップは常に 1、イシュー下書きは主題の数。
  */
 export function countGenerationJobItems(params: GenerationJobParams): number {
+  // 抽出と意見マップは 1 項目（1 回の呼び出しで決着する）。下書きは主題の数だけ回る。
   return params.kind === GenerationJobKind.IssueDrafts ? params.commands.length : 1;
 }

@@ -110,6 +110,7 @@ export const GENERATION_JOB_STATE_HINTS: Readonly<Record<GenerationJobState, str
  * バックグラウンド生成ジョブの種別（{@link GenerationJobKind}）の日本語表示ラベル。
  */
 export const GENERATION_JOB_KIND_LABELS: Readonly<Record<GenerationJobKind, string>> = {
+  [GenerationJobKind.TrendDiscovery]: "トピックの抽出",
   [GenerationJobKind.IssueDrafts]: "イシューの下書き生成",
   [GenerationJobKind.OpinionMap]: "意見マップ生成",
 };
