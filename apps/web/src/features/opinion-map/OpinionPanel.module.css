@@ -43,21 +43,23 @@
 }
 
 /* スペクトラム軸 */
+/* 高さと軸の位置は段数で変わるのでコンポーネントが style で指定する。ここに固定値を置くと、
+   段が増えたときにピンが枠の外へはみ出す。 */
 .track {
   position: relative;
-  height: 120px;
 }
 
 .line {
   position: absolute;
   left: 0;
   right: 0;
-  top: 57px;
   height: 8px;
   border-radius: 5px;
   background: linear-gradient(90deg, var(--cause), var(--line) 42%, var(--line) 58%, var(--future));
 }
 
+/* ピンは出典記事へのリンク。押せることが分かるようにホバーで持ち上げ、既定の下線は出さない
+   （小さな点と短い媒体名なので、下線があると読みにくくなる）。 */
 .pin {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -65,6 +67,20 @@
   flex-direction: column;
   align-items: center;
   gap: 5px;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pin:hover .dot,
+.pin:focus-visible .dot {
+  transform: scale(1.25);
+}
+
+.pin:hover .name,
+.pin:focus-visible .name {
+  color: var(--ink);
+  text-decoration: underline;
 }
 
 .dot {
@@ -73,6 +89,7 @@
   border-radius: 50%;
   border: 2px solid var(--surface);
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.3);
+  transition: transform 0.12s ease;
 }
 
 .name {

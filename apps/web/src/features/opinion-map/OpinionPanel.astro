@@ -5,6 +5,7 @@
 import { t, type Locale } from "@clarisse/i18n";
 import type { OpinionMapView, StanceView } from "../../server/loaders/opinion.viewModel";
 import styles from "./OpinionPanel.module.css";
+import { assignPinLanes, axisTop, laneTop, trackHeight } from "./pinLanes";
 
 interface Props {
   locale: Locale;
@@ -40,10 +41,10 @@ const sourcesLabel = t({ en: "How each outlet frames it", ja: "各メディア�
 const sourceLinkLabel = t({ en: "Source ↗", ja: "出典 ↗" }, locale);
 const heading = t({ en: "How outlets are split", ja: "各メディアの見方" }, locale);
 
-// ピンは縦に 2 段でずらして重なりを緩和する。
-function pinTop(index: number): number {
-  return index % 2 === 0 ? 30 : 78;
-}
+// ピンの段は**横位置の近さ**から決める。並び順で上下交互に振ると、近い位置の立場が同じ段に来て
+// 媒体名が重なってしまう（軸上の位置と並び順は無関係なので、順番では判断できない）。
+const lanes = assignPinLanes(view.stances.map((stance: StanceView) => stance.positionPct));
+const laneCount = lanes.length === 0 ? 1 : Math.max(...lanes) + 1;
 ---
 
 <section class={styles.panel}>
@@ -55,14 +56,21 @@ function pinTop(index: number): number {
     <span class={styles.right}>{view.rightPole} ▶</span>
   </div>
 
-  <div class={styles.track}>
-    <div class={styles.line}></div>
+  <div class={styles.track} style={`height:${trackHeight(laneCount)}px`}>
+    <div class={styles.line} style={`top:${axisTop(laneCount)}px`}></div>
     {
       view.stances.map((stance: StanceView, i: number) => (
-        <div class={styles.pin} style={`left:${stance.positionPct}%;top:${pinTop(i)}px`}>
+        <a
+          class={styles.pin}
+          style={`left:${stance.positionPct}%;top:${laneTop(lanes[i])}px`}
+          href={stance.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          title={`${stance.outletName} — ${stance.oneLine}`}
+        >
           <span class={styles.dot} style={`background:var(${bucketToken(stance.bucket)})`}></span>
           <span class={styles.name}>{stance.outletName}</span>
-        </div>
+        </a>
       ))
     }
   </div>
