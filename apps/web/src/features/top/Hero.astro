@@ -1,7 +1,10 @@
 ---
 // リード（主役）: 先頭トピックを大きく。カテゴリの隣に公開日を出す（未公開なら出さない）。
-// ヒーロー画像があれば主役の上に出す。裏側シェルフに
-// 原因→この先の確信度チェーンを出す（因果ノードの文言は v_topic_card に無いため当面は確信度のみ）。
+// ヒーロー画像があれば主役の上に出す。
+//
+// **確信度のバー（原因 / この先）は出さない。** 数字は「その節をどれくらい確かだと見ているか」で、
+// 原因と結末の割合でも比較できる量でもない——読者には何を表しているのか読み取れないので、
+// 見出しと画像、裏側マップへの導線だけに絞る。
 import { t, type Locale } from "@clarisse/i18n";
 import PublishedDate from "../../components/PublishedDate.astro";
 import type { TopicCardView } from "../../server/loaders/home.viewModel";
@@ -13,15 +16,10 @@ interface Props {
 }
 const { locale, hero } = Astro.props;
 const trace = t({ en: "Trace the story behind this →", ja: "この出来事の裏側をたどる →" }, locale);
-const shelfLabel = t({ en: "Behind this one", ja: "この一本の裏側" }, locale);
-const causeLabel = t({ en: "Cause", ja: "原因" }, locale);
-const futureLabel = t({ en: "Ahead", ja: "この先" }, locale);
-const openLabel = t({ en: "Open the map →", ja: "マップを開く →" }, locale);
 const href = `/issues/${hero.slug}`;
 // 画像は各媒体の報道記事から借りているので、誰の画像かを必ず添える（押せば元記事へ行ける）。
 // 主役全体がリンクなので、クレジットは**その外側**に出す（リンクの入れ子は作れない）。
 const creditLabel = t({ en: "Photo", ja: "画像" }, locale);
-const hasChain = hero.leadCauseConfidence !== null || hero.leadFutureConfidence !== null;
 ---
 
 <article class={styles.hero}>
@@ -57,35 +55,6 @@ const hasChain = hero.leadCauseConfidence !== null || hero.leadFutureConfidence 
       >
         {creditLabel}: {hero.heroImageCredit.outlet} ↗
       </a>
-    )
-  }
-  {
-    hasChain && (
-      <div class={styles.shelf}>
-        <span class={styles.bl}>{shelfLabel}</span>
-        <div class={styles.chain}>
-          {hero.leadCauseConfidence !== null && (
-            <span class={`${styles.cnode} ${styles.cause}`}>
-              <i>{causeLabel}</i>
-              <span class={styles.bar}>
-                <span class={styles.fill} style={`width:${hero.leadCauseConfidence}%`} />
-              </span>
-            </span>
-          )}
-          {hero.leadCauseConfidence !== null && hero.leadFutureConfidence !== null && (
-            <span class={styles.ar}>▸</span>
-          )}
-          {hero.leadFutureConfidence !== null && (
-            <span class={`${styles.cnode} ${styles.future}`}>
-              <i>{futureLabel}</i>
-              <span class={styles.bar}>
-                <span class={styles.fill} style={`width:${hero.leadFutureConfidence}%`} />
-              </span>
-            </span>
-          )}
-        </div>
-        <a class={styles.open} href={href}>{openLabel}</a>
-      </div>
     )
   }
 </article>

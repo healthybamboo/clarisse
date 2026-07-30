@@ -27,22 +27,6 @@ const breakingLabel = t({ en: "BREAKING", ja: "速報" }, locale);
       label={card.publishedAtLabel}
       class={styles.published}
     />
-    {card.leadCauseConfidence !== null && (
-      <span class={styles.gauge}>
-        {causeLabel}
-        <span class={styles.bar}>
-          <span class={`${styles.fill} ${styles.cause}`} style={`width:${card.leadCauseConfidence}%`} />
-        </span>
-      </span>
-    )}
-    {card.leadFutureConfidence !== null && (
-      <span class={styles.gauge}>
-        {futureLabel}
-        <span class={styles.bar}>
-          <span class={`${styles.fill} ${styles.future}`} style={`width:${card.leadFutureConfidence}%`} />
-        </span>
-      </span>
-    )}
     {card.isBreaking && <span class={styles.breaking}>{breakingLabel}</span>}
   </div>
 </a>

@@ -11,8 +11,6 @@
  * @property categoryColorToken カテゴリ配色トークン（テーマ変数名、例 `--cat-econ`）。
  * @property heroImageUrl ヒーロー画像の公開 URL（Cloudflare R2 または借用元の og:image）。無ければ `null`。
  * @property heroImageCredit 画像の出所（媒体名と記事 URL）。自前入稿・画像なしなら `null`。
- * @property leadCauseConfidence 代表的な原因の確信度（0–100）。無ければ `null`。
- * @property leadFutureConfidence 代表的な未来の確信度（0–100）。無ければ `null`。
  * @property isBreaking 速報か。
  * @property publishedAt 公開日時（ISO 8601 UTC。`<time datetime>` にそのまま入れる）。無ければ `null`。
  * @property publishedAtLabel 公開日の読者向け表記（ロケール解決済み）。日付が無い／読めなければ `null`。
@@ -26,8 +24,6 @@ export interface TopicCardView {
   categoryColorToken: string;
   heroImageUrl: string | null;
   heroImageCredit: { outlet: string; url: string } | null;
-  leadCauseConfidence: number | null;
-  leadFutureConfidence: number | null;
   isBreaking: boolean;
   publishedAt: string | null;
   publishedAtLabel: string | null;
