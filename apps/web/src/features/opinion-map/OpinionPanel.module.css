@@ -26,12 +26,23 @@
   margin-top: 6px;
 }
 
+/* 軸の両端の極ラベル。長い文言でも破綻しないよう、**幅を半分ずつに分けて折り返しを許す**
+   （nowrap の 1 行だと、長いラベル同士が中央でぶつかって重なる）。 */
 .ends {
   display: flex;
-  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
   font-family: var(--mono);
   font-size: 11px;
+  line-height: 1.5;
   margin: 18px 0 6px;
+}
+
+.left,
+.right {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .left {
@@ -40,6 +51,7 @@
 
 .right {
   color: var(--future);
+  text-align: right;
 }
 
 /* スペクトラム軸 */
@@ -92,11 +104,18 @@
   transition: transform 0.12s ease;
 }
 
+/* 媒体名。**表示幅に上限を掛ける**（長い名前で横の間隔が足りなくなり、隣のラベルと重なるため）。
+   全文は点の title 属性と、下の「各メディアの報じ方」の一覧で読める。 */
 .name {
   font-family: var(--mono);
   font-size: 9px;
+  line-height: 1.45;
   color: var(--muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 72px;
+  text-align: center;
 }
 
 .legend {

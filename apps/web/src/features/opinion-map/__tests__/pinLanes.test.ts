@@ -67,3 +67,21 @@ describe("laneTop / axisTop / trackHeight", () => {
     expect(trackHeight(0)).toBe(trackHeight(1));
   });
 });
+
+describe("段の間隔とピンの高さ", () => {
+  it("正常系: 段の間隔はピンの高さを下回らない（媒体名が隣の段の点に食い込まない）", () => {
+    // 点 16 ＋ 間 5 ＋ 媒体名の行 13 ≒ 34px。24px にしていて実際に重なっていた。
+    expect(laneTop(1) - laneTop(0)).toBeGreaterThanOrEqual(34);
+  });
+
+  it("正常系: どの隣り合う段も同じ間隔で積む", () => {
+    expect(laneTop(2) - laneTop(1)).toBe(laneTop(1) - laneTop(0));
+  });
+
+  it("正常系: 4 段ぶんのピンが軸の上に収まる", () => {
+    // 最上段のピンの上端（中心から半分ぶん上）が枠の外へ出ないこと。
+    expect(laneTop(3) - 17).toBeGreaterThan(0);
+    expect(axisTop(4)).toBeGreaterThan(laneTop(3));
+    expect(trackHeight(4)).toBeGreaterThan(axisTop(4));
+  });
+});
