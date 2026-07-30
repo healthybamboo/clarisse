@@ -44,6 +44,7 @@ class RecordingBatch {
       categories: 11,
       rateLimited: false,
       discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+      failures: [],
     },
   ) {}
   async execute(targetCount: number, dueAt: string): Promise<ScheduledBatchResult> {
@@ -194,6 +195,7 @@ describe("TickGenerationSchedule", () => {
       categories: 4,
       rateLimited: true,
       discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+      failures: [],
     });
     const { usecase, notifier } = build(dueSchedule(), batch);
 
@@ -211,6 +213,7 @@ describe("TickGenerationSchedule", () => {
       categories: 0,
       rateLimited: false,
       discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+      failures: [],
     });
     const { usecase, notifier } = build(dueSchedule(), batch);
 
@@ -242,6 +245,7 @@ describe("TickGenerationSchedule", () => {
       categories: 0,
       rateLimited: false,
       discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+      failures: [],
     });
     const { usecase, runs } = build(dueSchedule(), batch);
 
@@ -260,6 +264,7 @@ describe("TickGenerationSchedule", () => {
       categories: 2,
       rateLimited: false,
       discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+      failures: [],
     });
     const { usecase, runs } = build(dueSchedule(), batch);
 
@@ -298,6 +303,7 @@ describe("TickGenerationSchedule", () => {
       categories: 0,
       rateLimited: false,
       discarded: { total: 3, undated: 2, stale: 1, samples: ["2026/07/28", "(未記入)"] },
+      failures: [],
     });
     const { usecase, runs } = build(dueSchedule(), batch);
 
@@ -316,5 +322,42 @@ describe("TickGenerationSchedule", () => {
 
     expect(runs.recorded[0].outcome).toBe(ScheduleTickOutcome.Queued);
     expect(runs.recorded[0].error).toBeNull();
+  });
+
+  it("正常系: カテゴリごとの取得失敗を理由に出す（ログに消さない）", async () => {
+    // 全カテゴリで失敗すると 0 件になる。以前はログにだけ書いていたので画面から原因が見えなかった。
+    const batch = new RecordingBatch({
+      jobId: null,
+      queued: 0,
+      categories: 0,
+      rateLimited: false,
+      discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+      failures: ["経済: web 検索が拒否されました", "技術: 出力がスキーマに合いません"],
+    });
+    const { usecase, runs, notifier } = build(dueSchedule(), batch);
+
+    await usecase.execute();
+
+    expect(runs.recorded[0].error).toContain("トレンド取得に失敗");
+    expect(runs.recorded[0].error).toContain("web 検索が拒否されました");
+    // 通知にも出す（受け取った側が動けるように）。
+    expect(notifier.sent[0]?.text).toContain("web 検索が拒否されました");
+  });
+
+  it("正常系: 失敗も除外も無い 0 件は「候補が返らなかった」と言い切る", async () => {
+    // 何も起きていないのに 0 件なら、AI が候補そのものを返していない。空欄にすると原因不明のまま。
+    const batch = new RecordingBatch({
+      jobId: null,
+      queued: 0,
+      categories: 0,
+      rateLimited: false,
+      discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+      failures: [],
+    });
+    const { usecase, runs } = build(dueSchedule(), batch);
+
+    await usecase.execute();
+
+    expect(runs.recorded[0].error).toContain("1 件も返しませんでした");
   });
 });

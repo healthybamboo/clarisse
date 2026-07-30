@@ -1,4 +1,5 @@
 import { type Category, PublishStatus } from "@clarisse/domain";
+import { t } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import { GenerationJobKind } from "../../jobs/generationJobKind.ts";
@@ -21,6 +22,8 @@ const NODE_COUNT = 3;
  * @property categories - 実際に主題を拾えたカテゴリ数。
  * @property discarded - 鮮度で落とした候補の内訳（{@link TrendDiscardReport}）。**1 本も積めなかった
  *   回の原因**（書式違いで日付が読めない / 本当に古い話題しか無い）を記録から切り分けるために持つ。
+ * @property failures - カテゴリごとのトレンド取得の失敗（「カテゴリ名: 理由」）。**画面に出すために持つ**
+ *   ——ログにだけ書くと「起動したのに 0 件」の理由が運用者から見えない。
  * @property rateLimited - トレンド取得の途中でレート上限に当たって打ち切ったなら `true`。
  */
 export interface ScheduledBatchResult {
@@ -29,6 +32,7 @@ export interface ScheduledBatchResult {
   categories: number;
   rateLimited: boolean;
   discarded: TrendDiscardReport;
+  failures: string[];
 }
 
 /**
@@ -71,6 +75,9 @@ export class RunScheduledBatchGeneration {
     let rateLimited = false;
     // 鮮度で落とした内訳をカテゴリ横断で合算する（0 件だった回の原因を記録に残すため）。
     let discarded: TrendDiscardReport = { total: 0, undated: 0, stale: 0, samples: [] };
+    // 失敗は握りつぶさず持ち帰る。全カテゴリで失敗すると 0 件になるが、ログにしか書かないと
+    // 画面には「対象なし」としか出ず、原因が運用者から見えない。
+    const failures: string[] = [];
 
     for (const [index, category] of categories.entries()) {
       const count = quota[index] ?? 0;
@@ -86,22 +93,28 @@ export class RunScheduledBatchGeneration {
           break;
         }
         // 1 カテゴリの失敗で回ごと落とさない（他のカテゴリぶんは作れる）。
-        console.warn(
-          `[schedule] トレンド取得に失敗しました (${category.name.en}):`,
-          error instanceof Error ? error.message : String(error),
-        );
+        const reason = error instanceof Error ? error.message : String(error);
+        failures.push(`${t(category.name, "ja")}: ${reason}`);
+        console.warn(`[schedule] トレンド取得に失敗しました (${category.name.en}):`, reason);
       }
     }
 
     if (commands.length === 0) {
-      return { jobId: null, queued: 0, categories: covered, rateLimited, discarded };
+      return { jobId: null, queued: 0, categories: covered, rateLimited, discarded, failures };
     }
     const job = await this.enqueue.execute({
       id: this.ids.next(),
       label: this.labelOf(triggeredAtIso, covered, commands.length),
       params: { kind: GenerationJobKind.IssueDrafts, commands },
     });
-    return { jobId: job.id, queued: commands.length, categories: covered, rateLimited, discarded };
+    return {
+      jobId: job.id,
+      queued: commands.length,
+      categories: covered,
+      rateLimited,
+      discarded,
+      failures,
+    };
   }
 
   /**

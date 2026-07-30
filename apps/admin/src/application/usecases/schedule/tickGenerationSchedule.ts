@@ -10,7 +10,10 @@ import { describeTrendDiscard } from "../issue/trendDiscardReport.ts";
 import { TREND_RECENCY_DAYS } from "../issue/trendRecency.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../notification/notifyEvent.ts";
-import { RunScheduledBatchGeneration } from "./runScheduledBatchGeneration.ts";
+import {
+  RunScheduledBatchGeneration,
+  type ScheduledBatchResult,
+} from "./runScheduledBatchGeneration.ts";
 
 /**
  * ティッカーに叩かれた 1 回の結末。
@@ -102,7 +105,8 @@ export class TickGenerationSchedule {
       if (outcome !== ScheduleTickOutcome.Queued) {
         await this.notify.execute(
           NotificationEvent.AiGenerationCompleted,
-          this.messageOf(outcome, batch.queued, advanced.nextRunAt, null),
+          // 通知にも理由を載せる。「作る主題がありませんでした」だけでは受け取った側が動けない。
+          this.messageOf(outcome, batch.queued, advanced.nextRunAt, this.reasonOf(batch)),
         );
       }
       // 1 本も積めなかった回は**なぜ 0 件なのか**を残す。「対象なし」だけでは、書式違いで日付が
@@ -112,9 +116,7 @@ export class TickGenerationSchedule {
         outcome,
         batch.queued,
         batch.jobId,
-        outcome === ScheduleTickOutcome.NothingToQueue
-          ? describeTrendDiscard(batch.discarded, TREND_RECENCY_DAYS) || null
-          : null,
+        outcome === ScheduleTickOutcome.NothingToQueue ? this.reasonOf(batch) : null,
       );
       return {
         outcome,
@@ -138,6 +140,25 @@ export class TickGenerationSchedule {
         error: reason,
       };
     }
+  }
+
+  /**
+   * 1 本も積めなかった理由を 1 行にまとめる。
+   *
+   * **カテゴリごとの失敗を必ず載せる**——以前はログにだけ書いていたため、全カテゴリで取得に失敗しても
+   * 画面には「対象なし」としか出ず、原因が運用者から見えなかった。鮮度で落ちた内訳と両方あり得るので、
+   * どちらも出す。
+   * @param batch - バッチの結果。
+   * @returns 理由の 1 行。何も言うことがなければ `null`。
+   */
+  private reasonOf(batch: ScheduledBatchResult): string | null {
+    const parts = [
+      batch.failures.length > 0 ? `トレンド取得に失敗: ${batch.failures.join(" / ")}` : "",
+      describeTrendDiscard(batch.discarded, TREND_RECENCY_DAYS),
+    ].filter((part) => part.length > 0);
+    if (parts.length > 0) return parts.join("\n");
+    // 失敗も除外も無いなら、AI が候補そのものを返さなかった（プロンプトが効いていない可能性）。
+    return "AI が主題の候補を 1 件も返しませんでした（鮮度で落ちたものもありません）";
   }
 
   /**
