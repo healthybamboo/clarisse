@@ -44,6 +44,8 @@ function rows(overrides: Partial<EventMapRows> = {}): EventMapRows {
       lead: "{}",
       focalEventId: "focal",
       heroImageUrl: null,
+      heroImageCreditOutlet: null,
+      heroImageCreditUrl: null,
       publishedAt: null,
     },
     category: {

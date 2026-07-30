@@ -12,6 +12,16 @@ import type { I18nText } from "@clarisse/i18n";
  * @property note - 要点（{@link I18nText}）。
  * @property imageUrl - 記事の代表画像（og:image）。取れていなければ `null`／省略。
  */
+/**
+ * 借りてきた画像の出所（コマンド）。
+ * @property outlet - 媒体名。
+ * @property url - 借用元の記事 URL（http/https）。
+ */
+export interface ImageCreditCommand {
+  outlet: string;
+  url: string;
+}
+
 export interface SourceCommand {
   outlet: string;
   title: string;
@@ -79,6 +89,7 @@ export interface NewIssueCommand {
   status: PublishStatus;
   publishedAt: string | null;
   heroImageUrl: string | null;
+  heroImageCredit?: ImageCreditCommand | null;
   causalMap: {
     nodes: CausalNodeCommand[];
     edges: CausalEdgeCommand[];

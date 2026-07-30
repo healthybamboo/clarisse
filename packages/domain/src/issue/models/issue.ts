@@ -2,6 +2,7 @@ import type { I18nText } from "@clarisse/i18n";
 import { EntityBase } from "../../kernel";
 import type { PublishStatus, Slug } from "../../valueObject";
 import type { CausalMap } from "./causalMap";
+import type { ImageCredit } from "./imageCredit";
 
 /**
  * トピック（注目のニュース）を表す集約ルート。設計資料の Topic に対応する。
@@ -32,6 +33,12 @@ export class Issue extends EntityBase {
   readonly publishedAt: string | null;
   /** ヒーロー画像の公開 URL（Cloudflare R2）。未設定なら `null`。 */
   readonly heroImageUrl: string | null;
+  /**
+   * ヒーロー画像の出所（{@link ImageCredit}）。自前で入稿した画像なら `null`。
+   *
+   * 生成時に各媒体の報道記事から借りた画像には**必ず**入る（誰の画像かを示さずに載せないため）。
+   */
+  readonly heroImageCredit: ImageCredit | null;
   /** 内包する因果マップ（{@link CausalMap}）。 */
   readonly causalMap: CausalMap;
 
@@ -46,6 +53,7 @@ export class Issue extends EntityBase {
    * @param params.status - 公開状態（{@link PublishStatus}）。
    * @param params.publishedAt - 公開時刻（ISO 8601 UTC）。未公開なら `null`。
    * @param params.heroImageUrl - ヒーロー画像の公開 URL。未設定なら `null`。
+   * @param params.heroImageCredit - ヒーロー画像の出所。自前入稿なら `null`（既定）。
    * @param params.causalMap - 内包する因果マップ（{@link CausalMap}）。
    */
   constructor(params: {
@@ -58,6 +66,7 @@ export class Issue extends EntityBase {
     status: PublishStatus;
     publishedAt: string | null;
     heroImageUrl: string | null;
+    heroImageCredit?: ImageCredit | null;
     causalMap: CausalMap;
   }) {
     super(params.id);
@@ -69,6 +78,7 @@ export class Issue extends EntityBase {
     this.status = params.status;
     this.publishedAt = params.publishedAt;
     this.heroImageUrl = params.heroImageUrl;
+    this.heroImageCredit = params.heroImageCredit ?? null;
     this.causalMap = params.causalMap;
   }
 
@@ -81,7 +91,9 @@ export class Issue extends EntityBase {
       this.slug.isValid() &&
       this.causalMap.isValid() &&
       this.title.en.length > 0 &&
-      this.categoryId.length > 0
+      this.categoryId.length > 0 &&
+      // 画像を借りているなら出所も妥当でなければならない（誰の画像か示せないまま載せない）。
+      (this.heroImageCredit === null || this.heroImageCredit.isValid())
     );
   }
 }

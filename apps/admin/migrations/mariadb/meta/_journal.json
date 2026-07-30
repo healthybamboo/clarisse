@@ -155,6 +155,13 @@
       "when": 1785343266447,
       "tag": "0021_dusty_champions",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "5",
+      "when": 1785377117906,
+      "tag": "0022_goofy_nightmare",
+      "breakpoints": true
     }
   ]
 }

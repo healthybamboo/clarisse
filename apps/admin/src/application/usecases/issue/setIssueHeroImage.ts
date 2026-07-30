@@ -97,7 +97,12 @@ export class SetIssueHeroImage {
    * @throws {IssueValidationError} 更新後の Issue が不変条件を満たさない場合。
    */
   private async save(current: Issue, heroImageUrl: string | null): Promise<Issue> {
-    const updated = this.inputMapper.map({ ...this.commandMapper.map(current), heroImageUrl });
+    // 自前で入稿した画像に他社のクレジットが残ってはいけないので、差し替え・取り外しで必ず消す。
+    const updated = this.inputMapper.map({
+      ...this.commandMapper.map(current),
+      heroImageUrl,
+      heroImageCredit: null,
+    });
     if (!updated.isValid()) {
       throw new IssueValidationError(updated);
     }

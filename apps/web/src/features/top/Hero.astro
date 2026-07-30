@@ -18,12 +18,24 @@ const causeLabel = t({ en: "Cause", ja: "原因" }, locale);
 const futureLabel = t({ en: "Ahead", ja: "この先" }, locale);
 const openLabel = t({ en: "Open the map →", ja: "マップを開く →" }, locale);
 const href = `/issues/${hero.slug}`;
+// 画像は各媒体の報道記事から借りているので、誰の画像かを必ず添える（押せば元記事へ行ける）。
+// 主役全体がリンクなので、クレジットは**その外側**に出す（リンクの入れ子は作れない）。
+const creditLabel = t({ en: "Photo", ja: "画像" }, locale);
 const hasChain = hero.leadCauseConfidence !== null || hero.leadFutureConfidence !== null;
 ---
 
 <article class={styles.hero}>
   <a class={styles.main} href={href}>
-    {hero.heroImageUrl && <img class={styles.img} src={hero.heroImageUrl} alt={hero.title} />}
+    {
+      hero.heroImageUrl && (
+        <img
+          class={styles.img}
+          src={hero.heroImageUrl}
+          alt={hero.title}
+          referrerpolicy="no-referrer"
+        />
+      )
+    }
     <div class={styles.kicker}>
       <span>{hero.categoryName}</span>
       <PublishedDate
@@ -35,6 +47,18 @@ const hasChain = hero.leadCauseConfidence !== null || hero.leadFutureConfidence 
     <h1 class={styles.h1}>{hero.title}</h1>
     <span class={styles.trace}>{trace}</span>
   </a>
+  {
+    hero.heroImageCredit && (
+      <a
+        class={styles.credit}
+        href={hero.heroImageCredit.url}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {creditLabel}: {hero.heroImageCredit.outlet} ↗
+      </a>
+    )
+  }
   {
     hasChain && (
       <div class={styles.shelf}>

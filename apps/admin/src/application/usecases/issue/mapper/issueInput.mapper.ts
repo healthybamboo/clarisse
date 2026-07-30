@@ -3,6 +3,7 @@ import {
   CausalMap,
   CausalNode,
   Confidence,
+  ImageCredit,
   Issue,
   type Mapper,
   Slug,
@@ -37,6 +38,10 @@ export class IssueInputMapper implements Mapper<NewIssueCommand, Issue> {
       status: input.status,
       publishedAt: input.publishedAt,
       heroImageUrl: input.heroImageUrl,
+      heroImageCredit:
+        input.heroImageCredit === undefined || input.heroImageCredit === null
+          ? null
+          : ImageCredit.of(input.heroImageCredit),
       causalMap: new CausalMap({
         nodes: input.causalMap.nodes.map(
           (n) =>

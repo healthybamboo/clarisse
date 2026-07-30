@@ -3,6 +3,7 @@ export * from "./causalMap";
 export * from "./causalNode";
 export * from "./confidence";
 export * from "./epistemicLabel";
+export * from "./imageCredit";
 export * from "./issue";
 export * from "./nodePosition";
 export * from "./source";

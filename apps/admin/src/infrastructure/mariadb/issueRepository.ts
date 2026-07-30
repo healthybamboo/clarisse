@@ -1,4 +1,4 @@
-import { CausalMap, Issue, Slug } from "@clarisse/domain";
+import { CausalMap, ImageCredit, Issue, Slug } from "@clarisse/domain";
 import { parseI18n } from "@clarisse/i18n";
 import { eq, inArray, sql } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
@@ -77,6 +77,13 @@ export class MariaDbIssueRepository implements IssueRepository {
       status: issue.publishStatus,
       publishedAt: issue.publishedAt,
       heroImageUrl: issue.heroImageUrl,
+      heroImageCredit:
+        issue.heroImageCreditOutlet !== null && issue.heroImageCreditUrl !== null
+          ? new ImageCredit({
+              outlet: issue.heroImageCreditOutlet,
+              url: issue.heroImageCreditUrl,
+            })
+          : null,
       causalMap,
     });
   }

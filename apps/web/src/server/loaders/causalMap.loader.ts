@@ -9,6 +9,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { formatPublishedDate } from "../../lib/publishedDate";
 import { type CausalGraphRows, fetchCausalGraphRows } from "../gateways/causalMap.gateway";
 import type { CausalMapView, CausalNodeView, SourceView } from "./causalMap.viewModel";
+import { resolveImageCredit } from "./imageCredit.resolve";
 
 /** `p_causal_node.sources` 列 1 要素の形（publish が書いた JSON）。 */
 interface SourceJson {
@@ -117,6 +118,7 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
     categoryName: category ? t(category.name, locale) : "",
     categoryColorToken: category?.colorToken ?? "--muted",
     heroImageUrl: topic.heroImageUrl,
+    heroImageCredit: resolveImageCredit(topic.heroImageCreditOutlet, topic.heroImageCreditUrl),
     publishedAt: topic.publishedAt,
     publishedAtLabel: formatPublishedDate(topic.publishedAt, locale),
     causeRoots: byDirection(EventDirection.Cause),
