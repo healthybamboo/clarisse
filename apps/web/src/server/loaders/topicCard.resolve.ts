@@ -22,8 +22,6 @@ export function resolveTopicCard(row: schema.VTopicCardRow, locale: Locale): Top
     categoryColorToken: row.categoryColorToken,
     heroImageUrl: row.heroImageUrl,
     heroImageCredit: resolveImageCredit(row.heroImageCreditOutlet, row.heroImageCreditUrl),
-    leadCauseConfidence: row.leadCauseConfidence,
-    leadFutureConfidence: row.leadFutureConfidence,
     isBreaking: row.isBreaking === 1,
     publishedAt: row.publishedAt,
     publishedAtLabel: formatPublishedDate(row.publishedAt, locale),
