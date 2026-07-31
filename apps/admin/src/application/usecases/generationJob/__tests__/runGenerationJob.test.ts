@@ -20,6 +20,10 @@ import type { NotifyEvent } from "../../notification/notifyEvent.ts";
 import type { GenerateOpinionMapDraft } from "../../opinionMap/generateOpinionMapDraft.ts";
 import { GetPipelineSettings } from "../../pipeline/getPipelineSettings.ts";
 import { ReviewGeneratedArticle } from "../../pipeline/reviewGeneratedArticle.ts";
+import {
+  RunScheduledBatchGeneration,
+  type ScheduledBatchResult,
+} from "../../schedule/runScheduledBatchGeneration.ts";
 import { RunGenerationJob } from "../runGenerationJob.ts";
 import { InMemoryGenerationJobRepository } from "./inMemoryGenerationJobRepository.ts";
 
@@ -92,6 +96,8 @@ function build(
     review?: (issueId: string) => ArticleReview;
     /** 自動公開の設定（省略時はオフ）。 */
     autoPublish?: boolean;
+    /** トピック抽出の結果（省略時は 3 件抽出できた体）。 */
+    discovery?: (targetCount: number, dueAt: string) => ScheduledBatchResult;
   },
 ): {
   usecase: RunGenerationJob;
@@ -117,6 +123,19 @@ function build(
     } as unknown as GenerateIssueDraft,
   });
   c.register(TOKENS.ID_GENERATOR, { useValue: new SequentialIdGenerator() });
+  c.register(RunScheduledBatchGeneration, {
+    useValue: {
+      execute: async (targetCount: number, dueAt: string) =>
+        handlers.discovery?.(targetCount, dueAt) ?? {
+          jobId: "next-1",
+          queued: 3,
+          categories: 2,
+          rateLimited: false,
+          discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+          failures: [],
+        },
+    } as unknown as RunScheduledBatchGeneration,
+  });
   c.register(TOKENS.GENERATE_OPINION_MAP_DRAFT, {
     useValue: {
       execute: async () => handlers.opinion?.() ?? { diagnostics: { proposed: 0, matched: 0 } },
@@ -461,5 +480,82 @@ describe("RunGenerationJob", () => {
     await usecase.execute("job-1");
 
     expect((await repo.findById("job-1"))?.summary).toContain("合格 2/2 件 / 公開 2 件");
+  });
+});
+
+describe("RunGenerationJob（トピックの抽出）", () => {
+  const discoveryParams: GenerationJobParams = {
+    kind: GenerationJobKind.TrendDiscovery,
+    targetCount: 25,
+    triggeredAtIso: "2026-07-29T06:00:00Z",
+  };
+
+  it("正常系: 抽出できたら件数を要約に残す（次の段は抽出側が積む）", async () => {
+    const { usecase, repo } = build(queuedJob(discoveryParams, 1), {});
+
+    await usecase.execute("job-1");
+
+    const finished = await repo.findById("job-1");
+    expect(finished?.state).toBe(GenerationJobState.Succeeded);
+    expect(finished?.summary).toContain("3 件の主題を抽出");
+    expect(finished?.error).toBeNull();
+  });
+
+  it("正常系: 目標本数と予定回をそのまま抽出へ渡す", async () => {
+    const calls: { targetCount: number; dueAt: string }[] = [];
+    const { usecase } = build(queuedJob(discoveryParams, 1), {
+      discovery: (targetCount, dueAt) => {
+        calls.push({ targetCount, dueAt });
+        return {
+          jobId: "next-1",
+          queued: 1,
+          categories: 1,
+          rateLimited: false,
+          discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+          failures: [],
+        };
+      },
+    });
+
+    await usecase.execute("job-1");
+
+    expect(calls).toEqual([{ targetCount: 25, dueAt: "2026-07-29T06:00:00Z" }]);
+  });
+
+  it("正常系: 0 件だった理由をこのジョブ自身に残す（起動口ではなくこの段の責任）", async () => {
+    // 以前は起動口が抽出を抱えていたため、失敗が起動口に埋もれて一覧から追えなかった。
+    const { usecase, repo } = build(queuedJob(discoveryParams, 1), {
+      discovery: () => ({
+        jobId: null,
+        queued: 0,
+        categories: 0,
+        rateLimited: false,
+        discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+        failures: ["経済: web 検索が拒否されました"],
+      }),
+    });
+
+    await usecase.execute("job-1");
+
+    const finished = await repo.findById("job-1");
+    expect(finished?.summary).toContain("1 件も抽出できませんでした");
+    expect(finished?.error).toContain("web 検索が拒否されました");
+  });
+
+  it("正常系: レート上限に当たったら上限停止で決着する", async () => {
+    const { usecase, repo } = build(queuedJob(discoveryParams, 1), {
+      discovery: () => ({
+        jobId: "next-1",
+        queued: 2,
+        categories: 1,
+        rateLimited: true,
+        discarded: { total: 0, undated: 0, stale: 0, samples: [] },
+        failures: [],
+      }),
+    });
+
+    await usecase.execute("job-1");
+
+    expect((await repo.findById("job-1"))?.state).toBe(GenerationJobState.RateLimited);
   });
 });

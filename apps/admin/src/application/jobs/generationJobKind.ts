@@ -4,6 +4,7 @@
 /**
  * バックグラウンドで走らせる生成処理の種別。
  *
+ * - `TrendDiscovery` … いま話題の主題を拾う（**この段だけで完結し、拾えたら次の段を積む**）
  * - `IssueDrafts` … 複数の主題からイシューの下書きをまとめて生成する（直列）
  * - `OpinionMap` … ある issue の意見マップを生成する
  *
@@ -11,6 +12,7 @@
  * パラメータの形（`generationJobParams.ts`）と実行分岐（`RunGenerationJob`）を足す**。
  */
 export enum GenerationJobKind {
+  TrendDiscovery = "TREND_DISCOVERY",
   IssueDrafts = "ISSUE_DRAFTS",
   OpinionMap = "OPINION_MAP",
 }

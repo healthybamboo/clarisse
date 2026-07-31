@@ -1,19 +1,15 @@
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
+import { GenerationJobKind } from "../../jobs/generationJobKind.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { GenerationScheduleRepository } from "../../ports/generationScheduleRepository.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { ScheduleRunRepository } from "../../ports/scheduleRunRepository.ts";
 import type { GenerationSchedule } from "../../schedule/generationSchedule.ts";
 import { computeNextRunAt, isScheduleDue } from "../../schedule/scheduleTiming.ts";
-import { describeTrendDiscard } from "../issue/trendDiscardReport.ts";
-import { TREND_RECENCY_DAYS } from "../issue/trendRecency.ts";
+import { EnqueueGenerationJob } from "../generationJob/enqueueGenerationJob.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../notification/notifyEvent.ts";
-import {
-  RunScheduledBatchGeneration,
-  type ScheduledBatchResult,
-} from "./runScheduledBatchGeneration.ts";
 
 /**
  * ティッカーに叩かれた 1 回の結末。
@@ -66,7 +62,7 @@ export class TickGenerationSchedule {
   constructor(
     @inject(TOKENS.GENERATION_SCHEDULE_REPOSITORY)
     private readonly repository: GenerationScheduleRepository,
-    @inject(RunScheduledBatchGeneration) private readonly batch: RunScheduledBatchGeneration,
+    @inject(EnqueueGenerationJob) private readonly enqueue: EnqueueGenerationJob,
     @inject(TOKENS.CLOCK) private readonly clock: Clock,
     @inject(TOKENS.NOTIFY_EVENT) private readonly notify: NotifyEvent,
     @inject(TOKENS.SCHEDULE_RUN_REPOSITORY) private readonly runs: ScheduleRunRepository,
@@ -95,33 +91,23 @@ export class TickGenerationSchedule {
     const dueAt = schedule.nextRunAt ?? now;
     const advanced = await this.advance(schedule, now);
     try {
-      const batch = await this.batch.execute(schedule.articlesPerRun, dueAt);
-      // 上限に当たったなら（何本か積めていても）そう伝える＝残りが作られていないことを気づける。
-      const outcome = batch.rateLimited
-        ? ScheduleTickOutcome.RateLimited
-        : batch.queued === 0
-          ? ScheduleTickOutcome.NothingToQueue
-          : ScheduleTickOutcome.Queued;
-      if (outcome !== ScheduleTickOutcome.Queued) {
-        await this.notify.execute(
-          NotificationEvent.AiGenerationCompleted,
-          // 通知にも理由を載せる。「作る主題がありませんでした」だけでは受け取った側が動けない。
-          this.messageOf(outcome, batch.queued, advanced.nextRunAt, this.reasonOf(batch)),
-        );
-      }
-      // 1 本も積めなかった回は**なぜ 0 件なのか**を残す。「対象なし」だけでは、書式違いで日付が
-      // 読めていないのか本当に古い話題しか無いのかを切り分けられない。
-      await this.record(
-        now,
-        outcome,
-        batch.queued,
-        batch.jobId,
-        outcome === ScheduleTickOutcome.NothingToQueue ? this.reasonOf(batch) : null,
-      );
+      // **起動口は起点でしかない。** 主題の抽出はそれ自体を 1 つのジョブとして積み、
+      // 抽出 → 生成 → 審査を段ごとに追えるようにする（以前は抽出を同期で抱えていたため、
+      // 抽出の失敗が起動口の中に埋もれ、一覧からは「何も作られなかった」ようにしか見えなかった）。
+      const job = await this.enqueue.execute({
+        id: this.ids.next(),
+        label: `定期生成 ${dueAt.slice(0, 16).replace("T", " ")} UTC（目標 ${schedule.articlesPerRun} 本）`,
+        params: {
+          kind: GenerationJobKind.TrendDiscovery,
+          targetCount: schedule.articlesPerRun,
+          triggeredAtIso: dueAt,
+        },
+      });
+      await this.record(now, ScheduleTickOutcome.Queued, 1, job.id, null);
       return {
-        outcome,
-        queued: batch.queued,
-        jobId: batch.jobId,
+        outcome: ScheduleTickOutcome.Queued,
+        queued: 1,
+        jobId: job.id,
         nextRunAt: advanced.nextRunAt,
         error: null,
       };
@@ -140,25 +126,6 @@ export class TickGenerationSchedule {
         error: reason,
       };
     }
-  }
-
-  /**
-   * 1 本も積めなかった理由を 1 行にまとめる。
-   *
-   * **カテゴリごとの失敗を必ず載せる**——以前はログにだけ書いていたため、全カテゴリで取得に失敗しても
-   * 画面には「対象なし」としか出ず、原因が運用者から見えなかった。鮮度で落ちた内訳と両方あり得るので、
-   * どちらも出す。
-   * @param batch - バッチの結果。
-   * @returns 理由の 1 行。何も言うことがなければ `null`。
-   */
-  private reasonOf(batch: ScheduledBatchResult): string | null {
-    const parts = [
-      batch.failures.length > 0 ? `トレンド取得に失敗: ${batch.failures.join(" / ")}` : "",
-      describeTrendDiscard(batch.discarded, TREND_RECENCY_DAYS),
-    ].filter((part) => part.length > 0);
-    if (parts.length > 0) return parts.join("\n");
-    // 失敗も除外も無いなら、AI が候補そのものを返さなかった（プロンプトが効いていない可能性）。
-    return "AI が主題の候補を 1 件も返しませんでした（鮮度で落ちたものもありません）";
   }
 
   /**
