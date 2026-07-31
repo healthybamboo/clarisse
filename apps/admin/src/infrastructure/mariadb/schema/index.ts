@@ -13,6 +13,7 @@ export * from "./events.ts";
 export * from "./generationJobItems.ts";
 export * from "./generationJobs.ts";
 export * from "./generationSchedule.ts";
+export * from "./imageAssets.ts";
 export * from "./issues.ts";
 export * from "./notificationSettings.ts";
 export * from "./opinionMaps.ts";

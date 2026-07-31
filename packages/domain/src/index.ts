@@ -10,6 +10,7 @@ export * from "./article";
 export * from "./category";
 export * from "./errors";
 export * from "./event";
+export * from "./imageAsset";
 export * from "./issue";
 export * from "./kernel";
 export * from "./mapping";
