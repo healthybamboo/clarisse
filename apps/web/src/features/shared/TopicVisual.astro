@@ -1,0 +1,19 @@
+---
+// アイキャッチの代替ビジュアル。**他社の報道写真は使わない**（権利の根拠が無い）ので、
+// カテゴリ色と slug から決定的に作る抽象的な図柄を出す。自前で入稿した画像があるときは
+// 呼び出し側がそちらを出し、これは使わない。
+import { buildTopicVisual, topicVisualBackground } from "./topicVisual";
+
+interface Props {
+  /** 記事の slug（図柄の種）。 */
+  slug: string;
+  /** カテゴリ配色トークン（例 `--cause`）。 */
+  colorToken: string;
+  /** 付ける class（高さや角丸は呼び出し側が決める）。 */
+  class?: string;
+}
+const { slug, colorToken, class: className } = Astro.props;
+const background = topicVisualBackground(buildTopicVisual(slug, colorToken));
+---
+
+<div class={className} style={`background:${background}`} aria-hidden="true"></div>

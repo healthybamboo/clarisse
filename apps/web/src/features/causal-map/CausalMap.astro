@@ -11,6 +11,7 @@
 // （`data-rails` が `svg` になるとフォールバックは消える）。
 import { t, type Locale } from "@clarisse/i18n";
 import type { CausalMapView } from "../../server/loaders/causalMap.viewModel";
+import TopicVisual from "../shared/TopicVisual.astro";
 import CausalNode from "./CausalNode.astro";
 import styles from "./CausalMap.module.css";
 
@@ -30,7 +31,8 @@ const emptyMsg = t(
   locale,
 );
 const hasMap = view.causeRoots.length > 0 || view.futureRoots.length > 0;
-// 画像は各媒体の報道記事から借りているので、**誰の画像かを必ず添える**（押せば元記事へ行ける）。
+// クレジットは**自前で入稿した画像に出所が記録されているとき**だけ出る（他社写真の自動流用はやめた）。
+// 借りた画像を載せるなら出所は必須なので、この経路は残す。
 const creditLabel = t({ en: "Photo", ja: "画像" }, locale);
 ---
 
@@ -68,12 +70,18 @@ const creditLabel = t({ en: "Photo", ja: "画像" }, locale);
       data-rail-focal
     >
       {
-        view.heroImageUrl && (
+        view.heroImageUrl ? (
           <img
             class={styles.focalHero}
             src={view.heroImageUrl}
             alt={view.topicTitle}
             referrerpolicy="no-referrer"
+          />
+        ) : (
+          <TopicVisual
+            slug={view.slug}
+            colorToken={view.categoryColorToken}
+            class={styles.focalHero}
           />
         )
       }

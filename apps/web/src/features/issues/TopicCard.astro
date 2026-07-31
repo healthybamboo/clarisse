@@ -4,6 +4,7 @@
 // （未公開・日付なしなら何も出さない）。
 import { t, type Locale } from "@clarisse/i18n";
 import PublishedDate from "../../components/PublishedDate.astro";
+import TopicVisual from "../shared/TopicVisual.astro";
 import type { TopicCardView } from "../../server/loaders/home.viewModel";
 import styles from "./TopicCard.module.css";
 
@@ -18,7 +19,13 @@ const breakingLabel = t({ en: "BREAKING", ja: "速報" }, locale);
 ---
 
 <a class={styles.item} href={`/issues/${card.slug}`}>
-  {card.heroImageUrl && <img class={styles.thumb} src={card.heroImageUrl} alt="" loading="lazy" />}
+  {
+    card.heroImageUrl ? (
+      <img class={styles.thumb} src={card.heroImageUrl} alt="" loading="lazy" />
+    ) : (
+      <TopicVisual slug={card.slug} colorToken={card.categoryColorToken} class={styles.thumb} />
+    )
+  }
   <span class={styles.kick}>{card.categoryName}</span>
   <h3 class={styles.title}>{card.title}</h3>
   <div class={styles.meta}>

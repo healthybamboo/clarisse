@@ -7,7 +7,6 @@ import type { IdGenerator } from "../../ports/idGenerator.ts";
 import type { IssueDraftGeneratorRegistry } from "../../ports/issueDraftGeneratorRegistry.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
 import type { OgImageFetcher } from "../../ports/ogImageFetcher.ts";
-import type { OutletRepository } from "../../ports/outletRepository.ts";
 import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import { NotificationEvent } from "../notification/notificationEvent.ts";
@@ -75,7 +74,6 @@ export class GenerateIssueDraft {
     @inject(TOKENS.GENERATE_OPINION_MAP_DRAFT)
     private readonly opinionMaps: GenerateOpinionMapDraft,
     @inject(TOKENS.OG_IMAGE_FETCHER) private readonly ogImages: OgImageFetcher,
-    @inject(TOKENS.OUTLET_REPOSITORY) private readonly outlets: OutletRepository,
   ) {}
 
   /**
@@ -157,19 +155,10 @@ export class GenerateIssueDraft {
     // リポジトリが因果マップの FOCAL ノードから導出して初めて確定するため、保存前は引けない）。
     const { attached: opinion, stances } = await this.attachOpinionMap(issue, command.context);
 
-    // 記事の画像は意見マップから借りる。自前の画像は無いが、各媒体の報道記事には代表画像がある
-    // ——**論点の中心に最も近い立場**の記事画像なら、その記事を代表させて大きく崩れない。
-    const hero = await this.pickHeroImage(stances);
-    const saved =
-      hero === null
-        ? issue
-        : this.inputMapper.map({
-            ...input,
-            heroImageUrl: hero.imageUrl,
-            // 借りた画像は**必ず出所と一緒に**持たせる（誰の画像か示せないまま載せない）。
-            heroImageCredit: { outlet: hero.outletName, url: hero.sourceUrl },
-          });
-    if (hero !== null) await this.repository.save(saved);
+    // **記事の画像は自動では付けない。** 以前は意見マップの立場から各媒体の報道写真を借りていたが、
+    // クレジットを添えても他社（多くは通信社が権利を持つ）の写真を自社記事の主役として載せる根拠には
+    // ならず、`og:image` は第三者サイトへの利用許諾でもない。画像が無い記事は reader 側が
+    // 抽象的な代替ビジュアルを出す。自前で入稿した画像はこれまでどおり使える。
 
     if (options?.notify !== false) {
       await this.notify.execute(
@@ -177,7 +166,7 @@ export class GenerateIssueDraft {
         `[Clarisse] AI 生成が完了しました（イシューの下書き）\n${t(issue.title, "ja")}\n${this.describeOpinion(opinion)}\n/issues/${issue.id}/edit`,
       );
     }
-    return { issue: saved, opinion };
+    return { issue, opinion };
   }
 
   /**
@@ -239,32 +228,6 @@ export class GenerateIssueDraft {
         source.imageUrl = await this.ogImages.fetch(source.url);
       }),
     );
-  }
-
-  /**
-   * 意見マップの立場から、記事の代表画像に使う 1 枚を選ぶ。
-   *
-   * **論点の中心に最も近い立場**（`positionValue` の絶対値が最小）の記事画像を選ぶ。どちらかに
-   * 寄った立場の画像を看板にすると、記事そのものが偏って見えてしまうため。
-   * @param stances - 生成できた意見マップの立場。
-   * @param outlets - 媒体 ID → 表示名（クレジットに出す媒体名の解決に使う）。
-   * @returns 画像 URL と**その出所**（媒体名・記事 URL）。どの記事からも取れなければ `null`。
-   */
-  private async pickHeroImage(
-    stances: readonly Stance[],
-  ): Promise<{ imageUrl: string; outletName: string; sourceUrl: string } | null> {
-    const ordered = [...stances]
-      .filter((stance) => stance.sourceUrl.trim().length > 0)
-      .sort((a, b) => Math.abs(a.positionValue.value) - Math.abs(b.positionValue.value));
-    for (const stance of ordered) {
-      const imageUrl = await this.ogImages.fetch(stance.sourceUrl);
-      if (imageUrl === null) continue;
-      const outlet = await this.outlets.findById(stance.outletId);
-      // 媒体名が引けないならクレジットを出せない＝画像も使わない（出所不明の画像は載せない）。
-      if (outlet === null) continue;
-      return { imageUrl, outletName: t(outlet.name, "ja"), sourceUrl: stance.sourceUrl };
-    }
-    return null;
   }
 
   /**

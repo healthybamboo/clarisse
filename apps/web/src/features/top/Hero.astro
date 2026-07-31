@@ -7,6 +7,7 @@
 // 見出しと画像、裏側マップへの導線だけに絞る。
 import { t, type Locale } from "@clarisse/i18n";
 import PublishedDate from "../../components/PublishedDate.astro";
+import TopicVisual from "../shared/TopicVisual.astro";
 import type { TopicCardView } from "../../server/loaders/home.viewModel";
 import styles from "./Hero.module.css";
 
@@ -25,13 +26,15 @@ const creditLabel = t({ en: "Photo", ja: "画像" }, locale);
 <article class={styles.hero}>
   <a class={styles.main} href={href}>
     {
-      hero.heroImageUrl && (
+      hero.heroImageUrl ? (
         <img
           class={styles.img}
           src={hero.heroImageUrl}
           alt={hero.title}
           referrerpolicy="no-referrer"
         />
+      ) : (
+        <TopicVisual slug={hero.slug} colorToken={hero.categoryColorToken} class={styles.img} />
       )
     }
     <div class={styles.kicker}>
