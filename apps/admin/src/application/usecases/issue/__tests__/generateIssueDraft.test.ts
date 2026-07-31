@@ -435,76 +435,28 @@ describe("GenerateIssueDraft", () => {
     expect(cause?.sources[0].imageUrl).toBe("https://cdn.reuters.com/a.jpg");
   });
 
-  it("正常系: 中心に最も近い立場の記事画像を記事の画像にする", async () => {
-    // 偏った立場の画像を看板にすると、記事そのものが偏って見えてしまう。
-    opinionMaps.stances = [
-      { sourceUrl: "https://left.example/a", positionValue: { value: -0.9 }, outletId: "o1" },
-      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 }, outletId: "o1" },
-      { sourceUrl: "https://right.example/a", positionValue: { value: 0.8 }, outletId: "o1" },
-    ];
-    outlets.store.set("o1", { id: "o1", name: { en: "Reuters", ja: "ロイター" } });
-    ogImages.images.set("https://center.example/a", "https://cdn.example/center.jpg");
-    ogImages.images.set("https://left.example/a", "https://cdn.example/left.jpg");
-
-    const { issue } = await build(draft()).execute(command());
-
-    expect(issue.heroImageUrl).toBe("https://cdn.example/center.jpg");
-  });
-
-  it("正常系: 中心に近い記事から画像を取れなければ次に近い記事へ回す", async () => {
-    opinionMaps.stances = [
-      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 }, outletId: "o1" },
-      { sourceUrl: "https://left.example/a", positionValue: { value: -0.4 }, outletId: "o1" },
-    ];
-    outlets.store.set("o1", { id: "o1", name: { en: "Reuters", ja: "ロイター" } });
-    ogImages.images.set("https://left.example/a", "https://cdn.example/left.jpg");
-
-    const { issue } = await build(draft()).execute(command());
-
-    expect(issue.heroImageUrl).toBe("https://cdn.example/left.jpg");
-  });
-
-  it("正常系: どの記事からも画像を取れなければ記事の画像は空のままにする", async () => {
-    opinionMaps.stances = [
-      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 }, outletId: "o1" },
-    ];
-    outlets.store.set("o1", { id: "o1", name: { en: "Reuters", ja: "ロイター" } });
-
-    const { issue } = await build(draft()).execute(command());
-
-    expect(issue.heroImageUrl).toBeNull();
-  });
-
-  it("正常系: 借りた画像には出所（媒体名と記事 URL）を必ず添える", () => {
-    // 誰の画像かを示さずに他社の画像を載せるわけにはいかない。
+  it("正常系: 他社の報道写真を記事の画像に流用しない（権利の根拠が無い）", async () => {
+    // クレジットを添えても、他社（多くは通信社が権利を持つ）の写真を自社記事の主役として
+    // 載せる根拠にはならない。画像が無い記事は reader が代替ビジュアルを出す。
     opinionMaps.stances = [
       { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 }, outletId: "o1" },
     ];
     ogImages.images.set("https://center.example/a", "https://cdn.example/center.jpg");
     outlets.store.set("o1", { id: "o1", name: { en: "Reuters", ja: "ロイター" } });
-
-    return build(draft())
-      .execute(command())
-      .then(({ issue }) => {
-        expect(issue.heroImageUrl).toBe("https://cdn.example/center.jpg");
-        expect(issue.heroImageCredit?.outlet).toBe("ロイター");
-        expect(issue.heroImageCredit?.url).toBe("https://center.example/a");
-      });
-  });
-
-  it("正常系: 媒体名が引けない立場の画像は使わない（出所不明の画像を載せない）", async () => {
-    opinionMaps.stances = [
-      {
-        sourceUrl: "https://unknown.example/a",
-        positionValue: { value: 0.1 },
-        outletId: "missing",
-      },
-    ];
-    ogImages.images.set("https://unknown.example/a", "https://cdn.example/unknown.jpg");
 
     const { issue } = await build(draft()).execute(command());
 
     expect(issue.heroImageUrl).toBeNull();
     expect(issue.heroImageCredit).toBeNull();
+  });
+
+  it("正常系: 立場の記事へ og:image を取りにいかない（無駄な外部取得をしない）", async () => {
+    opinionMaps.stances = [
+      { sourceUrl: "https://center.example/a", positionValue: { value: 0.1 }, outletId: "o1" },
+    ];
+
+    await build(draft()).execute(command());
+
+    expect(ogImages.requested).not.toContain("https://center.example/a");
   });
 });
