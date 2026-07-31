@@ -24,6 +24,7 @@ import type { GenerationJobQueue } from "../application/ports/generationJobQueue
 import type { GenerationJobRepository } from "../application/ports/generationJobRepository.ts";
 import type { GenerationScheduleRepository } from "../application/ports/generationScheduleRepository.ts";
 import type { IdGenerator } from "../application/ports/idGenerator.ts";
+import type { ImageAssetRepository } from "../application/ports/imageAssetRepository.ts";
 import type { ImageStore } from "../application/ports/imageStore.ts";
 import type { IssueDraftGeneratorRegistry } from "../application/ports/issueDraftGeneratorRegistry.ts";
 import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
@@ -85,6 +86,8 @@ import type { GenerationJobItemRowMapper } from "../infrastructure/mariadb/mappe
 import type { GenerationJobRowMapper } from "../infrastructure/mariadb/mapper/generationJobRow.mapper.ts";
 import type { GenerationScheduleMapper } from "../infrastructure/mariadb/mapper/generationSchedule.mapper.ts";
 import type { GenerationScheduleRowMapper } from "../infrastructure/mariadb/mapper/generationScheduleRow.mapper.ts";
+import type { ImageAssetMapper } from "../infrastructure/mariadb/mapper/imageAsset.mapper.ts";
+import type { ImageAssetRowMapper } from "../infrastructure/mariadb/mapper/imageAssetRow.mapper.ts";
 import type { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
 import type { IssueRowMapper } from "../infrastructure/mariadb/mapper/issueRow.mapper.ts";
 import type { NotificationSettingsMapper } from "../infrastructure/mariadb/mapper/notificationSettings.mapper.ts";
@@ -172,6 +175,9 @@ export const TOKENS = {
   ) as InjectionToken<GenerationJobRowMapper>,
   SCHEDULE_RUN_REPOSITORY: Symbol("ScheduleRunRepository") as InjectionToken<ScheduleRunRepository>,
   SCHEDULE_RUN_MAPPER: Symbol("ScheduleRunMapper") as InjectionToken<ScheduleRunMapper>,
+  IMAGE_ASSET_REPOSITORY: Symbol("ImageAssetRepository") as InjectionToken<ImageAssetRepository>,
+  IMAGE_ASSET_MAPPER: Symbol("ImageAssetMapper") as InjectionToken<ImageAssetMapper>,
+  IMAGE_ASSET_ROW_MAPPER: Symbol("ImageAssetRowMapper") as InjectionToken<ImageAssetRowMapper>,
   PIPELINE_SETTINGS_REPOSITORY: Symbol(
     "PipelineSettingsRepository",
   ) as InjectionToken<PipelineSettingsRepository>,

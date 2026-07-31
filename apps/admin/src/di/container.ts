@@ -64,6 +64,7 @@ import { MariaDbEventGraphRepository } from "../infrastructure/mariadb/eventGrap
 import { MariaDbGenerationJobRepository } from "../infrastructure/mariadb/generationJobRepository.ts";
 import { MariaDbGenerationScheduleRepository } from "../infrastructure/mariadb/generationScheduleRepository.ts";
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
+import { MariaDbImageAssetRepository } from "../infrastructure/mariadb/imageAssetRepository.ts";
 import { MariaDbIssueRepository } from "../infrastructure/mariadb/issueRepository.ts";
 import { AiCredentialMapper } from "../infrastructure/mariadb/mapper/aiCredential.mapper.ts";
 import { AiSettingsMapper } from "../infrastructure/mariadb/mapper/aiSettings.mapper.ts";
@@ -81,6 +82,8 @@ import { GenerationJobItemRowMapper } from "../infrastructure/mariadb/mapper/gen
 import { GenerationJobRowMapper } from "../infrastructure/mariadb/mapper/generationJobRow.mapper.ts";
 import { GenerationScheduleMapper } from "../infrastructure/mariadb/mapper/generationSchedule.mapper.ts";
 import { GenerationScheduleRowMapper } from "../infrastructure/mariadb/mapper/generationScheduleRow.mapper.ts";
+import { ImageAssetMapper } from "../infrastructure/mariadb/mapper/imageAsset.mapper.ts";
+import { ImageAssetRowMapper } from "../infrastructure/mariadb/mapper/imageAssetRow.mapper.ts";
 import { IssueGraphMapper } from "../infrastructure/mariadb/mapper/issueGraph.mapper.ts";
 import { IssueRowMapper } from "../infrastructure/mariadb/mapper/issueRow.mapper.ts";
 import { NotificationSettingsMapper } from "../infrastructure/mariadb/mapper/notificationSettings.mapper.ts";
@@ -261,6 +264,9 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.GENERATION_JOB_ROW_MAPPER, { useClass: GenerationJobRowMapper });
   c.register(TOKENS.GENERATION_JOB_ITEM_MAPPER, { useClass: GenerationJobItemMapper });
   c.register(TOKENS.PIPELINE_SETTINGS_MAPPER, { useClass: PipelineSettingsMapper });
+  c.register(TOKENS.IMAGE_ASSET_MAPPER, { useClass: ImageAssetMapper });
+  c.register(TOKENS.IMAGE_ASSET_ROW_MAPPER, { useClass: ImageAssetRowMapper });
+  c.register(TOKENS.IMAGE_ASSET_REPOSITORY, { useClass: MariaDbImageAssetRepository });
   c.register(TOKENS.SCHEDULE_RUN_MAPPER, { useClass: ScheduleRunMapper });
   c.register(TOKENS.SCHEDULE_RUN_REPOSITORY, { useClass: MariaDbScheduleRunRepository });
   c.register(TOKENS.PIPELINE_SETTINGS_REPOSITORY, {

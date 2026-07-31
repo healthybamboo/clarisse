@@ -162,6 +162,13 @@
       "when": 1785377117906,
       "tag": "0022_goofy_nightmare",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "5",
+      "when": 1785500897649,
+      "tag": "0023_unknown_shadowcat",
+      "breakpoints": true
     }
   ]
 }
