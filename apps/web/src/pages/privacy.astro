@@ -1,12 +1,15 @@
 ---
-// プライバシーポリシー（軽め）。静的プロ―ズなので LegalPage の外枠に日英どちらかの本文を流す。
+// プライバシーポリシー。静的プロ―ズなので LegalPage の外枠に日英どちらかの本文を流す。
+// アカウントも決済も無いので、**実際に手元へ来る情報だけ**を書く（一般的な雛形の項目を並べると、
+// 集めていない情報を集めていると読ませてしまう）。
 import { t, type Locale } from "@clarisse/i18n";
 import LegalPage from "../components/LegalPage.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { CONTACT_EMAIL, OPERATOR_NAME } from "../lib/siteInfo";
 
 const locale: Locale = Astro.locals.locale;
 /** ポリシー本文の改訂日（ISO 8601 UTC の日付部分）。 */
-const UPDATED = "2026-07-23";
+const UPDATED = "2026-08-04";
 const heading = t({ en: "Privacy Policy", ja: "プライバシーポリシー" }, locale);
 const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポリシー — Clarisse" }, locale);
 ---
@@ -17,17 +20,35 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
       locale === "ja" ? (
         <Fragment>
           <p>
-            本ポリシーは、Clarisse（以下「本サービス」）における情報の取り扱いについて説明します。
+            本ポリシーは、Clarisse（以下「本サービス」）における情報の取り扱いについて説明します。本サービスの運営者は {OPERATOR_NAME} です。
           </p>
 
           <h2>1. 取得する情報</h2>
           <p>
-            本サービスはアカウント登録を必要とせず、氏名やメールアドレス等の個人情報を積極的には
-            取得しません。閲覧に伴う標準的なアクセス情報（IP アドレス・ユーザーエージェント等）が、
-            配信基盤の運用のため記録されることがあります。
+            本サービスは<strong>アカウント登録を必要とせず</strong>、氏名・メールアドレス・決済情報などの個人情報を、利用者から直接取得することはありません。取得するのは次の
+            2 種類だけです。
+          </p>
+          <ul>
+            <li>
+              <strong>アクセスに伴う情報</strong>: IP アドレス、ユーザーエージェント、参照元、日時など。配信基盤の運用（可用性の確保・不正なアクセスへの対処）のため記録されます。
+            </li>
+            <li>
+              <strong>お問い合わせの内容</strong>: メールでご連絡いただいた場合の差出人アドレスと本文。
+            </li>
+          </ul>
+
+          <h2>2. 利用目的</h2>
+          <ul>
+            <li>本サービスの提供・表示（言語やテーマの設定の反映）</li>
+            <li>配信基盤の運用・障害対応・不正なアクセスへの対処</li>
+            <li>閲覧傾向の把握による内容の改善（個人を特定しない集計として）</li>
+            <li>お問い合わせ・訂正／取り下げのご依頼への対応</li>
+          </ul>
+          <p>
+            <strong>広告配信・プロファイリング・第三者への販売には利用しません。</strong>
           </p>
 
-          <h2>2. Cookie の利用</h2>
+          <h2>3. Cookie の利用</h2>
           <p>本サービスは、表示に関する設定を保持するために次の Cookie を使用します。</p>
           <ul>
             <li>
@@ -38,40 +59,88 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
             </li>
           </ul>
           <p>
-            これらは機能目的のみで、広告やトラッキングには使用しません。ブラウザの設定で Cookie を
-            無効化・削除できます。
+            これらは機能目的のみで、広告やトラッキングには使用しません。ブラウザの設定で Cookie を無効化・削除できます（設定が保持されなくなるだけで、閲覧は続けられます）。
           </p>
 
-          <h2>3. 第三者サービス</h2>
+          <h2>4. 第三者サービス</h2>
           <p>
-            本サービスは配信基盤・CDN として Cloudflare を利用します。これに伴い、通信の処理に必要な
-            範囲でアクセス情報が Cloudflare により処理されることがあります。
+            本サービスは配信基盤・CDN として Cloudflare を利用します。これに伴い、通信の処理に必要な範囲でアクセス情報が Cloudflare により処理されます。
           </p>
-
-          <h2>4. 外部リンク</h2>
           <p>
-            本サービスは各報道機関等へのリンクを含みます。リンク先での情報の取り扱いについては、
-            各サイトのプライバシーポリシーをご確認ください。
+            記事の作成には外部の AI 事業者のサービスを利用しますが、<strong>そこへ利用者の情報を送ることはありません</strong>（送るのは記事の題材となる公開情報だけです。<a href="/ai">AI の使い方と免責</a>）。
           </p>
 
-          <h2>5. ポリシーの変更</h2>
-          <p>本ポリシーは、必要に応じて予告なく変更することがあります。</p>
+          <h2>5. 第三者提供</h2>
+          <p>
+            法令に基づく場合、または人の生命・身体・財産の保護に必要で本人の同意を得ることが困難な場合を除き、取得した情報を第三者へ提供することはありません。
+          </p>
 
-          <h2>6. お問い合わせ</h2>
-          <p>本ポリシーに関するお問い合わせは、運営者までご連絡ください。</p>
+          <h2>6. 保存期間</h2>
+          <p>
+            アクセスに伴う情報は、運用上必要な期間を過ぎたものから順次消去されます。お問い合わせの内容は、対応の記録として必要な期間保管します。
+          </p>
+
+          <h2>7. 開示・訂正・利用停止の請求</h2>
+          <p>
+            ご自身に関する情報について、開示・訂正・利用停止などのご請求は<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>で承ります。ご本人であることを確認できる範囲で対応します。<strong>手数料はいただきません。</strong>
+          </p>
+          <p>
+            なお、本サービスはアカウントを持たないため、アクセスログ中の情報とご本人とを結び付けて特定することはできない場合があります。
+          </p>
+
+          <h2>8. 外部リンク</h2>
+          <p>
+            本サービスは各報道機関等へのリンクを含みます。リンク先での情報の取り扱いについては、各サイトのプライバシーポリシーをご確認ください。
+          </p>
+
+          <h2>9. ポリシーの変更</h2>
+          <p>
+            本ポリシーは、必要に応じて変更することがあります。変更後の内容は、本ページに掲載した時点から適用されます。重要な変更を行う場合は、本ページ上で分かるように示します。
+          </p>
+
+          <h2>10. お問い合わせ窓口</h2>
+          <p>
+            本ポリシーに関するお問い合わせは<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>までご連絡ください（<a href="/contact">お問い合わせ</a>）。
+          </p>
         </Fragment>
       ) : (
         <Fragment>
-          <p>This Policy explains how Clarisse (the “Service”) handles information.</p>
+          <p>
+            This Policy explains how Clarisse (the “Service”) handles information. The Service is
+            operated by {OPERATOR_NAME}.
+          </p>
 
           <h2>1. Information we collect</h2>
           <p>
-            The Service does not require an account and does not actively collect personal
-            information such as your name or email address. Standard access data (such as IP address
-            and user agent) may be logged as part of operating the delivery infrastructure.
+            The Service <strong>does not require an account</strong> and never asks you for a name,
+            email address, or payment details. We receive only two kinds of information:
+          </p>
+          <ul>
+            <li>
+              <strong>Access data</strong>: IP address, user agent, referrer, and timestamp, logged
+              as part of running the delivery infrastructure (keeping the site up and dealing with
+              abuse).
+            </li>
+            <li>
+              <strong>What you send us</strong>: the sender address and body of any email you write
+              to us.
+            </li>
+          </ul>
+
+          <h2>2. How we use it</h2>
+          <ul>
+            <li>to serve and display the Service, including your language and theme preferences;</li>
+            <li>to operate the infrastructure, investigate faults, and deal with abuse;</li>
+            <li>to understand reading patterns in aggregate and improve what we publish;</li>
+            <li>to answer enquiries and act on correction or takedown requests.</li>
+          </ul>
+          <p>
+            <strong>
+              We do not use it for advertising, profiling, or sale to third parties.
+            </strong>
           </p>
 
-          <h2>2. Cookies</h2>
+          <h2>3. Cookies</h2>
           <p>The Service uses the following cookies to remember your display preferences:</p>
           <ul>
             <li>
@@ -83,26 +152,63 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
           </ul>
           <p>
             These are used for functionality only, not for advertising or tracking. You can disable
-            or delete cookies in your browser settings.
+            or delete them in your browser; you will simply lose the saved preference.
           </p>
 
-          <h2>3. Third-party services</h2>
+          <h2>4. Third-party services</h2>
           <p>
-            The Service uses Cloudflare for hosting and content delivery. As a result, access data
-            may be processed by Cloudflare to the extent necessary to handle requests.
+            The Service uses Cloudflare for hosting and content delivery, so access data is
+            processed by Cloudflare to the extent necessary to handle requests.
+          </p>
+          <p>
+            We use external AI providers to produce articles, but{" "}
+            <strong>we do not send them any information about you</strong> — only the public
+            material an article is about (see <a href="/ai">how we use AI</a>).
           </p>
 
-          <h2>4. External links</h2>
+          <h2>5. Disclosure to third parties</h2>
+          <p>
+            We do not disclose information to third parties except where required by law, or where
+            it is necessary to protect someone's life, body, or property and consent cannot
+            reasonably be obtained.
+          </p>
+
+          <h2>6. Retention</h2>
+          <p>
+            Access data is deleted once it is no longer operationally needed. Correspondence is kept
+            for as long as we need it as a record of how we responded.
+          </p>
+
+          <h2>7. Access, correction, and erasure</h2>
+          <p>
+            To request access to, correction of, or suspension of use of information about you,
+            email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We will act on it so far
+            as we can confirm the request is yours, and{" "}
+            <strong>we do not charge a fee</strong>.
+          </p>
+          <p>
+            Because the Service has no accounts, we may be unable to link entries in an access log
+            to you specifically.
+          </p>
+
+          <h2>8. External links</h2>
           <p>
             The Service links to news outlets and other sites. For how those sites handle
             information, please refer to their own privacy policies.
           </p>
 
-          <h2>5. Changes to this Policy</h2>
-          <p>We may change this Policy as needed, without prior notice.</p>
+          <h2>9. Changes to this Policy</h2>
+          <p>
+            We may amend this Policy. An amended version applies from when it is posted on this
+            page. We will make material changes visible here.
+          </p>
 
-          <h2>6. Contact</h2>
-          <p>For questions about this Policy, please contact the operator.</p>
+          <h2>10. Contact</h2>
+          <p>
+            For questions about this Policy, email{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> (see{" "}
+            <a href="/contact">contact</a>).
+          </p>
         </Fragment>
       )
     }

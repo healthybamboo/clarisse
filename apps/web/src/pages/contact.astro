@@ -1,0 +1,92 @@
+---
+// お問い合わせ。フォームは持たず、メール 1 本に集約する（アカウントも受付フォームも無いので、
+// 窓口を分散させると届かない）。何を書けば早いかを用件ごとに示す。
+import { t, type Locale } from "@clarisse/i18n";
+import LegalPage from "../components/LegalPage.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { CONTACT_EMAIL } from "../lib/siteInfo";
+
+const locale: Locale = Astro.locals.locale;
+/** 本文の改訂日（ISO 8601 UTC の日付部分）。 */
+const UPDATED = "2026-08-04";
+const heading = t({ en: "Contact", ja: "お問い合わせ" }, locale);
+const title = t({ en: "Contact — Clarisse", ja: "お問い合わせ — Clarisse" }, locale);
+const description = t(
+  {
+    en: "How to reach Clarisse — corrections, takedown requests, and other enquiries.",
+    ja: "Clarisse への連絡先。訂正・取り下げの依頼、その他のお問い合わせ。",
+  },
+  locale,
+);
+---
+
+<BaseLayout title={title} description={description} lang={locale}>
+  <LegalPage locale={locale} heading={heading} updated={UPDATED}>
+    {
+      locale === "ja" ? (
+        <Fragment>
+          <p>
+            ご連絡は次のメールアドレスで受け付けています。
+          </p>
+          <p>
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </p>
+
+          <h2>用件別のお願い</h2>
+          <ul>
+            <li>
+              <strong>記事の誤り・訂正</strong>: 該当ページの URL と、どこがどう違うかをお知らせください（<a href="/ai">AI の使い方と免責</a>）。
+            </li>
+            <li>
+              <strong>引用の取り下げ・出所表記</strong>: 該当ページの URL、対象の引用文または画像、原典の URL を添えてください（<a href="/citation">引用ポリシー</a>）。
+            </li>
+            <li>
+              <strong>個人情報の取り扱い</strong>: 開示・訂正・利用停止のご請求はこちらで承ります（<a href="/privacy">プライバシーポリシー</a>）。
+            </li>
+            <li>
+              <strong>規約について</strong>: <a href="/terms">利用規約</a>をご確認のうえご連絡ください。
+            </li>
+          </ul>
+
+          <h2>お返事について</h2>
+          <p>
+            少人数で運営しているため、すべてのご連絡にお返事できるとは限りません。<strong>訂正・取り下げに関するご連絡は優先して確認します。</strong>
+          </p>
+        </Fragment>
+      ) : (
+        <Fragment>
+          <p>You can reach us by email:</p>
+          <p>
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </p>
+
+          <h2>What to include</h2>
+          <ul>
+            <li>
+              <strong>Errors and corrections</strong>: the page URL and what is wrong (see{" "}
+              <a href="/ai">how we use AI</a>).
+            </li>
+            <li>
+              <strong>Takedown or attribution</strong>: the page URL, the passage or image
+              concerned, and the URL of the original (see our{" "}
+              <a href="/citation">citation policy</a>).
+            </li>
+            <li>
+              <strong>Your personal data</strong>: requests for disclosure, correction, or
+              suspension of use (see our <a href="/privacy">privacy policy</a>).
+            </li>
+            <li>
+              <strong>The Terms</strong>: please read the <a href="/terms">terms of use</a> first.
+            </li>
+          </ul>
+
+          <h2>Replies</h2>
+          <p>
+            We are a small operation and cannot promise a reply to every message.{" "}
+            <strong>Corrections and takedown requests are triaged first.</strong>
+          </p>
+        </Fragment>
+      )
+    }
+  </LegalPage>
+</BaseLayout>

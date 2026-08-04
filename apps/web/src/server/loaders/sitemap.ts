@@ -61,6 +61,9 @@ export function buildSitemapEntries(topics: readonly SitemapTopic[]): SitemapEnt
     })),
     { path: "/terms", lastModified: null, priority: 0.1 },
     { path: "/privacy", lastModified: null, priority: 0.1 },
+    { path: "/citation", lastModified: null, priority: 0.1 },
+    { path: "/ai", lastModified: null, priority: 0.1 },
+    { path: "/contact", lastModified: null, priority: 0.1 },
   ];
 }
 

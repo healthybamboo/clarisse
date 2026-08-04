@@ -1,12 +1,15 @@
 ---
-// 利用規約（軽め）。静的プロ―ズなので LegalPage の外枠に日英どちらかの本文を流す。
+// 利用規約。静的プロ―ズなので LegalPage の外枠に日英どちらかの本文を流す。
+// Clarisse は**アカウント登録も課金も無い**閲覧専用サービスなので、登録・決済・投稿に関する条項は
+// 置かない（実態の無い条項を並べると、どれが本当に効くのか読めなくなる）。
 import { t, type Locale } from "@clarisse/i18n";
 import LegalPage from "../components/LegalPage.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { CONTACT_EMAIL, OPERATOR_NAME } from "../lib/siteInfo";
 
 const locale: Locale = Astro.locals.locale;
 /** 規約本文の改訂日（ISO 8601 UTC の日付部分）。 */
-const UPDATED = "2026-07-23";
+const UPDATED = "2026-08-04";
 const heading = t({ en: "Terms of Use", ja: "利用規約" }, locale);
 const title = t({ en: "Terms of Use — Clarisse", ja: "利用規約 — Clarisse" }, locale);
 ---
@@ -17,46 +20,99 @@ const title = t({ en: "Terms of Use — Clarisse", ja: "利用規約 — Clariss
       locale === "ja" ? (
         <Fragment>
           <p>
-            本規約は、Clarisse（以下「本サービス」）の利用条件を定めるものです。本サービスを利用した
-            時点で、本規約に同意したものとみなします。
+            本規約は、Clarisse（以下「本サービス」）の利用条件を定めるものです。本サービスを利用した時点で、本規約に同意したものとみなします。
           </p>
 
-          <h2>1. サービスの内容</h2>
+          <h2>1. 定義</h2>
+          <ul>
+            <li>
+              <strong>運営者</strong>: {OPERATOR_NAME}個人をいいます。法人成りその他の組織変更により事業を承継した場合は、当該承継先の法人または団体を含みます。
+            </li>
+            <li>
+              <strong>利用者</strong>: 本サービスを閲覧・利用するすべての方をいいます。
+            </li>
+            <li>
+              <strong>コンテンツ</strong>:
+              本サービス上に表示される文章・画像・因果マップ・意見マップその他の情報をいいます。
+            </li>
+          </ul>
+
+          <h2>2. サービスの内容</h2>
           <p>
-            本サービスは、公開されている出来事について、原因・帰結の因果関係や各メディアの立場を
-            マップとして整理し、閲覧できるニュースリーダーです。
+            本サービスは、公開されている出来事について、原因・帰結の因果関係や各メディアの立場をマップとして整理し、閲覧できるニュースリーダーです。<strong>アカウント登録は不要で、利用料金はかかりません。</strong>
           </p>
 
-          <h2>2. 情報の正確性</h2>
+          <h2>3. 情報の正確性と AI の利用</h2>
           <p>
-            本サービスの一部のコンテンツ（要約・因果マップ等）は、AI による生成・支援を含みます。
-            内容の正確性・完全性・最新性を保証するものではありません。重要な判断を行う際は、
-            必ず一次情報や各メディアの原典をご確認ください。
+            本サービスのコンテンツは、その多くが AI による生成・支援を経て作られています。どこに AI
+            を用いているか、何を保証しないかは<a href="/ai">AI の使い方と免責</a>に定めます。
           </p>
-
-          <h2>3. 第三者コンテンツ</h2>
           <p>
-            本サービスが参照・引用・リンクする各報道機関の記事や見解の権利は、それぞれの権利者に
-            帰属します。リンク先の内容について本サービスは責任を負いません。
+            内容の正確性・完全性・最新性を保証するものではありません。重要な判断を行う際は、必ず一次情報や各メディアの原典をご確認ください。
           </p>
 
-          <h2>4. 免責</h2>
+          <h2>4. 第三者コンテンツと引用</h2>
           <p>
-            本サービスは「現状有姿」で提供され、利用は利用者ご自身の責任で行うものとします。本サービスの
-            利用により生じたいかなる損害についても、法令で認められる範囲で責任を負いません。
+            本サービスが参照・引用・リンクする各報道機関の記事・画像・見解の権利は、それぞれの権利者に帰属します。引用の範囲と方法、取り下げの申し入れについては<a href="/citation">引用ポリシー</a>に定めます。リンク先の内容について運営者は責任を負いません。
           </p>
 
-          <h2>5. 知的財産</h2>
+          <h2>5. 禁止事項</h2>
+          <p>利用者は、本サービスの利用にあたり次の行為を行ってはなりません。</p>
+          <ul>
+            <li>法令または公序良俗に違反する行為</li>
+            <li>
+              本サービスのコンテンツを、引用の範囲を超えて複製・転載・再配布する行為（出所を示さない転載を含む）
+            </li>
+            <li>
+              自動化された手段により、本サービスに過度の負荷をかける、または大量に取得する行為
+            </li>
+            <li>本サービスの提供を妨害する行為、不正アクセスを試みる行為</li>
+            <li>本サービスの内容を、事実の裏付けを取らずに報道・断定として再発信する行為</li>
+            <li>その他、運営者が不適切と判断する行為</li>
+          </ul>
+
+          <h2>6. サービスの変更・中断・終了</h2>
           <p>
-            本サービスの画面構成・独自に整理した因果／意見マップ等の権利は、運営者または正当な権利者に
-            帰属します。
+            運営者は、保守・障害・天災その他必要と判断した場合、事前の通知なく本サービスの全部または一部を変更・中断・終了することがあります。これにより利用者に生じた損害について、運営者は責任を負いません。
           </p>
 
-          <h2>6. 規約の変更</h2>
-          <p>本規約は、必要に応じて予告なく変更することがあります。</p>
+          <h2>7. 知的財産</h2>
+          <p>
+            本サービスの画面構成、独自に整理した因果マップ・意見マップ、および運営者が用意した文章・画像に関する権利は、運営者または正当な権利者に帰属します。引用の範囲を超えて利用する場合は、事前にご連絡ください。
+          </p>
 
-          <h2>7. お問い合わせ</h2>
-          <p>本規約に関するお問い合わせは、運営者までご連絡ください。</p>
+          <h2>8. 免責と責任の制限</h2>
+          <p>
+            本サービスは「現状有姿」で提供され、特定の目的への適合性・正確性・可用性・第三者の権利を侵害しないことを含め、明示・黙示を問わず一切の保証をしません。
+          </p>
+          <p>
+            本サービスの利用により利用者に生じた損害について、運営者は法令で認められる範囲で責任を負いません。運営者の故意または重過失による場合を除きます。
+          </p>
+
+          <h2>9. 個人情報の取り扱い</h2>
+          <p>
+            利用者の情報の取り扱いは<a href="/privacy">プライバシーポリシー</a>に定めるところによります。
+          </p>
+
+          <h2>10. 規約の変更</h2>
+          <p>
+            運営者は、必要に応じて本規約を変更することがあります。変更後の規約は、本ページに掲載した時点から効力を生じます。重要な変更を行う場合は、本ページ上で分かるように示します。
+          </p>
+
+          <h2>11. 分離可能性</h2>
+          <p>
+            本規約のいずれかの条項が無効または執行不能と判断された場合でも、その他の条項は引き続き有効に存続します。
+          </p>
+
+          <h2>12. 準拠法および管轄</h2>
+          <p>
+            本規約の準拠法は日本法とします。本規約または本サービスに起因し、または関連する一切の紛争については、名古屋地方裁判所を第一審の専属的合意管轄裁判所とします。
+          </p>
+
+          <h2>13. お問い合わせ</h2>
+          <p>
+            本規約に関するお問い合わせは<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>までご連絡ください（<a href="/contact">お問い合わせ</a>）。
+          </p>
         </Fragment>
       ) : (
         <Fragment>
@@ -65,44 +121,118 @@ const title = t({ en: "Terms of Use — Clarisse", ja: "利用規約 — Clariss
             to these Terms.
           </p>
 
-          <h2>1. What the Service is</h2>
+          <h2>1. Definitions</h2>
+          <ul>
+            <li>
+              <strong>Operator</strong>: {OPERATOR_NAME}, acting as an individual, together with any
+              company or organisation that succeeds to the business on incorporation or transfer.
+            </li>
+            <li>
+              <strong>User</strong>: anyone who views or uses the Service.
+            </li>
+            <li>
+              <strong>Content</strong>: the text, images, causal maps, opinion maps, and other
+              material shown on the Service.
+            </li>
+          </ul>
+
+          <h2>2. What the Service is</h2>
           <p>
             Clarisse is a news reader that organizes public events into maps of cause and
             consequence and of where each outlet stands.
+            <strong> No account is required and there is no charge.</strong>
           </p>
 
-          <h2>2. Accuracy of information</h2>
+          <h2>3. Accuracy and the use of AI</h2>
           <p>
-            Some content on the Service (summaries, causal maps, and similar) is generated or
-            assisted by AI. We do not warrant that it is accurate, complete, or current. For any
-            important decision, always verify against primary sources and the original reporting.
+            Most Content on the Service is generated or assisted by AI. Where we use it, and what we
+            do not guarantee, is set out in <a href="/ai">how we use AI</a>.
           </p>
-
-          <h2>3. Third-party content</h2>
           <p>
-            Articles and views that the Service references, quotes, or links to remain the property
-            of their respective rights holders. We are not responsible for the content of linked
-            sources.
+            We do not warrant that Content is accurate, complete, or current. For any important
+            decision, always verify against primary sources and the original reporting.
           </p>
 
-          <h2>4. Disclaimer</h2>
+          <h2>4. Third-party content and quotation</h2>
           <p>
-            The Service is provided “as is,” and you use it at your own risk. To the extent
-            permitted by law, we are not liable for any damages arising from your use of the
-            Service.
+            Articles, images, and views that the Service references, quotes, or links to remain the
+            property of their respective rights holders. The extent and manner of our quotation, and
+            how to request removal, are set out in our <a href="/citation">citation policy</a>. We
+            are not responsible for the content of linked pages.
           </p>
 
-          <h2>5. Intellectual property</h2>
+          <h2>5. Prohibited conduct</h2>
+          <p>You must not:</p>
+          <ul>
+            <li>break the law or act contrary to public order and morals;</li>
+            <li>
+              copy, republish, or redistribute Content beyond the bounds of fair quotation,
+              including republishing without attribution;
+            </li>
+            <li>
+              place an excessive load on the Service, or harvest it in bulk, by automated means;
+            </li>
+            <li>interfere with the operation of the Service or attempt unauthorised access;</li>
+            <li>
+              restate Content as reporting or as established fact without verifying it yourself;
+            </li>
+            <li>do anything else the Operator reasonably considers inappropriate.</li>
+          </ul>
+
+          <h2>6. Changes, suspension, and termination</h2>
           <p>
-            The layout of the Service and the causal/opinion maps we compile belong to the operator
-            or the applicable rights holders.
+            The Operator may change, suspend, or discontinue all or part of the Service without
+            prior notice — for maintenance, faults, natural disasters, or any other reason it judges
+            necessary — and is not liable for loss arising from doing so.
           </p>
 
-          <h2>6. Changes to these Terms</h2>
-          <p>We may change these Terms as needed, without prior notice.</p>
+          <h2>7. Intellectual property</h2>
+          <p>
+            The layout of the Service, the causal and opinion maps we compile, and the text and
+            images we produce belong to the Operator or the applicable rights holders. To use them
+            beyond fair quotation, please contact us first.
+          </p>
 
-          <h2>7. Contact</h2>
-          <p>For questions about these Terms, please contact the operator.</p>
+          <h2>8. Disclaimer and limitation of liability</h2>
+          <p>
+            The Service is provided “as is,” without warranty of any kind, express or implied,
+            including fitness for a particular purpose, accuracy, availability, or non-infringement.
+          </p>
+          <p>
+            To the extent permitted by law, the Operator is not liable for any damage arising from
+            your use of the Service, save where caused by its wilful misconduct or gross negligence.
+          </p>
+
+          <h2>9. Personal data</h2>
+          <p>
+            We handle information as described in our <a href="/privacy">privacy policy</a>.
+          </p>
+
+          <h2>10. Changes to these Terms</h2>
+          <p>
+            We may amend these Terms. An amended version takes effect when it is posted on this
+            page. We will make material changes visible here.
+          </p>
+
+          <h2>11. Severability</h2>
+          <p>
+            If any provision of these Terms is held invalid or unenforceable, the remaining
+            provisions continue in force.
+          </p>
+
+          <h2>12. Governing law and jurisdiction</h2>
+          <p>
+            These Terms are governed by the law of Japan. The Nagoya District Court has exclusive
+            jurisdiction at first instance over any dispute arising out of or relating to these
+            Terms or the Service.
+          </p>
+
+          <h2>13. Contact</h2>
+          <p>
+            For questions about these Terms, email
+            <a href={`mailto:${CONTACT_EMAIL}`}> {CONTACT_EMAIL}</a> (see{" "}
+            <a href="/contact">contact</a>).
+          </p>
         </Fragment>
       )
     }

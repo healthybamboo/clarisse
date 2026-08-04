@@ -25,6 +25,9 @@ describe("buildSitemapEntries", () => {
     expect(paths).toContain("/list?category=cat-economy");
     expect(paths).toContain("/terms");
     expect(paths).toContain("/privacy");
+    expect(paths).toContain("/citation");
+    expect(paths).toContain("/ai");
+    expect(paths).toContain("/contact");
   });
 
   it("正常系: 言語の変種は載せない（同じ内容が別 URL として重複するため）", () => {
@@ -71,7 +74,7 @@ describe("buildSitemapEntries", () => {
   it("異常系: 記事が 1 本も無くても固定ページは載る", () => {
     const paths = buildSitemapEntries([]).map((entry) => entry.path);
 
-    expect(paths).toEqual(["/", "/list", "/terms", "/privacy"]);
+    expect(paths).toEqual(["/", "/list", "/terms", "/privacy", "/citation", "/ai", "/contact"]);
   });
 });
 

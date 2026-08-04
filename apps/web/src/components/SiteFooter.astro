@@ -16,6 +16,9 @@ const tagline = t(
 );
 const termsLabel = t({ en: "Terms", ja: "利用規約" }, locale);
 const privacyLabel = t({ en: "Privacy", ja: "プライバシーポリシー" }, locale);
+const citationLabel = t({ en: "Citation policy", ja: "引用ポリシー" }, locale);
+const aiLabel = t({ en: "How we use AI", ja: "AI の使い方" }, locale);
+const contactLabel = t({ en: "Contact", ja: "お問い合わせ" }, locale);
 const legalLabel = t({ en: "Legal", ja: "規約" }, locale);
 const rights = t({ en: "All rights reserved.", ja: "無断転載を禁じます。" }, locale);
 const year = new Date().getUTCFullYear();
@@ -44,6 +47,9 @@ const year = new Date().getUTCFullYear();
       <nav class={styles.links} aria-label={legalLabel}>
         <a class={styles.link} href="/terms">{termsLabel}</a>
         <a class={styles.link} href="/privacy">{privacyLabel}</a>
+        <a class={styles.link} href="/citation">{citationLabel}</a>
+        <a class={styles.link} href="/ai">{aiLabel}</a>
+        <a class={styles.link} href="/contact">{contactLabel}</a>
       </nav>
       <div class={styles.copyright}>© {year} Clarisse. {rights}</div>
     </div>
