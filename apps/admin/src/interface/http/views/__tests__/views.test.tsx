@@ -267,6 +267,29 @@ describe("配信状態バッジ（適用済み / 未適用 / 未配信）", () =
     expect(html).not.toContain("未配信");
   });
 
+  it("正常系: 画像があるときは生成を確認画面へ回す（いきなり置き換えない）", () => {
+    // admin はクライアント JS を出さないので確認ダイアログを挟めない。削除と同じく 1 画面で挟む。
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={withHeroImage()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={{ cause: "n1", future: "n2" }}
+        newEdgeId="e1"
+        aiEnabled={false}
+        canUploadImage={true}
+        canGenerateImage={true}
+      />,
+    );
+
+    // 画面遷移させず、`:target` で開くポップアップに寄せる。
+    expect(html).toContain('href="#hero-generate-confirm"');
+    expect(html).toContain('id="hero-generate-confirm"');
+    expect(html).toContain("いまの画像は置き換わります");
+    expect(html).toContain("置き換えて生成する");
+  });
+
   it("正常系: AI 画像生成が使えるなら生成ボタンを出す", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
@@ -282,8 +305,10 @@ describe("配信状態バッジ（適用済み / 未適用 / 未配信）", () =
       />,
     );
 
+    // 画像が無い回は失うものが無いので、確認を挟まずそのまま生成して保存する。
     expect(html).toContain("AI で画像を作る");
     expect(html).toContain('action="/issues/i1/hero/generate"');
+    expect(html).not.toContain('id="hero-generate-confirm"');
   });
 
   it("正常系: AI 画像生成が使えなくても、何を設定すれば使えるかは出す", () => {

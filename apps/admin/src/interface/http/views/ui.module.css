@@ -257,6 +257,69 @@
   word-break: break-all;
 }
 
+/* AI 生成の操作行（ボタン ＋ 補足）。ボタンと文字が地続きにならないよう間隔を持たせる。 */
+.generateRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* 確認ポップアップ。admin はクライアント JS を出さないので `:target` だけで開閉する
+   （画面遷移させずに「消えるけどいい?」を挟むため）。 */
+.modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 45%);
+  z-index: 50;
+}
+.modal:target {
+  display: grid;
+}
+
+/* 枠の外を覆う当たり判定（押すとハッシュが外れて閉じる）。 */
+.modalDismiss {
+  position: absolute;
+  inset: 0;
+}
+
+.modalCard {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: 84vh;
+  overflow: auto;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 28%);
+}
+
+.modalTitle {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.modalBody {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.modalActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.modalActions :global(form) {
+  margin: 0;
+}
+
 /* 画像セクションの補足文。主役はプレビューと操作なので、注記は本文サイズで並べず小さく置く。 */
 .imageNote {
   font-family: var(--mono);

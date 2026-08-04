@@ -221,7 +221,7 @@ function HeroImageSection({
   const hasImage = issue.heroImageUrl !== null;
   const isAiGenerated = issue.heroImageProvenance === ImageProvenance.AiGenerated;
   return (
-    <div className="panel">
+    <div className="panel" id={SECTION_ID}>
       <div className="panel-h">
         <h2>記事の画像</h2>
         <span className="r">公開後に一覧・記事上部の見出し画像として出る</span>
@@ -287,12 +287,28 @@ function HeroImageSection({
             )}
 
             {canGenerateImage ? (
-              <form method="post" action={`/issues/${issue.id}/hero/generate`}>
-                <button className="btn btn--sm" type="submit">
-                  {hasImage ? "AI で作り直す" : "AI で画像を作る"}
-                </button>
-                <span className={styles.pickerHint}>見出しとリード文から生成します</span>
-              </form>
+              // 画像があるときは置き換えになるので確認を挟む。admin はクライアント JS を出さない
+              // ので、`:target` で開く CSS だけのポップアップにする（画面遷移させない）。
+              // 無いときは失うものが無いので、そのまま生成して保存する。
+              hasImage ? (
+                <div className={styles.generateRow}>
+                  <a className="btn btn--sm" href={`#${CONFIRM_ID}`}>
+                    AI で作り直す
+                  </a>
+                  <span className={styles.pickerHint}>いまの画像は置き換わります</span>
+                </div>
+              ) : (
+                <form
+                  className={styles.generateRow}
+                  method="post"
+                  action={`/issues/${issue.id}/hero/generate`}
+                >
+                  <button className="btn btn--sm" type="submit">
+                    AI で画像を作る
+                  </button>
+                  <span className={styles.pickerHint}>見出しとリード文から生成します</span>
+                </form>
+              )
             ) : (
               // 使えないときも導線の場所は残す。丸ごと隠すと「機能が無い」と読めてしまい、
               // 設定すれば使えることに気づけない。
@@ -345,6 +361,53 @@ function HeroImageSection({
             画像を入稿したときも、 ここで印を付けてください。
             {isAiGenerated ? "いまは読者に「AI生成画像」と表示されます。" : ""}
           </p>
+        </div>
+
+        {hasImage ? <GenerateConfirmDialog issue={issue} /> : null}
+      </div>
+    </div>
+  );
+}
+
+/** 確認ポップアップの id（`:target` で開くのでリンク先と一致させる）。 */
+const CONFIRM_ID = "hero-generate-confirm";
+/** 画像セクションの id。閉じる先に使う（`:target` を外すと同時に元の位置へ戻す）。 */
+const SECTION_ID = "hero-image";
+
+/**
+ * AI 生成の確認ポップアップ（**すでに画像があるときだけ**出す）。
+ *
+ * 生成は今ある画像を置き換える操作で、置き換えた元の画像は画面からは戻せない——ボタン 1 つで走ると
+ * 押し間違いがそのまま作り直しになる。admin はクライアント JS を出さないので、`:target`（URL の
+ * ハッシュ）だけで開閉する。JS 無効でも同じように動く。
+ * @param props.issue - 対象の {@link Issue}（見出し・リード文が指示文になる）。
+ * @returns 確認ポップアップの React 要素。
+ */
+function GenerateConfirmDialog({ issue }: { issue: Issue }) {
+  return (
+    <div className={styles.modal} id={CONFIRM_ID} role="dialog" aria-modal="true">
+      {/* 枠の外を押したら閉じる（`:target` を外す）。 */}
+      <a className={styles.modalDismiss} href={`#${SECTION_ID}`} aria-label="閉じる">
+        <span />
+      </a>
+      <div className={styles.modalCard}>
+        <h3 className={styles.modalTitle}>AI で画像を作り直す</h3>
+        <p className={styles.modalBody}>
+          いまの画像は<b>置き換わります</b>。元の画像はこの画面からは戻せません。
+        </p>
+        <p className={styles.imageNote}>
+          見出し「{t(issue.title, "ja")}」とリード文から生成します。出来上がる絵は毎回変わり、
+          出所は「AI生成」として記録されます。
+        </p>
+        <div className={styles.modalActions}>
+          <form method="post" action={`/issues/${issue.id}/hero/generate`}>
+            <button className="btn btn--primary btn--sm" type="submit">
+              置き換えて生成する
+            </button>
+          </form>
+          <a className="btn btn--ghost btn--sm" href={`#${SECTION_ID}`}>
+            やめる
+          </a>
         </div>
       </div>
     </div>
