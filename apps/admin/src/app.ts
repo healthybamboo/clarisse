@@ -167,7 +167,6 @@ const app: Hono = createServer({
     generateHeroImage: c.resolve(GenerateIssueHeroImage),
     setHeroImageProvenance: c.resolve(SetIssueHeroImageProvenance),
     canUploadImage: c.resolve(TOKENS.IMAGE_STORE).canStore(),
-    canGenerateImage: c.resolve(GenerateIssueHeroImage).canGenerate(),
     // 公開ページへのプレビュー導線。env（READER_BASE_URL）未設定なら null＝導線を出さない。
     readerBaseUrl: c.resolve(TOKENS.READER_BASE_URL),
     // 「バックグラウンドで生成」を選んだときだけ使う（同期実行の既存導線はそのまま残す）。

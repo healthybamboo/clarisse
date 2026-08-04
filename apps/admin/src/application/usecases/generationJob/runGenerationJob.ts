@@ -357,7 +357,7 @@ export class RunGenerationJob {
    * @param item - 対象の成果物（失敗理由をその場で書き込む）。
    */
   private async generateHeroImage(item: GenerationJobItem): Promise<void> {
-    if (item.issueId === null || !this.heroImage.canGenerate()) return;
+    if (item.issueId === null || !(await this.heroImage.canGenerate())) return;
     try {
       await this.heroImage.execute(item.issueId);
     } catch (error) {

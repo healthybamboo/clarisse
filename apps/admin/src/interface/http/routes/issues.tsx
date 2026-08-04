@@ -94,7 +94,6 @@ import { renderPage } from "../views/render.tsx";
  * @property generateHeroImage ヒーロー画像の AI 生成。
  * @property setHeroImageProvenance ヒーロー画像の出所（AI 生成など）の手動設定。
  * @property canUploadImage 画像保管（R2）が設定済みで入稿できるか。
- * @property canGenerateImage AI 画像生成（OpenAI の鍵 ＋ R2）が使えるか。使えなければ導線を出さない。
  * @property readerBaseUrl reader（公開ページ）の基底 URL（`READER_BASE_URL` 由来）。未設定なら `null`
  *   で、公開ページへのプレビュー導線を出さない。
  * @property enqueueGenerationJob 生成をバックグラウンド実行として積むユースケース（「バックグラウンド
@@ -128,7 +127,6 @@ export interface IssueRouteDeps {
   generateHeroImage: GenerateIssueHeroImage;
   setHeroImageProvenance: SetIssueHeroImageProvenance;
   canUploadImage: boolean;
-  canGenerateImage: boolean;
   readerBaseUrl: string | null;
   enqueueGenerationJob: EnqueueGenerationJob;
   ai: IssueAiDeps;
@@ -276,9 +274,12 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       );
       return { html, status: 404 };
     }
-    const [categories, settings] = await Promise.all([
+    // 画像生成の可否は**リクエストごとに**解決する（API キーは設定画面から登録・削除できるので、
+    // 起動時の判定を固定すると「登録したのに導線が出ない」が起きる）。
+    const [categories, settings, canGenerateImage] = await Promise.all([
       deps.getCategories.execute(),
       deps.ai.getAiSettings.execute(),
+      deps.generateHeroImage.canGenerate(),
     ]);
     // エディタ描画用のグラフ view-model（domain CausalMap を経由せずビューへ渡す）。
     const graph = deps.commandMapper.map(issue).causalMap;
@@ -321,7 +322,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         newNodeIds={{ cause: crypto.randomUUID(), future: crypto.randomUUID() }}
         newEdgeId={crypto.randomUUID()}
         canUploadImage={deps.canUploadImage}
-        canGenerateImage={deps.canGenerateImage}
+        canGenerateImage={canGenerateImage}
         aiEnabled={settings.effective !== null}
         readerBaseUrl={deps.readerBaseUrl}
         linkQuery={query.linkQuery}
@@ -413,9 +414,12 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
   } as const;
 
   router.get("/issues/generate", async (c) => {
-    const [categories, settings] = await Promise.all([
+    // 画像生成の可否は**リクエストごとに**解決する（API キーは設定画面から登録・削除できるので、
+    // 起動時の判定を固定すると「登録したのに導線が出ない」が起きる）。
+    const [categories, settings, canGenerateImage] = await Promise.all([
       deps.getCategories.execute(),
       deps.ai.getAiSettings.execute(),
+      deps.generateHeroImage.canGenerate(),
     ]);
     if (!settings.effective) {
       return c.redirect(`/settings/ai?flash=${NO_MODEL_FLASH}`);
