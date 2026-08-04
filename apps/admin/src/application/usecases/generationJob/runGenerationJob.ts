@@ -14,6 +14,7 @@ import type { GenerationJobRepository } from "../../ports/generationJobRepositor
 import type { IdGenerator } from "../../ports/idGenerator.ts";
 import { ReviewVerdict } from "../../review/articleReview.ts";
 import { GenerateIssueDrafts, type IssueDraftBatchResult } from "../issue/generateIssueDrafts.ts";
+import { GenerateIssueHeroImage } from "../issue/generateIssueHeroImage.ts";
 import {
   listIssueDraftBatchItems,
   summarizeIssueDraftBatch,
@@ -77,6 +78,7 @@ export class RunGenerationJob {
     @inject(ReviewGeneratedArticle) private readonly review: ReviewGeneratedArticle,
     @inject(GetPipelineSettings) private readonly pipeline: GetPipelineSettings,
     @inject(PublishIssueNow) private readonly publishNow: PublishIssueNow,
+    @inject(GenerateIssueHeroImage) private readonly heroImage: GenerateIssueHeroImage,
   ) {}
 
   /**
@@ -316,6 +318,9 @@ export class RunGenerationJob {
     let published = 0;
     for (const item of items) {
       if (item.issueId === null) continue;
+      // 画像は審査の前に用意する（公開まで進んだ記事に画像が無い状態を作らないため）。
+      // 出来映えは審査の対象外なので、ここでの失敗は記事の合否に影響させない。
+      await this.generateHeroImage(item);
       try {
         const review = await this.review.execute(item.issueId);
         item.reviewScore = review.score;
@@ -333,6 +338,23 @@ export class RunGenerationJob {
       await this.repository.saveItems(jobId, items);
     }
     return published;
+  }
+
+  /**
+   * 記事のヘッダー画像を AI に作らせる。
+   *
+   * **画像が作れなくても記事は残す。** 画像生成は記事生成と別プロバイダの鍵を使うので、鍵が無い環境
+   * では丸ごと飛ばす（毎回失敗を記録しても運用の役に立たない）。鍵はあるのに失敗した場合だけ、
+   * 理由を記録に残す。
+   * @param item - 対象の成果物（失敗理由をその場で書き込む）。
+   */
+  private async generateHeroImage(item: GenerationJobItem): Promise<void> {
+    if (item.issueId === null || !this.heroImage.canGenerate()) return;
+    try {
+      await this.heroImage.execute(item.issueId);
+    } catch (error) {
+      item.error = `画像を生成できませんでした: ${this.reasonOf(error)}`;
+    }
   }
 
   /**

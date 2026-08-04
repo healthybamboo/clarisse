@@ -36,6 +36,7 @@ export class IssueRowMapper implements DualMapper<Issue, string, NewIssueRow> {
       heroImageUrl: issue.heroImageUrl,
       heroImageCreditOutlet: issue.heroImageCredit?.outlet ?? null,
       heroImageCreditUrl: issue.heroImageCredit?.url ?? null,
+      heroImageProvenance: issue.heroImageProvenance,
     };
   }
 }

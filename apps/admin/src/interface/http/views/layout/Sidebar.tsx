@@ -8,6 +8,7 @@ import {
   ContentIcon,
   DashboardIcon,
   GlobeIcon,
+  ImageIcon,
   JobsIcon,
   OutletIcon,
   ShieldCheckIcon,
@@ -30,6 +31,7 @@ export type NavKey =
   | "regions"
   | "outlets"
   | "categories"
+  | "images"
   | "aiSettings"
   | "notifications";
 
@@ -144,6 +146,7 @@ export function Sidebar({ current, issueCount }: SidebarProps) {
           on={current === "regions"}
         />
         <NavItem href="/outlets" icon={<OutletIcon />} label="媒体" on={current === "outlets"} />
+        <NavItem href="/images" icon={<ImageIcon />} label="画像" on={current === "images"} />
         <NavItem
           href="/categories"
           icon={<TagIcon />}

@@ -26,6 +26,7 @@ export class TopicCardMapper implements Mapper<TopicCardSource, VTopicCardInsert
       categoryName: packI18n(category.name),
       categoryColorToken: category.colorToken,
       heroImageUrl: issue.heroImageUrl,
+      heroImageProvenance: issue.heroImageProvenance,
       leadCauseConfidence: this.leadConfidence(source, EventDirection.Cause),
       leadFutureConfidence: this.leadConfidence(source, EventDirection.Future),
       isBreaking: 0,

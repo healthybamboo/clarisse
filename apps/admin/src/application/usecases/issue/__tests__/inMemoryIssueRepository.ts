@@ -1,6 +1,7 @@
 import { Issue, NodePosition } from "@clarisse/domain";
 import type { DeliveryRecord } from "../../../delivery/deliveryRecord.ts";
 import type { IssueRepository } from "../../../ports/issueRepository.ts";
+import type { HeroImageEntry } from "../heroImageEntry.ts";
 
 /**
  * ユースケーステスト用の in-memory {@link IssueRepository} fake。
@@ -20,6 +21,22 @@ export class InMemoryIssueRepository implements IssueRepository {
 
   async findAll(): Promise<Issue[]> {
     return [...this.store.values()];
+  }
+
+  async findHeroImages(): Promise<HeroImageEntry[]> {
+    return [...this.store.values()].flatMap((issue) =>
+      issue.heroImageUrl === null
+        ? []
+        : [
+            {
+              issueId: issue.id,
+              issueTitle: issue.title,
+              issueStatus: issue.status,
+              url: issue.heroImageUrl,
+              provenance: issue.heroImageProvenance,
+            },
+          ],
+    );
   }
 
   async findById(id: string): Promise<Issue | null> {

@@ -35,6 +35,7 @@ export type IssueEditorTab = "meta" | "causal" | "opinion";
  * @property newNodeIds - ノード追加で採番する ID（UUID 文字列）。
  * @property newEdgeId - エッジ追加で採番する ID（UUID 文字列）。
  * @property canUploadImage - ヒーロー画像の入稿（R2）が使えるなら `true`。
+ * @property canGenerateImage - ヒーロー画像の AI 生成が使えるなら `true`。
  * @property aiEnabled - AI（プロバイダ＋モデル）が使えるなら `true`。「AI で広げる」導線の出し分けに使う。
  * @property linkQuery - 「既存事象を検索してリンク」の検索語。検索していないなら `undefined`。
  * @property linkResults - 検索にヒットした既存事象（この地図に無いものだけ）。検索前は `undefined`。
@@ -56,6 +57,7 @@ export interface IssueEditorPageProps {
   newNodeIds: { cause: string; future: string };
   newEdgeId: string;
   canUploadImage: boolean;
+  canGenerateImage: boolean;
   aiEnabled: boolean;
   linkQuery?: string;
   linkResults?: readonly Event[];
@@ -87,6 +89,7 @@ export function IssueEditorPage({
   newNodeIds,
   newEdgeId,
   canUploadImage,
+  canGenerateImage,
   aiEnabled,
   linkQuery,
   linkResults,
@@ -187,6 +190,7 @@ export function IssueEditorPage({
           graph={graph}
           categories={categories}
           canUploadImage={canUploadImage}
+          canGenerateImage={canGenerateImage}
         />
       ) : tab === "opinion" ? (
         <OpinionTab

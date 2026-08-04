@@ -22,6 +22,7 @@ import type { EventGraphPublisher } from "../../../ports/eventGraphPublisher.ts"
 import type { EventGraphRepository } from "../../../ports/eventGraphRepository.ts";
 import type { IssuePublisher } from "../../../ports/issuePublisher.ts";
 import type { IssueRepository } from "../../../ports/issueRepository.ts";
+import type { HeroImageEntry } from "../heroImageEntry.ts";
 import { PublishClosureError } from "../publishClosureError.ts";
 import { PublishIssues } from "../publishIssues.ts";
 
@@ -64,6 +65,10 @@ function makeCategory(status: PublishStatus): Category {
 }
 
 class FakeIssueRepository implements IssueRepository {
+  async findHeroImages(): Promise<HeroImageEntry[]> {
+    return [];
+  }
+
   /** 最終適用日時が記録された `(issueId, 時刻)` の履歴。 */
   readonly marks: Array<{ id: string; at: string }> = [];
   constructor(private readonly issue: Issue | null) {}

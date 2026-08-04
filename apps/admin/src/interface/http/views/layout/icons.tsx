@@ -108,6 +108,20 @@ export function GlobeIcon() {
 }
 
 /**
+ * 画像（写真）アイコン。
+ * @returns SVG 要素。
+ */
+export function ImageIcon() {
+  return (
+    <LineIcon>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M4 17l4.5-4.5 3.5 3.5 3-2.5L20 17" strokeLinecap="round" strokeLinejoin="round" />
+    </LineIcon>
+  );
+}
+
+/**
  * 媒体（紙面）アイコン。
  * @returns SVG 要素。
  */

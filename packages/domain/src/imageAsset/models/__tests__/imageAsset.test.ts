@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InvalidImageAssetError } from "../../../errors";
+import { ImageProvenance } from "../../../valueObject";
 import { ImageAsset } from "../imageAsset";
 import {
   ImageBrightness,
@@ -8,7 +9,6 @@ import {
   ImageMood,
   type ImageProperties,
 } from "../imageProperties";
-import { ImageProvenance } from "../imageProvenance";
 
 function properties(overrides: Partial<ImageProperties> = {}): ImageProperties {
   return {

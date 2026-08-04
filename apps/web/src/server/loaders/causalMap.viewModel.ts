@@ -54,6 +54,8 @@ export interface CausalNodeView {
  * @property categoryColorToken カテゴリ配色トークン。
  * @property heroImageUrl ヒーロー画像の公開 URL（Cloudflare R2 または借用元の og:image）。無ければ `null`。
  * @property heroImageCredit 画像の出所（媒体名と記事 URL）。自前入稿・画像なしなら `null`。
+ * @property heroImageAiGenerated 画像が AI 生成なら `true`。**読者に必ず明示する**ので、
+ *   表示側が出し分けられるようにビューまで運ぶ。
  * @property publishedAt 公開日時（ISO 8601 UTC。`<time datetime>` にそのまま入れる）。無ければ `null`。
  * @property publishedAtLabel 公開日の読者向け表記（ロケール解決済み）。日付が無い／読めなければ `null`。
  * @property causeRoots 原因ツリーの根（焦点直下の原因。上へ展開）。
@@ -71,6 +73,7 @@ export interface CausalMapView {
   categoryColorToken: string;
   heroImageUrl: string | null;
   heroImageCredit: { outlet: string; url: string } | null;
+  heroImageAiGenerated: boolean;
   publishedAt: string | null;
   publishedAtLabel: string | null;
   causeRoots: CausalNodeView[];

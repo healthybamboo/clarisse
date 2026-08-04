@@ -1,4 +1,4 @@
-import type { Issue, PublishStatus } from "@clarisse/domain";
+import type { ImageProvenance, Issue, PublishStatus } from "@clarisse/domain";
 import { index, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
 import { categories } from "./categories.ts";
 
@@ -31,6 +31,8 @@ export const issues = mysqlTable(
     // 生成経路では必ず一緒に入る。
     heroImageCreditOutlet: varchar("hero_image_credit_outlet", { length: 255 }),
     heroImageCreditUrl: varchar("hero_image_credit_url", { length: 2048 }),
+    // 画像の出所種別（AI 生成など）。読者への表示義務が変わるので配信まで運ぶ。
+    heroImageProvenance: varchar("hero_image_provenance", { length: 32 }).$type<ImageProvenance>(),
     editorNote: text("editor_note"),
     createdAt: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow().onUpdateNow().notNull(),

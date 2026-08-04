@@ -2,7 +2,7 @@
 // 焦点ごとに展開済みの枝（direction）から原因ツリー（上）／未来ツリー（下）を組み立て、i18n を解決する。
 // ビューモデルの型は causalMap.viewModel.ts に分離（ロジックと型定義を混ぜない）。
 import type { schema } from "@clarisse/db";
-import { EpistemicLabel, EventDirection } from "@clarisse/domain";
+import { EpistemicLabel, EventDirection, ImageProvenance } from "@clarisse/domain";
 import type { I18nText, Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
 import type { D1Database } from "@cloudflare/workers-types";
@@ -119,6 +119,7 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
     categoryColorToken: category?.colorToken ?? "--muted",
     heroImageUrl: topic.heroImageUrl,
     heroImageCredit: resolveImageCredit(topic.heroImageCreditOutlet, topic.heroImageCreditUrl),
+    heroImageAiGenerated: topic.heroImageProvenance === ImageProvenance.AiGenerated,
     publishedAt: topic.publishedAt,
     publishedAtLabel: formatPublishedDate(topic.publishedAt, locale),
     causeRoots: byDirection(EventDirection.Cause),

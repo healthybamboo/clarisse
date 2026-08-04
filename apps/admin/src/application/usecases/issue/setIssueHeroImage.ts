@@ -98,10 +98,12 @@ export class SetIssueHeroImage {
    */
   private async save(current: Issue, heroImageUrl: string | null): Promise<Issue> {
     // 自前で入稿した画像に他社のクレジットが残ってはいけないので、差し替え・取り外しで必ず消す。
+    // 出所も同じ理由で消す——AI 生成画像を手入稿で差し替えたのに「AI生成画像」と出続けるのは嘘になる。
     const updated = this.inputMapper.map({
       ...this.commandMapper.map(current),
       heroImageUrl,
       heroImageCredit: null,
+      heroImageProvenance: null,
     });
     if (!updated.isValid()) {
       throw new IssueValidationError(updated);

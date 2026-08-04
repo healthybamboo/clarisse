@@ -23,6 +23,7 @@ export const pTopic = sqliteTable(
     heroImageUrl: text("hero_image_url"),
     heroImageCreditOutlet: text("hero_image_credit_outlet"),
     heroImageCreditUrl: text("hero_image_credit_url"),
+    heroImageProvenance: text("hero_image_provenance"),
     publishedAt: text("published_at"),
   },
   (t) => [index("ix_p_topic_category").on(t.categoryId)],

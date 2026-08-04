@@ -1,4 +1,4 @@
-import { type Category, type Issue, NodePosition } from "@clarisse/domain";
+import { type Category, ImageProvenance, type Issue, NodePosition } from "@clarisse/domain";
 import { type I18nText, t } from "@clarisse/i18n";
 import { PUBLISH_STATUS_OPTIONS } from "../domainLabels.ts";
 import styles from "../ui.module.css";
@@ -15,6 +15,7 @@ import type { EditorGraph } from "./editorGraph.viewModel.ts";
  * @param props.issue - 編集対象の {@link Issue}。
  * @param props.categories - カテゴリ選択肢。
  * @param props.canUploadImage - 画像保管（R2）が設定済みで入稿できるなら `true`。
+ * @param props.canGenerateImage - AI 画像生成が使えるなら `true`（使えなければ導線を出さない）。
  * @returns メタタブの React 要素。
  */
 export function MetaTab({
@@ -22,11 +23,13 @@ export function MetaTab({
   graph,
   categories,
   canUploadImage,
+  canGenerateImage,
 }: {
   issue: Issue;
   graph: EditorGraph;
   categories: readonly Category[];
   canUploadImage: boolean;
+  canGenerateImage: boolean;
 }) {
   return (
     // stack で縦にリズム（gap）を作る。メタフォームと画像セクションが密着しないようにする。
@@ -183,7 +186,11 @@ export function MetaTab({
         </div>
       </form>
 
-      <HeroImageSection issue={issue} canUploadImage={canUploadImage} />
+      <HeroImageSection
+        issue={issue}
+        canUploadImage={canUploadImage}
+        canGenerateImage={canGenerateImage}
+      />
     </div>
   );
 }
@@ -199,10 +206,20 @@ export function MetaTab({
  * アップロードボタンがそのまま残るので、従来どおり 2 段階で入稿できる。
  * @param props.issue - 編集対象の {@link Issue}。
  * @param props.canUploadImage - R2 が設定済みなら `true`。
+ * @param props.canGenerateImage - AI 画像生成（OpenAI の鍵 ＋ R2）が使えるなら `true`。
  * @returns 記事の画像セクションの React 要素。
  */
-function HeroImageSection({ issue, canUploadImage }: { issue: Issue; canUploadImage: boolean }) {
+function HeroImageSection({
+  issue,
+  canUploadImage,
+  canGenerateImage,
+}: {
+  issue: Issue;
+  canUploadImage: boolean;
+  canGenerateImage: boolean;
+}) {
   const hasImage = issue.heroImageUrl !== null;
+  const isAiGenerated = issue.heroImageProvenance === ImageProvenance.AiGenerated;
   return (
     <div className="panel">
       <div className="panel-h">
@@ -255,6 +272,15 @@ function HeroImageSection({ issue, canUploadImage }: { issue: Issue; canUploadIm
               </div>
             )}
 
+            {canGenerateImage ? (
+              <form method="post" action={`/issues/${issue.id}/hero/generate`}>
+                <button className="btn btn--sm" type="submit">
+                  {hasImage ? "AI で作り直す" : "AI で画像を作る"}
+                </button>
+                <span className={styles.pickerHint}>見出しとリード文から生成します</span>
+              </form>
+            ) : null}
+
             {hasImage ? (
               <form method="post" action={`/issues/${issue.id}/hero/delete`}>
                 <button className="btn btn--sm btn--danger" type="submit">
@@ -264,9 +290,18 @@ function HeroImageSection({ issue, canUploadImage }: { issue: Issue; canUploadIm
             ) : null}
           </div>
         </div>
+        {isAiGenerated ? (
+          <div className={styles.metaLine}>
+            <span className="pill pill--pending">
+              <span className="dot" />
+              AI生成画像
+            </span>
+            <span className="muted">読者にもこの表示が出ます</span>
+          </div>
+        ) : null}
         <div className="hint">
           JPEG / PNG / WebP / AVIF / GIF・5 MiB まで。アップロードした画像は公開前ならいつでも
-          差し替え・削除できます。
+          差し替え・削除できます。AI で作った画像は出所を記録し、読者にも「AI生成画像」と示します。
         </div>
       </div>
     </div>

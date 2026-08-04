@@ -267,6 +267,44 @@ describe("配信状態バッジ（適用済み / 未適用 / 未配信）", () =
     expect(html).not.toContain("未配信");
   });
 
+  it("正常系: AI 画像生成が使えるなら生成ボタンを出す", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={{ cause: "n1", future: "n2" }}
+        newEdgeId="e1"
+        aiEnabled={false}
+        canUploadImage={true}
+        canGenerateImage={true}
+      />,
+    );
+
+    expect(html).toContain("AI で画像を作る");
+    expect(html).toContain('action="/issues/i1/hero/generate"');
+  });
+
+  it("正常系: AI 画像生成が使えないなら生成の導線を出さない", () => {
+    // 鍵が無いのにボタンだけあると、押して失敗するまで分からない。
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={sample()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={{ cause: "n1", future: "n2" }}
+        newEdgeId="e1"
+        aiEnabled={false}
+        canUploadImage={true}
+        canGenerateImage={false}
+      />,
+    );
+
+    expect(html).not.toContain("/hero/generate");
+  });
+
   it("正常系: エディタで未適用ならバッジを出す", () => {
     const html = renderToStaticMarkup(
       <IssueEditorPage
@@ -277,6 +315,7 @@ describe("配信状態バッジ（適用済み / 未適用 / 未配信）", () =
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
         canUploadImage={false}
+        canGenerateImage={false}
         aiEnabled={false}
         delivery={delivery(DeliveryState.Stale)}
       />,
@@ -295,6 +334,7 @@ describe("配信状態バッジ（適用済み / 未適用 / 未配信）", () =
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
         canUploadImage={false}
+        canGenerateImage={false}
         aiEnabled={false}
         delivery={delivery(DeliveryState.UpToDate)}
       />,
@@ -314,6 +354,7 @@ describe("配信状態バッジ（適用済み / 未適用 / 未配信）", () =
         newNodeIds={NEW_NODE_IDS}
         newEdgeId="new-edge"
         canUploadImage={false}
+        canGenerateImage={false}
         aiEnabled={false}
       />,
     );
@@ -335,6 +376,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     expect(html).toContain('href="/events/cause1/edit"');
@@ -355,6 +397,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     expect(html).not.toContain("この事象を中心に見る");
@@ -371,6 +414,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
         readerBaseUrl="https://clarisse.news/"
       />,
     );
@@ -392,6 +436,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
         readerBaseUrl="https://clarisse.news"
       />,
     );
@@ -410,6 +455,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     expect(html).toContain('action="/issues/i1/meta"');
@@ -430,6 +476,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     // 本文と短い項目（カテゴリ・状態など）を別パネルにまとめる。
@@ -453,6 +500,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={true}
+        canGenerateImage={false}
       />,
     );
     // 専門用語（ヒーロー画像）はやめて「記事の画像」「見出し画像」で説明する。
@@ -476,6 +524,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={true}
+        canGenerateImage={false}
       />,
     );
     expect(html).toContain("data-autosubmit=");
@@ -496,6 +545,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={true}
+        canGenerateImage={false}
       />,
     );
     expect(html).toContain('src="https://img.example/hero.webp"');
@@ -515,6 +565,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     expect(html).toContain("R2");
@@ -532,6 +583,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     expect(html).toContain("原因 — なぜ起きたか");
@@ -553,6 +605,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={true}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     expect(html).toContain('action="/issues/i1/expand"');
@@ -573,6 +626,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     expect(html).not.toContain('action="/issues/i1/expand"');
@@ -590,6 +644,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     expect(html).toContain("既存の事象をリンク");
@@ -618,6 +673,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
         linkQuery="shared"
         linkResults={[found]}
       />,
@@ -642,6 +698,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
         linkQuery="zzz"
         linkResults={[]}
       />,
@@ -661,6 +718,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     expect(html).toContain('action="/issues/i1/nodes/cause1"');
@@ -681,6 +739,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     // CSS だけのタブ（ラジオ + パネル）。JS なしで切り替えるためのラジオがある。
@@ -708,6 +767,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
       />,
     );
     expect(html).not.toContain('action="/issues/i1/nodes/focal/delete"');
@@ -724,6 +784,7 @@ describe("IssueEditorPage", () => {
         newEdgeId="new-edge"
         aiEnabled={false}
         canUploadImage={false}
+        canGenerateImage={false}
         error="focal-count"
       />,
     );
