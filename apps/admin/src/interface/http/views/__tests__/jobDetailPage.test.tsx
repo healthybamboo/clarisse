@@ -82,6 +82,18 @@ describe("JobDetailPage", () => {
     expect(html).toContain("媒体に一致せず");
   });
 
+  it("正常系: 複数行の失敗理由を改行のまま読める形で出す", () => {
+    // 抽出が 0 件だった回の理由は段ごとの内訳を複数行で持つ。改行を潰すと 1 行の塊になって読めない。
+    const reason =
+      "web 検索が実在の記事を 1 件も返していません。\n内訳: 試したカテゴリ 3 / 採用 0 件";
+    const html = renderToStaticMarkup(
+      <JobDetailPage detail={{ job: { ...job, error: reason }, items: [] }} />,
+    );
+
+    expect(html).toContain("内訳: 試したカテゴリ 3");
+    expect(html).toContain("reasonText");
+  });
+
   it("正常系: 生成に失敗した件は主題と理由を残す", () => {
     const html = renderToStaticMarkup(
       <JobDetailPage
