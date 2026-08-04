@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { GetCategories } from "../../../application/usecases/category/getCategories.ts";
+import { countDraftIssues } from "../../../application/usecases/issue/draftIssueCount.ts";
 import type { GetIssues } from "../../../application/usecases/issue/getIssues.ts";
 import type { GetOutlets } from "../../../application/usecases/outlet/getOutlets.ts";
 import type { GetRegions } from "../../../application/usecases/region/getRegions.ts";
@@ -52,7 +53,7 @@ export function homeRoutes(deps: HomeRouteDeps): Hono {
           title: "ダッシュボード",
           nav: "dashboard",
           crumbs: <b>ダッシュボード</b>,
-          issueCount: issues.length,
+          draftCount: countDraftIssues(issues),
         },
         <DashboardPage
           issues={issues}

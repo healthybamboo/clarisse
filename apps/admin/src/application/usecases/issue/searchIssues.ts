@@ -2,16 +2,20 @@ import type { Issue } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
+import { countDraftIssues } from "./draftIssueCount.ts";
 import type { IssueFilterCommand } from "./issueFilterCommand.ts";
 
 /**
  * 絞り込み結果。
  * @property issues - 条件に一致した {@link Issue}。更新の新しい順に並ぶ。
  * @property total - 絞り込み前の総件数（「n / m 件」表示に使う）。
+ * @property draftTotal - 絞り込み**前**の下書き件数（サイドバーのバッジ用）。ここで一緒に返すのは、
+ *   全件はすでにこの中に載っていて、バッジのためだけに全件をもう一度読みたくないため。
  */
 export interface IssueSearchResult {
   issues: Issue[];
   total: number;
+  draftTotal: number;
 }
 
 /**
@@ -27,7 +31,8 @@ export class SearchIssues {
   /**
    * 条件に合う Issue と絞り込み前の総件数を返す。
    * @param filter - 検証済みの絞り込み条件（{@link IssueFilterCommand}）。
-   * @returns 一致した Issue と総件数（{@link IssueSearchResult}）。一致が無ければ `issues` は空配列。
+   * @returns 一致した Issue と、絞り込み前の総件数・下書き件数（{@link IssueSearchResult}）。
+   *   一致が無ければ `issues` は空配列。
    */
   async execute(filter: IssueFilterCommand): Promise<IssueSearchResult> {
     const all = await this.repository.findAll();
@@ -39,7 +44,7 @@ export class SearchIssues {
       .filter((issue) => keyword === null || this.matchesKeyword(issue, keyword))
       .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
 
-    return { issues, total: all.length };
+    return { issues, total: all.length, draftTotal: countDraftIssues(all) };
   }
 
   /**

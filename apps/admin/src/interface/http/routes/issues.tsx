@@ -341,15 +341,17 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
 
   router.get("/issues", async (c) => {
     const filter = IssueFilterInputSchema.parse(c.req.query());
-    const [{ issues, total }, categories, settings, deliveryStatuses] = await Promise.all([
-      deps.searchIssues.execute(filter),
-      deps.getCategories.execute(),
-      deps.ai.getAiSettings.execute(),
-      deps.getIssueDeliveryStatuses.execute(),
-    ]);
+    const [{ issues, total, draftTotal }, categories, settings, deliveryStatuses] =
+      await Promise.all([
+        deps.searchIssues.execute(filter),
+        deps.getCategories.execute(),
+        deps.ai.getAiSettings.execute(),
+        deps.getIssueDeliveryStatuses.execute(),
+      ]);
     return c.html(
       renderPage(
-        { ...LIST_PAGE, issueCount: total },
+        // バッジは下書きの件数。絞り込み前の全件から数えるので、検索しても数が動かない。
+        { ...LIST_PAGE, draftCount: draftTotal },
         <IssuesListPage
           issues={issues}
           total={total}
