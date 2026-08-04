@@ -44,13 +44,20 @@ export interface DiscoveredTrend {
 
 /**
  * トレンド取得 1 回ぶんの結果。
+ *
+ * 採用ぶんだけでなく**手前の各段が何を返したか**（検索の出典数・AI の生候補数）も持ち帰る。
+ * 0 件で終わった回の原因が「検索が空」「AI が候補なしと判断」「鮮度で全部落ちた」のどれなのかを、
+ * 記録だけで切り分けられるようにするため。
  * @property trends - 採用した候補（{@link DiscoveredTrend}）。
- * @property discarded - 鮮度で落とした内訳（{@link TrendDiscardReport}）。**0 件になった回の原因を
- *   記録だけで切り分けられるように持ち帰る**。
+ * @property returned - AI が返した生の候補数（鮮度で落とす前）。
+ * @property sourceCount - 検索が拾った実在ソースの数。把握できない経路なら `null`（＝不明）。
+ * @property discarded - 鮮度で落とした内訳（{@link TrendDiscardReport}）。
  * @property withinDays - 適用した期間（日数）。文言の組み立てに使う。
  */
 export interface TrendDiscoveryOutcome {
   trends: DiscoveredTrend[];
+  returned: number;
+  sourceCount: number | null;
   discarded: TrendDiscardReport;
   withinDays: number;
 }
@@ -105,7 +112,7 @@ export class DiscoverTrends {
     const categories = await this.categories.execute();
     const asOfIso = this.clock.nowIso();
     const withinDays = query.withinDays ?? TREND_RECENCY_DAYS;
-    const candidates = await discoverer.discover({
+    const discovery = await discoverer.discover({
       model: effective.model,
       effort: resolveEffort(effective.provider, effective.model, effective.effort),
       count: query.count ?? DISCOVER_COUNT,
@@ -119,7 +126,7 @@ export class DiscoverTrends {
     // 中心に据えた記事は「いまの話」にならないので、通してしまうと後段では取り返せない。
     const kept: TrendCandidate[] = [];
     const discarded: (string | null)[] = [];
-    for (const candidate of candidates) {
+    for (const candidate of discovery.candidates) {
       if (isRecentTrend(candidate.occurredOn, asOfIso, withinDays)) kept.push(candidate);
       else discarded.push(candidate.occurredOn);
     }
@@ -131,7 +138,9 @@ export class DiscoverTrends {
         occurredOn: candidate.occurredOn,
         categoryId: matchCategoryName(categories, candidate.category)?.id ?? null,
       })),
-      // 何件をどんな理由で落としたかを持ち帰る。0 件になった回の原因を記録だけで切り分けるため。
+      // 手前の段の実績をそのまま持ち帰る。0 件になった回の原因を記録だけで切り分けるため。
+      returned: discovery.candidates.length,
+      sourceCount: discovery.sourceCount,
       discarded: buildTrendDiscardReport(discarded),
       withinDays,
     };

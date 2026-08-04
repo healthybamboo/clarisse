@@ -43,15 +43,20 @@ class RecordingDiscoverTrends {
   /** AI がカテゴリを解決できなかった体（categoryId は常に null）。 */
   /** 鮮度で落ちた体にする件数（0 件だった回の記録を確かめるのに使う）。 */
   discardedDates: (string | null)[] = [];
+  /** 検索が拾った出典数の体（不明な経路を模すなら `null`）。 */
+  sourceCount: number | null = 4;
   async execute(query: TrendDiscoveryQuery = {}): Promise<TrendDiscoveryOutcome> {
     this.queries.push(query);
+    const trends: DiscoveredTrend[] = Array.from({ length: query.count ?? 1 }, (_, index) => ({
+      headline: `${query.focus} の話題 ${index + 1}`,
+      summary: "要点。",
+      occurredOn: "2026-07-28",
+      categoryId: null,
+    }));
     return {
-      trends: Array.from({ length: query.count ?? 1 }, (_, index) => ({
-        headline: `${query.focus} の話題 ${index + 1}`,
-        summary: "要点。",
-        occurredOn: "2026-07-28",
-        categoryId: null,
-      })),
+      trends,
+      returned: trends.length + this.discardedDates.length,
+      sourceCount: this.sourceCount,
       discarded: buildTrendDiscardReport(this.discardedDates),
       withinDays: 7,
     };

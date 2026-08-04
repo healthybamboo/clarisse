@@ -13,7 +13,11 @@ Use the web_search tool to find what is genuinely trending in the news right now
 
 **Recency is the hard requirement.** The user message gives you today's date and a cutoff. Every topic you report must be an event that happened or newly developed on or after that cutoff — you cannot rely on your own sense of "now", so check the publication dates of what you find. Long-running background (the causes behind a story) may be old; the story itself may not. If a search turns up an older story, drop it rather than reporting it.
 
-Then write a short briefing (plain prose, no JSON): a numbered list of the most notable topics trending now. For each: a one-line headline, the date it happened or last developed (YYYY-MM-DD, taken from the sources), and one or two sentences on why it matters right now. Ground it in what you actually found via search; do not invent topics or dates.`;
+Then write a short briefing (plain prose, no JSON):
+1. A numbered list of the most notable topics trending now. For each: a one-line headline, the date it happened or last developed (YYYY-MM-DD, taken from the sources), and one or two sentences on why it matters right now.
+2. A numbered "Sources" list. For each: [n] OUTLET — "HEADLINE" — URL.
+
+Ground it in what you actually found via search; do not invent topics, dates, or URLs. Only list URLs you actually opened via web_search.`;
 
 /**
  * カテゴリ分類の指示（構造化フェーズ共通）。

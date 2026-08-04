@@ -45,14 +45,29 @@ export interface TrendDiscoveryRequest {
 }
 
 /**
+ * トレンド発見 1 回ぶんの結果。
+ *
+ * **候補だけでなく「web 検索が実際に何件の出典を拾ったか」を返す**。候補が 0 件で終わったとき、
+ * それがモデルの判断（該当する話題が無い）なのか検索経路の不調（検索が空）なのかは、候補の数だけ
+ * では区別できないため。
+ * @property candidates - AI が返した候補（{@link TrendCandidate}）。0 件でもよい。新しい/話題性の高い順。
+ * @property sourceCount - Phase A の web 検索が拾った実在ソースの数。**0 は「検索が結果を返して
+ *   いない」**を意味する。検索の実件数を把握できない実装は `null`（＝不明）を返す。
+ */
+export interface TrendDiscovery {
+  candidates: TrendCandidate[];
+  sourceCount: number | null;
+}
+
+/**
  * いま話題のニュース主題を Web 検索で拾う契約。実装は infrastructure（web_search 対応の AI）に置く。
  */
 export interface TrendDiscoverer {
   /**
    * いま話題の主題候補を拾う。
    * @param request - 発見の条件（{@link TrendDiscoveryRequest}）。
-   * @returns トレンド候補（{@link TrendCandidate}）の配列。新しい/話題性の高い順。
+   * @returns 候補と検索の実績（{@link TrendDiscovery}）。
    * @throws {Error} Web 検索や整形に失敗した場合。
    */
-  discover(request: TrendDiscoveryRequest): Promise<TrendCandidate[]>;
+  discover(request: TrendDiscoveryRequest): Promise<TrendDiscovery>;
 }
