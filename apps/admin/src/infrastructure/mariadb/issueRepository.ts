@@ -12,7 +12,7 @@ import type { CausalLinkRowMapper } from "./mapper/causalLinkRow.mapper.ts";
 import type { DeliveryRecordMapper } from "./mapper/deliveryRecord.mapper.ts";
 import type { EventRowMapper } from "./mapper/eventRow.mapper.ts";
 import { ISSUE_GRAPH_DEPTH, type IssueGraphMapper } from "./mapper/issueGraph.mapper.ts";
-import type { IssueRow, IssueRowMapper } from "./mapper/issueRow.mapper.ts";
+import type { IssueRow, IssueRowMapper, NewIssueRow } from "./mapper/issueRow.mapper.ts";
 import { causalLinks, events, issues } from "./schema/index.ts";
 
 const EMPTY = { en: "", ja: "" };
@@ -150,20 +150,20 @@ export class MariaDbIssueRepository implements IssueRepository {
       .map((link) => link.id)
       .filter((id) => !nextLinkIds.has(id));
 
+    // 更新する列は**挿入行からそのまま導く**。ここに列名を手で並べると、ドメインに項目が増えた
+    // ときに書き漏らして「保存したのに変わらない」が静かに起きる（実際、画像のクレジットと出所が
+    // 漏れていた）。挿入行はマッパーが作る＝ドメインが持つ列だけなので、これで両者が必ず揃う。
+    const updatable: Partial<NewIssueRow> = { ...issueRow };
+    // 主キーは更新しない（同じ値で上書きするだけだが、意図しない書き換えの余地を残さない）。
+    delete updatable.id;
+
     await this.db.transaction(async (tx) => {
       await tx
         .insert(issues)
         .values(issueRow)
         .onDuplicateKeyUpdate({
           set: {
-            slug: issueRow.slug,
-            categoryId: issueRow.categoryId,
-            focalEventId: issueRow.focalEventId,
-            title: issueRow.title,
-            lead: issueRow.lead,
-            publishStatus: issueRow.publishStatus,
-            publishedAt: issueRow.publishedAt,
-            heroImageUrl: issueRow.heroImageUrl,
+            ...updatable,
             // 集約は `issues` 行 ＋ 事象/リンクなので、体裁が同じでも因果マップだけ変わることがある。
             // `ON UPDATE CURRENT_TIMESTAMP` は行の値が変わったときしか発火せず、その編集を取り
             // こぼす。集約の保存＝編集操作なので、最終更新日時は必ず進める（配信状態の判定基準）。

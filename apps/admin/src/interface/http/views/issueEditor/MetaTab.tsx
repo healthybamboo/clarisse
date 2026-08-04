@@ -1,6 +1,6 @@
 import { type Category, ImageProvenance, type Issue, NodePosition } from "@clarisse/domain";
 import { type I18nText, t } from "@clarisse/i18n";
-import { PUBLISH_STATUS_OPTIONS } from "../domainLabels.ts";
+import { IMAGE_PROVENANCE_OPTIONS, PUBLISH_STATUS_OPTIONS } from "../domainLabels.ts";
 import styles from "../ui.module.css";
 import type { EditorGraph } from "./editorGraph.viewModel.ts";
 
@@ -229,11 +229,25 @@ function HeroImageSection({
       <div className="panel-b">
         <div className={styles.imageRow}>
           {issue.heroImageUrl ? (
-            <img
-              className={styles.imageThumb}
-              src={issue.heroImageUrl}
-              alt="いま設定されている記事の画像"
-            />
+            <div className={styles.imagePreview}>
+              {/* R2/CDN が referer で弾く配信設定でも読めるよう、reader と同じ扱いにする。 */}
+              <img
+                className={styles.imageThumb}
+                src={issue.heroImageUrl}
+                alt="いま設定されている記事の画像"
+                referrerPolicy="no-referrer"
+              />
+              {/* 画像が出ないとき、URL が悪いのか配信が悪いのかを見分けられるよう URL 自体を出す
+                  （プレビューだけだと「なぜか出ない」で止まる）。 */}
+              <a
+                className={styles.imageUrl}
+                href={issue.heroImageUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {issue.heroImageUrl}
+              </a>
+            </div>
           ) : (
             <div className={styles.imageEmpty}>画像なし</div>
           )}
@@ -279,7 +293,14 @@ function HeroImageSection({
                 </button>
                 <span className={styles.pickerHint}>見出しとリード文から生成します</span>
               </form>
-            ) : null}
+            ) : (
+              // 使えないときも導線の場所は残す。丸ごと隠すと「機能が無い」と読めてしまい、
+              // 設定すれば使えることに気づけない。
+              <div className={styles.pickerHint}>
+                AI で画像を作るには OpenAI の API キーと画像の保管先（R2）が要ります（
+                <a href="/settings/ai">AI 設定</a>）。
+              </div>
+            )}
 
             {hasImage ? (
               <form method="post" action={`/issues/${issue.id}/hero/delete`}>
@@ -290,18 +311,40 @@ function HeroImageSection({
             ) : null}
           </div>
         </div>
-        {isAiGenerated ? (
-          <div className={styles.metaLine}>
-            <span className="pill pill--pending">
-              <span className="dot" />
-              AI生成画像
-            </span>
-            <span className="muted">読者にもこの表示が出ます</span>
-          </div>
-        ) : null}
-        <div className="hint">
-          JPEG / PNG / WebP / AVIF / GIF・5 MiB まで。アップロードした画像は公開前ならいつでも
-          差し替え・削除できます。AI で作った画像は出所を記録し、読者にも「AI生成画像」と示します。
+        {/* 補足は本文と同じ大きさで並べると主役（プレビューと操作）が埋もれる。1 行に畳んで小さく置く。 */}
+        <p className={styles.imageNote}>
+          JPEG / PNG / WebP / AVIF / GIF・5 MiB まで。公開前ならいつでも差し替え・削除できます。
+        </p>
+
+        <div className={styles.provenanceBlock}>
+          <div className={styles.provenanceLabel}>画像の出所</div>
+          {/* 既定の select ではなく選択肢を並べる。3〜4 個しかない排他選択は、開いて選ぶより
+              一目で全部見えて 1 クリックで決まる方が速い。選んだ時点で送信する
+              （{@link ConsoleShell} の data-autosubmit。JS 無効なら下のボタンが残る）。 */}
+          <form method="post" action={`/issues/${issue.id}/hero/provenance`}>
+            <div className={styles.provenanceChoices}>
+              {IMAGE_PROVENANCE_OPTIONS.map((option) => (
+                <label className={styles.provenanceChoice} key={option.value || "none"}>
+                  <input
+                    type="radio"
+                    name="provenance"
+                    value={option.value}
+                    defaultChecked={(issue.heroImageProvenance ?? "") === option.value}
+                    data-autosubmit=""
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+            <button className="btn btn--sm" type="submit" data-autosubmit-fallback="">
+              出所を保存
+            </button>
+          </form>
+          <p className={styles.imageNote}>
+            AI で作った画像は自動で「AI生成」になります。別のツールで作った AI
+            画像を入稿したときも、 ここで印を付けてください。
+            {isAiGenerated ? "いまは読者に「AI生成画像」と表示されます。" : ""}
+          </p>
         </div>
       </div>
     </div>
