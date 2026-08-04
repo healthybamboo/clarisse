@@ -66,6 +66,75 @@ describe("ConsoleShell の実行中オーバーレイ", () => {
     expect(html).toContain("画像をアップロードしています…");
     expect(html).toContain("issues\\/[^/]+\\/hero$");
   });
+
+  it("正常系: AI の画像生成でもオーバーレイを出す（アップロードの判定に吸われない）", () => {
+    // `/hero/generate` は `/hero$` に一致しない。ここを足し忘れると、生成の数十秒が「押しても
+    // 何も起きない」に見える（実際にそうなっていた）。
+    const script = html.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? "";
+
+    const label = { textContent: "" };
+    const overlay = {
+      classes: new Set<string>(),
+      classList: {
+        add: (c: string) => overlay.classes.add(c),
+        remove: (c: string) => overlay.classes.delete(c),
+      },
+      setAttribute: () => {},
+    };
+    const listeners: Record<string, (e: unknown) => void> = {};
+    const doc = {
+      getElementById: (id: string) =>
+        id === "genbusy" ? overlay : id === "genbusy-label" ? label : null,
+      addEventListener: (type: string, fn: (e: unknown) => void) => {
+        listeners[type] = fn;
+      },
+    };
+    // biome-ignore lint/security/noGlobalEval: SSR 出力のスクリプトを検証する専用テスト
+    new Function("document", "window", "location", script)(
+      doc,
+      { addEventListener: () => {} },
+      {
+        pathname: "/",
+      },
+    );
+
+    listeners.submit?.({
+      target: {
+        getAttribute: (n: string) => (n === "action" ? "/issues/i1/hero/generate" : null),
+      },
+    });
+
+    expect(overlay.classes.has("genbusy--on")).toBe(true);
+    expect(label.textContent).toContain("画像を描いています");
+  });
+});
+
+describe("ConsoleShell のサイドバー件数バッジ", () => {
+  /**
+   * 指定した下書き件数でシェルを描画する。
+   * @param draftCount - 下書き件数（`undefined` なら未指定）。
+   * @returns 描画した HTML 文字列。
+   */
+  function render(draftCount?: number): string {
+    return renderPage(
+      { title: "テスト", nav: "issues", crumbs: "テスト", draftCount },
+      <div>本文</div>,
+    );
+  }
+
+  it("正常系: 下書きの件数を出し、何の数かが分かる説明を添える", () => {
+    // バッジは通知の丸に見えるので、総件数ではなく「手を入れる必要があるもの」を出す。
+    const html = render(3);
+    expect(html).toContain('class="count"');
+    expect(html).toContain(">3</span>");
+    expect(html).toContain("下書き 3 件");
+  });
+
+  it("正常系: 下書きが 0 件ならバッジ自体を出さない", () => {
+    // 「0」が常時点いていると通知として読めない。
+    expect(render(0)).not.toContain('class="count"');
+    expect(render()).not.toContain('class="count"');
+  });
 });
 
 describe("ConsoleShell の自動送信スクリプト", () => {

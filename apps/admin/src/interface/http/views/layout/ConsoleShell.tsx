@@ -12,14 +12,14 @@ import { type NavKey, Sidebar } from "./Sidebar.tsx";
  * @property title `<title>` に出すページ名。
  * @property nav サイドバーでハイライトする現在地。
  * @property crumbs トップバーのパンくず。末尾（現在地）は `<b>` で強調する。
- * @property issueCount サイドバーのコンテンツ件数バッジ。
+ * @property draftCount サイドバーの下書き件数バッジ。未指定・`0` なら出さない。
  * @property topbarExtra パンくずの右に置く補助表示（状態 pill など）。
  */
 export interface ConsolePage {
   title: string;
   nav: NavKey;
   crumbs: ReactNode;
-  issueCount?: number;
+  draftCount?: number;
   topbarExtra?: ReactNode;
 }
 
@@ -51,7 +51,7 @@ export function ConsoleShell({ page, children }: { page: ConsolePage; children: 
       </head>
       <body>
         <div className="app">
-          <Sidebar current={page.nav} issueCount={page.issueCount} />
+          <Sidebar current={page.nav} draftCount={page.draftCount} />
           <main className="main">
             <div className="topbar">
               <div className="crumbs">{page.crumbs}</div>
@@ -117,6 +117,7 @@ const BUSY_OVERLAY_SCRIPT = `(function(){
     [/\\/issues\\/[^/]+\\/expand$/,'AI が原因・未来を広げています…'],
     [/\\/events\\/[^/]+\\/expand$/,'AI が原因・未来を広げています…'],
     [/\\/events\\/[^/]+\\/extract-issue$/,'イシューを起こしています…'],
+    [/\\/issues\\/[^/]+\\/hero\\/generate$/,'AI が記事の画像を描いています…'],
     [/\\/issues\\/[^/]+\\/hero$/,'画像をアップロードしています…'],
     [/\\/issues\\/[^/]+\\/go-live$/,'公開して配信しています…'],
     [/\\/issues\\/[^/]+\\/unpublish$/,'配信から取り下げています…'],

@@ -148,7 +148,7 @@
 }
 
 /* 出典カード。右レール（400px）でも窮屈にならないよう、画像とテキストを横並びにせず
-   「フルブリードの帯画像 → 本文」の縦積みにする。常に 1 カラムなので狭い画面でも崩れない。 */
+   「サムネイル → 本文」の縦積みにする。常に 1 カラムなので狭い画面でも崩れない。 */
 .source {
   position: relative;
   display: flex;
@@ -168,13 +168,22 @@
   width: 4px;
 }
 
-/* og:image の枠。画像の読み込み前後で高さが動かないよう箱側で比率を決める
-   （幅なりの 16:9。ただし縦に伸びすぎないよう上限を設ける）。 */
+/* og:image の枠。画像の読み込み前後で高さが動かないよう箱側で比率を決める（16:9）。
+
+   **他社の報道写真なので、カード幅いっぱいの帯にはしない。** 帯にすると画像が主役になり、
+   添えている一行要約より大きくなる ——引用として載せている以上、写真は要約に従う小ささに留める。
+   幅を固定した小さなサムネイルにして、本文の上に置く。
+
+   横並び（画像を左・本文を右）にはしない。この箱は右レール（400px、狭い画面ではもっと細い）に
+   入るので、列に割ると本文が読めない幅まで痩せる。縦積みのまま寸法だけ詰める。 */
 .smedia {
+  width: 116px;
   aspect-ratio: 16 / 9;
-  max-height: 150px;
+  margin: 14px 0 0 24px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
   background: var(--surface-2);
-  border-bottom: 1px solid var(--hairline);
 }
 
 /* 出典記事の og:image サムネイル（publish 時取得。referrerpolicy=no-referrer で refer を送らない）。 */
@@ -189,6 +198,11 @@
 .sbody {
   min-width: 0;
   padding: 16px 20px 18px 24px;
+}
+
+/* サムネイルがあるときは、その下の本文の上余白を詰める（画像と媒体名が離れて見えないように）。 */
+.smedia + .sbody {
+  padding-top: 10px;
 }
 
 .smeta {

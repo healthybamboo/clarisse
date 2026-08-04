@@ -38,11 +38,11 @@ export type NavKey =
 /**
  * サイドバーに渡す表示情報。
  * @property current ハイライトする現在地。
- * @property issueCount コンテンツ件数バッジ。未指定なら出さない。
+ * @property draftCount 下書き件数バッジ。未指定・`0` なら出さない。
  */
 export interface SidebarProps {
   current: NavKey;
-  issueCount?: number;
+  draftCount?: number;
 }
 
 /**
@@ -51,7 +51,10 @@ export interface SidebarProps {
  * @param props.icon - 行頭アイコン。
  * @param props.label - 表示名。
  * @param props.on - 現在地なら `true`。
- * @param props.count - 右端に出す件数バッジ。
+ * @param props.count - 右端に出す件数バッジ。`undefined` なら出さない。
+ * @param props.countLabel - バッジが何の件数かを示す説明（`title` = ツールチップ）。バッジは数字
+ *   しか出さないので、説明が無いと何の数か分からない。`aria-label` は素の `span` では公開されない
+ *   ので使わない（`title` は説明として読み上げられる）。
  * @returns ナビゲーションリンク要素。
  */
 function NavItem({
@@ -60,18 +63,24 @@ function NavItem({
   label,
   on,
   count,
+  countLabel,
 }: {
   href: string;
   icon: ReactNode;
   label: string;
   on: boolean;
   count?: number;
+  countLabel?: string;
 }) {
   return (
     <a className={on ? "on" : undefined} href={href} aria-current={on ? "page" : undefined}>
       {icon}
       <span className="lbl">{label}</span>
-      {count === undefined ? null : <span className="count">{count.toLocaleString("en-US")}</span>}
+      {count === undefined ? null : (
+        <span className="count" title={countLabel}>
+          {count.toLocaleString("en-US")}
+        </span>
+      )}
     </a>
   );
 }
@@ -97,10 +106,13 @@ function SoonItem({ icon, label }: { icon: ReactNode; label: string }) {
  *
  * 実データを持つ画面はリンク、データモデルが未整備の画面は「準備中」として非リンクで並べる
  * （モック `design/pc/admin` の IA をそのまま保ちつつ、動かない導線を作らないため）。
+ *
+ * 「コンテンツ」の件数バッジは**下書きの件数**を出す（総件数ではない）。丸みのあるバッジは通知として
+ * 読まれるので、増える一方の総件数を入れると常時点いたまま意味を持たない。0 件なら出さない。
  * @param props - 現在地と件数（{@link SidebarProps}）。
  * @returns サイドバーの React 要素。
  */
-export function Sidebar({ current, issueCount }: SidebarProps) {
+export function Sidebar({ current, draftCount }: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -121,7 +133,8 @@ export function Sidebar({ current, issueCount }: SidebarProps) {
           icon={<ContentIcon />}
           label="コンテンツ"
           on={current === "issues"}
-          count={issueCount}
+          count={draftCount !== undefined && draftCount > 0 ? draftCount : undefined}
+          countLabel={draftCount === undefined ? undefined : `下書き ${draftCount} 件`}
         />
         <SoonItem icon={<AlertIcon />} label="要確認" />
         <div className="grp">自動化</div>
