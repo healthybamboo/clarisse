@@ -41,6 +41,34 @@ function ItemStatePill({ item }: { item: GenerationJobDetail["items"][number]["i
 }
 
 /**
+ * 審査の機械チェックの内訳（項目ごとの合否）。
+ *
+ * **通った項目も出す。** 判定と点数、それに落ちた項目の指摘だけでは「何が確かめられたうえでの
+ * 合格なのか」が運用から見えず、審査が効いているのかどうかを確かめようがない。落ちた項目は
+ * 理由を添え、点数に関わらず不合格になる項目（`fatal`）はそれと分かるようにする。
+ * @param props.checks - 機械チェックの内訳。審査していない・記録が無いなら `null`。
+ * @returns 内訳リストの React 要素。内訳が無ければ `null`。
+ */
+function ReviewChecks({
+  checks,
+}: {
+  checks: GenerationJobDetail["items"][number]["item"]["reviewChecks"];
+}) {
+  if (checks === null || checks.length === 0) return null;
+  return (
+    <ul className={styles.reviewChecks}>
+      {checks.map((check) => (
+        <li key={check.key} className={check.passed ? styles.checkPassed : styles.checkFailed}>
+          <span aria-hidden="true">{check.passed ? "✓" : "✕"}</span> {check.label}
+          {check.passed || !check.fatal ? "" : "（必須）"}
+          {check.detail === null ? "" : `: ${check.detail}`}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
  * 生成ジョブの詳細ページ。そのジョブが作った記事を 1 件ずつ並べる。
  *
  * 一覧では「何件中何件」と 1 行要約しか出せず、**何が作られたのか・どれが失敗したのか**が追えなかった。
@@ -183,6 +211,7 @@ export function JobDetailPage({ detail }: { detail: GenerationJobDetail }) {
                               {entry.item.reviewScore === null ? "" : ` ${entry.item.reviewScore}`}
                             </span>
                             {entry.item.published ? <div className="sub">公開済み</div> : null}
+                            <ReviewChecks checks={entry.item.reviewChecks} />
                           </>
                         )}
                       </td>

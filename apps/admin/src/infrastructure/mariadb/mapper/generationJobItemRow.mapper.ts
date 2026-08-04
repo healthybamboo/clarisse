@@ -34,6 +34,7 @@ export class GenerationJobItemRowMapper
       reviewScore: item.reviewScore,
       reviewVerdict: item.reviewVerdict,
       reviewNotes: item.reviewNotes,
+      reviewChecks: item.reviewChecks === null ? null : JSON.stringify(item.reviewChecks),
       published: item.published,
     };
   }
