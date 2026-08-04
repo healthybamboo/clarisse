@@ -29,6 +29,9 @@ export const generationJobItems = mysqlTable(
     reviewScore: int("review_score"),
     reviewVerdict: varchar("review_verdict", { length: 16 }).$type<ReviewVerdict>(),
     reviewNotes: text("review_notes"),
+    // 機械チェックの内訳を JSON 配列で持つ。項目は増減するので列に割らない（増えるたび migration に
+    // なるうえ、過去の行を後から埋められない）。読むのは admin の画面だけなので検索性も要らない。
+    reviewChecks: text("review_checks"),
     published: boolean("published").notNull().default(false),
   },
   (t) => [index("ix_generation_job_items_job").on(t.jobId, t.position)],

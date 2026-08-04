@@ -1,6 +1,6 @@
 // 生成ジョブが作った成果物 1 件ぶんの記録。admin の運用概念（D1 へは写さない）なので
 // @clarisse/domain には置かない（GenerationJob と同じ扱い）。
-import type { ReviewVerdict } from "../review/articleReview.ts";
+import type { ReviewCheck, ReviewVerdict } from "../review/articleReview.ts";
 
 /**
  * 生成ジョブが処理した項目 1 件の記録。
@@ -22,6 +22,9 @@ import type { ReviewVerdict } from "../review/articleReview.ts";
  * @property reviewScore - 審査の総合点（0–100）。審査していなければ `null`。
  * @property reviewVerdict - 審査の判定（{@link ReviewVerdict}）。審査していなければ `null`。
  * @property reviewNotes - 審査の指摘（人が読む）。審査していなければ `null`。
+ * @property reviewChecks - 機械チェックの内訳（{@link ReviewCheck}）。**通った項目も残す**——
+ *   `reviewNotes` は落ちた項目しか書かないので、それだけでは「何が確かめられたのか」が追えない。
+ *   審査していなければ `null`。
  * @property published - 審査に通ってこのパイプラインが自動公開したなら `true`。
  */
 export interface GenerationJobItem {
@@ -37,5 +40,6 @@ export interface GenerationJobItem {
   reviewScore: number | null;
   reviewVerdict: ReviewVerdict | null;
   reviewNotes: string | null;
+  reviewChecks: ReviewCheck[] | null;
   published: boolean;
 }

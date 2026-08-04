@@ -308,6 +308,24 @@
   color: var(--muted);
 }
 
+/* 審査の機械チェックの内訳（項目ごとの合否）。判定 pill の下に小さく積む。 */
+.reviewChecks {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.checkPassed {
+  color: var(--muted);
+}
+
+/* 落ちた項目は目で拾えるように色を変える（点数だけでは何が欠けたか分からない）。 */
+.checkFailed {
+  color: var(--ember);
+}
+
 /* 審査の指摘。表のセル内で読めるよう改行を保ち、詰まって見えないよう行間を空ける。 */
 .reviewNotes {
   white-space: pre-line;
