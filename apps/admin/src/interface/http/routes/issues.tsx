@@ -31,6 +31,7 @@ import type { SaveCausalNode } from "../../../application/usecases/issue/saveCau
 import type { SearchEvents } from "../../../application/usecases/issue/searchEvents.ts";
 import type { SearchIssues } from "../../../application/usecases/issue/searchIssues.ts";
 import type { SetIssueHeroImage } from "../../../application/usecases/issue/setIssueHeroImage.ts";
+import type { SetIssueHeroImageProvenance } from "../../../application/usecases/issue/setIssueHeroImageProvenance.ts";
 import type { UnpublishIssue } from "../../../application/usecases/issue/unpublishIssue.ts";
 import type { UpdateIssueMeta } from "../../../application/usecases/issue/updateIssueMeta.ts";
 import type { DeleteOpinionMap } from "../../../application/usecases/opinionMap/deleteOpinionMap.ts";
@@ -45,6 +46,7 @@ import {
   CausalEdgeInputSchema,
   CausalNodeInputSchema,
   ExpandEventInputSchema,
+  HeroImageProvenanceInputSchema,
   IssueFilterInputSchema,
   IssueMetaInputSchema,
   LinkExistingEventInputSchema,
@@ -90,6 +92,7 @@ import { renderPage } from "../views/render.tsx";
  * @property clock 現在時刻の採取口（公開時刻の付与に使う。`new Date()` を直接呼ばない）。
  * @property setHeroImage ヒーロー画像の入稿/削除。
  * @property generateHeroImage ヒーロー画像の AI 生成。
+ * @property setHeroImageProvenance ヒーロー画像の出所（AI 生成など）の手動設定。
  * @property canUploadImage 画像保管（R2）が設定済みで入稿できるか。
  * @property canGenerateImage AI 画像生成（OpenAI の鍵 ＋ R2）が使えるか。使えなければ導線を出さない。
  * @property readerBaseUrl reader（公開ページ）の基底 URL（`READER_BASE_URL` 由来）。未設定なら `null`
@@ -123,6 +126,7 @@ export interface IssueRouteDeps {
   clock: Clock;
   setHeroImage: SetIssueHeroImage;
   generateHeroImage: GenerateIssueHeroImage;
+  setHeroImageProvenance: SetIssueHeroImageProvenance;
   canUploadImage: boolean;
   canGenerateImage: boolean;
   readerBaseUrl: string | null;
@@ -781,6 +785,20 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       return c.redirect(
         `/issues/${id}/edit?tab=meta&flash=ヒーロー画像を生成しました（AI生成画像）`,
       );
+    } catch (error) {
+      const { html } = await renderEditor(id, { tab: "meta", error: formatError(error) });
+      return c.html(html, 400);
+    }
+  });
+
+  // 出所は AI 生成の導線が既定で付けるが、別のツールで作った AI 画像を入稿することもあるので
+  // 編集者が後から明示できるようにする（自動で付いたものだけが AI 生成として扱われると困る）。
+  router.post("/issues/:id/hero/provenance", async (c) => {
+    const id = c.req.param("id");
+    try {
+      const input = HeroImageProvenanceInputSchema.parse(await c.req.parseBody());
+      await deps.setHeroImageProvenance.execute(id, input.provenance);
+      return c.redirect(`/issues/${id}/edit?tab=meta&flash=画像の出所を保存しました`);
     } catch (error) {
       const { html } = await renderEditor(id, { tab: "meta", error: formatError(error) });
       return c.html(html, 400);

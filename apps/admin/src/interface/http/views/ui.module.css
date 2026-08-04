@@ -228,13 +228,99 @@
   margin: 0;
 }
 
+/* プレビューと URL を縦に積む。狭い画面では操作列の上へ回り込む。 */
+.imagePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 360px;
+  min-width: 260px;
+  max-width: 520px;
+}
+
+/* 記事上部に大きく出る画像なので、プレビューも構図が分かる大きさにする
+   （160x90 では「何の絵か」も「読み込めているか」も判断できなかった）。 */
 .imageThumb {
-  width: 160px;
-  height: 90px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: var(--r-md);
   border: 1px solid var(--line);
   background: var(--surface-2);
+}
+
+/* 保持先の URL。画像が出ないときに URL 側の問題かを見分けるために出す。 */
+.imageUrl {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+/* 画像セクションの補足文。主役はプレビューと操作なので、注記は本文サイズで並べず小さく置く。 */
+.imageNote {
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.8;
+  color: var(--faint);
+  margin: 10px 0 0;
+  max-width: 78ch;
+}
+
+/* 出所の設定ブロック。入稿の操作とは別の話なので、細い罫線で区切る。 */
+.provenanceBlock {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.provenanceLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+/* 排他選択を chip で並べる（既定の select は開かないと選択肢が見えない）。 */
+.provenanceChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.provenanceChoice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.provenanceChoice:hover {
+  border-color: var(--ember);
+}
+/* ラジオ本体は隠すがフォーカスは受ける（キーボードでも選べる・枠が光る）。 */
+.provenanceChoice :global(input) {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.provenanceChoice:focus-within {
+  border-color: var(--ember);
+}
+.provenanceChoice:has(:global(input:checked)) {
+  border-color: var(--ember);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 /* 画像が無いときのプレースホルダ（プレビューと同じ寸法で枠だけ残す）。 */
@@ -242,8 +328,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 160px;
-  height: 90px;
+  flex: 1 1 360px;
+  min-width: 260px;
+  max-width: 520px;
+  aspect-ratio: 16 / 9;
   border-radius: var(--r-md);
   border: 1px dashed var(--line);
   background: var(--surface-2);

@@ -286,8 +286,8 @@ describe("配信状態バッジ（適用済み / 未適用 / 未配信）", () =
     expect(html).toContain('action="/issues/i1/hero/generate"');
   });
 
-  it("正常系: AI 画像生成が使えないなら生成の導線を出さない", () => {
-    // 鍵が無いのにボタンだけあると、押して失敗するまで分からない。
+  it("正常系: AI 画像生成が使えなくても、何を設定すれば使えるかは出す", () => {
+    // 丸ごと隠すと「機能が無い」と読めてしまい、設定すれば使えることに気づけない。
     const html = renderToStaticMarkup(
       <IssueEditorPage
         issue={sample()}
@@ -302,7 +302,53 @@ describe("配信状態バッジ（適用済み / 未適用 / 未配信）", () =
       />,
     );
 
-    expect(html).not.toContain("/hero/generate");
+    expect(html).not.toContain('action="/issues/i1/hero/generate"');
+    expect(html).toContain("OpenAI の API キー");
+    expect(html).toContain('href="/settings/ai"');
+  });
+
+  it("正常系: 画像の保持先 URL を出す（画像が出ないときに切り分けられるように）", () => {
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={withHeroImage()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={{ cause: "n1", future: "n2" }}
+        newEdgeId="e1"
+        aiEnabled={false}
+        canUploadImage={true}
+        canGenerateImage={false}
+      />,
+    );
+
+    expect(html).toContain("https://img.example/hero.webp");
+    // 属性名の大小は HTML では区別されない。R2/CDN が referer で弾く配信設定でも読めること。
+    expect(html.toLowerCase()).toContain('referrerpolicy="no-referrer"');
+  });
+
+  it("正常系: 出所を手で設定するフォームを出す", () => {
+    // AI 生成の導線が付ける出所はあくまで既定。別ツールで作った AI 画像にも印を付けられる必要がある。
+    const html = renderToStaticMarkup(
+      <IssueEditorPage
+        issue={withHeroImage()}
+        graph={SAMPLE_GRAPH}
+        categories={[category()]}
+        tab="meta"
+        newNodeIds={{ cause: "n1", future: "n2" }}
+        newEdgeId="e1"
+        aiEnabled={false}
+        canUploadImage={true}
+        canGenerateImage={false}
+      />,
+    );
+
+    expect(html).toContain('action="/issues/i1/hero/provenance"');
+    // 既定の select ではなく、選択肢が一目で見える形で並べる。
+    expect(html).toContain('type="radio"');
+    expect(html).toContain('name="provenance"');
+    expect(html).toContain("フリー素材");
+    expect(html).not.toContain('<select name="provenance"');
   });
 
   it("正常系: エディタで未適用ならバッジを出す", () => {

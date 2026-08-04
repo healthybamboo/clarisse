@@ -1,4 +1,10 @@
-import { EpistemicLabel, NodePosition, PublishStatus, RegionCode } from "@clarisse/domain";
+import {
+  EpistemicLabel,
+  ImageProvenance,
+  NodePosition,
+  PublishStatus,
+  RegionCode,
+} from "@clarisse/domain";
 import { DeliveryState } from "../../../application/delivery/deliveryStatus.ts";
 import { GenerationJobKind } from "../../../application/jobs/generationJobKind.ts";
 import { GenerationJobState } from "../../../application/jobs/generationJobState.ts";
@@ -34,6 +40,32 @@ export const PUBLISH_STATUS_PILL: Readonly<Record<PublishStatus, string>> = {
  */
 export const PUBLISH_STATUS_OPTIONS: ReadonlyArray<{ value: PublishStatus; label: string }> =
   Object.values(PublishStatus).map((value) => ({ value, label: PUBLISH_STATUS_LABELS[value] }));
+
+/**
+ * 画像の出所（{@link ImageProvenance}）の日本語表示ラベル。
+ *
+ * 選択肢に並ぶので語は短くする。「AI生成を選ぶと読者に明示される」といった結果は、選択肢の文言に
+ * 詰め込まず注記で伝える（選択肢が長いと並べたときに読めない）。
+ */
+export const IMAGE_PROVENANCE_LABELS: Readonly<Record<ImageProvenance, string>> = {
+  [ImageProvenance.AiGenerated]: "AI生成",
+  [ImageProvenance.StockFree]: "フリー素材",
+  [ImageProvenance.OwnPhoto]: "自前で撮影",
+};
+
+/**
+ * 画像の出所の選択肢（値と日本語ラベルの組）。
+ *
+ * **記録しない**（＝借用画像や出所を決めていない画像）を空文字の選択肢として先頭に置く。
+ * 出所は必須ではないので、選ばない状態を選べる必要がある。
+ */
+export const IMAGE_PROVENANCE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: "", label: "記録しない" },
+  ...Object.values(ImageProvenance).map((value) => ({
+    value: value as string,
+    label: IMAGE_PROVENANCE_LABELS[value],
+  })),
+];
 
 /**
  * 配信状態（{@link DeliveryState}）の日本語表示ラベル。

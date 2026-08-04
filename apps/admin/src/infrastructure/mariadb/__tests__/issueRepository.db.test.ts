@@ -5,6 +5,7 @@ import {
   CausalNode,
   Confidence,
   EpistemicLabel,
+  ImageProvenance,
   Issue,
   NodePosition,
   PublishStatus,
@@ -137,6 +138,67 @@ describe.skipIf(!RUN_DB)("MariaDbIssueRepository (db)", () => {
     expect(back?.isValid()).toBe(true);
     const focal = back?.causalMap.nodes.find((n) => n.position === NodePosition.Focal);
     expect(focal?.confidence.value).toBe(90);
+  });
+
+  it("正常系: 2 回目の保存でも画像・出所・クレジットが書き換わる", async () => {
+    // 更新の列を手で並べていたころ、画像のクレジットと出所が書き漏れていて「保存したのに
+    // 変わらない」が静かに起きていた。挿入だけでなく**更新でも**全項目が届くことを見る。
+    const base = sampleIssue();
+    await repo.save(base);
+
+    const updated = new Issue({
+      id: base.id,
+      slug: base.slug,
+      categoryId: base.categoryId,
+      focalEventId: base.focalEventId,
+      title: base.title,
+      lead: base.lead,
+      status: base.status,
+      publishedAt: base.publishedAt,
+      heroImageUrl: "https://img.example/hero/updated.png",
+      heroImageProvenance: ImageProvenance.AiGenerated,
+      causalMap: base.causalMap,
+    });
+    await repo.save(updated);
+
+    const back = await repo.findById(ISSUE_ID);
+    expect(back?.heroImageUrl).toBe("https://img.example/hero/updated.png");
+    expect(back?.heroImageProvenance).toBe(ImageProvenance.AiGenerated);
+  });
+
+  it("正常系: 2 回目の保存で出所を外せる", async () => {
+    const base = sampleIssue();
+    const withProvenance = new Issue({
+      id: base.id,
+      slug: base.slug,
+      categoryId: base.categoryId,
+      focalEventId: base.focalEventId,
+      title: base.title,
+      lead: base.lead,
+      status: base.status,
+      publishedAt: base.publishedAt,
+      heroImageUrl: "https://img.example/hero/a.png",
+      heroImageProvenance: ImageProvenance.AiGenerated,
+      causalMap: base.causalMap,
+    });
+    await repo.save(withProvenance);
+
+    const cleared = new Issue({
+      id: base.id,
+      slug: base.slug,
+      categoryId: base.categoryId,
+      focalEventId: base.focalEventId,
+      title: base.title,
+      lead: base.lead,
+      status: base.status,
+      publishedAt: base.publishedAt,
+      heroImageUrl: "https://img.example/hero/a.png",
+      heroImageProvenance: null,
+      causalMap: base.causalMap,
+    });
+    await repo.save(cleared);
+
+    expect((await repo.findById(ISSUE_ID))?.heroImageProvenance).toBeNull();
   });
 
   it("正常系: 保存だけでは未配信、markPublished で適用済み、以後の保存で未適用になる", async () => {

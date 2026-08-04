@@ -48,6 +48,7 @@ import { SaveCausalNode } from "./application/usecases/issue/saveCausalNode.ts";
 import { SearchEvents } from "./application/usecases/issue/searchEvents.ts";
 import { SearchIssues } from "./application/usecases/issue/searchIssues.ts";
 import { SetIssueHeroImage } from "./application/usecases/issue/setIssueHeroImage.ts";
+import { SetIssueHeroImageProvenance } from "./application/usecases/issue/setIssueHeroImageProvenance.ts";
 import { UnpublishIssue } from "./application/usecases/issue/unpublishIssue.ts";
 import { UpdateIssueMeta } from "./application/usecases/issue/updateIssueMeta.ts";
 import { DeleteNotificationWebhook } from "./application/usecases/notification/deleteNotificationWebhook.ts";
@@ -164,6 +165,7 @@ const app: Hono = createServer({
     clock: c.resolve(TOKENS.CLOCK),
     setHeroImage: c.resolve(SetIssueHeroImage),
     generateHeroImage: c.resolve(GenerateIssueHeroImage),
+    setHeroImageProvenance: c.resolve(SetIssueHeroImageProvenance),
     canUploadImage: c.resolve(TOKENS.IMAGE_STORE).canStore(),
     canGenerateImage: c.resolve(GenerateIssueHeroImage).canGenerate(),
     // 公開ページへのプレビュー導線。env（READER_BASE_URL）未設定なら null＝導線を出さない。

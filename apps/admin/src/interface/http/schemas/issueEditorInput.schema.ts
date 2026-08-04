@@ -3,7 +3,7 @@
 // ルート(interface)がここで parse し、検証済みコマンドをユースケースへ渡す（ユースケースは parse しない）。
 // ドメイン固有の不変条件（slug 許可形・数値範囲・因果マップの構造）はここでは検証せず、VO の `of()` と
 // `Issue.isValid()` / `CausalMap.validate()`（ユースケース）に委ねる。
-import { EpistemicLabel, NodePosition, PublishStatus } from "@clarisse/domain";
+import { EpistemicLabel, ImageProvenance, NodePosition, PublishStatus } from "@clarisse/domain";
 import { z } from "zod";
 import type { IssueFilterCommand } from "../../../application/usecases/issue/issueFilterCommand.ts";
 import type { IssueMetaCommand } from "../../../application/usecases/issue/issueMetaCommand.ts";
@@ -173,3 +173,16 @@ export const IssueFilterInputSchema = z
       status: v.status === "" ? null : v.status,
     }),
   );
+
+/**
+ * ヒーロー画像の出所を設定する HTTP 入力スキーマ。
+ *
+ * 空文字は「記録しない」＝`null` に畳む（出所は必須ではないので、外す操作も表現できる必要がある）。
+ */
+export const HeroImageProvenanceInputSchema = z
+  .object({
+    provenance: z.union([z.nativeEnum(ImageProvenance), z.literal("")]).default(""),
+  })
+  .transform((v): { provenance: ImageProvenance | null } => ({
+    provenance: v.provenance === "" ? null : v.provenance,
+  }));
