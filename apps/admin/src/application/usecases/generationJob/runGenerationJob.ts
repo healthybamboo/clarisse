@@ -25,6 +25,7 @@ import { NotificationEvent } from "../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../notification/notifyEvent.ts";
 import type { GenerateOpinionMapDraft } from "../opinionMap/generateOpinionMapDraft.ts";
 import type { OpinionMapGenerationCommand } from "../opinionMap/opinionMapGenerationCommand.ts";
+import { PublishIssueOpinionMap } from "../opinionMap/publishIssueOpinionMap.ts";
 import { GetPipelineSettings } from "../pipeline/getPipelineSettings.ts";
 import { ReviewGeneratedArticle } from "../pipeline/reviewGeneratedArticle.ts";
 import { describeBatchShortfall } from "../schedule/batchShortfall.ts";
@@ -79,6 +80,7 @@ export class RunGenerationJob {
     @inject(GetPipelineSettings) private readonly pipeline: GetPipelineSettings,
     @inject(PublishIssueNow) private readonly publishNow: PublishIssueNow,
     @inject(GenerateIssueHeroImage) private readonly heroImage: GenerateIssueHeroImage,
+    @inject(PublishIssueOpinionMap) private readonly opinionMapPublish: PublishIssueOpinionMap,
   ) {}
 
   /**
@@ -266,6 +268,7 @@ export class RunGenerationJob {
             reviewScore: null,
             reviewVerdict: null,
             reviewNotes: null,
+            reviewChecks: null,
             published: false,
           },
         ],
@@ -296,6 +299,7 @@ export class RunGenerationJob {
             reviewScore: null,
             reviewVerdict: null,
             reviewNotes: null,
+            reviewChecks: null,
             published: false,
           },
         ],
@@ -326,10 +330,14 @@ export class RunGenerationJob {
         item.reviewScore = review.score;
         item.reviewVerdict = review.verdict;
         item.reviewNotes = review.notes;
+        // 通った項目も残す。指摘（notes）は落ちた項目しか書かないので、これが無いと
+        // 「何が確かめられたうえでの合格か」が後から辿れない。
+        item.reviewChecks = review.checks;
         if (autoPublish && review.verdict === ReviewVerdict.Passed) {
           await this.publishNow.execute(item.issueId, this.clock.nowIso());
           item.published = true;
           published += 1;
+          await this.publishOpinionMap(item);
         }
       } catch (error) {
         // 審査・公開でつまずいても次の記事へ進む（1 本の失敗で回全体を落とさない）。
@@ -354,6 +362,26 @@ export class RunGenerationJob {
       await this.heroImage.execute(item.issueId);
     } catch (error) {
       item.error = `画像を生成できませんでした: ${this.reasonOf(error)}`;
+    }
+  }
+
+  /**
+   * 自動公開した記事に紐づく意見マップも配信する。
+   *
+   * **記事だけを publish すると reader に「各媒体がどう報じたか」が欠けた記事が出る。** 意見マップは
+   * 別集約なので記事の publish には含まれず、自動公開はこの 1 手を欠いていた。
+   *
+   * 記事は既に出ているので、ここで失敗しても記事の公開自体は取り消さない（読める記事を消す方が
+   * 損失が大きい）。代わりに理由を成果物の記録に残し、運用が気づけるようにする——黙って欠けたまま
+   * にすると、まさに今回のように「なぜか意見マップだけ出ない」状態が続く。
+   * @param item - 公開した記事の記録（失敗理由をその場で書き込む）。
+   */
+  private async publishOpinionMap(item: GenerationJobItem): Promise<void> {
+    if (item.issueId === null) return;
+    try {
+      await this.opinionMapPublish.execute(item.issueId);
+    } catch (error) {
+      item.opinionError = `意見マップの配信に失敗しました: ${this.reasonOf(error)}`;
     }
   }
 
@@ -400,6 +428,7 @@ export class RunGenerationJob {
         reviewScore: null,
         reviewVerdict: null,
         reviewNotes: null,
+        reviewChecks: null,
         published: false,
       }));
   }

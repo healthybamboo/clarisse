@@ -14,6 +14,7 @@ import type { IssueDraftGeneratorRegistry } from "../../../ports/issueDraftGener
 import type {
   TrendCandidate,
   TrendDiscoverer,
+  TrendDiscovery,
   TrendDiscoveryRequest,
 } from "../../../ports/trendDiscoverer.ts";
 import type { TrendDiscovererRegistry } from "../../../ports/trendDiscovererRegistry.ts";
@@ -41,10 +42,13 @@ const CATEGORIES = [
 
 class FakeDiscoverer implements TrendDiscoverer {
   readonly requests: TrendDiscoveryRequest[] = [];
-  constructor(private readonly value: TrendCandidate[]) {}
-  async discover(request: TrendDiscoveryRequest): Promise<TrendCandidate[]> {
+  constructor(
+    private readonly value: TrendCandidate[],
+    private readonly sourceCount: number | null = 3,
+  ) {}
+  async discover(request: TrendDiscoveryRequest): Promise<TrendDiscovery> {
     this.requests.push(request);
-    return this.value;
+    return { candidates: this.value, sourceCount: this.sourceCount };
   }
 }
 
@@ -223,6 +227,33 @@ describe("DiscoverTrends", () => {
 
     expect(discoverer.requests[0]?.asOfIso).toBe("2026-07-29T00:00:00Z");
     expect(discoverer.requests[0]?.withinDays).toBe(7);
+  });
+
+  it("正常系: AI が返した生の候補数と検索の出典数を持ち帰る", async () => {
+    // 0 件で終わった回の原因（検索が空 / AI が候補なしと判断 / 鮮度で全滅）を切り分けるための材料。
+    const outcome = await build(
+      new FakeRegistry(
+        new FakeDiscoverer(
+          [
+            { headline: "新しい話題", summary: "s", occurredOn: "2026-07-28", category: "Economy" },
+            { headline: "古い話題", summary: "s", occurredOn: "2025-03-01", category: "Economy" },
+          ],
+          5,
+        ),
+      ),
+    ).execute();
+
+    expect(outcome.trends).toHaveLength(1);
+    expect(outcome.returned).toBe(2);
+    expect(outcome.sourceCount).toBe(5);
+  });
+
+  it("正常系: 出典数を把握できない経路なら不明（null）のまま持ち帰る", async () => {
+    // 0 件（＝検索が空）と不明を混同すると、原因の切り分けを誤らせる。
+    const outcome = await build(new FakeRegistry(new FakeDiscoverer([], null))).execute();
+
+    expect(outcome.sourceCount).toBeNull();
+    expect(outcome.returned).toBe(0);
   });
 
   it("正常系: 期間を指定すればその日数で絞る", async () => {

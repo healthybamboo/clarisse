@@ -44,6 +44,7 @@ function entry(
       reviewScore: null,
       reviewVerdict: null,
       reviewNotes: null,
+      reviewChecks: null,
       published: false,
       ...overrides,
     },
@@ -80,6 +81,18 @@ describe("JobDetailPage", () => {
 
     expect(html).toContain("意見マップなし");
     expect(html).toContain("媒体に一致せず");
+  });
+
+  it("正常系: 複数行の失敗理由を改行のまま読める形で出す", () => {
+    // 抽出が 0 件だった回の理由は段ごとの内訳を複数行で持つ。改行を潰すと 1 行の塊になって読めない。
+    const reason =
+      "web 検索が実在の記事を 1 件も返していません。\n内訳: 試したカテゴリ 3 / 採用 0 件";
+    const html = renderToStaticMarkup(
+      <JobDetailPage detail={{ job: { ...job, error: reason }, items: [] }} />,
+    );
+
+    expect(html).toContain("内訳: 試したカテゴリ 3");
+    expect(html).toContain("reasonText");
   });
 
   it("正常系: 生成に失敗した件は主題と理由を残す", () => {
@@ -174,6 +187,71 @@ describe("JobDetailPage", () => {
     );
 
     expect(html).toContain("公開済み");
+  });
+
+  it("正常系: 審査の機械チェックは通った項目も含めて内訳を出す", () => {
+    // 判定と点数、落ちた項目の指摘だけでは「何が確かめられたうえでの合格か」が追えない。
+    const html = renderToStaticMarkup(
+      <JobDetailPage
+        detail={detail([
+          entry({
+            reviewScore: 88,
+            reviewVerdict: ReviewVerdict.Passed,
+            reviewChecks: [
+              { key: "sources", label: "出典がある", passed: true, fatal: true, detail: null },
+              {
+                key: "causes",
+                label: "原因が複数ある",
+                passed: false,
+                fatal: false,
+                detail: "原因が 1 件です",
+              },
+            ],
+          }),
+        ])}
+      />,
+    );
+
+    expect(html).toContain("出典がある");
+    expect(html).toContain("原因が複数ある");
+    expect(html).toContain("原因が 1 件です");
+  });
+
+  it("正常系: 落ちた必須項目はそれと分かるように出す", () => {
+    // 必須項目は点数に関わらず不合格にする。点数だけ見て「惜しかった」と誤読させない。
+    const html = renderToStaticMarkup(
+      <JobDetailPage
+        detail={detail([
+          entry({
+            reviewScore: 40,
+            reviewVerdict: ReviewVerdict.Held,
+            reviewChecks: [
+              {
+                key: "stances",
+                label: "意見マップに立場がそろっている",
+                passed: false,
+                fatal: true,
+                detail: "立場が 1 件しかありません",
+              },
+            ],
+          }),
+        ])}
+      />,
+    );
+
+    expect(html).toContain("意見マップに立場がそろっている（必須）");
+  });
+
+  it("正常系: 内訳が無い（古い）記録でも審査欄が壊れない", () => {
+    const html = renderToStaticMarkup(
+      <JobDetailPage
+        detail={detail([
+          entry({ reviewScore: 88, reviewVerdict: ReviewVerdict.Passed, reviewChecks: null }),
+        ])}
+      />,
+    );
+
+    expect(html).toContain("合格 88");
   });
 
   it("正常系: 審査していない記事は審査欄を空にする", () => {

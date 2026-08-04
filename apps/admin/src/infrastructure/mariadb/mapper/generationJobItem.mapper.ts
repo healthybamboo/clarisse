@@ -1,6 +1,8 @@
 import type { Mapper } from "@clarisse/domain";
 import { injectable } from "tsyringe";
 import type { GenerationJobItem } from "../../../application/jobs/generationJobItem.ts";
+import { StoredReviewChecksSchema } from "../../../application/review/articleReview.schema.ts";
+import type { ReviewCheck } from "../../../application/review/articleReview.ts";
 import type { generationJobItems } from "../schema/index.ts";
 
 /** 編集元(MariaDB) `generation_job_items` の SELECT 行型。 */
@@ -34,7 +36,26 @@ export class GenerationJobItemMapper implements Mapper<GenerationJobItemRow, Gen
       reviewScore: row.reviewScore,
       reviewVerdict: row.reviewVerdict,
       reviewNotes: row.reviewNotes,
+      reviewChecks: this.toChecks(row.reviewChecks),
       published: row.published,
     };
+  }
+
+  /**
+   * 保存した JSON 文字列を機械チェックの内訳へ戻す。
+   *
+   * **壊れた/古い記録で画面を落とさない。** 内訳は運用の参考情報であって、これが読めないことは
+   * ジョブの記録そのものを失う理由にならないので、解釈できなければ「内訳なし」として扱う。
+   * @param raw - `review_checks` 列の値（未審査なら `null`）。
+   * @returns 内訳の配列。列が空・JSON として壊れている・形が合わないなら `null`。
+   */
+  private toChecks(raw: string | null): ReviewCheck[] | null {
+    if (raw === null || raw.trim().length === 0) return null;
+    try {
+      const parsed = StoredReviewChecksSchema.safeParse(JSON.parse(raw));
+      return parsed.success ? parsed.data : null;
+    } catch {
+      return null;
+    }
   }
 }

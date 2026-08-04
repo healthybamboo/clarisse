@@ -1,0 +1,1 @@
+ALTER TABLE `generation_job_items` ADD `review_checks` text;

@@ -19,6 +19,7 @@ import { PublishIssueNow } from "../../issue/publishIssueNow.ts";
 import type { NotificationEvent } from "../../notification/notificationEvent.ts";
 import type { NotifyEvent } from "../../notification/notifyEvent.ts";
 import type { GenerateOpinionMapDraft } from "../../opinionMap/generateOpinionMapDraft.ts";
+import { PublishIssueOpinionMap } from "../../opinionMap/publishIssueOpinionMap.ts";
 import { GetPipelineSettings } from "../../pipeline/getPipelineSettings.ts";
 import { ReviewGeneratedArticle } from "../../pipeline/reviewGeneratedArticle.ts";
 import {
@@ -103,6 +104,8 @@ function build(
     canGenerateImage?: boolean;
     /** 画像生成の振る舞い（省略時は成功した体）。 */
     generateImage?: (issueId: string) => void;
+    /** 意見マップの配信（省略時は 1 件 publish できた体）。 */
+    publishOpinionMap?: (issueId: string) => number;
   },
 ): {
   usecase: RunGenerationJob;
@@ -112,10 +115,13 @@ function build(
   published: string[];
   /** 画像生成を試みた issue の ID（呼ばれた順）。 */
   imaged: string[];
+  /** 意見マップの配信を試みた issue の ID（呼ばれた順）。 */
+  opinionPublished: string[];
 } {
   const repo = new InMemoryGenerationJobRepository();
   const published: string[] = [];
   const imaged: string[] = [];
+  const opinionPublished: string[] = [];
   repo.store.set(job.id, job);
   const notifier = new RecordingNotifyEvent();
   const c: DependencyContainer = container.createChildContainer();
@@ -138,6 +144,9 @@ function build(
           jobId: "next-1",
           queued: 3,
           categories: 2,
+          attempted: 2,
+          returned: 3,
+          sources: 6,
           rateLimited: false,
           discarded: { total: 0, undated: 0, stale: 0, samples: [] },
           failures: [],
@@ -185,7 +194,22 @@ function build(
       },
     } as unknown as GenerateIssueHeroImage,
   });
-  return { usecase: c.resolve(RunGenerationJob), repo, notifier, published, imaged };
+  c.register(PublishIssueOpinionMap, {
+    useValue: {
+      execute: async (issueId: string) => {
+        opinionPublished.push(issueId);
+        return handlers.publishOpinionMap?.(issueId) ?? 1;
+      },
+    } as unknown as PublishIssueOpinionMap,
+  });
+  return {
+    usecase: c.resolve(RunGenerationJob),
+    repo,
+    notifier,
+    published,
+    imaged,
+    opinionPublished,
+  };
 }
 
 const twoTopics: GenerationJobParams = {
@@ -509,6 +533,73 @@ describe("RunGenerationJob", () => {
     expect(items[0].error).toContain("OpenAI が 429 を返しました");
   });
 
+  it("正常系: 自動公開した記事は意見マップも配信する", async () => {
+    // 記事だけ publish すると、reader に「各媒体がどう報じたか」が欠けた記事が出る。
+    // 意見マップは別集約なので記事の publish には含まれず、自動公開はこの 1 手を欠いていた。
+    const { usecase, published, opinionPublished } = build(queuedJob(twoTopics, 2), {
+      autoPublish: true,
+      review: (issueId) =>
+        issueId === "i-a"
+          ? { score: 95, verdict: ReviewVerdict.Passed, checks: [], notes: "指摘なし" }
+          : { score: 40, verdict: ReviewVerdict.Held, checks: [], notes: "因果が弱い" },
+    });
+
+    await usecase.execute("job-1");
+
+    expect(published).toEqual(["i-a"]);
+    // 公開しなかった記事の意見マップは配信しない（下書きの記事に紐づく意見マップを出さない）。
+    expect(opinionPublished).toEqual(["i-a"]);
+  });
+
+  it("正常系: 自動公開がオフなら意見マップも配信しない", async () => {
+    const { usecase, opinionPublished } = build(queuedJob(twoTopics, 2), {});
+
+    await usecase.execute("job-1");
+
+    expect(opinionPublished).toEqual([]);
+  });
+
+  it("異常系: 意見マップの配信に失敗しても記事の公開は取り消さず、理由を記録する", async () => {
+    // 読める記事を消す方が損失が大きい。ただし黙って欠けたままにすると
+    // 「なぜか意見マップだけ出ない」状態が続くので、記録に残して気づけるようにする。
+    const { usecase, repo, published } = build(queuedJob(twoTopics, 2), {
+      autoPublish: true,
+      publishOpinionMap: () => {
+        throw new Error("D1 への反映に失敗しました");
+      },
+    });
+
+    await usecase.execute("job-1");
+
+    expect(published).toEqual(["i-a", "i-b"]);
+    const items = await repo.findItems("job-1");
+    expect(items.map((item) => item.published)).toEqual([true, true]);
+    expect(items[0].opinionError).toContain("意見マップの配信に失敗しました");
+    expect(items[0].opinionError).toContain("D1 への反映に失敗しました");
+  });
+
+  it("正常系: 機械チェックの内訳を記録に残す（通った項目も含めて）", async () => {
+    // 指摘（notes）は落ちた項目しか書かない。内訳が無いと
+    // 「何が確かめられたうえでの合格か」が後から辿れない。
+    const checks = [
+      { key: "sources", label: "出典がある", passed: true, fatal: true, detail: null },
+      {
+        key: "causes",
+        label: "原因が複数ある",
+        passed: false,
+        fatal: false,
+        detail: "原因が 1 件です",
+      },
+    ];
+    const { usecase, repo } = build(queuedJob(twoTopics, 2), {
+      review: () => ({ score: 88, verdict: ReviewVerdict.Passed, checks, notes: "指摘なし" }),
+    });
+
+    await usecase.execute("job-1");
+
+    expect((await repo.findItems("job-1"))[0].reviewChecks).toEqual(checks);
+  });
+
   it("正常系: 審査に失敗しても記事は残し、理由を記録して次へ進む", async () => {
     // 審査は品質の目安であって、記事を捨てる仕組みではない。
     const { usecase, repo } = build(queuedJob(twoTopics, 2), {
@@ -562,6 +653,9 @@ describe("RunGenerationJob（トピックの抽出）", () => {
           jobId: "next-1",
           queued: 1,
           categories: 1,
+          attempted: 1,
+          returned: 3,
+          sources: 6,
           rateLimited: false,
           discarded: { total: 0, undated: 0, stale: 0, samples: [] },
           failures: [],
@@ -581,6 +675,9 @@ describe("RunGenerationJob（トピックの抽出）", () => {
         jobId: null,
         queued: 0,
         categories: 0,
+        attempted: 1,
+        returned: 0,
+        sources: null,
         rateLimited: false,
         discarded: { total: 0, undated: 0, stale: 0, samples: [] },
         failures: ["経済: web 検索が拒否されました"],
@@ -600,6 +697,9 @@ describe("RunGenerationJob（トピックの抽出）", () => {
         jobId: "next-1",
         queued: 2,
         categories: 1,
+        attempted: 1,
+        returned: 3,
+        sources: 6,
         rateLimited: true,
         discarded: { total: 0, undated: 0, stale: 0, samples: [] },
         failures: [],

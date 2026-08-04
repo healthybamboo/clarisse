@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "ec204304-2d12-48a6-9138-29670a51595e",
+  "id": "c9a105bf-77f9-41a1-8767-444f476f6d76",
   "prevId": "750c4d47-e6ad-4b6b-ae0a-06d5f2981ba3",
   "tables": {
     "ai_credentials": {
@@ -625,6 +625,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "review_checks": {
+          "name": "review_checks",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "published": {
           "name": "published",
           "type": "boolean",
@@ -1095,13 +1102,6 @@
         "hero_image_credit_url": {
           "name": "hero_image_credit_url",
           "type": "varchar(2048)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "hero_image_provenance": {
-          "name": "hero_image_provenance",
-          "type": "varchar(32)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

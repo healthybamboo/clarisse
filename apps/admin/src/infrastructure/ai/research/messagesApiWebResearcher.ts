@@ -42,7 +42,7 @@ export class MessagesApiWebResearcher implements WebResearcher {
    * web_search で主題を調べ、出典つきブリーフと実在ソースを返す。
    * @param request - リサーチの依頼（{@link WebResearchRequest}）。
    * @returns ブリーフと実在ソース（{@link WebResearchResult}）。
-   * @throws {Error} API がリサーチを拒否した場合。
+   * @throws {Error} API がリサーチを拒否した・出力が途中で切れた・ブリーフが空だった場合。
    */
   async research(request: WebResearchRequest): Promise<WebResearchResult> {
     const messages: Anthropic.MessageParam[] = [{ role: "user", content: request.userPrompt }];
@@ -64,6 +64,10 @@ export class MessagesApiWebResearcher implements WebResearcher {
       if (response.stop_reason === "refusal") {
         throw new Error("AI がリサーチを拒否しました。主題を見直してください。");
       }
+      // 出力上限で切れた回は、思考だけ消費してブリーフが空になりうる。無言で次段へ渡さない。
+      if (response.stop_reason === "max_tokens") {
+        throw new Error("AI のリサーチ出力が長すぎて途中で切れました。");
+      }
       this.collect(response, texts, sources);
 
       if (response.stop_reason !== "pause_turn") break;
@@ -71,7 +75,13 @@ export class MessagesApiWebResearcher implements WebResearcher {
       messages.push({ role: "assistant", content: response.content });
     }
 
-    return { brief: texts.join("\n").trim(), sources: this.dedupe(sources) };
+    const brief = texts.join("\n").trim();
+    // 空のブリーフを返すと、次段は「材料が無い」ことに気づけないまま空振りする（＝エラー無しで
+    // 成果 0 件）。契約どおりここで落として、原因を呼び出し側に見せる。
+    if (brief.length === 0) {
+      throw new Error("AI のリサーチ応答が空でした。");
+    }
+    return { brief, sources: this.dedupe(sources) };
   }
 
   /**
