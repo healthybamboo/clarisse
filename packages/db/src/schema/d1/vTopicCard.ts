@@ -21,6 +21,7 @@ export const vTopicCard = sqliteTable("v_topic_card", {
   heroImageUrl: text("hero_image_url"),
   heroImageCreditOutlet: text("hero_image_credit_outlet"),
   heroImageCreditUrl: text("hero_image_credit_url"),
+  heroImageProvenance: text("hero_image_provenance"),
   leadCauseConfidence: integer("lead_cause_confidence"),
   leadFutureConfidence: integer("lead_future_confidence"),
   isBreaking: integer("is_breaking").notNull(),

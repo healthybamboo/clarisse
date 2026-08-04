@@ -42,6 +42,7 @@ export class IssueInputMapper implements Mapper<NewIssueCommand, Issue> {
         input.heroImageCredit === undefined || input.heroImageCredit === null
           ? null
           : ImageCredit.of(input.heroImageCredit),
+      heroImageProvenance: input.heroImageProvenance ?? null,
       causalMap: new CausalMap({
         nodes: input.causalMap.nodes.map(
           (n) =>

@@ -1,5 +1,6 @@
 import type { Issue } from "@clarisse/domain";
 import type { DeliveryRecord } from "../delivery/deliveryRecord.ts";
+import type { HeroImageEntry } from "../usecases/issue/heroImageEntry.ts";
 
 // Issue 集約のリポジトリ契約。編集元(MariaDB) 専用で web(reader) は D1 を直読みするため、共有 domain
 // ではなく admin の application 層に置く。admin が唯一の消費者で読み書き両方を使うので、ポートは
@@ -18,6 +19,15 @@ export interface IssueRepository {
    * @returns Issue の配列。1 件も無ければ空配列。
    */
   findAll(): Promise<Issue[]>;
+
+  /**
+   * ヘッダー画像が設定されている Issue を、一覧に要る列だけで取る。
+   *
+   * **集約を組み立てない**（因果マップの近傍グラフまで引くと記事の数だけクエリが増える）。
+   * 画像を持つ記事だけを返す。
+   * @returns 画像 1 件 = 1 行の {@link HeroImageEntry}。1 件も無ければ空配列。
+   */
+  findHeroImages(): Promise<HeroImageEntry[]>;
 
   /**
    * ID で 1 件の Issue を取得する（内包する因果マップも復元する）。

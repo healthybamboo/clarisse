@@ -1,5 +1,6 @@
 // v_topic_card 行 → 記事カードのビューモデルへの解決（home / list で共用）。i18n をサーバ解決する。
 import type { schema } from "@clarisse/db";
+import { ImageProvenance } from "@clarisse/domain";
 import type { Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
 import { formatPublishedDate } from "../../lib/publishedDate";
@@ -22,6 +23,7 @@ export function resolveTopicCard(row: schema.VTopicCardRow, locale: Locale): Top
     categoryColorToken: row.categoryColorToken,
     heroImageUrl: row.heroImageUrl,
     heroImageCredit: resolveImageCredit(row.heroImageCreditOutlet, row.heroImageCreditUrl),
+    heroImageAiGenerated: row.heroImageProvenance === ImageProvenance.AiGenerated,
     isBreaking: row.isBreaking === 1,
     publishedAt: row.publishedAt,
     publishedAtLabel: formatPublishedDate(row.publishedAt, locale),

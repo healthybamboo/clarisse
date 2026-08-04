@@ -1,10 +1,13 @@
-import { CausalMap, Issue, PublishStatus, Slug } from "@clarisse/domain";
+import { CausalMap, ImageProvenance, Issue, PublishStatus, Slug } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import { TopicInsertMapper } from "../topicInsert.mapper";
 
 const mapper = new TopicInsertMapper();
 
-function issue(heroImageUrl: string | null = null): Issue {
+function issue(
+  heroImageUrl: string | null = null,
+  heroImageProvenance: ImageProvenance | null = null,
+): Issue {
   return new Issue({
     id: "i1",
     slug: new Slug("yen-160"),
@@ -14,6 +17,7 @@ function issue(heroImageUrl: string | null = null): Issue {
     status: PublishStatus.Published,
     publishedAt: "2026-07-15T00:00:00Z",
     heroImageUrl,
+    heroImageProvenance,
     causalMap: new CausalMap({ nodes: [], edges: [] }),
   });
 }
@@ -30,6 +34,7 @@ describe("TopicInsertMapper (Issue → p_topic 挿入行)", () => {
       focalEventId: null,
       heroImageUrl: null,
       heroImageCreditOutlet: null,
+      heroImageProvenance: null,
       heroImageCreditUrl: null,
       publishedAt: "2026-07-15T00:00:00Z",
     });
@@ -40,5 +45,13 @@ describe("TopicInsertMapper (Issue → p_topic 挿入行)", () => {
   it("正常系: ヒーロー画像の公開 URL をそのまま p_topic に写す", () => {
     const url = "https://img.clarisse.example/hero/i1.jpg";
     expect(mapper.map(issue(url)).heroImageUrl).toBe(url);
+  });
+
+  it("正常系: AI 生成画像の出所を配信まで運ぶ", () => {
+    // 読者への表示義務があるので、admin の中だけに留めず D1 まで持っていく。
+    const url = "https://img.clarisse.example/hero/i1.png";
+    const row = mapper.map(issue(url, ImageProvenance.AiGenerated));
+
+    expect(row.heroImageProvenance).toBe(ImageProvenance.AiGenerated);
   });
 });

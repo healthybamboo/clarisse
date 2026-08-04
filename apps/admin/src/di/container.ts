@@ -42,6 +42,7 @@ import { AiTrendDiscovererRegistry } from "../infrastructure/ai/aiTrendDiscovere
 import { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generatedIssueDraft.mapper.ts";
 import { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/generatedOpinionMapDraft.mapper.ts";
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
+import { OpenAiImageGenerator } from "../infrastructure/ai/openai/openAiImageGenerator.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
@@ -207,6 +208,11 @@ export function buildContainer(): DependencyContainer {
 
   // ヒーロー画像: R2 設定が無ければ canStore()=false（画面に「未設定」）。usecase は常に登録。
   c.register(TOKENS.IMAGE_STORE, { useValue: new R2ImageStore(cfg.r2) });
+  // 画像生成は記事生成と別プロバイダ（OpenAI）の鍵を使う。鍵が無ければ生成できない状態で配線し、
+  // 呼び出し側が canGenerate() を見て導線を隠す・段を飛ばす。
+  c.register(TOKENS.IMAGE_GENERATOR, {
+    useValue: new OpenAiImageGenerator(cfg.ai.openAiApiKey),
+  });
   c.register(TOKENS.SET_ISSUE_HERO_IMAGE, { useClass: SetIssueHeroImage });
 
   // AI オーサリング支援。registry は常に登録し、鍵が入っているプロバイダだけを内部で組み立てる

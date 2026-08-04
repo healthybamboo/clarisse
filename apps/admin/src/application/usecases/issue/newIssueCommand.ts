@@ -1,7 +1,12 @@
 // ユースケースの入力契約（コマンド）。境界検証は interface 層（zod）が担い、ユースケースは
 // この「検証済み・型付き」コマンドだけを受け取る（生入力 unknown を受けない）。型は domain の
 // enum と i18n の I18nText を使うプレーンな DTO（VO ではなく素の値）。
-import type { EpistemicLabel, NodePosition, PublishStatus } from "@clarisse/domain";
+import type {
+  EpistemicLabel,
+  ImageProvenance,
+  NodePosition,
+  PublishStatus,
+} from "@clarisse/domain";
 import type { I18nText } from "@clarisse/i18n";
 
 /**
@@ -78,6 +83,8 @@ export interface CausalEdgeCommand {
  * @property status - 公開状態（{@link PublishStatus}）。
  * @property publishedAt - 公開時刻（ISO 8601 UTC）。未公開なら `null`。
  * @property heroImageUrl - ヒーロー画像の公開 URL。未設定なら `null`。
+ * @property heroImageProvenance - ヒーロー画像の出所種別（{@link ImageProvenance}）。AI 生成でない
+ *   なら `null`。メタ編集の往復で持ち越すので、コマンドにも載せる。
  * @property causalMap - 因果マップ（ノード/エッジのコマンド）。
  */
 export interface NewIssueCommand {
@@ -90,6 +97,7 @@ export interface NewIssueCommand {
   publishedAt: string | null;
   heroImageUrl: string | null;
   heroImageCredit?: ImageCreditCommand | null;
+  heroImageProvenance?: ImageProvenance | null;
   causalMap: {
     nodes: CausalNodeCommand[];
     edges: CausalEdgeCommand[];

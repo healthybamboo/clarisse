@@ -176,6 +176,13 @@
       "when": 1785832766398,
       "tag": "0024_funny_prowler",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1785840190259,
+      "tag": "0025_boring_komodo",
+      "breakpoints": true
     }
   ]
 }

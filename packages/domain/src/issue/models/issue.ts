@@ -1,6 +1,6 @@
 import type { I18nText } from "@clarisse/i18n";
 import { EntityBase } from "../../kernel";
-import type { PublishStatus, Slug } from "../../valueObject";
+import type { ImageProvenance, PublishStatus, Slug } from "../../valueObject";
 import type { CausalMap } from "./causalMap";
 import type { ImageCredit } from "./imageCredit";
 
@@ -39,6 +39,16 @@ export class Issue extends EntityBase {
    * 生成時に各媒体の報道記事から借りた画像には**必ず**入る（誰の画像かを示さずに載せないため）。
    */
   readonly heroImageCredit: ImageCredit | null;
+  /**
+   * ヒーロー画像の出所種別（{@link ImageProvenance}）。
+   *
+   * **読者への表示義務が出所で変わる**ので、URL と一緒に持って配信まで運ぶ。とくに AI 生成画像は
+   * 報道で使う以上その旨を明示する必要があり、admin の中だけに留めてよい情報ではない。
+   *
+   * 画像が無い場合と、各媒体から借りた画像の場合は `null`（借用画像の出所は誰の画像かを示す
+   * {@link heroImageCredit} が持つ。この列挙は借用を表す値を持たない）。
+   */
+  readonly heroImageProvenance: ImageProvenance | null;
   /** 内包する因果マップ（{@link CausalMap}）。 */
   readonly causalMap: CausalMap;
 
@@ -54,6 +64,8 @@ export class Issue extends EntityBase {
    * @param params.publishedAt - 公開時刻（ISO 8601 UTC）。未公開なら `null`。
    * @param params.heroImageUrl - ヒーロー画像の公開 URL。未設定なら `null`。
    * @param params.heroImageCredit - ヒーロー画像の出所。自前入稿なら `null`（既定）。
+   * @param params.heroImageProvenance - ヒーロー画像の出所種別（{@link ImageProvenance}）。
+   *   画像が無いなら `null`（既定）。
    * @param params.causalMap - 内包する因果マップ（{@link CausalMap}）。
    */
   constructor(params: {
@@ -67,6 +79,7 @@ export class Issue extends EntityBase {
     publishedAt: string | null;
     heroImageUrl: string | null;
     heroImageCredit?: ImageCredit | null;
+    heroImageProvenance?: ImageProvenance | null;
     causalMap: CausalMap;
   }) {
     super(params.id);
@@ -79,6 +92,7 @@ export class Issue extends EntityBase {
     this.publishedAt = params.publishedAt;
     this.heroImageUrl = params.heroImageUrl;
     this.heroImageCredit = params.heroImageCredit ?? null;
+    this.heroImageProvenance = params.heroImageProvenance ?? null;
     this.causalMap = params.causalMap;
   }
 

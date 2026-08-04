@@ -1,10 +1,11 @@
 import { CausalMap, ImageCredit, Issue, Slug } from "@clarisse/domain";
 import { parseI18n } from "@clarisse/i18n";
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
 import type { DeliveryRecord } from "../../application/delivery/deliveryRecord.ts";
 import type { EventGraphRepository } from "../../application/ports/eventGraphRepository.ts";
 import type { IssueRepository } from "../../application/ports/issueRepository.ts";
+import type { HeroImageEntry } from "../../application/usecases/issue/heroImageEntry.ts";
 import { TOKENS } from "../../di/tokens.ts";
 import type { MariaDb } from "./db.ts";
 import type { CausalLinkRowMapper } from "./mapper/causalLinkRow.mapper.ts";
@@ -46,6 +47,41 @@ export class MariaDbIssueRepository implements IssueRepository {
   }
 
   /**
+   * ヘッダー画像が設定されている Issue を、一覧に要る列だけで取る。
+   *
+   * 集約を組み立てない（{@link assemble} は焦点事象の近傍グラフを引くので、記事の数だけクエリが
+   * 増える）。画像を持つ行だけを 1 クエリで読み、見出しは i18n を解いて返す。
+   * @returns 画像 1 件 = 1 行の {@link HeroImageEntry}（見出し順）。
+   */
+  async findHeroImages(): Promise<HeroImageEntry[]> {
+    const rows = await this.db
+      .select({
+        issueId: issues.id,
+        title: issues.title,
+        publishStatus: issues.publishStatus,
+        heroImageUrl: issues.heroImageUrl,
+        heroImageProvenance: issues.heroImageProvenance,
+      })
+      .from(issues)
+      .where(isNotNull(issues.heroImageUrl))
+      .orderBy(issues.title);
+    return rows.flatMap((row) =>
+      // where で絞っているが、型のうえでは null 許容のまま。ここで落として非 null を確定させる。
+      row.heroImageUrl === null
+        ? []
+        : [
+            {
+              issueId: row.issueId,
+              issueTitle: parseI18n(row.title) ?? EMPTY,
+              issueStatus: row.publishStatus,
+              url: row.heroImageUrl,
+              provenance: row.heroImageProvenance,
+            },
+          ],
+    );
+  }
+
+  /**
    * ID で 1 件の Issue を取得する。
    * @param id - Issue の ID。
    * @returns 該当する {@link Issue}。存在しなければ `null`。
@@ -84,6 +120,7 @@ export class MariaDbIssueRepository implements IssueRepository {
               url: issue.heroImageCreditUrl,
             })
           : null,
+      heroImageProvenance: issue.heroImageProvenance,
       causalMap,
     });
   }

@@ -13,6 +13,7 @@ import type { Clock } from "../../../ports/clock.ts";
 import type { IdGenerator } from "../../../ports/idGenerator.ts";
 import { type ArticleReview, ReviewVerdict } from "../../../review/articleReview.ts";
 import { GenerateIssueDraft } from "../../issue/generateIssueDraft.ts";
+import { GenerateIssueHeroImage } from "../../issue/generateIssueHeroImage.ts";
 import type { IssueGenerationCommand } from "../../issue/issueGenerationCommand.ts";
 import { PublishIssueNow } from "../../issue/publishIssueNow.ts";
 import type { NotificationEvent } from "../../notification/notificationEvent.ts";
@@ -99,6 +100,10 @@ function build(
     autoPublish?: boolean;
     /** トピック抽出の結果（省略時は 3 件抽出できた体）。 */
     discovery?: (targetCount: number, dueAt: string) => ScheduledBatchResult;
+    /** 画像生成が使えるか（省略時は使えない＝段を飛ばす）。 */
+    canGenerateImage?: boolean;
+    /** 画像生成の振る舞い（省略時は成功した体）。 */
+    generateImage?: (issueId: string) => void;
     /** 意見マップの配信（省略時は 1 件 publish できた体）。 */
     publishOpinionMap?: (issueId: string) => number;
   },
@@ -108,11 +113,14 @@ function build(
   notifier: RecordingNotifyEvent;
   /** 自動公開された issue の ID（呼ばれた順）。 */
   published: string[];
+  /** 画像生成を試みた issue の ID（呼ばれた順）。 */
+  imaged: string[];
   /** 意見マップの配信を試みた issue の ID（呼ばれた順）。 */
   opinionPublished: string[];
 } {
   const repo = new InMemoryGenerationJobRepository();
   const published: string[] = [];
+  const imaged: string[] = [];
   const opinionPublished: string[] = [];
   repo.store.set(job.id, job);
   const notifier = new RecordingNotifyEvent();
@@ -177,6 +185,15 @@ function build(
       },
     } as unknown as PublishIssueNow,
   });
+  c.register(GenerateIssueHeroImage, {
+    useValue: {
+      canGenerate: () => handlers.canGenerateImage ?? false,
+      execute: async (issueId: string) => {
+        imaged.push(issueId);
+        handlers.generateImage?.(issueId);
+      },
+    } as unknown as GenerateIssueHeroImage,
+  });
   c.register(PublishIssueOpinionMap, {
     useValue: {
       execute: async (issueId: string) => {
@@ -185,7 +202,14 @@ function build(
       },
     } as unknown as PublishIssueOpinionMap,
   });
-  return { usecase: c.resolve(RunGenerationJob), repo, notifier, published, opinionPublished };
+  return {
+    usecase: c.resolve(RunGenerationJob),
+    repo,
+    notifier,
+    published,
+    imaged,
+    opinionPublished,
+  };
 }
 
 const twoTopics: GenerationJobParams = {
@@ -472,6 +496,41 @@ describe("RunGenerationJob", () => {
     const items = await repo.findItems("job-1");
     expect(items.map((item) => item.published)).toEqual([true, false]);
     expect(items[1].reviewNotes).toBe("因果が弱い");
+  });
+
+  it("正常系: 定期実行でも作った記事ぶんヘッダー画像を生成する", async () => {
+    const { usecase, imaged } = build(queuedJob(twoTopics, 2), { canGenerateImage: true });
+
+    await usecase.execute("job-1");
+
+    expect(imaged).toEqual(["i-a", "i-b"]);
+  });
+
+  it("正常系: 画像生成が使えない設定なら段ごと飛ばす", async () => {
+    // 画像は記事生成と別プロバイダの鍵を使う。鍵が無いだけで毎回失敗を記録しても運用の役に立たない。
+    const { usecase, imaged, repo } = build(queuedJob(twoTopics, 2), { canGenerateImage: false });
+
+    await usecase.execute("job-1");
+
+    expect(imaged).toEqual([]);
+    expect((await repo.findItems("job-1")).every((item) => item.error === null)).toBe(true);
+  });
+
+  it("異常系: 画像を作れなくても記事は残し、理由を記録する", async () => {
+    // 画像の出来映えは審査の対象外。画像が無いことで記事を捨てない。
+    const { usecase, repo } = build(queuedJob(twoTopics, 2), {
+      canGenerateImage: true,
+      generateImage: () => {
+        throw new Error("OpenAI が 429 を返しました");
+      },
+    });
+
+    await usecase.execute("job-1");
+
+    const items = await repo.findItems("job-1");
+    expect(items[0].issueId).toBe("i-a"); // 記事そのものは残る
+    expect(items[0].error).toContain("画像を生成できませんでした");
+    expect(items[0].error).toContain("OpenAI が 429 を返しました");
   });
 
   it("正常系: 自動公開した記事は意見マップも配信する", async () => {

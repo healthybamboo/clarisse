@@ -35,6 +35,8 @@ import { DiscoverTrends } from "./application/usecases/issue/discoverTrends.ts";
 import { ExpandEvent } from "./application/usecases/issue/expandEvent.ts";
 import { GenerateIssueDraft } from "./application/usecases/issue/generateIssueDraft.ts";
 import { GenerateIssueDrafts } from "./application/usecases/issue/generateIssueDrafts.ts";
+import { GenerateIssueHeroImage } from "./application/usecases/issue/generateIssueHeroImage.ts";
+import { GetHeroImages } from "./application/usecases/issue/getHeroImages.ts";
 import { GetIssue } from "./application/usecases/issue/getIssue.ts";
 import { GetIssues } from "./application/usecases/issue/getIssues.ts";
 import { LinkExistingEvent } from "./application/usecases/issue/linkExistingEvent.ts";
@@ -161,7 +163,9 @@ const app: Hono = createServer({
     getIssueDeliveryStatus: c.resolve(GetIssueDeliveryStatus),
     clock: c.resolve(TOKENS.CLOCK),
     setHeroImage: c.resolve(SetIssueHeroImage),
+    generateHeroImage: c.resolve(GenerateIssueHeroImage),
     canUploadImage: c.resolve(TOKENS.IMAGE_STORE).canStore(),
+    canGenerateImage: c.resolve(GenerateIssueHeroImage).canGenerate(),
     // 公開ページへのプレビュー導線。env（READER_BASE_URL）未設定なら null＝導線を出さない。
     readerBaseUrl: c.resolve(TOKENS.READER_BASE_URL),
     // 「バックグラウンドで生成」を選んだときだけ使う（同期実行の既存導線はそのまま残す）。
@@ -217,6 +221,9 @@ const app: Hono = createServer({
     getOutlet: c.resolve(GetOutlet),
     createOutlet: c.resolve(CreateOutlet),
     updateOutlet: c.resolve(UpdateOutlet),
+  },
+  images: {
+    getHeroImages: c.resolve(GetHeroImages),
   },
   settings: {
     getAiSettings: c.resolve(GetAiSettings),

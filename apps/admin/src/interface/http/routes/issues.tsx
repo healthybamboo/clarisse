@@ -18,6 +18,7 @@ import type { DiscoverTrends } from "../../../application/usecases/issue/discove
 import type { ExpandEvent } from "../../../application/usecases/issue/expandEvent.ts";
 import type { GenerateIssueDraft } from "../../../application/usecases/issue/generateIssueDraft.ts";
 import type { GenerateIssueDrafts } from "../../../application/usecases/issue/generateIssueDrafts.ts";
+import type { GenerateIssueHeroImage } from "../../../application/usecases/issue/generateIssueHeroImage.ts";
 import type { GetIssue } from "../../../application/usecases/issue/getIssue.ts";
 import { summarizeIssueDraftBatch } from "../../../application/usecases/issue/issueDraftBatchSummary.ts";
 import type { LinkExistingEvent } from "../../../application/usecases/issue/linkExistingEvent.ts";
@@ -88,7 +89,9 @@ import { renderPage } from "../views/render.tsx";
  * @property getIssueDeliveryStatus 編集画面に出す配信状態の取得。
  * @property clock 現在時刻の採取口（公開時刻の付与に使う。`new Date()` を直接呼ばない）。
  * @property setHeroImage ヒーロー画像の入稿/削除。
+ * @property generateHeroImage ヒーロー画像の AI 生成。
  * @property canUploadImage 画像保管（R2）が設定済みで入稿できるか。
+ * @property canGenerateImage AI 画像生成（OpenAI の鍵 ＋ R2）が使えるか。使えなければ導線を出さない。
  * @property readerBaseUrl reader（公開ページ）の基底 URL（`READER_BASE_URL` 由来）。未設定なら `null`
  *   で、公開ページへのプレビュー導線を出さない。
  * @property enqueueGenerationJob 生成をバックグラウンド実行として積むユースケース（「バックグラウンド
@@ -119,7 +122,9 @@ export interface IssueRouteDeps {
   getIssueDeliveryStatus: GetIssueDeliveryStatus;
   clock: Clock;
   setHeroImage: SetIssueHeroImage;
+  generateHeroImage: GenerateIssueHeroImage;
   canUploadImage: boolean;
+  canGenerateImage: boolean;
   readerBaseUrl: string | null;
   enqueueGenerationJob: EnqueueGenerationJob;
   ai: IssueAiDeps;
@@ -312,6 +317,7 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
         newNodeIds={{ cause: crypto.randomUUID(), future: crypto.randomUUID() }}
         newEdgeId={crypto.randomUUID()}
         canUploadImage={deps.canUploadImage}
+        canGenerateImage={deps.canGenerateImage}
         aiEnabled={settings.effective !== null}
         readerBaseUrl={deps.readerBaseUrl}
         linkQuery={query.linkQuery}
@@ -761,6 +767,20 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
       const bytes = new Uint8Array(await file.arrayBuffer());
       await deps.setHeroImage.upload(id, { bytes, contentType: file.type });
       return c.redirect(`/issues/${id}/edit?tab=meta&flash=ヒーロー画像を保存しました`);
+    } catch (error) {
+      const { html } = await renderEditor(id, { tab: "meta", error: formatError(error) });
+      return c.html(html, 400);
+    }
+  });
+
+  // 見出しとリード文から画像を作らせる。押すだけで済むよう入力は取らない（文面は運用で固定）。
+  router.post("/issues/:id/hero/generate", async (c) => {
+    const id = c.req.param("id");
+    try {
+      await deps.generateHeroImage.execute(id);
+      return c.redirect(
+        `/issues/${id}/edit?tab=meta&flash=ヒーロー画像を生成しました（AI生成画像）`,
+      );
     } catch (error) {
       const { html } = await renderEditor(id, { tab: "meta", error: formatError(error) });
       return c.html(html, 400);

@@ -1,0 +1,1 @@
+ALTER TABLE `issues` ADD `hero_image_provenance` varchar(32);

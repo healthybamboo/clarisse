@@ -25,6 +25,7 @@ import type { GenerationJobRepository } from "../application/ports/generationJob
 import type { GenerationScheduleRepository } from "../application/ports/generationScheduleRepository.ts";
 import type { IdGenerator } from "../application/ports/idGenerator.ts";
 import type { ImageAssetRepository } from "../application/ports/imageAssetRepository.ts";
+import type { ImageGenerator } from "../application/ports/imageGenerator.ts";
 import type { ImageStore } from "../application/ports/imageStore.ts";
 import type { IssueDraftGeneratorRegistry } from "../application/ports/issueDraftGeneratorRegistry.ts";
 import type { IssuePublisher } from "../application/ports/issuePublisher.ts";
@@ -235,6 +236,7 @@ export const TOKENS = {
 
   // ヒーロー画像: 公開ストレージ（R2）へ入稿するポートと、URL を差し替えるユースケース。
   IMAGE_STORE: Symbol("ImageStore") as InjectionToken<ImageStore>,
+  IMAGE_GENERATOR: Symbol("ImageGenerator") as InjectionToken<ImageGenerator>,
   SET_ISSUE_HERO_IMAGE: Symbol("SetIssueHeroImage") as InjectionToken<SetIssueHeroImage>,
 
   // 共有マスタ Category（記事カテゴリ）: CRUD リポジトリと、行↔ドメイン・コマンド→ドメインのマッパー。

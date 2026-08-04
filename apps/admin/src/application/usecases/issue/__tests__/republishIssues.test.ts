@@ -22,6 +22,7 @@ import type { EventGraphPublisher } from "../../../ports/eventGraphPublisher.ts"
 import type { EventGraphRepository } from "../../../ports/eventGraphRepository.ts";
 import type { IssuePublisher } from "../../../ports/issuePublisher.ts";
 import type { IssueRepository } from "../../../ports/issueRepository.ts";
+import type { HeroImageEntry } from "../heroImageEntry.ts";
 import { RepublishIssues } from "../republishIssues.ts";
 
 function issue(id: string, status: PublishStatus): Issue {
@@ -53,6 +54,10 @@ function issue(id: string, status: PublishStatus): Issue {
 }
 
 class FakeIssues implements IssueRepository {
+  async findHeroImages(): Promise<HeroImageEntry[]> {
+    return [];
+  }
+
   /** 最終適用日時を記録した Issue の ID。 */
   readonly marks: string[] = [];
   constructor(private readonly issues: Issue[]) {}

@@ -4,6 +4,7 @@ import { type CategoryRouteDeps, categoriesRoutes } from "./routes/categories.ts
 import { type EventRouteDeps, eventsRoutes } from "./routes/events.tsx";
 import { healthRoutes } from "./routes/health.ts";
 import { type HomeRouteDeps, homeRoutes } from "./routes/home.tsx";
+import { type ImageRouteDeps, imageRoutes } from "./routes/images.tsx";
 import { type IssueRouteDeps, issuesRoutes } from "./routes/issues.tsx";
 import { type JobRouteDeps, jobsRoutes } from "./routes/jobs.tsx";
 import { type OutletRouteDeps, outletsRoutes } from "./routes/outlets.tsx";
@@ -20,6 +21,7 @@ import { type SettingsRouteDeps, settingsRoutes } from "./routes/settings.tsx";
  * @property jobs バックグラウンド生成ジョブ画面のユースケース束。
  * @property events 事象中心の編集（issue を作らない編集セッション）のユースケース束。
  * @property outlets Outlet（媒体マスタ）オーサリングのユースケース束。
+ * @property images 画像一覧のルート束。
  * @property regions Region（配信国/地域）オーサリングのユースケース束。
  * @property settings 設定画面（AI・通知）のユースケース束。
  * @property schedule 定期生成のスケジュール設定と、ティッカーの起動口の依存束。
@@ -32,6 +34,7 @@ export interface ServerDeps {
   jobs: JobRouteDeps;
   events: EventRouteDeps;
   outlets: OutletRouteDeps;
+  images: ImageRouteDeps;
   regions: RegionRouteDeps;
   settings: SettingsRouteDeps;
   schedule: ScheduleRouteDeps;
@@ -58,6 +61,7 @@ export function createServer(deps: ServerDeps): Hono {
   app.route("/", jobsRoutes(deps.jobs));
   app.route("/", eventsRoutes(deps.events));
   app.route("/", outletsRoutes(deps.outlets));
+  app.route("/", imageRoutes(deps.images));
   app.route("/", regionsRoutes(deps.regions));
   app.route("/", settingsRoutes(deps.settings));
   app.route("/", scheduleRoutes(deps.schedule));

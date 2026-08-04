@@ -25,6 +25,7 @@ export class TopicInsertMapper implements Mapper<Issue, PTopicInsert> {
       heroImageUrl: issue.heroImageUrl,
       heroImageCreditOutlet: issue.heroImageCredit?.outlet ?? null,
       heroImageCreditUrl: issue.heroImageCredit?.url ?? null,
+      heroImageProvenance: issue.heroImageProvenance,
       publishedAt: issue.publishedAt,
     };
   }

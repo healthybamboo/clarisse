@@ -334,3 +334,10 @@
   color: var(--muted);
   margin-bottom: 4px;
 }
+
+/* 画像一覧の URL セル。長い URL でも表を壊さないよう折り返す（画像自体は読み込ませない）。 */
+.imageUrlCell {
+  max-width: 52ch;
+  word-break: break-all;
+  font-size: 11px;
+}

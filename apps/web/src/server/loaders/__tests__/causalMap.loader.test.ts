@@ -14,6 +14,7 @@ describe("buildCausalGraphView（事象グラフ経由）", () => {
     heroImageUrl: "https://img.example.com/yen-160.webp",
     heroImageCreditOutlet: null,
     heroImageCreditUrl: null,
+    heroImageProvenance: null,
     publishedAt: "2026-07-15T00:00:00Z",
   };
   const category: schema.PCategoryRow = {

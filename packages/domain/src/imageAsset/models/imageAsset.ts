@@ -1,7 +1,7 @@
 import { InvalidImageAssetError } from "../../errors";
 import { EntityBase } from "../../kernel";
+import { ImageProvenance } from "../../valueObject";
 import type { ImageProperties } from "./imageProperties";
-import { ImageProvenance } from "./imageProvenance";
 
 /**
  * 画像ライブラリの 1 枚。
