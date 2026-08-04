@@ -67,6 +67,15 @@
   flex-wrap: wrap;
 }
 
+/* 失敗理由は段ごとの内訳を複数行で出す。改行を潰すと 1 行の塊になって読めない。 */
+.metaMultiline {
+  align-items: flex-start;
+}
+
+.reasonText {
+  white-space: pre-line;
+}
+
 /* フォーム末尾の操作列。ボタンは内容なりの幅で左寄せに並べる
    （`.frow` のように子を伸ばすと「保存が半分・戻るが半分」になって押し所が分かりにくい）。 */
 .formActions {

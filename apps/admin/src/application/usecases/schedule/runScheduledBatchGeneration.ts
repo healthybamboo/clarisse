@@ -20,6 +20,10 @@ const NODE_COUNT = 3;
  * @property jobId - 積んだ生成ジョブの ID。1 件も積まなかったなら `null`。
  * @property queued - 積んだ主題の数（＝これから作られる下書きの上限）。
  * @property categories - 実際に主題を拾えたカテゴリ数。
+ * @property attempted - トレンド取得を試したカテゴリ数（割当本数が 1 以上のもの）。**0 なら公開中の
+ *   カテゴリが無い**——AI の問題ではないので、そう言い切れるように持つ。
+ * @property returned - AI が返した生の候補の合計（鮮度で落とす前）。
+ * @property sources - 検索が拾った実在ソースの合計。把握できない経路しか使わなかったなら `null`。
  * @property discarded - 鮮度で落とした候補の内訳（{@link TrendDiscardReport}）。**1 本も積めなかった
  *   回の原因**（書式違いで日付が読めない / 本当に古い話題しか無い）を記録から切り分けるために持つ。
  * @property failures - カテゴリごとのトレンド取得の失敗（「カテゴリ名: 理由」）。**画面に出すために持つ**
@@ -30,6 +34,9 @@ export interface ScheduledBatchResult {
   jobId: string | null;
   queued: number;
   categories: number;
+  attempted: number;
+  returned: number;
+  sources: number | null;
   rateLimited: boolean;
   discarded: TrendDiscardReport;
   failures: string[];
@@ -72,6 +79,11 @@ export class RunScheduledBatchGeneration {
 
     const commands: IssueGenerationCommand[] = [];
     let covered = 0;
+    let attempted = 0;
+    let returned = 0;
+    // 検索の出典数は経路によっては観測できない（不明）。1 つでも観測できたカテゴリがあれば合算し、
+    // 全部が不明なら `null` のままにする——0 件（＝検索が空）と不明を混同させないため。
+    let sources: number | null = null;
     let rateLimited = false;
     // 鮮度で落とした内訳をカテゴリ横断で合算する（0 件だった回の原因を記録に残すため）。
     let discarded: TrendDiscardReport = { total: 0, undated: 0, stale: 0, samples: [] };
@@ -82,10 +94,13 @@ export class RunScheduledBatchGeneration {
     for (const [index, category] of categories.entries()) {
       const count = quota[index] ?? 0;
       if (count === 0) continue;
+      attempted += 1;
       try {
         const found = await this.collect(category, count);
         commands.push(...found.commands);
         discarded = mergeTrendDiscardReports(discarded, found.discarded);
+        returned += found.returned;
+        if (found.sourceCount !== null) sources = (sources ?? 0) + found.sourceCount;
         if (found.commands.length > 0) covered += 1;
       } catch (error) {
         if (isRateLimitError(error)) {
@@ -99,22 +114,16 @@ export class RunScheduledBatchGeneration {
       }
     }
 
+    const stats = { categories: covered, attempted, returned, sources, rateLimited, discarded };
     if (commands.length === 0) {
-      return { jobId: null, queued: 0, categories: covered, rateLimited, discarded, failures };
+      return { jobId: null, queued: 0, ...stats, failures };
     }
     const job = await this.enqueue.execute({
       id: this.ids.next(),
       label: this.labelOf(triggeredAtIso, covered, commands.length),
       params: { kind: GenerationJobKind.IssueDrafts, commands },
     });
-    return {
-      jobId: job.id,
-      queued: commands.length,
-      categories: covered,
-      rateLimited,
-      discarded,
-      failures,
-    };
+    return { jobId: job.id, queued: commands.length, ...stats, failures };
   }
 
   /**
@@ -126,13 +135,19 @@ export class RunScheduledBatchGeneration {
    * 構造的に起こらない。AI の分類は照合に失敗すると未選択になり得るので、ここでは使わない。
    * @param category - 対象カテゴリ。
    * @param count - 拾いたい本数。
-   * @returns 生成条件（{@link IssueGenerationCommand}）の配列。多く返ってきても `count` で切る。
+   * @returns 生成条件（多く返ってきても `count` で切る）と、この 1 カテゴリぶんの取得実績
+   *   （鮮度で落とした内訳・AI の生候補数・検索の出典数）。
    * @throws {Error} トレンド取得に失敗した場合。
    */
   private async collect(
     category: Category,
     count: number,
-  ): Promise<{ commands: IssueGenerationCommand[]; discarded: TrendDiscardReport }> {
+  ): Promise<{
+    commands: IssueGenerationCommand[];
+    discarded: TrendDiscardReport;
+    returned: number;
+    sourceCount: number | null;
+  }> {
     const outcome = await this.trends.execute({ count, focus: category.name.en });
     return {
       commands: outcome.trends.slice(0, count).map((candidate) => ({
@@ -144,6 +159,8 @@ export class RunScheduledBatchGeneration {
         futureCount: NODE_COUNT,
       })),
       discarded: outcome.discarded,
+      returned: outcome.returned,
+      sourceCount: outcome.sourceCount,
     };
   }
 

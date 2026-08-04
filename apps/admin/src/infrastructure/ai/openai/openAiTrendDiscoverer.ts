@@ -3,8 +3,8 @@
 // Responses は web_search と structured outputs を同時に使えるので、調査＋整形を 1 回で行う。
 import OpenAI from "openai";
 import type {
-  TrendCandidate,
   TrendDiscoverer,
+  TrendDiscovery,
   TrendDiscoveryRequest,
 } from "../../../application/ports/trendDiscoverer.ts";
 import { logAiCallError } from "../aiErrorLog.ts";
@@ -40,11 +40,14 @@ export class OpenAiTrendDiscoverer implements TrendDiscoverer {
 
   /**
    * いま話題の主題候補を拾う（web_search＋構造化を 1 回で）。
+   *
+   * 検索と整形が 1 回の呼び出しに閉じるため、**何件の実在ソースを拾ったかは観測できない**
+   * （構造化出力には検索結果の注釈が乗らない）。よって `sourceCount` は `null`（不明）を返す。
    * @param request - 発見の条件（{@link TrendDiscoveryRequest}）。
-   * @returns トレンド候補（{@link TrendCandidate}）の配列。
+   * @returns 候補と検索の実績（{@link TrendDiscovery}）。`sourceCount` は常に `null`。
    * @throws {Error} モデルが拒否した・出力が切れた・JSON がスキーマに適合しない場合。
    */
-  async discover(request: TrendDiscoveryRequest): Promise<TrendCandidate[]> {
+  async discover(request: TrendDiscoveryRequest): Promise<TrendDiscovery> {
     const response = await this.client.responses
       .create({
         model: request.model,
@@ -75,7 +78,7 @@ export class OpenAiTrendDiscoverer implements TrendDiscoverer {
     if (!text) {
       throw new Error("AI の応答にテキストが含まれていません。");
     }
-    return AiTrendListSchema.parse(JSON.parse(text)).trends;
+    return { candidates: AiTrendListSchema.parse(JSON.parse(text)).trends, sourceCount: null };
   }
 
   /**

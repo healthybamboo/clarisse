@@ -93,9 +93,11 @@ export function JobDetailPage({ detail }: { detail: GenerationJobDetail }) {
               <span>{job.summary ?? "—"}</span>
             </div>
             {job.error === null ? null : (
-              <div className={styles.metaLine}>
+              <div className={`${styles.metaLine} ${styles.metaMultiline}`}>
                 <span className="muted">失敗理由</span>
-                <span role="status">{job.error}</span>
+                <span role="status" className={styles.reasonText}>
+                  {job.error}
+                </span>
               </div>
             )}
             <div className={styles.metaLine}>
