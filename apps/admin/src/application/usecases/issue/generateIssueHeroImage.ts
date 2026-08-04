@@ -2,7 +2,7 @@ import { ImageProvenance, type Issue } from "@clarisse/domain";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
-import type { ImageGenerator } from "../../ports/imageGenerator.ts";
+import type { ImageGeneratorRegistry } from "../../ports/imageGeneratorRegistry.ts";
 import type { ImageStore } from "../../ports/imageStore.ts";
 import type { IssueRepository } from "../../ports/issueRepository.ts";
 import { buildHeroImagePrompt } from "./heroImagePrompt.ts";
@@ -27,7 +27,7 @@ const EXTENSION = "png";
 export class GenerateIssueHeroImage {
   constructor(
     @inject(TOKENS.ISSUE_REPOSITORY) private readonly repository: IssueRepository,
-    @inject(TOKENS.IMAGE_GENERATOR) private readonly generator: ImageGenerator,
+    @inject(TOKENS.IMAGE_GENERATOR_REGISTRY) private readonly generators: ImageGeneratorRegistry,
     @inject(TOKENS.IMAGE_STORE) private readonly imageStore: ImageStore,
     @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
     @inject(TOKENS.ISSUE_INPUT_MAPPER) private readonly inputMapper: IssueInputMapper,
@@ -39,10 +39,13 @@ export class GenerateIssueHeroImage {
    *
    * 生成だけできても置き場が無ければ意味が無いので、両方を見る。呼び出し側はこれを見て画面の導線を
    * 出す/隠す、定期実行ならその段を飛ばす。
+   *
+   * **毎回引き直す**（起動時に 1 度だけ判定しない）。API キーは設定画面から登録・削除できるので、
+   * 起動時の判定を固定すると「登録したのに導線が出ない」が起きる。
    * @returns 生成できるなら `true`。
    */
-  canGenerate(): boolean {
-    return this.generator.canGenerate() && this.imageStore.canStore();
+  async canGenerate(): Promise<boolean> {
+    return this.imageStore.canStore() && (await this.generators.find()) !== null;
   }
 
   /**
@@ -53,9 +56,11 @@ export class GenerateIssueHeroImage {
    * @throws {IssueValidationError} 更新後の Issue が不変条件を満たさない場合。
    */
   async execute(issueId: string): Promise<Issue> {
-    if (!this.canGenerate()) {
+    const generator = await this.generators.find();
+    if (generator === null || !this.imageStore.canStore()) {
       throw new Error(
-        "画像を生成できません（OpenAI の API キー、または画像の保管先が未設定です）。",
+        "画像を生成できません（OpenAI の API キー、または画像の保管先が未設定です）。" +
+          "「AI 設定」で OpenAI のキーを登録してください。",
       );
     }
     const current = await this.repository.findById(issueId);
@@ -63,7 +68,7 @@ export class GenerateIssueHeroImage {
       throw new Error(`イシューが見つかりません（id: ${issueId}）。`);
     }
 
-    const image = await this.generator.generate({
+    const image = await generator.generate({
       prompt: buildHeroImagePrompt(current.title, current.lead),
     });
     const url = await this.imageStore.put({

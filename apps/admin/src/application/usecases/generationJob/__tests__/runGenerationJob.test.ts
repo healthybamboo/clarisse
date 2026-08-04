@@ -187,7 +187,8 @@ function build(
   });
   c.register(GenerateIssueHeroImage, {
     useValue: {
-      canGenerate: () => handlers.canGenerateImage ?? false,
+      // 本物は鍵を毎回引き直すので async。同期の fake にすると await 漏れを見逃す。
+      canGenerate: async () => handlers.canGenerateImage ?? false,
       execute: async (issueId: string) => {
         imaged.push(issueId);
         handlers.generateImage?.(issueId);

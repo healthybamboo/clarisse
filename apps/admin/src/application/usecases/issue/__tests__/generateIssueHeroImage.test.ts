@@ -19,6 +19,7 @@ import type {
   ImageGenerationRequest,
   ImageGenerator,
 } from "../../../ports/imageGenerator.ts";
+import type { ImageGeneratorRegistry } from "../../../ports/imageGeneratorRegistry.ts";
 import type { ImageStore, ImageUpload } from "../../../ports/imageStore.ts";
 import { GenerateIssueHeroImage } from "../generateIssueHeroImage.ts";
 import { IssueCommandMapper } from "../mapper/issueCommand.mapper.ts";
@@ -39,6 +40,17 @@ class FakeImageGenerator implements ImageGenerator {
     this.requests.push(request);
     if (this.failure) throw this.failure;
     return { bytes: new Uint8Array([1, 2, 3]), contentType: "image/png" };
+  }
+}
+
+/** 鍵の有無を模す registry fake（鍵が無い環境＝`null` を返す）。 */
+class FakeImageGeneratorRegistry implements ImageGeneratorRegistry {
+  /** find() が呼ばれた回数（起動時 1 回でなく毎回引き直すことの確認に使う）。 */
+  calls = 0;
+  constructor(private readonly generator: ImageGenerator | null) {}
+  async find(): Promise<ImageGenerator | null> {
+    this.calls += 1;
+    return this.generator;
   }
 }
 
@@ -98,10 +110,14 @@ function issue(
 describe("GenerateIssueHeroImage", () => {
   let repo: InMemoryIssueRepository;
 
-  function build(generator: ImageGenerator, store: ImageStore): GenerateIssueHeroImage {
+  function build(
+    generator: ImageGenerator | null,
+    store: ImageStore,
+    registry = new FakeImageGeneratorRegistry(generator),
+  ): GenerateIssueHeroImage {
     const c = container.createChildContainer();
     c.register(TOKENS.ISSUE_REPOSITORY, { useValue: repo });
-    c.register(TOKENS.IMAGE_GENERATOR, { useValue: generator });
+    c.register(TOKENS.IMAGE_GENERATOR_REGISTRY, { useValue: registry });
     c.register(TOKENS.IMAGE_STORE, { useValue: store });
     c.register(TOKENS.ID_GENERATOR, { useValue: new FixedIdGenerator() });
     c.register(TOKENS.ISSUE_INPUT_MAPPER, { useClass: IssueInputMapper });
@@ -144,12 +160,10 @@ describe("GenerateIssueHeroImage", () => {
   });
 
   it("異常系: 画像生成の鍵が無ければ生成を試みずに拒否する", async () => {
-    const generator = new FakeImageGenerator(false);
-
-    await expect(build(generator, new FakeImageStore()).execute("i1")).rejects.toThrow(
+    // 鍵が無い＝registry が生成器を返さない。
+    await expect(build(null, new FakeImageStore()).execute("i1")).rejects.toThrow(
       /画像を生成できません/,
     );
-    expect(generator.requests).toEqual([]);
   });
 
   it("異常系: 画像の保管先が無ければ生成を試みずに拒否する", async () => {
@@ -176,12 +190,24 @@ describe("GenerateIssueHeroImage", () => {
   });
 
   it("正常系: canGenerate は生成器と保管先の両方が使えるときだけ true", async () => {
-    expect(build(new FakeImageGenerator(true), new FakeImageStore(true)).canGenerate()).toBe(true);
-    expect(build(new FakeImageGenerator(false), new FakeImageStore(true)).canGenerate()).toBe(
+    expect(await build(new FakeImageGenerator(), new FakeImageStore(true)).canGenerate()).toBe(
+      true,
+    );
+    expect(await build(null, new FakeImageStore(true)).canGenerate()).toBe(false);
+    expect(await build(new FakeImageGenerator(), new FakeImageStore(false)).canGenerate()).toBe(
       false,
     );
-    expect(build(new FakeImageGenerator(true), new FakeImageStore(false)).canGenerate()).toBe(
-      false,
-    );
+  });
+
+  it("正常系: 鍵は毎回引き直す（起動時に 1 度だけ判定しない）", async () => {
+    // API キーは設定画面から登録・削除できる。起動時の判定を固定すると
+    // 「登録したのに導線が出ない」が起きる。
+    const registry = new FakeImageGeneratorRegistry(new FakeImageGenerator());
+    const usecase = build(null, new FakeImageStore(), registry);
+
+    await usecase.canGenerate();
+    await usecase.canGenerate();
+
+    expect(registry.calls).toBe(2);
   });
 });
