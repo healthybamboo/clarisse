@@ -1,0 +1,1 @@
+CREATE INDEX `ix_v_contested_point_analyzed` ON `v_contested_point` (`analyzed_count`);

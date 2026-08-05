@@ -5,6 +5,7 @@
 // **画面に出すぶんだけ読む。** 以前は記事カードを全件読んでいたが、記事が増えるほど
 // D1 → Worker の転送量と rows read がページビューに比例して膨らむ。読む量を表示量に一致させる。
 import {
+  type ContestedPointWithTopic,
   createReaderDb,
   readCategories,
   readContestedPoints,
@@ -17,6 +18,8 @@ import type { D1Database } from "@cloudflare/workers-types";
 
 /** トップのグリッドに出す記事数（リード 1 件＋グリッド 12 件）。 */
 export const HOME_CARD_LIMIT = 13;
+/** 「いま割れているイシュー」ティッカーに出す件数。横に流して読ませる帯なので多くは要らない。 */
+export const HOME_CONTESTED_LIMIT = 8;
 /** カテゴリ別見出しリストの 1 カテゴリあたりの件数。 */
 export const HOME_CATEGORY_LIMIT = 5;
 
@@ -29,7 +32,7 @@ export interface HomeCategoryRows {
 /** トップ表示に必要な D1 の生行（i18n は JSON 文字列のまま。解決は loader）。 */
 export interface HomeRows {
   topicCards: schema.VTopicCardRow[];
-  contestedPoints: schema.VContestedPointRow[];
+  contestedPoints: ContestedPointWithTopic[];
   rankingEntries: schema.VRankingEntryRow[];
   categories: HomeCategoryRows[];
 }
@@ -39,7 +42,8 @@ export interface HomeRows {
  *
  * 記事カードは「速報 → 公開日時の新しい順」を {@link HOME_CARD_LIMIT} 件、カテゴリ別は
  * カテゴリごとに {@link HOME_CATEGORY_LIMIT} 件（`db.batch` で 1 往復）、割れている論点は
- * 「分析件数の多い順」、ランキングは「順位の昇順」。i18n はこの層では解決しない（loader）。
+ * 「分析件数の多い順」に {@link HOME_CONTESTED_LIMIT} 件、ランキングは「順位の昇順」。
+ * i18n はこの層では解決しない（loader）。
  *
  * カテゴリ一覧を先に引く必要があるので往復は 2 段になる（カテゴリ → 残り全部を並行）。
  * @param d1 - Workers の D1 バインディング（`Astro.locals.runtime.env.DB`）。
@@ -50,7 +54,7 @@ export async function fetchHomeRows(d1: D1Database): Promise<HomeRows> {
   const categoryRows = await readCategories(db);
   const [topicCards, contestedPoints, rankingEntries, byCategory] = await Promise.all([
     readTopicCards(db, HOME_CARD_LIMIT),
-    readContestedPoints(db),
+    readContestedPoints(db, HOME_CONTESTED_LIMIT),
     readRankingEntries(db),
     readTopicCardsByCategories(
       db,
