@@ -1,10 +1,9 @@
-// loader = ページ用にデータを束ねる。記事一覧/検索: 記事カードを検索語＋カテゴリで絞り、
-// カテゴリ別ファセットを算出する。i18n はカードの解決（resolveTopicCard）で済んでいる。
-import type { schema } from "@clarisse/db";
+// loader = ページ用にデータを束ねる。記事一覧/検索: gateway が SQL 側で絞って 1 ページぶんを
+// 返すので、ここは行 → ビューモデルの解決とページ番号の算出だけを行う（絞り込みはもうしない）。
 import type { Locale } from "@clarisse/i18n";
+import { t } from "@clarisse/i18n";
 import type { D1Database } from "@cloudflare/workers-types";
-import { fetchListRows } from "../gateways/list.gateway";
-import type { TopicCardView } from "./home.viewModel";
+import { fetchListRows, type ListRows } from "../gateways/list.gateway";
 import type { ListData, ListFacet } from "./list.viewModel";
 import { resolveTopicCard } from "./topicCard.resolve";
 
@@ -12,58 +11,52 @@ import { resolveTopicCard } from "./topicCard.resolve";
 export interface ListParams {
   categoryId: string | null;
   query: string;
+  /** 1 始まりのページ番号。 */
+  page: number;
 }
 
 /**
- * 記事カード行を検索語＋カテゴリで絞ってビューモデルへ束ねる（純粋・DB 非依存）。
+ * gateway が読んだ行をビューモデルへ束ねる（純粋・DB 非依存）。
  *
- * 検索語はタイトル（解決済み）への部分一致（大文字小文字無視）。ファセットの件数は「検索語に
- * 該当するカード」をカテゴリ集計したもの（カテゴリを切り替えても件数が見えるように、カテゴリ
- * 絞り込みより前に数える）。
- * @param rows - `v_topic_card` の行。
+ * **絞り込みはしない**——検索語もカテゴリもページ送りも SQL 側で適用済み。ここでやるのは
+ * i18n の解決と、ファセット・ページ数の組み立てだけ。
+ * @param rows - gateway が読んだ行（{@link ListRows}）。
  * @param params - 絞り込み条件（{@link ListParams}）。
  * @param locale - 解決するロケール。
  * @returns 解決済みの {@link ListData}。
  */
-export function buildListData(
-  rows: schema.VTopicCardRow[],
-  params: ListParams,
-  locale: Locale,
-): ListData {
-  const all = rows.map((row) => resolveTopicCard(row, locale));
-  const query = params.query.trim();
-  const needle = query.toLowerCase();
-  const matched = all.filter((card) => needle === "" || card.title.toLowerCase().includes(needle));
-
-  const byCategory = new Map<string, { name: string; count: number }>();
-  for (const card of matched) {
-    const entry = byCategory.get(card.categoryId) ?? { name: card.categoryName, count: 0 };
-    entry.count += 1;
-    byCategory.set(card.categoryId, entry);
-  }
-  const facets: ListFacet[] = [...byCategory.entries()].map(([id, entry]) => ({
-    id,
-    name: entry.name,
-    count: entry.count,
-    active: params.categoryId === id,
+export function buildListData(rows: ListRows, params: ListParams, locale: Locale): ListData {
+  const cards = rows.cards.map((row) => resolveTopicCard(row, locale));
+  const countOf = new Map(rows.facets.map((facet) => [facet.categoryId, facet.total]));
+  // ファセットは**該当が 1 件以上あるカテゴリだけ**出す（0 件の選択肢を並べても押す意味が無い）。
+  const facets: ListFacet[] = rows.categories
+    .filter((category) => (countOf.get(category.id) ?? 0) > 0)
+    .map((category) => ({
+      id: category.id,
+      name: t(category.name, locale),
+      count: countOf.get(category.id) ?? 0,
+      active: params.categoryId === category.id,
+    }));
+  const navCategories = rows.categories.map((category) => ({
+    id: category.id,
+    name: t(category.name, locale),
   }));
 
-  const cards: TopicCardView[] = params.categoryId
-    ? matched.filter((card) => card.categoryId === params.categoryId)
-    : matched;
-
-  // マストヘッドのナビは検索語に依らない全カテゴリ（初出順）。
-  const navCategories = [
-    ...new Map(all.map((card) => [card.categoryId, card.categoryName])).entries(),
-  ].map(([id, name]) => ({ id, name }));
+  // 「いま出している絞り込み」の件数。カテゴリを選んでいればそのカテゴリの件数、無ければ全体。
+  const shownTotal =
+    params.categoryId === null ? rows.total : (countOf.get(params.categoryId) ?? 0);
+  const pageCount = Math.max(1, Math.ceil(shownTotal / rows.pageSize));
 
   return {
-    query,
+    query: params.query.trim(),
     categoryId: params.categoryId,
     cards,
-    total: matched.length,
+    total: rows.total,
     facets,
     navCategories,
+    page: Math.min(Math.max(1, Math.trunc(params.page)), pageCount),
+    pageCount,
+    shownTotal,
   };
 }
 
@@ -80,7 +73,12 @@ export async function loadListData(
   locale: Locale = "en",
 ): Promise<ListData> {
   try {
-    return buildListData(await fetchListRows(d1), params, locale);
+    const rows = await fetchListRows(d1, {
+      query: params.query,
+      categoryId: params.categoryId,
+      page: params.page,
+    });
+    return buildListData(rows, params, locale);
   } catch {
     return {
       query: params.query.trim(),
@@ -89,6 +87,9 @@ export async function loadListData(
       total: 0,
       facets: [],
       navCategories: [],
+      page: 1,
+      pageCount: 1,
+      shownTotal: 0,
     };
   }
 }

@@ -5,6 +5,7 @@
 import "@clarisse/ui/theme.css";
 import "@clarisse/ui/styles.css";
 import "../styles/global.css";
+import AdSenseLoader from "../components/AdSenseLoader.astro";
 import WebAnalytics from "../components/WebAnalytics.astro";
 
 interface Props {
@@ -16,6 +17,9 @@ const { title, description, lang = "en" } = Astro.props;
 // 計測ビーコンは全ページ共通なので外枠で 1 度だけ入れる（ページごとに入れると入れ忘れる）。
 // 未設定なら何も出ない。dev（platformProxy）でも runtime は在るが、トークンを置かなければ無効。
 const beaconToken = Astro.locals.runtime?.env?.CF_BEACON_TOKEN ?? null;
+// 広告スクリプトも外枠で 1 度だけ読む。**枠が無いページ（規約など）でも読む**——AdSense は
+// サイト全体にコードが入っていることを前提に審査・自動広告を行うため。未設定なら出さない。
+const adsenseClient = Astro.locals.runtime?.env?.ADSENSE_CLIENT ?? null;
 ---
 
 <!doctype html>
@@ -34,6 +38,7 @@ const beaconToken = Astro.locals.runtime?.env?.CF_BEACON_TOKEN ?? null;
       } catch (e) {}
     </script>
     <WebAnalytics token={beaconToken} />
+    <AdSenseLoader client={adsenseClient} />
   </head>
   <body>
     <slot />

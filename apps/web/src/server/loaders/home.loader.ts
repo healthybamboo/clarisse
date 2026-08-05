@@ -20,29 +20,6 @@ import { resolveTopicCard } from "./topicCard.resolve";
 const RANKING_LIMIT = 5;
 
 /**
- * 記事カードをカテゴリごとにまとめる（初出順を維持）。
- * @param cards - 解決済みの記事カード。
- * @returns カテゴリ別グループの配列。
- */
-function groupByCategory(cards: TopicCardView[]): CategoryGroup[] {
-  const groups = new Map<string, CategoryGroup>();
-  for (const card of cards) {
-    const group = groups.get(card.categoryId);
-    if (group) {
-      group.cards.push(card);
-    } else {
-      groups.set(card.categoryId, {
-        categoryId: card.categoryId,
-        categoryName: card.categoryName,
-        colorToken: card.categoryColorToken,
-        cards: [card],
-      });
-    }
-  }
-  return [...groups.values()];
-}
-
-/**
  * 「いま読まれている」ランキングを組み立てる。器（`v_ranking_entry`）の編集ピックを先頭に、
  * 残りを新着（トピックカード順）で `RANKING_LIMIT` まで埋める。器が空なら実質「新着上位」。
  *
@@ -105,7 +82,13 @@ export function buildHomeData(rows: HomeRows, locale: Locale): HomeData {
   const hero = cards[0] ?? null;
   const breaking = cards.find((card) => card.isBreaking) ?? null;
   const stories = hero ? cards.filter((card) => card.topicId !== hero.topicId) : [];
-  const categoryGroups = groupByCategory(cards);
+  // カテゴリ別は gateway が**カテゴリごとに件数を区切って**読んでいる（全件を束ね直さない）。
+  const categoryGroups: CategoryGroup[] = rows.categories.map((entry) => ({
+    categoryId: entry.category.id,
+    categoryName: t(entry.category.name, locale),
+    colorToken: entry.category.colorToken,
+    cards: entry.cards.map((row) => resolveTopicCard(row, locale)),
+  }));
   const categories: NavCategory[] = categoryGroups.map((group) => ({
     id: group.categoryId,
     name: group.categoryName,

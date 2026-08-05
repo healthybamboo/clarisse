@@ -21,6 +21,7 @@ function stanceRow(
     oneLine: `{"en":"line ${id}","ja":"一言 ${id}"}`,
     sourceUrl: `https://example.com/${id}`,
     articleId: null,
+    imageUrl: null,
   };
 }
 

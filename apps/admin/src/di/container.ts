@@ -1,6 +1,7 @@
 // Composition root の配線: 設定を読み、具象アダプタと値をトークンに登録した container を返す。
 // ここだけが具象（アダプタ）と env を知る。ユースケース/マッパーは @injectable なので自動解決される。
 import {
+  AdSlotInsertMapper,
   CategoryInsertMapper,
   CausalLinkInsertMapper,
   ContestedPointMapper,
@@ -48,6 +49,9 @@ import { DEFAULT_ADMIN_BASIC_AUTH, loadConfig } from "../infrastructure/config/l
 import { BasicAuthGuard } from "../infrastructure/crypto/basicAuthGuard.ts";
 import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
+import { D1AdClickSource, EmptyAdClickSource } from "../infrastructure/d1/adClickSource.ts";
+import { AdSlotProjector } from "../infrastructure/d1/adSlotProjector.ts";
+import { D1AdSlotPublisher } from "../infrastructure/d1/adSlotPublisher.ts";
 import { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
 import { D1EventGraphPublisher } from "../infrastructure/d1/eventGraphPublisher.ts";
 import { HttpD1StatementSink } from "../infrastructure/d1/httpD1StatementSink.ts";
@@ -61,6 +65,7 @@ import { D1RankingPublisher } from "../infrastructure/d1/rankingPublisher.ts";
 import { WranglerD1StatementSink } from "../infrastructure/d1/wranglerD1StatementSink.ts";
 import { HttpUrlReachabilityChecker } from "../infrastructure/http/httpUrlReachabilityChecker.ts";
 import { InProcessGenerationJobQueue } from "../infrastructure/jobs/inProcessGenerationJobQueue.ts";
+import { MariaDbAdSlotRepository } from "../infrastructure/mariadb/adSlotRepository.ts";
 import { MariaDbAiCredentialRepository } from "../infrastructure/mariadb/aiCredentialRepository.ts";
 import { MariaDbAiSettingsRepository } from "../infrastructure/mariadb/aiSettingsRepository.ts";
 import { MariaDbCategoryRepository } from "../infrastructure/mariadb/categoryRepository.ts";
@@ -71,6 +76,8 @@ import { MariaDbGenerationScheduleRepository } from "../infrastructure/mariadb/g
 import { MariaDbHealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import { MariaDbImageAssetRepository } from "../infrastructure/mariadb/imageAssetRepository.ts";
 import { MariaDbIssueRepository } from "../infrastructure/mariadb/issueRepository.ts";
+import { AdSlotMapper } from "../infrastructure/mariadb/mapper/adSlot.mapper.ts";
+import { AdSlotRowMapper } from "../infrastructure/mariadb/mapper/adSlotRow.mapper.ts";
 import { AiCredentialMapper } from "../infrastructure/mariadb/mapper/aiCredential.mapper.ts";
 import { AiSettingsMapper } from "../infrastructure/mariadb/mapper/aiSettings.mapper.ts";
 import { AiSettingsRowMapper } from "../infrastructure/mariadb/mapper/aiSettingsRow.mapper.ts";
@@ -209,6 +216,24 @@ export function buildContainer(): DependencyContainer {
   // publish（編集元 → D1）。実行手段（D1_STATEMENT_SINK）は上で環境ごとに配線済み。
   c.register(TOKENS.ISSUE_PROJECTOR, { useClass: IssueProjector });
   c.register(TOKENS.ISSUE_PUBLISHER, { useClass: D1IssuePublisher });
+
+  // 広告枠。編集元(MariaDB) に保存し、そのまま D1 へ配信する（下書き状態を持たない設定）。
+  c.register(TOKENS.AD_SLOT_MAPPER, { useClass: AdSlotMapper });
+  c.register(TOKENS.AD_SLOT_ROW_MAPPER, { useClass: AdSlotRowMapper });
+  c.register(TOKENS.AD_SLOT_INSERT_MAPPER, { useClass: AdSlotInsertMapper });
+  c.register(TOKENS.AD_SLOT_REPOSITORY, { useClass: MariaDbAdSlotRepository });
+  c.register(TOKENS.AD_SLOT_PROJECTOR, { useClass: AdSlotProjector });
+  c.register(TOKENS.AD_SLOT_PUBLISHER, { useClass: D1AdSlotPublisher });
+  // クリック実績の読み取りは D1 の REST API を使う。ローカル（wrangler publish）には読み取り
+  // 経路が無いので、その環境では 0 件を返す実装に差し替える（画面は落とさない）。
+  c.register(TOKENS.AD_CLICK_SOURCE, {
+    useFactory: (container) =>
+      cfg.cloudflare ? container.resolve(D1AdClickSource) : new EmptyAdClickSource(),
+  });
+  // 計測が未設定でも実績画面は出す（PV だけ「未計測」になる）。
+  c.register(TOKENS.PAGE_VIEW_SOURCE_OPTIONAL, {
+    useFactory: (container) => (cfg.analytics ? container.resolve(TOKENS.PAGE_VIEW_SOURCE) : null),
+  });
 
   // ランキングを実閲覧数で作る経路。**計測（Web Analytics）が設定されている環境でだけ配線する**
   // ——未設定なら RefreshRanking を解決した時点で落ちるので、呼び出し側は cfg.analytics を見て

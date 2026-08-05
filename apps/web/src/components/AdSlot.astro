@@ -1,0 +1,69 @@
+---
+// 広告枠。**何を出すかは admin の枠設定（p_ad_slot）が決める**:
+//   直販バナーが設定されていればそれを出す → 停止なら何も出さない → それ以外は AdSense に任せる
+// AdSense は発行元 ID と枠 ID が両方そろったときだけ出す（未設定なら DOM ごと出さない。
+// 審査前・ローカル・stg で空箱や警告が出ないようにする）。
+//
+// 高さを先に確保する（{@link AdSlot.module.css} の `min-height`）。広告は後から読み込まれるので、
+// 場所を空けておかないと本文が読んでいる最中に押し下げられる（CLS）。
+import type { AdSlot } from "@clarisse/domain";
+import { type AdSlotKey, AdSlotMode } from "@clarisse/domain";
+import styles from "./AdSlot.module.css";
+
+interface Props {
+  /** AdSense の発行元 ID（`ca-pub-…`）。未設定なら `null`。 */
+  client: string | null;
+  /** 広告ユニットの枠 ID（AdSense の管理画面で発行）。未設定なら `null`。 */
+  slot: string | null;
+  /** 広告であることを示すラベル（ロケール解決済み）。 */
+  label: string;
+  /** この位置の枠設定。`null`（未設定）なら AdSense に任せる。 */
+  config: AdSlot | null;
+  /** 枠の位置キー。クリック計測の宛先に使う。 */
+  slotKey: AdSlotKey;
+}
+const { client, slot, label, config, slotKey } = Astro.props;
+// 直販が設定されていれば AdSense より優先する。
+const direct = config?.servesDirect() ? config.creative : null;
+// 停止は「まだ設定していない」と区別する（未設定＝AdSense、停止＝何も出さない）。
+const off = config?.mode === AdSlotMode.Off;
+const adsense = !off && Boolean(client) && Boolean(slot);
+// クリックは計測用の中継を必ず通す（広告主のリンクを直接張ると数えられない）。
+const clickHref = `/api/ad/${encodeURIComponent(slotKey)}/click`;
+---
+
+{
+  direct && (
+    <aside class={styles.wrap} aria-label={label}>
+      {/* 誰の広告かを示す。記事と地続きに見える広告は置かない。 */}
+      <span class={styles.label}>
+        {label}: {direct.advertiser}
+      </span>
+      {/* 遷移は計測用の中継を通す。`sponsored` を付けないと検索エンジンに自然リンクと
+          誤認される（広告リンクとして正しく申告する）。 */}
+      <a href={clickHref} rel="sponsored noopener" target="_blank">
+        <img class={styles.banner} src={direct.imageUrl} alt={direct.alt} loading="lazy" />
+      </a>
+    </aside>
+  )
+}
+
+{
+  !direct && adsense && (
+    <aside class={styles.wrap} aria-label={label}>
+      <span class={styles.label}>{label}</span>
+      <ins
+        class={`adsbygoogle ${styles.ins}`}
+        style="display:block"
+        data-ad-client={client}
+        data-ad-slot={slot}
+        data-ad-format="auto"
+        data-full-width-responsive="true"
+      />
+      {/* ユニットごとに 1 回 push する（AdSense の作法）。スクリプト本体は BaseLayout が読む。 */}
+      <script is:inline>
+        (adsbygoogle = window.adsbygoogle || []).push({});
+      </script>
+    </aside>
+  )
+}

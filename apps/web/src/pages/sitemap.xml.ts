@@ -1,4 +1,4 @@
-import { createReaderDb, readTopicCards } from "@clarisse/db";
+import { createReaderDb, readTopicSitemapRows } from "@clarisse/db";
 import type { APIRoute } from "astro";
 import { buildSitemapEntries, renderSitemapXml } from "../server/loaders/sitemap";
 
@@ -16,7 +16,7 @@ const CACHE_CONTROL = "public, max-age=600, s-maxage=600";
 export const GET: APIRoute = async ({ locals, site }) => {
   const origin = site?.origin ?? "https://clarisse.news";
   try {
-    const cards = await readTopicCards(createReaderDb(locals.runtime.env.DB));
+    const cards = await readTopicSitemapRows(createReaderDb(locals.runtime.env.DB));
     const xml = renderSitemapXml(
       buildSitemapEntries(
         cards.map((card) => ({

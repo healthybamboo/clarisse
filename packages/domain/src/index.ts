@@ -6,6 +6,7 @@
 // src/<対象>/ を切り、中に models/ を置いて適度に分割する。
 // consumer は必ずこの barrel（@clarisse/domain）からのみ import する。
 
+export * from "./adSlot";
 export * from "./article";
 export * from "./category";
 export * from "./errors";

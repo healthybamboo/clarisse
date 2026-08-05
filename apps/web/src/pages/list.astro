@@ -14,7 +14,32 @@ const locale: Locale = Astro.locals.locale;
 const query = Astro.url.searchParams.get("q") ?? "";
 const categoryId = Astro.url.searchParams.get("category");
 const { env } = Astro.locals.runtime;
-const data = await loadListData(env.DB, { categoryId, query }, locale);
+const page = Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10);
+const data = await loadListData(
+  env.DB,
+  { categoryId, query, page: Number.isFinite(page) ? page : 1 },
+  locale,
+);
+/**
+ * ページ送りのリンク先を組み立てる（いまの検索語・カテゴリ・言語を保つ）。
+ * @param target - 遷移先のページ番号。
+ * @returns `/list` の URL。
+ */
+function pageHref(target: number): string {
+  const params = new URLSearchParams();
+  if (data.query) params.set("q", data.query);
+  if (data.categoryId) params.set("category", data.categoryId);
+  if (target > 1) params.set("page", String(target));
+  if (locale === "ja") params.set("lang", "ja");
+  const qs = params.toString();
+  return qs ? `/list?${qs}` : "/list";
+}
+const prevLabel = t({ en: "← Newer", ja: "← 新しい" }, locale);
+const nextLabel = t({ en: "Older →", ja: "古い →" }, locale);
+const pageLabel = t(
+  { en: `Page ${data.page} of ${data.pageCount}`, ja: `${data.pageCount} ページ中 ${data.page} ページ目` },
+  locale,
+);
 
 // マストヘッドの日付は「この号の日付」であって記事の日付ではない（記事の日付は各カードが出す）。
 const now = new Date();
@@ -90,6 +115,28 @@ const title = t({ en: "Search — Clarisse", ja: "検索 — Clarisse" }, locale
     <div class={styles.grid}>
       {data.cards.map((card) => <TopicCard card={card} locale={locale} />)}
     </div>
+
+    {
+      data.pageCount > 1 && (
+        <nav class={styles.pager} aria-label={pageLabel}>
+          {data.page > 1 ? (
+            <a class={styles.pagerLink} href={pageHref(data.page - 1)} rel="prev">
+              {prevLabel}
+            </a>
+          ) : (
+            <span class={styles.pagerOff}>{prevLabel}</span>
+          )}
+          <span class={styles.pagerNow}>{pageLabel}</span>
+          {data.page < data.pageCount ? (
+            <a class={styles.pagerLink} href={pageHref(data.page + 1)} rel="next">
+              {nextLabel}
+            </a>
+          ) : (
+            <span class={styles.pagerOff}>{nextLabel}</span>
+          )}
+        </nav>
+      )
+    }
   </main>
 
   <SiteFooter locale={locale} />

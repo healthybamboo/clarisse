@@ -1,0 +1,34 @@
+/* 広告枠。**先に高さを取っておく**——広告は後から読み込まれるので、場所を空けておかないと
+   読んでいる最中に本文が押し下げられる（CLS）。読み込まれなかった場合は空白が残るが、
+   本文が飛び跳ねるよりはよい。 */
+.wrap {
+  display: block;
+  margin: 28px 0;
+  min-height: 120px;
+  text-align: center;
+}
+
+/* 「広告」の明示。記事と地続きに見える広告は置かない（読者を騙さないためと、AdSense の規約両方）。 */
+.label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 6px;
+}
+
+.ins {
+  display: block;
+  width: 100%;
+}
+
+/* 直販バナー。枠いっぱいに収め、縦横比は素材のままにする（勝手に切らない）。 */
+.banner {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--r-sm);
+}

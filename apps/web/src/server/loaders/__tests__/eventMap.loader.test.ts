@@ -132,6 +132,8 @@ describe("buildEventMapView", () => {
         title: "Yen slides",
         url: "https://www.reuters.com/markets/yen",
         note: "メモ",
+        // 事象の出典に og:image は持たせていない（記事側だけが持つ）。
+        imageUrl: null,
       },
     ]);
   });

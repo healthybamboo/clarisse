@@ -40,3 +40,15 @@ export async function readCategoryById(db: ReaderDb, id: string): Promise<PCateg
   const rows = await db.select().from(pCategory).where(eq(pCategory.id, id)).limit(1);
   return rows[0] ?? null;
 }
+
+/**
+ * 配信済みカテゴリを全件読む。
+ *
+ * カテゴリは公開の閉包で「記事が publish されたときに一緒に写る」ものだけが D1 に載る。
+ * 件数は高々数十なので全件でよい（記事と違って増え続けない）。
+ * @param db - {@link ReaderDb}。
+ * @returns `p_category` の行配列。1 件も無ければ空配列。
+ */
+export async function readCategories(db: ReaderDb): Promise<PCategoryRow[]> {
+  return db.select().from(pCategory);
+}

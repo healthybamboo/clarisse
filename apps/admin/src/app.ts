@@ -3,6 +3,9 @@
 import "reflect-metadata";
 import type { Hono } from "hono";
 import type { DependencyContainer } from "tsyringe";
+import { GetAdSlotStats } from "./application/usecases/adSlot/getAdSlotStats.ts";
+import { GetAdSlots } from "./application/usecases/adSlot/getAdSlots.ts";
+import { UpdateAdSlot } from "./application/usecases/adSlot/updateAdSlot.ts";
 import { DeleteAiCredential } from "./application/usecases/aiSettings/deleteAiCredential.ts";
 import { GetAiSettings } from "./application/usecases/aiSettings/getAiSettings.ts";
 import { SaveAiCredential } from "./application/usecases/aiSettings/saveAiCredential.ts";
@@ -135,6 +138,16 @@ export const port: number = c.resolve(TOKENS.SERVER_PORT);
 const app: Hono = createServer({
   health: c.resolve(TOKENS.HEALTH_PROBE),
   basicAuthGuard: c.resolve(TOKENS.BASIC_AUTH_GUARD),
+  ads: {
+    getAdSlots: c.resolve(GetAdSlots),
+    updateAdSlot: c.resolve(UpdateAdSlot),
+    getAdSlotStats: c.resolve(GetAdSlotStats),
+  },
+  analytics: {
+    // 未設定でも解決できるよう、登録の有無を見てから引く（container は設定があるときだけ登録する）。
+    analytics: c.isRegistered(TOKENS.ANALYTICS_CONFIG) ? c.resolve(TOKENS.ANALYTICS_CONFIG) : null,
+    readerBaseUrl: c.resolve(TOKENS.READER_BASE_URL),
+  },
   home: {
     health: c.resolve(TOKENS.HEALTH_PROBE),
     getIssues: c.resolve(GetIssues),
