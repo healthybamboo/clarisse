@@ -99,6 +99,12 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
+          # 記事ランキングを実閲覧数で作るための計測サイト識別子。未設定なら順位は更新されない
+          # （admin の「アナリティクス」も未設定案内のまま）。アカウント ID / API トークンは
+          # 上の publish 用と共用するので、追加で要るのはこのサイトタグだけ。
+          CF_WEB_ANALYTICS_SITE_TAG: ${{ vars.CF_WEB_ANALYTICS_SITE_TAG }}
+          # 管理画面の Basic 認証の上書き。未設定なら loadConfig の既定値（README 記載）を使う。
+          ADMIN_BASIC_AUTH: ${{ secrets.ADMIN_BASIC_AUTH }}
         run: bash infra/k3s/provision-secrets.sh clarisse-stg
 
       - name: Apply overlay and roll out (staging)
@@ -151,6 +157,12 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
+          # 記事ランキングを実閲覧数で作るための計測サイト識別子。未設定なら順位は更新されない
+          # （admin の「アナリティクス」も未設定案内のまま）。アカウント ID / API トークンは
+          # 上の publish 用と共用するので、追加で要るのはこのサイトタグだけ。
+          CF_WEB_ANALYTICS_SITE_TAG: ${{ vars.CF_WEB_ANALYTICS_SITE_TAG }}
+          # 管理画面の Basic 認証の上書き。未設定なら loadConfig の既定値（README 記載）を使う。
+          ADMIN_BASIC_AUTH: ${{ secrets.ADMIN_BASIC_AUTH }}
         run: bash infra/k3s/provision-secrets.sh clarisse
 
       - name: Apply overlay and roll out (production)
