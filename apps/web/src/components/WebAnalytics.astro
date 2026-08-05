@@ -15,9 +15,12 @@ const { token } = Astro.props;
 ---
 
 {
+  /* Cloudflare が配布するスニペットと同じ形にする（`type="module"`。module は既定で defer なので
+     `defer` は付けない）。読み込み方を独自に変えると、beacon 側の前提が変わったときに黙って
+     壊れるので、公式の形から離れない。 */
   token && (
     <script
-      defer
+      type="module"
       src="https://static.cloudflareinsights.com/beacon.min.js"
       data-cf-beacon={JSON.stringify({ token })}
     />
