@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { RefreshRanking } from "../../../application/usecases/ranking/refreshRanking.ts";
 import type { GetGenerationSchedule } from "../../../application/usecases/schedule/getGenerationSchedule.ts";
 import type { GetScheduleRuns } from "../../../application/usecases/schedule/getScheduleRuns.ts";
 import {
@@ -26,6 +27,8 @@ export const SCHEDULE_TICK_HEADER = "x-clarisse-schedule-token";
  * @property tickGenerationSchedule ティッカーに叩かれたときの実行判定。
  * @property getScheduleRuns 実行記録の取得（ページ単位）。
  * @property tickGuard 起動口を守る共有シークレットの番人。
+ * @property refreshRanking 実閲覧数からランキングを作り直す。計測（Web Analytics）が未設定の
+ *   環境では `null`（起動口は 503 を返す）。
  */
 export interface ScheduleRouteDeps {
   getGenerationSchedule: GetGenerationSchedule;
@@ -33,6 +36,7 @@ export interface ScheduleRouteDeps {
   tickGenerationSchedule: TickGenerationSchedule;
   getScheduleRuns: GetScheduleRuns;
   tickGuard: SharedSecretGuard;
+  refreshRanking: RefreshRanking | null;
 }
 
 /** スケジュール設定画面の外枠（パンくず・現在地）。 */
@@ -98,6 +102,34 @@ export function scheduleRoutes(deps: ScheduleRouteDeps): Hono {
         ),
         400,
       );
+    }
+  });
+
+  // ランキングの更新口。生成のティッカーと**同じ共有シークレット**で守る（CronJob が 1 つ増える
+  // だけで、新しい認証の仕組みは足さない）。生成とは別スケジュールで回せるよう口を分ける
+  // ——ランキングは 1 日 1 回で十分だが、生成はもっと細かく回すため。
+  router.post("/internal/ranking/refresh", async (c) => {
+    if (!deps.tickGuard.isConfigured()) {
+      return c.json({ outcome: "disabled", message: "CLARISSE_SCHEDULE_TOKEN が未設定です" }, 503);
+    }
+    if (!deps.tickGuard.authorize(c.req.header(SCHEDULE_TICK_HEADER))) {
+      return c.json({ outcome: "unauthorized" }, 401);
+    }
+    if (deps.refreshRanking === null) {
+      return c.json(
+        {
+          outcome: "disabled",
+          message: "Web Analytics が未設定です（CF_WEB_ANALYTICS_SITE_TAG / API トークン）",
+        },
+        503,
+      );
+    }
+    try {
+      const result = await deps.refreshRanking.execute();
+      return c.json({ outcome: "ok", ...result });
+    } catch (error) {
+      // 失敗は 5xx にして CronJob の失敗として気づけるようにする（黙って古い順位を出し続けない）。
+      return c.json({ outcome: "failed", message: formatError(error) }, 500);
     }
   });
 

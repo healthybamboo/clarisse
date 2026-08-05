@@ -68,6 +68,7 @@ import { GetOutlets } from "./application/usecases/outlet/getOutlets.ts";
 import { UpdateOutlet } from "./application/usecases/outlet/updateOutlet.ts";
 import { GetPipelineSettings } from "./application/usecases/pipeline/getPipelineSettings.ts";
 import { UpdatePipelineSettings } from "./application/usecases/pipeline/updatePipelineSettings.ts";
+import { RefreshRanking } from "./application/usecases/ranking/refreshRanking.ts";
 import { CreateRegion } from "./application/usecases/region/createRegion.ts";
 import { GetRegion } from "./application/usecases/region/getRegion.ts";
 import { GetRegions } from "./application/usecases/region/getRegions.ts";
@@ -248,6 +249,8 @@ const app: Hono = createServer({
     tickGenerationSchedule: c.resolve(TOKENS.TICK_GENERATION_SCHEDULE),
     getScheduleRuns: c.resolve(GetScheduleRuns),
     tickGuard: c.resolve(TOKENS.SCHEDULE_TICK_GUARD),
+    // 計測が未設定なら配線されていないので、解決を試みず null を渡す（起動口が 503 を返す）。
+    refreshRanking: c.isRegistered(TOKENS.PAGE_VIEW_SOURCE) ? c.resolve(RefreshRanking) : null,
   },
   regions: {
     getRegions: c.resolve(GetRegions),

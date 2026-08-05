@@ -37,7 +37,9 @@ import type { OpinionMapDraftGeneratorRegistry } from "../application/ports/opin
 import type { OpinionMapPublisher } from "../application/ports/opinionMapPublisher.ts";
 import type { OpinionMapRepository } from "../application/ports/opinionMapRepository.ts";
 import type { OutletRepository } from "../application/ports/outletRepository.ts";
+import type { PageViewSource } from "../application/ports/pageViewSource.ts";
 import type { PipelineSettingsRepository } from "../application/ports/pipelineSettingsRepository.ts";
+import type { RankingPublisher } from "../application/ports/rankingPublisher.ts";
 import type { RegionRepository } from "../application/ports/regionRepository.ts";
 import type { ScheduleRunRepository } from "../application/ports/scheduleRunRepository.ts";
 import type { TrendDiscovererRegistry } from "../application/ports/trendDiscovererRegistry.ts";
@@ -62,13 +64,14 @@ import type { TickGenerationSchedule } from "../application/usecases/schedule/ti
 import type { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generatedIssueDraft.mapper.ts";
 import type { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/generatedOpinionMapDraft.mapper.ts";
 import type { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
-import type { AiConfig } from "../infrastructure/config/types.ts";
+import type { AiConfig, AnalyticsConfig } from "../infrastructure/config/types.ts";
 import type { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import type { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
 import type { D1StatementSink } from "../infrastructure/d1/d1StatementSink.ts";
 import type { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
 import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
+import type { RankingProjector } from "../infrastructure/d1/rankingProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
 import type { HealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
 import type { AiCredentialMapper } from "../infrastructure/mariadb/mapper/aiCredential.mapper.ts";
@@ -127,6 +130,7 @@ export const TOKENS = {
     "TrendDiscovererRegistry",
   ) as InjectionToken<TrendDiscovererRegistry>,
   AI_CONFIG: Symbol("AiConfig") as InjectionToken<AiConfig>,
+  ANALYTICS_CONFIG: Symbol("AnalyticsConfig") as InjectionToken<AnalyticsConfig>,
   GENERATED_ISSUE_DRAFT_MAPPER: Symbol(
     "GeneratedIssueDraftMapper",
   ) as InjectionToken<GeneratedIssueDraftMapper>,
@@ -262,6 +266,10 @@ export const TOKENS = {
   // publish（編集元 → D1）: 配信ポート・投影・wrangler 実行・反映先。
   ISSUE_PUBLISHER: Symbol("IssuePublisher") as InjectionToken<IssuePublisher>,
   ISSUE_PROJECTOR: Symbol("IssueProjector") as InjectionToken<IssueProjector>,
+  // ランキング（実閲覧数 → v_ranking_entry）。計測が未設定の環境では配線しない。
+  RANKING_PUBLISHER: Symbol("RankingPublisher") as InjectionToken<RankingPublisher>,
+  RANKING_PROJECTOR: Symbol("RankingProjector") as InjectionToken<RankingProjector>,
+  PAGE_VIEW_SOURCE: Symbol("PageViewSource") as InjectionToken<PageViewSource>,
   // SQL 文列を D1 へ流す口（実行手段）。ローカルは wrangler、remote は REST API に切り替わる。
   D1_STATEMENT_SINK: Symbol("D1StatementSink") as InjectionToken<D1StatementSink>,
   WRANGLER_D1_PUBLISHER: Symbol("WranglerD1Publisher") as InjectionToken<WranglerD1Publisher>,

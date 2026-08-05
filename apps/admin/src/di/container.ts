@@ -43,6 +43,7 @@ import { AiTrendDiscovererRegistry } from "../infrastructure/ai/aiTrendDiscovere
 import { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generatedIssueDraft.mapper.ts";
 import { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/generatedOpinionMapDraft.mapper.ts";
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
+import { CloudflareWebAnalyticsSource } from "../infrastructure/analytics/cloudflareWebAnalyticsSource.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
@@ -54,6 +55,8 @@ import { D1IssuePublisher } from "../infrastructure/d1/issuePublisher.ts";
 import { HttpOgImageFetcher } from "../infrastructure/d1/ogImageFetcher.ts";
 import { OpinionMapProjector } from "../infrastructure/d1/opinionMapProjector.ts";
 import { D1OpinionMapPublisher } from "../infrastructure/d1/opinionMapPublisher.ts";
+import { RankingProjector } from "../infrastructure/d1/rankingProjector.ts";
+import { D1RankingPublisher } from "../infrastructure/d1/rankingPublisher.ts";
 import { WranglerD1StatementSink } from "../infrastructure/d1/wranglerD1StatementSink.ts";
 import { HttpUrlReachabilityChecker } from "../infrastructure/http/httpUrlReachabilityChecker.ts";
 import { InProcessGenerationJobQueue } from "../infrastructure/jobs/inProcessGenerationJobQueue.ts";
@@ -205,6 +208,16 @@ export function buildContainer(): DependencyContainer {
   // publish（編集元 → D1）。実行手段（D1_STATEMENT_SINK）は上で環境ごとに配線済み。
   c.register(TOKENS.ISSUE_PROJECTOR, { useClass: IssueProjector });
   c.register(TOKENS.ISSUE_PUBLISHER, { useClass: D1IssuePublisher });
+
+  // ランキングを実閲覧数で作る経路。**計測（Web Analytics）が設定されている環境でだけ配線する**
+  // ——未設定なら RefreshRanking を解決した時点で落ちるので、呼び出し側は cfg.analytics を見て
+  // 導線ごと出さない（「設定していないだけ」で例外を投げない）。
+  if (cfg.analytics) {
+    c.register(TOKENS.ANALYTICS_CONFIG, { useValue: cfg.analytics });
+    c.register(TOKENS.PAGE_VIEW_SOURCE, { useClass: CloudflareWebAnalyticsSource });
+    c.register(TOKENS.RANKING_PROJECTOR, { useClass: RankingProjector });
+    c.register(TOKENS.RANKING_PUBLISHER, { useClass: D1RankingPublisher });
+  }
 
   // ヒーロー画像: R2 設定が無ければ canStore()=false（画面に「未設定」）。usecase は常に登録。
   c.register(TOKENS.IMAGE_STORE, { useValue: new R2ImageStore(cfg.r2) });
