@@ -1,9 +1,12 @@
 ---
 // 記事カード（「いま追うべき出来事」グリッドの 1 枚）。裏側マップ（/issues/slug）への導線。
+// **カード全体を <a> で包まない**。画像の注記のような別リンクを内側に置けなくなるため、
+// 見出しのリンクを CSS でカード全面へ広げている（どこを押しても記事へ行く）。
 // ヒーロー画像があればサムネイルを出す（無ければテキストのみ）。公開日は見出しの直下に出す
 // （未公開・日付なしなら何も出さない）。
 import { t, type Locale } from "@clarisse/i18n";
 import PublishedDate from "../../components/PublishedDate.astro";
+import AiImageNotice from "../shared/AiImageNotice.astro";
 import TopicVisual from "../shared/TopicVisual.astro";
 import type { TopicCardView } from "../../server/loaders/home.viewModel";
 import styles from "./TopicCard.module.css";
@@ -13,21 +16,26 @@ interface Props {
   locale: Locale;
 }
 const { card, locale } = Astro.props;
-const causeLabel = t({ en: "cause", ja: "原因" }, locale);
-const futureLabel = t({ en: "ahead", ja: "この先" }, locale);
 const breakingLabel = t({ en: "BREAKING", ja: "速報" }, locale);
 ---
 
-<a class={styles.item} href={`/issues/${card.slug}`}>
-  {
-    card.heroImageUrl ? (
-      <img class={styles.thumb} src={card.heroImageUrl} alt="" loading="lazy" />
-    ) : (
-      <TopicVisual slug={card.slug} colorToken={card.categoryColorToken} class={styles.thumb} />
-    )
-  }
+<article class={styles.item}>
+  <div class={styles.thumbWrap}>
+    {
+      card.heroImageUrl ? (
+        <img class={styles.thumb} src={card.heroImageUrl} alt="" loading="lazy" />
+      ) : (
+        <TopicVisual slug={card.slug} colorToken={card.categoryColorToken} class={styles.thumb} />
+      )
+    }
+    {card.heroImageAiGenerated && <AiImageNotice locale={locale} class={styles.thumbNotice} />}
+  </div>
   <span class={styles.kick}>{card.categoryName}</span>
-  <h3 class={styles.title}>{card.title}</h3>
+  <h3 class={styles.title}>
+    <a class={styles.titleLink} href={`/issues/${card.slug}`}>
+      {card.title}
+    </a>
+  </h3>
   <div class={styles.meta}>
     <PublishedDate
       dateTime={card.publishedAt}
@@ -36,4 +44,4 @@ const breakingLabel = t({ en: "BREAKING", ja: "速報" }, locale);
     />
     {card.isBreaking && <span class={styles.breaking}>{breakingLabel}</span>}
   </div>
-</a>
+</article>

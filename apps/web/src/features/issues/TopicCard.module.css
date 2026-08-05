@@ -1,4 +1,7 @@
+/* カードは**リンクで包まない**（画像の注記のような別リンクを内側に置けなくなるため）。
+   代わりに見出しのリンクを疑似要素でカード全面へ広げ、どこを押しても記事へ行けるようにする。 */
 .item {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -7,7 +10,6 @@
   border-radius: var(--r-md);
   box-shadow: var(--sh-1);
   padding: 16px 16px 15px;
-  text-decoration: none;
   transition:
     transform 0.14s var(--ease),
     box-shadow 0.2s var(--ease),
@@ -34,12 +36,34 @@
   font-weight: 700;
   line-height: 1.5;
   margin: 0;
-  color: var(--ink);
   letter-spacing: 0.1px;
 }
 
-.item:hover .title {
+/* カード全面をこのリンクの当たり判定にする（見出し以外を押しても記事へ行く）。 */
+.titleLink {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.titleLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.item:hover .titleLink {
   color: var(--ember-deep);
+}
+
+/* 当たり判定はカード全面なので、フォーカス枠もカードの縁に出す（見出しだけ囲うとズレて見える）。 */
+.titleLink:focus-visible {
+  outline: none;
+}
+
+.item:has(.titleLink:focus-visible) {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
 }
 
 .meta {
@@ -62,11 +86,27 @@
 }
 
 /* サムネイル: カード上辺いっぱい。上角だけ丸めてカードの角に合わせる。 */
+/* サムネイルの箱。カードの余白ぶん外へ広げて上辺いっぱいの帯にする（bleed）。
+   注記を画像の隅へ重ねるための位置基準もここが持つ。 */
+.thumbWrap {
+  position: relative;
+  width: calc(100% + 32px);
+  margin: -16px -16px 4px;
+}
+
 .thumb {
   display: block;
-  width: calc(100% + 32px);
+  width: 100%;
   height: 150px;
-  margin: -16px -16px 4px;
   object-fit: cover;
   border-radius: var(--r-md) var(--r-md) 0 0;
+}
+
+/* AI 生成の明示。小さなサムネイルなので隅へ寄せ、見出しの読みを邪魔しない。
+   カード全面のリンク（`.titleLink::after`）より前面に出さないと押せない。 */
+.thumbNotice {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 1;
 }

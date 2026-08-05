@@ -102,6 +102,12 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
     };
   };
 
+  const heroImageUrl = resolveHeroImageUrl(
+    topic.heroImageUrl,
+    topic.heroImageCreditOutlet,
+    topic.heroImageCreditUrl,
+  );
+
   const roots = childrenByParent.get(focalEventId) ?? [];
   const byDirection = (direction: string): CausalNodeView[] =>
     roots
@@ -117,12 +123,10 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
     lead: t(topic.lead, locale),
     categoryName: category ? t(category.name, locale) : "",
     categoryColorToken: category?.colorToken ?? "--muted",
-    heroImageUrl: resolveHeroImageUrl(
-      topic.heroImageUrl,
-      topic.heroImageCreditOutlet,
-      topic.heroImageCreditUrl,
-    ),
-    heroImageAiGenerated: topic.heroImageProvenance === ImageProvenance.AiGenerated,
+    heroImageUrl,
+    // 出さない画像に「AI生成画像」と添えても指すものが無い（落ちた行は代替ビジュアルになる）。
+    heroImageAiGenerated:
+      heroImageUrl !== null && topic.heroImageProvenance === ImageProvenance.AiGenerated,
     publishedAt: topic.publishedAt,
     publishedAtLabel: formatPublishedDate(topic.publishedAt, locale),
     causeRoots: byDirection(EventDirection.Cause),

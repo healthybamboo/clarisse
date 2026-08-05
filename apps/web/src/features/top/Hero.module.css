@@ -81,11 +81,11 @@
   }
 }
 
-/* 画像への注記（AI 生成の明示）。**画像そのものの右下に重ねる**——見出しの下に置くと、何に対する
-   注記なのかが読み取れない（説明対象の隣に置く＝近接の法則）。DOM 上は主役リンクの外に居るが
-   （リンクの入れ子は作れない）、絶対配置で画像の上へ持ってくる。
+/* 画像への注記（AI 生成の明示）を置く箱。**画像そのものの右下に重ねる**——見出しの下に置くと、
+   何に対する注記なのかが読み取れない（説明対象の隣に置く＝近接の法則）。DOM 上は主役リンクの外に
+   居るが（リンクの入れ子は作れない）、絶対配置で画像の上へ持ってくる。
    高さは `--hero-img-h` を共有するので、画像の高さを変えても追随する。 */
-.credits {
+.notices {
   position: absolute;
   top: 0;
   right: 0;
@@ -98,28 +98,4 @@
   /* 箱は画像全面を覆うので、素通しにして主役リンクのクリックを奪わない
      （クリックを受けるのは中の札だけ）。 */
   pointer-events: none;
-}
-
-/* 注記の札。写真の上に載るので、どんな絵でも読めるよう暗い下敷きを敷く
-   （文字色だけで対処すると、明るい写真でも暗い写真でも破綻する）。 */
-.credit {
-  pointer-events: auto;
-  /* 画像からはみ出させない（長い文言は札の中で折り返す）。 */
-  max-width: 100%;
-  font-family: var(--mono);
-  font-size: 10px;
-  line-height: 1.6;
-  color: rgb(255 255 255 / 82%);
-  text-decoration: none;
-  padding: 2px 8px;
-  border-radius: var(--r-pill);
-  background: rgb(0 0 0 / 45%);
-  backdrop-filter: blur(2px);
-}
-
-.credit:hover,
-.credit:focus-visible {
-  color: #fff;
-  background: rgb(0 0 0 / 65%);
-  text-decoration: underline;
 }
