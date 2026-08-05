@@ -121,6 +121,7 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
     focalEventId,
     topicTitle: t(topic.title, locale),
     lead: t(topic.lead, locale),
+    categoryId: category?.id ?? "",
     categoryName: category ? t(category.name, locale) : "",
     categoryColorToken: category?.colorToken ?? "--muted",
     heroImageUrl,

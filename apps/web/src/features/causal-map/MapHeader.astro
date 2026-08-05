@@ -11,6 +11,8 @@ import styles from "./MapHeader.module.css";
 
 interface Props {
   locale: Locale;
+  /** カテゴリ ID。一覧をこのカテゴリで絞り込むリンク先に使う。無ければリンクにしない。 */
+  categoryId: string;
   categoryName: string;
   categoryColorToken: string;
   topicTitle: string;
@@ -21,6 +23,7 @@ interface Props {
 }
 const {
   locale,
+  categoryId,
   categoryName,
   categoryColorToken,
   topicTitle,
@@ -31,6 +34,10 @@ const backLabel = t({ en: "← News top", ja: "← ニューストップ" }, loc
 const mapLabel = t({ en: "Causal map", ja: "因果マップ" }, locale);
 const publishedLabel = t({ en: "Published", ja: "公開日" }, locale);
 const homeHref = locale === "ja" ? "/?lang=ja" : "/";
+// パンくずのカテゴリは**そのカテゴリの一覧へ行ける導線**にする（マストヘッドのタブと同じ行き先）。
+// 階層を示すだけで押せないパンくずは、読者から見ればただの飾りになる。
+const langSuffix = locale === "ja" ? "&lang=ja" : "";
+const categoryHref = categoryId ? `/list?category=${categoryId}${langSuffix}` : null;
 ---
 
 <header class={styles.mast}>
@@ -48,7 +55,17 @@ const homeHref = locale === "ja" ? "/?lang=ja" : "/";
         categoryName && (
           <>
             <span class={styles.sep}>›</span>
-            <span style={`color:var(${categoryColorToken})`}>{categoryName}</span>
+            {categoryHref ? (
+              <a
+                class={styles.category}
+                href={categoryHref}
+                style={`color:var(${categoryColorToken})`}
+              >
+                {categoryName}
+              </a>
+            ) : (
+              <span style={`color:var(${categoryColorToken})`}>{categoryName}</span>
+            )}
           </>
         )
       }

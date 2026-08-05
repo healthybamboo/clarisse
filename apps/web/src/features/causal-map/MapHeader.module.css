@@ -68,6 +68,13 @@
   color: var(--faint);
 }
 
+/* パンくずのカテゴリ。色はカテゴリ配色をインラインで当てるので `.crumb a` の色指定は効かない
+   （インラインが勝つ）。押せることは下線で示す。 */
+.category:hover,
+.category:focus-visible {
+  text-decoration: underline;
+}
+
 .focal {
   color: var(--ink);
   font-weight: 600;
