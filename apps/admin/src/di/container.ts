@@ -45,6 +45,7 @@ import { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/gene
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import { CloudflareWebAnalyticsSource } from "../infrastructure/analytics/cloudflareWebAnalyticsSource.ts";
 import { loadConfig } from "../infrastructure/config/loadConfig.ts";
+import { BasicAuthGuard } from "../infrastructure/crypto/basicAuthGuard.ts";
 import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
 import { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
@@ -311,6 +312,14 @@ export function buildContainer(): DependencyContainer {
     useClass: MariaDbGenerationScheduleRepository,
   });
   c.register(TOKENS.TICK_GENERATION_SCHEDULE, { useClass: TickGenerationSchedule });
+  c.register(TOKENS.BASIC_AUTH_GUARD, {
+    useFactory: () => new BasicAuthGuard(cfg.basicAuth.credentials),
+  });
+  if (cfg.basicAuth.credentials === null) {
+    // 素通しは意図的な既定だが、気づかずに公開し続けないよう起動のたびに言う。
+    console.warn("[admin] BASIC_AUTH が未設定です。管理画面に認証が掛かっていません。");
+  }
+
   c.register(TOKENS.SCHEDULE_TICK_GUARD, {
     useValue: new SharedSecretGuard(cfg.schedule.tickToken),
   });

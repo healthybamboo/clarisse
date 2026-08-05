@@ -38,6 +38,9 @@ const EnvSchema = z
     // 定期生成のティッカー（k8s CronJob）が admin を叩くときの共有シークレット。未設定なら
     // 起動口は閉じる（fail closed）＝管理画面の設定は保存できるが、外から起こせない。
     CLARISSE_SCHEDULE_TOKEN: z.string().min(1).optional(),
+    // 管理画面の Basic 認証（"user:pass"）。未設定なら課さない（設定を忘れた環境で運用者自身が
+    // 締め出されると復旧できないため。起動時に警告は出す）。
+    BASIC_AUTH: z.string().min(1).optional(),
     // Cloudflare Web Analytics（RUM）の読み取り。記事ランキングを実閲覧数に基づけるために使う。
     // アカウント ID と API トークンは publish 設定と共有する（**同じトークンに D1:Edit と
     // Account Analytics:Read の両方を持たせる**）。ここで追加で要るのはサイトタグだけ。
@@ -146,6 +149,7 @@ export function loadConfig(): AdminConfig {
         : null,
     reader: env.READER_BASE_URL ? { baseUrl: env.READER_BASE_URL } : null,
     schedule: { tickToken: env.CLARISSE_SCHEDULE_TOKEN ?? null },
+    basicAuth: { credentials: env.BASIC_AUTH ?? null },
     // 3 つ揃ったときだけ有効。揃わないのは誤設定ではなく「まだ計測を繋いでいない」状態なので、
     // publish 設定のように all-or-none で落とさず、単に無効（＝ランキングを更新しない）にする。
     analytics: buildAnalytics(

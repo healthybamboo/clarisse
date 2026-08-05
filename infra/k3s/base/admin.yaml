@@ -58,6 +58,17 @@ spec:
             - secretRef:
                 name: admin-schedule-secret # CLARISSE_SCHEDULE_TOKEN
                 optional: true
+            # 管理画面の Basic 認証（"user:pass"）。未作成なら認証を課さない（＝これまでどおり）。
+            # readiness の /health と CronJob の /internal/* は認証を免除しているので、この secret を
+            # 足しても probe とティッカーは通り続ける。
+            - secretRef:
+                name: admin-basic-auth-secret # BASIC_AUTH
+                optional: true
+            # ランキングを実閲覧数で作るための計測サイト識別子。アカウント ID / API トークンは
+            # admin-publish-secret と共有する。未作成ならランキングは更新されない（起動口が 503）。
+            - secretRef:
+                name: admin-analytics-secret # CF_WEB_ANALYTICS_SITE_TAG
+                optional: true
           readinessProbe:
             httpGet:
               path: /health

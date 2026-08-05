@@ -134,6 +134,7 @@ export const port: number = c.resolve(TOKENS.SERVER_PORT);
 /** 配線済みの Hono アプリ。dev-server の entry ＆ main.ts の配信対象。 */
 const app: Hono = createServer({
   health: c.resolve(TOKENS.HEALTH_PROBE),
+  basicAuthGuard: c.resolve(TOKENS.BASIC_AUTH_GUARD),
   home: {
     health: c.resolve(TOKENS.HEALTH_PROBE),
     getIssues: c.resolve(GetIssues),

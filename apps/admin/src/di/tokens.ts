@@ -65,6 +65,7 @@ import type { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/gene
 import type { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/generatedOpinionMapDraft.mapper.ts";
 import type { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import type { AiConfig, AnalyticsConfig } from "../infrastructure/config/types.ts";
+import type { BasicAuthGuard } from "../infrastructure/crypto/basicAuthGuard.ts";
 import type { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import type { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
 import type { D1StatementSink } from "../infrastructure/d1/d1StatementSink.ts";
@@ -211,6 +212,8 @@ export const TOKENS = {
     "TickGenerationSchedule",
   ) as InjectionToken<TickGenerationSchedule>,
   SCHEDULE_TICK_GUARD: Symbol("ScheduleTickGuard") as InjectionToken<SharedSecretGuard>,
+  // 管理画面（人間が使う画面）の Basic 認証。機械が叩く口は SCHEDULE_TICK_GUARD が守る。
+  BASIC_AUTH_GUARD: Symbol("BasicAuthGuard") as InjectionToken<BasicAuthGuard>,
 
   // Issue 集約: リポジトリ（admin-only の単一ポート）と、行↔ドメインのマッパー（DI で解決）。
   ISSUE_REPOSITORY: Symbol("IssueRepository") as InjectionToken<IssueRepository>,
