@@ -26,7 +26,11 @@ export const pTopic = sqliteTable(
     heroImageProvenance: text("hero_image_provenance"),
     publishedAt: text("published_at"),
   },
-  (t) => [index("ix_p_topic_category").on(t.categoryId)],
+  (t) => [
+    index("ix_p_topic_category").on(t.categoryId),
+    // 事象ページから記事を引き当てる経路（readTopicByFocalEvent）。索引が無いと毎回走査になる。
+    index("ix_p_topic_focal_event").on(t.focalEventId),
+  ],
 );
 
 /** `p_topic` の SELECT 行型（{@link pTopic} から派生）。 */
