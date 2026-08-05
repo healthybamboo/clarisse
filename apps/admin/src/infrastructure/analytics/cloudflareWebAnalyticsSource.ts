@@ -25,12 +25,22 @@ const GRAPHQL_ENDPOINT = "https://api.cloudflare.com/client/v4/graphql";
  *
  * `bot: 0` でボットを除く（Web Analytics 側がボットと判定したぶん）。JS を実行するスキャナが
  * 記事を踏むと順位に混ざるため。
+ *
+ * `requestHost` でホストも絞る。**1 つの計測サイトが本番と staging の両方を覆っていることがある**
+ * ——実際にそうなっており、絞らないと本番の順位が staging の動作確認に埋もれた（stg 570pv に対して
+ * 本番 160pv）。`$host` に `null` を渡せばこの条件は無視される（GraphQL の既定動作）。
  */
-const TOP_PATHS_QUERY = `query ClarisseTopPaths($accountTag: String!, $siteTag: String!, $since: Time!, $until: Time!, $limit: Int!) {
+const TOP_PATHS_QUERY = `query ClarisseTopPaths($accountTag: String!, $siteTag: String!, $since: Time!, $until: Time!, $limit: Int!, $host: String) {
   viewer {
     accounts(filter: { accountTag: $accountTag }) {
       rumPageloadEventsAdaptiveGroups(
-        filter: { siteTag: $siteTag, datetime_geq: $since, datetime_leq: $until, bot: 0 }
+        filter: {
+          siteTag: $siteTag
+          datetime_geq: $since
+          datetime_leq: $until
+          bot: 0
+          requestHost: $host
+        }
         limit: $limit
         orderBy: [count_DESC]
       ) {
@@ -97,6 +107,7 @@ export class CloudflareWebAnalyticsSource implements PageViewSource {
           since: query.sinceIso,
           until: query.untilIso,
           limit: query.limit,
+          host: query.host,
         },
       }),
     });

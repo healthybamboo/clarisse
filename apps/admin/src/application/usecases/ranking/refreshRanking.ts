@@ -22,12 +22,15 @@ const FETCH_LIMIT = 200;
  * @property paths - 計測が返したパスの総数（記事以外も含む）。**0 なら計測がまだ溜まっていない**。
  * @property matched - 記事に解決できたパスの数。
  * @property windowDays - 集計した期間（日数）。
+ * @property host - 集計対象に絞ったホスト。`null` なら絞れていない（**本番と staging の閲覧が
+ *   混ざりうる**ので、記録から気づけるように持つ）。
  */
 export interface RankingRefreshResult {
   published: number;
   paths: number;
   matched: number;
   windowDays: number;
+  host: string | null;
 }
 
 /**
@@ -35,6 +38,9 @@ export interface RankingRefreshResult {
  *
  * 直近 {@link WINDOW_DAYS} 日のパス別 PV を計測から取り、`/issues/<slug>` を**公開中の記事**に
  * 解決して上位を配信キャッシュへ総入れ替えする。並びは計測アダプタが PV 降順で返す。
+ *
+ * 集計は **`READER_BASE_URL` のホストに限る**。計測サイトが本番と staging をまとめて覆っている
+ * ことがあり、絞らないと本番の順位が動作確認の閲覧で埋まる。
  *
  * **実績が 0 件でも配信は消さない**。計測を繋いだ直後やビーコンが落ちている間にランキングを
  * 空にすると、reader 側は「新着で埋める」フォールバックに落ちて、読者からは順位が消えたように
@@ -48,6 +54,7 @@ export class RefreshRanking {
     @inject(TOKENS.CATEGORY_REPOSITORY) private readonly categories: CategoryRepository,
     @inject(TOKENS.RANKING_PUBLISHER) private readonly publisher: RankingPublisher,
     @inject(TOKENS.CLOCK) private readonly clock: Clock,
+    @inject(TOKENS.READER_BASE_URL) private readonly readerBaseUrl: string | null,
   ) {}
 
   /**
@@ -61,7 +68,10 @@ export class RefreshRanking {
       new Date(untilIso).getTime() - WINDOW_DAYS * 24 * 60 * 60 * 1000,
     ).toISOString();
 
-    const paths = await this.pageViews.topPaths({ sinceIso, untilIso, limit: FETCH_LIMIT });
+    // 自分の配信先ホストだけを数える。1 つの計測サイトが本番と staging を覆っていることがあり、
+    // 絞らないと本番の順位に staging の動作確認が混ざる。
+    const host = this.readerHost();
+    const paths = await this.pageViews.topPaths({ sinceIso, untilIso, limit: FETCH_LIMIT, host });
     const [issues, categories] = await Promise.all([
       this.issues.findAll(),
       this.categories.findAll(),
@@ -98,6 +108,19 @@ export class RefreshRanking {
     if (matched > 0) {
       await this.publisher.replace(entries);
     }
-    return { published: matched, paths: paths.length, matched, windowDays: WINDOW_DAYS };
+    return { published: matched, paths: paths.length, matched, windowDays: WINDOW_DAYS, host };
+  }
+
+  /**
+   * 集計対象のホスト名を reader の基底 URL から導く。
+   * @returns ホスト名。基底 URL が未設定・URL として読めなければ `null`（＝ホストで絞らない）。
+   */
+  private readerHost(): string | null {
+    if (this.readerBaseUrl === null) return null;
+    try {
+      return new URL(this.readerBaseUrl).hostname;
+    } catch {
+      return null;
+    }
   }
 }

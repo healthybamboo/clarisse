@@ -80,7 +80,11 @@ class FakeCategoryRepository {
   }
 }
 
-function build(rows: PagePathViews[], issues: Issue[]) {
+function build(
+  rows: PagePathViews[],
+  issues: Issue[],
+  readerBaseUrl: string | null = "https://clarisse.news",
+) {
   const repo = new InMemoryIssueRepository();
   for (const one of issues) repo.store.set(one.id, one);
   const pageViews = new FakePageViews(rows);
@@ -91,6 +95,8 @@ function build(rows: PagePathViews[], issues: Issue[]) {
   c.register(TOKENS.CATEGORY_REPOSITORY, { useValue: new FakeCategoryRepository() });
   c.register(TOKENS.RANKING_PUBLISHER, { useValue: publisher });
   c.register(TOKENS.CLOCK, { useValue: { nowIso: () => "2026-08-05T00:00:00.000Z" } });
+  // `useValue: null` は tsyringe が「未登録」とみなす。本番の container と同じく factory で渡す。
+  c.register(TOKENS.READER_BASE_URL, { useFactory: () => readerBaseUrl });
   return { usecase: c.resolve(RefreshRanking), pageViews, publisher };
 }
 
@@ -189,5 +195,24 @@ describe("RefreshRanking", () => {
     await usecase.execute();
 
     expect(publisher.calls[0]?.map((e) => e.topicId)).toEqual(["i-inside", "i-entry"]);
+  });
+  it("正常系: 自分の配信先ホストだけを集計する（本番の順位に stg を混ぜない）", async () => {
+    // 1 つの計測サイトが本番と staging の両方を覆っていることがある（実際にそうなっていた）。
+    // 絞らないと、動作確認で踏んだ stg の閲覧が本番の順位を埋めてしまう。
+    const { usecase, pageViews } = build([], [], "https://clarisse.news");
+
+    const result = await usecase.execute();
+
+    expect(pageViews.queries[0]?.host).toBe("clarisse.news");
+    expect(result.host).toBe("clarisse.news");
+  });
+
+  it("異常系: reader の基底 URL が無ければホストで絞らない（絞れていないことを結果に残す）", async () => {
+    const { usecase, pageViews } = build([], [], null);
+
+    const result = await usecase.execute();
+
+    expect(pageViews.queries[0]?.host).toBeNull();
+    expect(result.host).toBeNull();
   });
 });

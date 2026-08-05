@@ -19,11 +19,15 @@ export interface PagePathViews {
  * @property sinceIso - 集計開始（ISO 8601 UTC。この時刻以降）。
  * @property untilIso - 集計終了（ISO 8601 UTC。この時刻以前）。
  * @property limit - 取得するパス数の上限。
+ * @property host - 集計対象のホスト名（例 `clarisse.news`）。**必ず指定する**——1 つの計測サイトが
+ *   本番と staging の両方を覆っていることがあり、絞らないと本番の順位に staging の動作確認が
+ *   混ざる（実際にそうなっていた）。`null` なら絞らない。
  */
 export interface PageViewQuery {
   sinceIso: string;
   untilIso: string;
   limit: number;
+  host: string | null;
 }
 
 /**
