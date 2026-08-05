@@ -1,24 +1,21 @@
 import type { schema } from "@clarisse/db";
 import { describe, expect, it } from "vitest";
+import type { ListRows } from "../../gateways/list.gateway";
 import { buildListData } from "../list.loader";
 
-function row(
-  topicId: string,
-  slug: string,
-  titleEn: string,
-  categoryId: string,
-  categoryName: string,
-): schema.VTopicCardRow {
+/** 記事カード 1 行（絞り込みは SQL 側でやるので、ここは解決用の素材だけ）。 */
+function row(topicId: string, titleEn: string, categoryId: string): schema.VTopicCardRow {
   return {
     topicId,
-    slug,
+    slug: topicId,
     title: JSON.stringify({ en: titleEn, ja: titleEn }),
     categoryId,
-    categoryName: JSON.stringify({ en: categoryName, ja: categoryName }),
+    categoryName: JSON.stringify({ en: "Economy", ja: "経済" }),
     categoryColorToken: "--cat-econ",
     heroImageUrl: null,
     heroImageCreditOutlet: null,
     heroImageCreditUrl: null,
+    heroImageProvenance: null,
     leadCauseConfidence: 70,
     leadFutureConfidence: null,
     isBreaking: 0,
@@ -26,35 +23,104 @@ function row(
   };
 }
 
-const rows: schema.VTopicCardRow[] = [
-  row("t1", "yen", "Yen breaks 160", "c-econ", "Economy"),
-  row("t2", "rates", "Yen rate outlook", "c-econ", "Economy"),
-  row("t3", "world", "Global markets slip", "c-world", "World"),
-];
+/** カテゴリ 1 件。 */
+function category(id: string, en: string, ja: string): schema.PCategoryRow {
+  return { id, slug: id, name: JSON.stringify({ en, ja }), colorToken: `--cat-${id}` };
+}
+
+/** gateway が返す形（SQL 側で絞り込み・ページ送り済み）。 */
+function rows(overrides: Partial<ListRows> = {}): ListRows {
+  return {
+    cards: [row("t1", "Yen breaks 160", "c-econ")],
+    total: 3,
+    facets: [
+      { categoryId: "c-econ", total: 2 },
+      { categoryId: "c-world", total: 1 },
+    ],
+    categories: [
+      category("c-econ", "Economy", "経済"),
+      category("c-world", "World", "国際"),
+      category("c-tech", "Technology", "テクノロジー"),
+    ],
+    pageSize: 24,
+    ...overrides,
+  };
+}
 
 describe("buildListData", () => {
-  it("正常系: 検索語でタイトル部分一致（大文字小文字無視）", () => {
-    const data = buildListData(rows, { categoryId: null, query: "YEN" }, "en");
-    expect(data.cards.map((c) => c.topicId)).toEqual(["t1", "t2"]);
-    expect(data.total).toBe(2);
+  it("正常系: 受け取った行をそのまま解決する（ここでは絞り込まない）", () => {
+    // 検索語もカテゴリもページ送りも SQL 側で適用済み。loader が二重に絞ると件数が狂う。
+    const data = buildListData(rows(), { categoryId: null, query: "存在しない語", page: 1 }, "ja");
+
+    expect(data.cards.map((card) => card.topicId)).toEqual(["t1"]);
   });
 
-  it("正常系: カテゴリで絞り込む（検索語と併用）", () => {
-    const data = buildListData(rows, { categoryId: "c-world", query: "" }, "en");
-    expect(data.cards.map((c) => c.topicId)).toEqual(["t3"]);
-    expect(data.total).toBe(3); // total は検索語該当（カテゴリ絞り前）
+  it("正常系: ファセットは該当が 1 件以上あるカテゴリだけ出す", () => {
+    const data = buildListData(rows(), { categoryId: null, query: "", page: 1 }, "ja");
+
+    expect(data.facets.map((facet) => [facet.name, facet.count])).toEqual([
+      ["経済", 2],
+      ["国際", 1],
+    ]);
+    // 0 件のカテゴリは押しても空なので選択肢に出さない。
+    expect(data.facets.some((facet) => facet.name === "テクノロジー")).toBe(false);
   });
 
-  it("正常系: ファセットは検索語該当をカテゴリ集計し active を立てる", () => {
-    const data = buildListData(rows, { categoryId: "c-econ", query: "yen" }, "en");
-    // 検索語 yen: Economy 2 件のみ該当
-    expect(data.facets).toEqual([{ id: "c-econ", name: "Economy", count: 2, active: true }]);
+  it("正常系: 選択中のカテゴリに active を立てる", () => {
+    const data = buildListData(rows(), { categoryId: "c-world", query: "", page: 1 }, "ja");
+
+    expect(data.facets.find((facet) => facet.active)?.name).toBe("国際");
   });
 
-  it("正常系: 空検索は全件、ファセットは全カテゴリ", () => {
-    const data = buildListData(rows, { categoryId: null, query: "" }, "en");
-    expect(data.cards).toHaveLength(3);
-    expect(data.facets.map((f) => f.id)).toEqual(["c-econ", "c-world"]);
-    expect(data.facets.map((f) => f.count)).toEqual([2, 1]);
+  it("正常系: ナビは 0 件のカテゴリも含む全カテゴリ", () => {
+    const data = buildListData(rows(), { categoryId: null, query: "", page: 1 }, "ja");
+
+    expect(data.navCategories.map((c) => c.name)).toEqual(["経済", "国際", "テクノロジー"]);
+  });
+
+  it("正常系: ページ数は該当件数と 1 ページの件数から出す", () => {
+    const data = buildListData(
+      rows({ total: 50, pageSize: 24 }),
+      { categoryId: null, query: "", page: 2 },
+      "ja",
+    );
+
+    expect(data.shownTotal).toBe(50);
+    expect(data.pageCount).toBe(3);
+    expect(data.page).toBe(2);
+  });
+
+  it("正常系: カテゴリを選んでいればそのカテゴリの件数でページ数を出す", () => {
+    const data = buildListData(
+      rows({ total: 50, facets: [{ categoryId: "c-econ", total: 30 }], pageSize: 24 }),
+      { categoryId: "c-econ", query: "", page: 1 },
+      "ja",
+    );
+
+    expect(data.shownTotal).toBe(30);
+    expect(data.pageCount).toBe(2);
+  });
+
+  it("異常系: 範囲外のページ番号は端に丸める", () => {
+    const data = buildListData(
+      rows({ total: 10 }),
+      { categoryId: null, query: "", page: 99 },
+      "ja",
+    );
+
+    expect(data.pageCount).toBe(1);
+    expect(data.page).toBe(1);
+  });
+
+  it("異常系: 該当 0 件でもページ数は 1（「0 件」を出す 1 枚がある）", () => {
+    const data = buildListData(
+      rows({ cards: [], total: 0, facets: [] }),
+      { categoryId: null, query: "無い語", page: 1 },
+      "ja",
+    );
+
+    expect(data.pageCount).toBe(1);
+    expect(data.cards).toEqual([]);
+    expect(data.facets).toEqual([]);
   });
 });

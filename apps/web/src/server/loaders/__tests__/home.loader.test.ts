@@ -1,3 +1,4 @@
+import type { schema } from "@clarisse/db";
 import { describe, expect, it } from "vitest";
 import type { HomeRows } from "../../gateways/home.gateway";
 import { buildHomeData } from "../home.loader";
@@ -32,12 +33,18 @@ const contestedRow = {
   analyzedCount: 24,
 };
 
+/** カテゴリ 1 件（gateway が読む p_category の行）。 */
+function categoryRow(id: string, en: string, ja: string): schema.PCategoryRow {
+  return { id, slug: id, name: JSON.stringify({ en, ja }), colorToken: `--cat-${id}` };
+}
+
 describe("buildHomeData", () => {
   it("正常系: 先頭を hero、残りを stories に割り当てる", () => {
     const rows: HomeRows = {
       topicCards: [topicRow(), topicRow({ topicId: "i-2", slug: "s2" })],
       contestedPoints: [],
       rankingEntries: [],
+      categories: [],
     };
 
     const data = buildHomeData(rows, "en");
@@ -54,6 +61,7 @@ describe("buildHomeData", () => {
         topicCards: [topicRow({ heroImageUrl: url }), topicRow({ topicId: "i-2", slug: "s2" })],
         contestedPoints: [],
         rankingEntries: [],
+        categories: [],
       },
       "en",
     );
@@ -63,7 +71,12 @@ describe("buildHomeData", () => {
   });
 
   it("正常系: 記事カードに公開日を ISO と読者向け表記で載せる（ロケール別）", () => {
-    const rows: HomeRows = { topicCards: [topicRow()], contestedPoints: [], rankingEntries: [] };
+    const rows: HomeRows = {
+      topicCards: [topicRow()],
+      contestedPoints: [],
+      rankingEntries: [],
+      categories: [],
+    };
     const en = buildHomeData(rows, "en");
     const ja = buildHomeData(rows, "ja");
     expect(en.hero?.publishedAt).toBe("2026-07-16T00:00:00Z");
@@ -73,7 +86,12 @@ describe("buildHomeData", () => {
 
   it("正常系: 公開日が無いカードは表記も null（何も表示しない）", () => {
     const data = buildHomeData(
-      { topicCards: [topicRow({ publishedAt: null })], contestedPoints: [], rankingEntries: [] },
+      {
+        topicCards: [topicRow({ publishedAt: null })],
+        contestedPoints: [],
+        rankingEntries: [],
+        categories: [],
+      },
       "en",
     );
     expect(data.hero?.publishedAt).toBeNull();
@@ -86,6 +104,7 @@ describe("buildHomeData", () => {
         topicCards: [topicRow(), topicRow({ topicId: "i-2", isBreaking: 1 })],
         contestedPoints: [],
         rankingEntries: [],
+        categories: [],
       },
       "en",
     );
@@ -93,40 +112,36 @@ describe("buildHomeData", () => {
     expect(withBreaking.breaking?.isBreaking).toBe(true);
 
     const noBreaking = buildHomeData(
-      { topicCards: [topicRow()], contestedPoints: [], rankingEntries: [] },
+      { topicCards: [topicRow()], contestedPoints: [], rankingEntries: [], categories: [] },
       "en",
     );
     expect(noBreaking.breaking).toBeNull();
   });
 
-  it("正常系: カテゴリごとにグループ化しナビ項目を作る（初出順を維持）", () => {
-    const rows: HomeRows = {
-      topicCards: [
-        topicRow({ topicId: "i-1", categoryId: "c-econ" }),
-        topicRow({
-          topicId: "i-2",
-          categoryId: "c-world",
-          categoryName: '{"en":"World","ja":"海外"}',
-          categoryColorToken: "--cat-world",
-          heroImageUrl: null,
-          heroImageCreditOutlet: null,
-          heroImageCreditUrl: null,
-          heroImageProvenance: null,
-        }),
-        topicRow({ topicId: "i-3", categoryId: "c-econ" }),
-      ],
-      contestedPoints: [],
-      rankingEntries: [],
-    };
-
-    const data = buildHomeData(rows, "en");
+  it("正常系: gateway が読んだカテゴリ別の行をそのまま束ねる", () => {
+    // カテゴリ別は gateway が**カテゴリごとに件数を区切って**読む。loader は全件を束ね直さない。
+    const data = buildHomeData(
+      {
+        topicCards: [topicRow()],
+        contestedPoints: [],
+        rankingEntries: [],
+        categories: [
+          {
+            category: categoryRow("c-econ", "Economy", "経済"),
+            cards: [topicRow({ topicId: "i-1" }), topicRow({ topicId: "i-3", slug: "s3" })],
+          },
+          {
+            category: categoryRow("c-world", "World", "国際"),
+            cards: [topicRow({ topicId: "i-2", slug: "s2" })],
+          },
+        ],
+      },
+      "en",
+    );
 
     expect(data.categoryGroups.map((g) => g.categoryId)).toEqual(["c-econ", "c-world"]);
     expect(data.categoryGroups[0].cards.map((c) => c.topicId)).toEqual(["i-1", "i-3"]);
-    expect(data.categories).toEqual([
-      { id: "c-econ", name: "Economy" },
-      { id: "c-world", name: "World" },
-    ]);
+    expect(data.categories.map((c) => c.name)).toEqual(["Economy", "World"]);
   });
 
   it("正常系: ランキングを公開トピックから採番して作る（プレースホルダ）", () => {
@@ -134,6 +149,7 @@ describe("buildHomeData", () => {
       topicCards: [topicRow(), topicRow({ topicId: "i-2", slug: "s2" })],
       contestedPoints: [],
       rankingEntries: [],
+      categories: [],
     };
 
     const data = buildHomeData(rows, "en");
@@ -156,6 +172,7 @@ describe("buildHomeData", () => {
           sourceName: '{"en":"Editors","ja":"編集部"}',
         },
       ],
+      categories: [],
     };
 
     const data = buildHomeData(rows, "en");
@@ -183,6 +200,7 @@ describe("buildHomeData", () => {
           sourceName: null,
         },
       ],
+      categories: [],
     };
 
     const data = buildHomeData(rows, "en");
@@ -193,7 +211,12 @@ describe("buildHomeData", () => {
 
   it("正常系: ja ロケールで i18n を解決する", () => {
     const data = buildHomeData(
-      { topicCards: [topicRow()], contestedPoints: [contestedRow], rankingEntries: [] },
+      {
+        topicCards: [topicRow()],
+        contestedPoints: [contestedRow],
+        rankingEntries: [],
+        categories: [{ category: categoryRow("c-econ", "Economy", "経済"), cards: [topicRow()] }],
+      },
       "ja",
     );
 
@@ -204,7 +227,7 @@ describe("buildHomeData", () => {
 
   it("正常系: 割れている issue の比率はそのまま渡す", () => {
     const data = buildHomeData(
-      { topicCards: [], contestedPoints: [contestedRow], rankingEntries: [] },
+      { topicCards: [], contestedPoints: [contestedRow], rankingEntries: [], categories: [] },
       "en",
     );
 
@@ -215,7 +238,10 @@ describe("buildHomeData", () => {
   });
 
   it("正常系: 行が空なら hero=null・空配列・error:null", () => {
-    const data = buildHomeData({ topicCards: [], contestedPoints: [], rankingEntries: [] }, "en");
+    const data = buildHomeData(
+      { topicCards: [], contestedPoints: [], rankingEntries: [], categories: [] },
+      "en",
+    );
 
     expect(data.hero).toBeNull();
     expect(data.breaking).toBeNull();

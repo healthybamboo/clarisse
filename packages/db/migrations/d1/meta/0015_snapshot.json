@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "76b345c0-ca31-47c5-8405-9b0992ce6cce",
+  "id": "20d1a806-e38d-4aba-bc70-38a61ef56edd",
   "prevId": "b015431b-5e53-49fb-b0ca-6328794e1ebe",
   "tables": {
     "p_article": {
@@ -1245,6 +1245,14 @@
           "name": "ix_v_topic_card_breaking_published",
           "columns": [
             "is_breaking",
+            "published_at"
+          ],
+          "isUnique": false
+        },
+        "ix_v_topic_card_category_published": {
+          "name": "ix_v_topic_card_category_published",
+          "columns": [
+            "category_id",
             "published_at"
           ],
           "isUnique": false
