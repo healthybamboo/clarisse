@@ -132,6 +132,14 @@ export interface ScheduleConfig {
 }
 
 /**
+ * 管理画面の Basic 認証設定。
+ * @property credentials `"user:pass"` 形式の資格情報。未設定なら `null`（認証を課さない）。
+ */
+export interface BasicAuthConfig {
+  credentials: string | null;
+}
+
+/**
  * admin 全体の設定。
  * @property port HTTP サーバのポート。
  * @property mariadb MariaDB 接続設定。
@@ -143,6 +151,7 @@ export interface ScheduleConfig {
  * @property reader reader（公開ページ）の所在。未設定なら `null`（プレビュー導線を出さない）。
  * @property schedule 定期生成のティッカーを受け付けるための共有シークレット。
  * @property analytics Web Analytics の読み取り設定。未設定なら `null`（ランキングを実閲覧数で作らない）。
+ * @property basicAuth 管理画面の Basic 認証。未設定なら認証を課さない。
  */
 export interface AdminConfig {
   port: number;
@@ -155,4 +164,5 @@ export interface AdminConfig {
   reader: ReaderConfig | null;
   schedule: ScheduleConfig;
   analytics: AnalyticsConfig | null;
+  basicAuth: BasicAuthConfig;
 }

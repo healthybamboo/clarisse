@@ -3,6 +3,18 @@ import { z } from "zod";
 import { SECRET_KEY_BYTES } from "../crypto/secretBox.ts";
 import type { AdminConfig, AnalyticsConfig } from "./types.ts";
 
+/**
+ * 管理画面の Basic 認証の既定値（`"user:pass"`）。
+ *
+ * **秘密ではない。** リポジトリ（と README）に書いてある共有の合言葉で、admin を LAN 内にしか
+ * 出していない前提で「ネットワークに入られたときに素通しさせない」ためだけに置く。名前は
+ * 『華氏 451 度』から——Montag は本を焼く消防士、`burning bright` は第 3 部の題（ブレイクの詩から）。
+ * Clarisse 自身も同じ作品の登場人物。
+ *
+ * 環境ごとに変えたければ `BASIC_AUTH` で上書きする。
+ */
+export const DEFAULT_ADMIN_BASIC_AUTH = "montag:burning-bright-451";
+
 const EnvSchema = z
   .object({
     PORT: z.coerce.number().int().positive().default(8787),
@@ -38,6 +50,12 @@ const EnvSchema = z
     // 定期生成のティッカー（k8s CronJob）が admin を叩くときの共有シークレット。未設定なら
     // 起動口は閉じる（fail closed）＝管理画面の設定は保存できるが、外から起こせない。
     CLARISSE_SCHEDULE_TOKEN: z.string().min(1).optional(),
+    // 管理画面の Basic 認証（"user:pass"）。**未設定なら既定値を使う**（＝常に掛かる）。
+    // 既定値はリポジトリに書いてある共有の合言葉で、秘密ではない。admin は LAN 内
+    // （admin.clarisse.local）にしか出しておらず、ここは「ネットワークに入られたときに素通しさせない」
+    // ための一枚であって、認証の強度を当てにする場所ではない。強くしたい環境は env で上書きする。
+    // 空文字を明示すると認証を外せる（ローカルで邪魔なときの逃げ道）。
+    BASIC_AUTH: z.string().default(DEFAULT_ADMIN_BASIC_AUTH),
     // Cloudflare Web Analytics（RUM）の読み取り。記事ランキングを実閲覧数に基づけるために使う。
     // アカウント ID と API トークンは publish 設定と共有する（**同じトークンに D1:Edit と
     // Account Analytics:Read の両方を持たせる**）。ここで追加で要るのはサイトタグだけ。
@@ -146,6 +164,7 @@ export function loadConfig(): AdminConfig {
         : null,
     reader: env.READER_BASE_URL ? { baseUrl: env.READER_BASE_URL } : null,
     schedule: { tickToken: env.CLARISSE_SCHEDULE_TOKEN ?? null },
+    basicAuth: { credentials: env.BASIC_AUTH === "" ? null : env.BASIC_AUTH },
     // 3 つ揃ったときだけ有効。揃わないのは誤設定ではなく「まだ計測を繋いでいない」状態なので、
     // publish 設定のように all-or-none で落とさず、単に無効（＝ランキングを更新しない）にする。
     analytics: buildAnalytics(
