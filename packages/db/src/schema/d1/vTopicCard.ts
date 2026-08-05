@@ -33,11 +33,17 @@ export const vTopicCard = sqliteTable(
   // 実クエリに合わせないと索引が選ばれず、フルスキャン＋一時 B-tree のままになる
   // （published_at 単独の索引では効かないことを EXPLAIN QUERY PLAN で確認した）。
   //
-  // カテゴリ別の見出しリストと一覧の絞り込みは `category_id` で引いて `published_at` で並べる。
-  // 複合にすると絞り込みと並べ替えの両方が索引だけで済む（EXPLAIN で SEARCH … USING INDEX）。
+  // カテゴリ別の見出しリストと一覧の絞り込みは `category_id` で引き、**トップと同じ並び**
+  // （速報 → 新しい順）で並べる。`(category_id, published_at)` だと絞り込みは索引で済むが
+  // `is_breaking` が並べ替えの先頭に来るぶん一時 B-tree が残り、そのカテゴリの記事が増える
+  // ほど並べ替える行数が伸びる。並び順そのままの複合にして索引だけで完結させる。
   (t) => [
     index("ix_v_topic_card_breaking_published").on(t.isBreaking, t.publishedAt),
-    index("ix_v_topic_card_category_published").on(t.categoryId, t.publishedAt),
+    index("ix_v_topic_card_category_breaking_published").on(
+      t.categoryId,
+      t.isBreaking,
+      t.publishedAt,
+    ),
   ],
 );
 

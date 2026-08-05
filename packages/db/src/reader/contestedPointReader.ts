@@ -12,7 +12,11 @@ export interface ContestedPointWithTopic extends VContestedPointRow {
 }
 
 /**
- * 「割れている issue」の派生ビュー `v_contested_point` を全件、分析件数の多い順で読む。
+ * 「割れている issue」の派生ビュー `v_contested_point` を分析件数の多い順に、指定件数だけ読む。
+ *
+ * **表示するぶんだけ読む。** この表は issue が増えるほど伸びるので、全件読むとページビュー
+ * あたりの読み取り行数が記事数に比例して膨らむ。索引 `ix_v_contested_point_analyzed` を
+ * 逆向きに走査して先頭で打ち切る（一時 B-tree での並べ替えも起きない）。
  *
  * 記事 slug を一緒に返すため `p_topic` を**外部結合**する（論点から記事へ遷移させるのに要る）。
  * 結合キーは `p_topic.focal_event_id` で、索引 `ix_p_topic_focal_event` が引ける。事象を中心に
@@ -20,13 +24,18 @@ export interface ContestedPointWithTopic extends VContestedPointRow {
  *
  * i18n（`title`）は JSON 文字列のまま返す（ロケール解決は消費側）。
  * @param db - {@link ReaderDb}（`createReaderDb(env.DB)`）。
- * @returns {@link ContestedPointWithTopic} の配列。無ければ空配列。
+ * @param limit - 読む最大件数（1 以上）。
+ * @returns {@link ContestedPointWithTopic} の配列（分析件数の降順）。無ければ空配列。
  */
-export async function readContestedPoints(db: ReaderDb): Promise<ContestedPointWithTopic[]> {
+export async function readContestedPoints(
+  db: ReaderDb,
+  limit: number,
+): Promise<ContestedPointWithTopic[]> {
   const rows = await db
     .select({ point: vContestedPoint, topicSlug: pTopic.slug })
     .from(vContestedPoint)
     .leftJoin(pTopic, eq(pTopic.focalEventId, vContestedPoint.eventId))
-    .orderBy(desc(vContestedPoint.analyzedCount));
+    .orderBy(desc(vContestedPoint.analyzedCount))
+    .limit(limit);
   return rows.map((row) => ({ ...row.point, topicSlug: row.topicSlug }));
 }

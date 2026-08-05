@@ -28,7 +28,7 @@ export async function readTopicCards(db: ReaderDb, limit: number): Promise<VTopi
 /**
  * あるカテゴリの記事カードを新しい順に、指定件数だけ読む。
  *
- * カテゴリ別の見出しリスト用。`ix_v_topic_card_category_published` で絞り込みと並べ替えの
+ * カテゴリ別の見出しリスト用。`ix_v_topic_card_category_breaking_published` で絞り込みと並べ替えの
  * 両方が索引だけで済む。
  * @param db - {@link ReaderDb}。
  * @param categoryId - 対象カテゴリの ID。
@@ -124,7 +124,7 @@ function buildSearchWhere(search: TopicCardSearch) {
  * 複数カテゴリの記事カードを、カテゴリごとに指定件数だけ **1 往復で**読む。
  *
  * `db.batch()` は D1 の複数文をまとめて 1 回の呼び出しで流す。カテゴリの数だけ問い合わせを
- * 作るが、往復は 1 回で、各文は `ix_v_topic_card_category_published` の索引シークになる
+ * 作るが、往復は 1 回で、各文は `ix_v_topic_card_category_breaking_published` の索引シークになる
  * （走査はカテゴリあたり `perCategory` 行だけ）。
  *
  * **`GROUP BY` では書けない**——GROUP BY は 1 グループを 1 行に畳むので「グループごとに n 行」に
