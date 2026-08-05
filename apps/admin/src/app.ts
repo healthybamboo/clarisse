@@ -135,6 +135,11 @@ export const port: number = c.resolve(TOKENS.SERVER_PORT);
 const app: Hono = createServer({
   health: c.resolve(TOKENS.HEALTH_PROBE),
   basicAuthGuard: c.resolve(TOKENS.BASIC_AUTH_GUARD),
+  analytics: {
+    // 未設定でも解決できるよう、登録の有無を見てから引く（container は設定があるときだけ登録する）。
+    analytics: c.isRegistered(TOKENS.ANALYTICS_CONFIG) ? c.resolve(TOKENS.ANALYTICS_CONFIG) : null,
+    readerBaseUrl: c.resolve(TOKENS.READER_BASE_URL),
+  },
   home: {
     health: c.resolve(TOKENS.HEALTH_PROBE),
     getIssues: c.resolve(GetIssues),
