@@ -89,18 +89,37 @@
   position: absolute;
   top: 0;
   right: 0;
+  /* 画像と同じ幅に固定する。右端起点の shrink-to-fit にすると、出所名が長いときに
+     箱ごと左へ伸びて画像を覆ってしまう。 */
+  left: 0;
   height: var(--hero-img-h);
   display: flex;
   align-items: flex-end;
+  /* 折り返した行も下辺に寄せる（既定の align-content では上へ逃げる）。 */
+  align-content: flex-end;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px 10px;
   padding: 0 14px 10px;
+  /* 箱は画像全面を覆うので、素通しにして主役リンクのクリックを奪わない
+     （クリックを受けるのはクレジットの札だけ）。 */
+  pointer-events: none;
+}
+
+/* 横幅が足りない画面では縦に積む。横に並べたままだと、少し長い出所名（例: The New York
+   Times）で 2 つの札が画像の幅いっぱいに広がり、「隅の補足」に見えなくなる。 */
+@media (max-width: 720px) {
+  .credits {
+    flex-direction: column;
+  }
 }
 
 /* 画像のクレジット。写真の上に載るので、どんな絵でも読めるよう暗い下敷きを敷く
    （文字色だけで対処すると、明るい写真でも暗い写真でも破綻する）。 */
 .credit {
+  pointer-events: auto;
+  /* 極端に長い出所名でも画像からはみ出させない（札の中で折り返す）。 */
+  max-width: 100%;
   font-family: var(--mono);
   font-size: 10px;
   line-height: 1.6;
