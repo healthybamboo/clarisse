@@ -53,22 +53,24 @@ const AI_NOTICE_HREF = "/ai#images";
     <span class={styles.trace}>{trace}</span>
   </a>
   {
-    hero.heroImageAiGenerated && (
-      <a class={styles.credit} href={AI_NOTICE_HREF}>
-        {aiNoticeLabel}
-      </a>
-    )
-  }
-  {
-    hero.heroImageCredit && (
-      <a
-        class={styles.credit}
-        href={hero.heroImageCredit.url}
-        target="_blank"
-        rel="noreferrer"
-      >
-        {creditLabel}: {hero.heroImageCredit.outlet} ↗
-      </a>
+    (hero.heroImageAiGenerated || hero.heroImageCredit) && (
+      <div class={styles.credits}>
+        {hero.heroImageAiGenerated && (
+          <a class={styles.credit} href={AI_NOTICE_HREF}>
+            {aiNoticeLabel}
+          </a>
+        )}
+        {hero.heroImageCredit && (
+          <a
+            class={styles.credit}
+            href={hero.heroImageCredit.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {creditLabel}: {hero.heroImageCredit.outlet} ↗
+          </a>
+        )}
+      </div>
     )
   }
 </article>

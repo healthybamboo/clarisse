@@ -1,4 +1,7 @@
 .hero {
+  position: relative;
+  /* 画像の高さ。クレジットの重ね位置と共有するので変数にする（別々に持つとずれる）。 */
+  --hero-img-h: 220px;
   border-radius: var(--r-xl);
   overflow: hidden;
   box-shadow: var(--sh-2);
@@ -68,28 +71,50 @@
 .img {
   display: block;
   width: calc(100% + 60px);
-  height: 220px;
+  height: var(--hero-img-h);
   margin: -30px -30px 20px;
   object-fit: cover;
 }
 @media (max-width: 720px) {
-  .img {
-    height: 170px;
+  .hero {
+    --hero-img-h: 170px;
   }
 }
 
-/* 画像のクレジット。借用元の記事へのリンク。主役リンクの外に置く（リンクの入れ子は作れない）。 */
+/* クレジット行。**画像そのものの右下に重ねる**——見出しの下に置くと、何に対する注記なのかが
+   読み取れない（説明対象の隣に置く＝近接の法則）。DOM 上は主役リンクの外に居るが
+   （リンクの入れ子は作れない）、絶対配置で画像の上へ持ってくる。
+   高さは `--hero-img-h` を共有するので、画像の高さを変えても追随する。 */
+.credits {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: var(--hero-img-h);
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  padding: 0 14px 10px;
+}
+
+/* 画像のクレジット。写真の上に載るので、どんな絵でも読めるよう暗い下敷きを敷く
+   （文字色だけで対処すると、明るい写真でも暗い写真でも破綻する）。 */
 .credit {
-  display: inline-block;
   font-family: var(--mono);
   font-size: 10px;
-  color: var(--muted);
+  line-height: 1.6;
+  color: rgb(255 255 255 / 82%);
   text-decoration: none;
-  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: rgb(0 0 0 / 45%);
+  backdrop-filter: blur(2px);
 }
 
 .credit:hover,
 .credit:focus-visible {
-  color: var(--ink);
+  color: #fff;
+  background: rgb(0 0 0 / 65%);
   text-decoration: underline;
 }

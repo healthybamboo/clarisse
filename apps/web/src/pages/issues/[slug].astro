@@ -33,12 +33,22 @@ const openLabel = t({ en: "Where the outlets stand", ja: "各メディアの立�
 // （引用元の一覧と広告が並ぶと、どれが媒体の記事か紛らわしい）。
 const adLabel = t({ en: "Advertisement", ja: "広告" }, locale);
 const adSlots = await fetchAdSlots(env.DB);
+// **借りた画像は共有カードに使わない。** カードでは大きく出るうえ出所を添えられないので、
+// 「小さく・出所つきで引用する」という引用ポリシーの前提が崩れる（/citation）。
+// 自前・AI 生成の画像だけを使い、借り物のときは画像なしのカードにする。
+const shareImage = view.heroImageCredit === null ? view.heroImageUrl : null;
 const closeLabel = t({ en: "Close", ja: "閉じる" }, locale);
 
 const title = `${view.topicTitle} — Clarisse`;
 ---
 
-<BaseLayout title={title} description={view.lead} lang={locale}>
+<BaseLayout
+  title={title}
+  description={view.lead}
+  lang={locale}
+  image={shareImage}
+  type="article"
+>
   <UtilBar locale={locale} />
   <MapHeader
     locale={locale}

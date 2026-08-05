@@ -12,8 +12,21 @@ interface Props {
   title: string;
   description?: string;
   lang?: string;
+  /** 共有カードに使う画像の URL（絶対 URL）。無ければ画像なしのカードになる。 */
+  image?: string | null;
+  /** OGP の種別。記事なら `article`、それ以外は `website`。 */
+  type?: "website" | "article";
 }
-const { title, description, lang = "en" } = Astro.props;
+const { title, description, lang = "en", image = null, type = "website" } = Astro.props;
+// 共有カード（OGP / Twitter）は全ページ共通なので外枠で組み立てる。ページごとに書くと入れ忘れる。
+//
+// 正規 URL は `Astro.site`（astro.config の site）を基準にする。`Astro.url` はプロキシ配下だと
+// 内部のホスト名になりうるので、共有先に出す URL の基準にはしない。
+const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://clarisse.news").href;
+// **画像が無いときは large カードにしない。** summary_large_image のまま画像を欠くと、
+// X 側で大きな空白の枠が出る。画像の有無でカード種別を変える。
+const twitterCard = image ? "summary_large_image" : "summary";
+const siteName = "Clarisse";
 // 計測ビーコンは全ページ共通なので外枠で 1 度だけ入れる（ページごとに入れると入れ忘れる）。
 // 未設定なら何も出ない。dev（platformProxy）でも runtime は在るが、トークンを置かなければ無効。
 const beaconToken = Astro.locals.runtime?.env?.CF_BEACON_TOKEN ?? null;
@@ -29,7 +42,23 @@ const adsenseClient = Astro.locals.runtime?.env?.ADSENSE_CLIENT ?? null;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    {/* 共有カード（Facebook / Slack / Discord などが読む OGP）。 */}
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    {image && <meta property="og:image" content={image} />}
+    <meta property="og:locale" content={lang === "ja" ? "ja_JP" : "en_US"} />
+
+    {/* X（Twitter）。og: を読まない項目があるので別に書く。 */}
+    <meta name="twitter:card" content={twitterCard} />
+    <meta name="twitter:title" content={title} />
+    {description && <meta name="twitter:description" content={description} />}
+    {image && <meta name="twitter:image" content={image} />}
     <script is:inline>
       // FOUC 回避: 保存済みテーマを描画前に適用（ダーク切替の localStorage と一致）。
       try {
