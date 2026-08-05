@@ -26,6 +26,7 @@ function topicRow(over: Partial<HomeRows["topicCards"][number]> = {}) {
 const contestedRow = {
   opinionMapId: "om-1",
   eventId: "ev-1",
+  topicSlug: "yen-160" as string | null,
   title: '{"en":"Should the BOJ intervene?","ja":"日銀は介入すべきか？"}',
   leftRatio: 0.5,
   neutralRatio: 0.2,
@@ -68,6 +69,32 @@ describe("buildHomeData", () => {
     expect(data.hero?.heroImageUrl).toBe(url);
     // 未設定の行は null のまま。
     expect(data.stories[0]?.heroImageUrl).toBeNull();
+  });
+
+  it("正常系: 割れているイシューに、記事へ遷移するための slug を運ぶ", () => {
+    const data = buildHomeData(
+      {
+        topicCards: [],
+        contestedPoints: [contestedRow],
+        rankingEntries: [],
+        categories: [],
+      },
+      "ja",
+    );
+    expect(data.contestedPoints[0]?.topicSlug).toBe("yen-160");
+  });
+
+  it("正常系: 記事がまだ無い論点は slug が null（リンクにしない）", () => {
+    const data = buildHomeData(
+      {
+        topicCards: [],
+        contestedPoints: [{ ...contestedRow, topicSlug: null }],
+        rankingEntries: [],
+        categories: [],
+      },
+      "ja",
+    );
+    expect(data.contestedPoints[0]?.topicSlug).toBeNull();
   });
 
   it("異常系: 出所つき（借り物）のヒーロー画像は載せない（借用をやめる前の旧データ）", () => {

@@ -54,6 +54,17 @@
   color: var(--ink);
 }
 
+/* 記事へ行ける項目。ティッカーは密なので下線は常時出さず、hover/focus で示す。 */
+.link {
+  text-decoration: none;
+}
+
+.link:hover b,
+.link:focus-visible b {
+  color: var(--ember-deep);
+  text-decoration: underline;
+}
+
 .bar {
   width: 44px;
   height: 7px;

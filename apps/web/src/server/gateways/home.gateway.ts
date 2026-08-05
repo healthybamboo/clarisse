@@ -5,6 +5,7 @@
 // **画面に出すぶんだけ読む。** 以前は記事カードを全件読んでいたが、記事が増えるほど
 // D1 → Worker の転送量と rows read がページビューに比例して膨らむ。読む量を表示量に一致させる。
 import {
+  type ContestedPointWithTopic,
   createReaderDb,
   readCategories,
   readContestedPoints,
@@ -29,7 +30,7 @@ export interface HomeCategoryRows {
 /** トップ表示に必要な D1 の生行（i18n は JSON 文字列のまま。解決は loader）。 */
 export interface HomeRows {
   topicCards: schema.VTopicCardRow[];
-  contestedPoints: schema.VContestedPointRow[];
+  contestedPoints: ContestedPointWithTopic[];
   rankingEntries: schema.VRankingEntryRow[];
   categories: HomeCategoryRows[];
 }
