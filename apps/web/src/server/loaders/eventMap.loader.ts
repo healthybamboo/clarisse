@@ -2,7 +2,13 @@
 // 「中心の事象を焦点にした因果マップ」を組み立てる。原因/未来は中心からの向きで導出する
 // （設計: design/EVENT_GRAPH.md）。ビューモデルは causalMap.viewModel.ts を共用する。
 import { CausalLinkMapper, EventMapper } from "@clarisse/db";
-import { EpistemicLabel, type EventBranch, EventDirection, EventGraph } from "@clarisse/domain";
+import {
+  EpistemicLabel,
+  type EventBranch,
+  EventDirection,
+  EventGraph,
+  ImageProvenance,
+} from "@clarisse/domain";
 import { type Locale, t } from "@clarisse/i18n";
 import type { D1Database } from "@cloudflare/workers-types";
 import { formatPublishedDate } from "../../lib/publishedDate";
@@ -13,6 +19,7 @@ import {
 } from "../gateways/eventMap.gateway";
 import { kindLabel } from "./causalMap.loader";
 import type { CausalMapView, CausalNodeView } from "./causalMap.viewModel";
+import { resolveImageCredit } from "./imageCredit.resolve";
 
 const eventMapper = new EventMapper();
 const linkMapper = new CausalLinkMapper();
@@ -46,6 +53,8 @@ export function buildEventMapView(rows: EventMapRows, locale: Locale): CausalMap
       title: source.title,
       url: source.url,
       note: t(source.note, locale),
+      // 事象の出典に og:image は持たせていない（記事側だけが持つ）。型を満たすため明示する。
+      imageUrl: null,
     })),
     children: branch.children.map(toView),
   });
@@ -64,6 +73,13 @@ export function buildEventMapView(rows: EventMapRows, locale: Locale): CausalMap
     categoryName: rows.category ? t(rows.category.name, locale) : "",
     categoryColorToken: rows.category?.colorToken ?? "--muted",
     heroImageUrl: rows.topic?.heroImageUrl ?? null,
+    // 借りた画像には**必ず**出所を添える。ここが漏れていたため、事象マップ側では画像だけが出て
+    // クレジットが出ていなかった（引用ポリシーに反する）。記事ページと同じ解決を通す。
+    heroImageCredit: resolveImageCredit(
+      rows.topic?.heroImageCreditOutlet ?? null,
+      rows.topic?.heroImageCreditUrl ?? null,
+    ),
+    heroImageAiGenerated: rows.topic?.heroImageProvenance === ImageProvenance.AiGenerated,
     publishedAt: rows.topic?.publishedAt ?? null,
     publishedAtLabel: formatPublishedDate(rows.topic?.publishedAt ?? null, locale),
     causeRoots: causes.map(toView),

@@ -25,7 +25,7 @@ function topicRow(over: Partial<HomeRows["topicCards"][number]> = {}) {
 
 const contestedRow = {
   opinionMapId: "om-1",
-  topicId: "i-1",
+  eventId: "ev-1",
   title: '{"en":"Should the BOJ intervene?","ja":"日銀は介入すべきか？"}',
   leftRatio: 0.5,
   neutralRatio: 0.2,

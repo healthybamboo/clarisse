@@ -189,7 +189,9 @@ function render(group: SVGGElement, paths: readonly RailPath[], stroke: string):
     group.lastChild?.remove();
   }
   while (group.childNodes.length < paths.length) {
-    group.append(document.createElementNS("http://www.w3.org/2000/svg", "path"));
+    // `append` は @cloudflare/workers-types 側の同名シグネチャと衝突して型が解決できない。
+    // `appendChild` は Node にしか無いので曖昧さが出ない（挙動は同じ）。
+    group.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path"));
   }
   paths.forEach((spec, index) => {
     const path = group.childNodes[index] as SVGPathElement;
