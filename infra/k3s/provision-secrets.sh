@@ -11,8 +11,8 @@
 #     CLOUDFLARE_API_TOKEN, CLOUDFLARE_D1_DATABASE_ID
 #   任意 env（画像入稿。5 つ揃ったときだけ admin-r2-secret を作る＝R2 入稿有効）:
 #     R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_BASE_URL
-#   任意 env（管理画面の Basic 認証。指定したときだけ admin-basic-auth-secret を作る）:
-#     ADMIN_BASIC_AUTH（"user:pass"）。未指定なら secret を作らず、admin は認証を課さない。
+#   任意 env（管理画面の Basic 認証の上書き。指定したときだけ admin-basic-auth-secret を作る）:
+#     ADMIN_BASIC_AUTH（"user:pass"）。未指定なら admin は README 記載の既定値で認証する。
 #   任意 env（ランキングの計測。指定したときだけ admin-analytics-secret を作る）:
 #     CF_WEB_ANALYTICS_SITE_TAG
 set -euo pipefail
@@ -71,8 +71,8 @@ if [ -n "${R2_ACCOUNT_ID:-}" ] && [ -n "${R2_BUCKET:-}" ] && [ -n "${R2_ACCESS_K
     --dry-run=client -o yaml | "${K[@]}" apply -f -
 fi
 
-# 管理画面の Basic 認証。指定されたときだけ作る。**消したいときは secret を手で消す**
-# （ここで空の secret を作ると "空文字 = 認証なし" と "未設定" の区別が付かなくなるため）。
+# 管理画面の Basic 認証の上書き。指定されたときだけ作る（未指定なら admin 既定値のまま）。
+# **既定に戻したいときは secret を手で消す**（ここで空を書くと "認証なし" の意味になってしまう）。
 if [ -n "${ADMIN_BASIC_AUTH:-}" ]; then
   "${K[@]}" -n "$NS" create secret generic admin-basic-auth-secret \
     --from-literal=BASIC_AUTH="$ADMIN_BASIC_AUTH" \

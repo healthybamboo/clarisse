@@ -40,6 +40,7 @@ db:  D1 の DDL は packages/db（Drizzle スキーマ＋migration が唯一の�
   ```
   証明書は既定で Traefik の自己署名（ブラウザ警告あり）。警告を消すには mkcert で TLS secret を作る
   （`infra/k3s/README.md`）。
+- **admin の Basic 認証**（下記）で保護。reader は公開（staging のみ Basic 認証を掛けられる）。
 - 各環境のヘルスチェック: reader `/api/health`、admin `/health`。
 - デザインモック（参照用・GitHub Pages）: <https://healthybamboo.github.io/clarisse/>
 
@@ -206,6 +207,36 @@ admin は Cloudflare には載せず、自宅 k3s で運用（MariaDB も同じ 
 - 人が登録するのは **`GHCR_PULL_PAT`（repo secret・`read:packages`）だけ**。MariaDB のパスワードは
   environment secret として登録済み。
 - イメージは GHCR（`ghcr.io/healthybamboo/clarisse-admin`、arm64 を含む multi-arch）。
+
+### admin の Basic 認証
+admin は全画面に Basic 認証が掛かる。**既定の資格情報はここに書いてある共有の合言葉**:
+
+| ユーザー名 | パスワード |
+|---|---|
+| `montag` | `burning-bright-451` |
+
+名前は『華氏 451 度』から（Montag は本を焼く消防士、`burning bright` は第 3 部の題。Clarisse 自身も
+同じ作品の登場人物）。
+
+**これは秘密ではない。** admin は LAN 内（`admin.clarisse.local`）にしか出しておらず、この認証は
+「ネットワークに入られたときに素通しさせない」ための一枚であって、強度を当てにする場所ではない。
+リポジトリが private かつ admin が LAN 内、という前提でこの運用にしている。
+**どちらかが変わったら（公開リポジトリにする / admin を外部公開する）必ず変えること。**
+
+環境ごとに変えたいときは `provision-secrets.sh` に `ADMIN_BASIC_AUTH="user:pass"` を渡す
+（`admin-basic-auth-secret` が作られて既定値を上書きする）。ローカルで邪魔なときは
+`BASIC_AUTH=""` を明示すると認証を外せる。
+
+**認証を免除しているパス**（機械が叩くので人間向けの認証で塞がない）:
+- `/health` … k8s の readiness probe。ここを 401 にすると Pod が Ready にならず**デプロイが失敗する**。
+- `/internal/*` … CronJob（定期生成・ランキング更新）。共有シークレット `CLARISSE_SCHEDULE_TOKEN` で
+  別に守っており、そちらは**未設定なら誰も通さない**（fail closed）。
+
+reader の staging に認証を掛けるときは Cloudflare 側の secret を使う（コード変更は不要）:
+```
+npx wrangler secret put BASIC_AUTH --env staging   # "user:pass"
+```
+**本番には入れない**（読者が読めなくなる）。
 
 ### D1 への publish（admin → D1）
 admin の「配信キャッシュへ publish」は編集元(MariaDB) の Issue を D1 に反映する。実行手段は環境で分かれる:

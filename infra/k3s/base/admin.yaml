@@ -58,9 +58,10 @@ spec:
             - secretRef:
                 name: admin-schedule-secret # CLARISSE_SCHEDULE_TOKEN
                 optional: true
-            # 管理画面の Basic 認証（"user:pass"）。未作成なら認証を課さない（＝これまでどおり）。
-            # readiness の /health と CronJob の /internal/* は認証を免除しているので、この secret を
-            # 足しても probe とティッカーは通り続ける。
+            # 管理画面の Basic 認証（"user:pass"）の**上書き**。未作成なら loadConfig の既定値
+            # （README 記載の montag:…）が使われる＝認証は常に掛かる。環境ごとに変えたいときだけ作る。
+            # readiness の /health と CronJob の /internal/* は認証を免除しているので、probe と
+            # ティッカーはどちらの場合も通り続ける。
             - secretRef:
                 name: admin-basic-auth-secret # BASIC_AUTH
                 optional: true

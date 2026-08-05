@@ -35,8 +35,8 @@ describe("BasicAuthGuard", () => {
     expect(guard.authorize("Basic !!!!")).toBe(false);
   });
 
-  it("正常系: 未設定なら素通しする（運用者が締め出されないように）", () => {
-    // fail closed にすると、秘密を入れ忘れた環境で管理画面に入る手段ごと失われる。
+  it("正常系: 資格情報が無ければ素通しする（ローカルで外すための逃げ道）", () => {
+    // 通常は loadConfig が既定値を入れるのでここには来ない。`BASIC_AUTH=""` を明示したときだけ。
     const open = new BasicAuthGuard(null);
     expect(open.isConfigured()).toBe(false);
     expect(open.authorize(null)).toBe(true);

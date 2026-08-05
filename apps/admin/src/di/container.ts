@@ -44,7 +44,7 @@ import { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generated
 import { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/generatedOpinionMapDraft.mapper.ts";
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import { CloudflareWebAnalyticsSource } from "../infrastructure/analytics/cloudflareWebAnalyticsSource.ts";
-import { loadConfig } from "../infrastructure/config/loadConfig.ts";
+import { DEFAULT_ADMIN_BASIC_AUTH, loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { BasicAuthGuard } from "../infrastructure/crypto/basicAuthGuard.ts";
 import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
@@ -316,8 +316,13 @@ export function buildContainer(): DependencyContainer {
     useFactory: () => new BasicAuthGuard(cfg.basicAuth.credentials),
   });
   if (cfg.basicAuth.credentials === null) {
-    // 素通しは意図的な既定だが、気づかずに公開し続けないよう起動のたびに言う。
-    console.warn("[admin] BASIC_AUTH が未設定です。管理画面に認証が掛かっていません。");
+    // 空文字を明示したときだけここに来る（ローカルの逃げ道）。気づかず公開し続けないよう言う。
+    console.warn("[admin] BASIC_AUTH が空です。管理画面に認証が掛かっていません。");
+  } else if (cfg.basicAuth.credentials === DEFAULT_ADMIN_BASIC_AUTH) {
+    // 既定値はリポジトリに書いてある。LAN 内前提なので既定のままでもよいが、状態は見えるようにする。
+    console.warn(
+      "[admin] BASIC_AUTH が既定値（リポジトリ記載）のままです。LAN 外へ出すなら必ず変えてください。",
+    );
   }
 
   c.register(TOKENS.SCHEDULE_TICK_GUARD, {
