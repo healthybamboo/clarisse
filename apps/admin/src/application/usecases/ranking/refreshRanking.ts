@@ -33,8 +33,8 @@ export interface RankingRefreshResult {
 /**
  * 実際の閲覧実績から「いま読まれている」を作り直すユースケース。
  *
- * 直近 {@link WINDOW_DAYS} 日のパス別訪問数を計測から取り、`/issues/<slug>` を**公開中の記事**に
- * 解決して上位を配信キャッシュへ総入れ替えする。
+ * 直近 {@link WINDOW_DAYS} 日のパス別 PV を計測から取り、`/issues/<slug>` を**公開中の記事**に
+ * 解決して上位を配信キャッシュへ総入れ替えする。並びは計測アダプタが PV 降順で返す。
  *
  * **実績が 0 件でも配信は消さない**。計測を繋いだ直後やビーコンが落ちている間にランキングを
  * 空にすると、reader 側は「新着で埋める」フォールバックに落ちて、読者からは順位が消えたように
@@ -75,7 +75,10 @@ export class RefreshRanking {
     const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
 
     const entries: RankedTopic[] = [];
-    for (const row of paths) {
+    // 並びは計測アダプタも PV 降順で返すが、ここでも並べ直す。順位そのものがこのユースケースの
+    // 成果物なので、「どの実装を挿しても正しい順になる」を外部の約束に委ねない。
+    const ordered = [...paths].sort((a, b) => b.views - a.views || b.visits - a.visits);
+    for (const row of ordered) {
       if (entries.length >= RANKING_SIZE) break;
       const slug = articleSlugOf(row.path);
       if (slug === null) continue;
@@ -86,7 +89,7 @@ export class RefreshRanking {
         rank: entries.length + 1,
         title: issue.title,
         sourceName: categoryNames.get(issue.categoryId) ?? null,
-        visits: row.visits,
+        views: row.views,
       });
     }
 

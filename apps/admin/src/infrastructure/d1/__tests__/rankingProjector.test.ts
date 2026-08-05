@@ -10,7 +10,7 @@ function entry(rank: number, topicId: string): RankedTopic {
     rank,
     title: { en: "Yen at 160", ja: "円安" },
     sourceName: { en: "Economy", ja: "経済" },
-    visits: 100 - rank,
+    views: 100 - rank,
   };
 }
 

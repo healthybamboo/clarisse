@@ -18,14 +18,21 @@ const GRAPHQL_ENDPOINT = "https://api.cloudflare.com/client/v4/graphql";
  * `rumPageloadEventsAdaptiveGroups` は Web Analytics（RUM）の集計データセットで、Account の下に
  * ぶら下がる。`orderBy` はサーバ側の並べ替えだが、**返ってきた順を信用せず呼び出し側でも並べ直す**
  * （並べ替えの指定名が変わっても壊れないようにする）。
+ *
+ * **並べ替えは PV（`count`）で行う。`visits` ではない。** Web Analytics の `visits` は「サイトの外から
+ * 入ってきた回数」なので、トップや一覧から辿って読まれた記事は 0 のままになる。実測でも記事の
+ * 大半が `visits: 0` に並び、順位が付かなかった。「いま読まれている」が知りたいのは読まれた回数。
+ *
+ * `bot: 0` でボットを除く（Web Analytics 側がボットと判定したぶん）。JS を実行するスキャナが
+ * 記事を踏むと順位に混ざるため。
  */
 const TOP_PATHS_QUERY = `query ClarisseTopPaths($accountTag: String!, $siteTag: String!, $since: Time!, $until: Time!, $limit: Int!) {
   viewer {
     accounts(filter: { accountTag: $accountTag }) {
       rumPageloadEventsAdaptiveGroups(
-        filter: { siteTag: $siteTag, datetime_geq: $since, datetime_leq: $until }
+        filter: { siteTag: $siteTag, datetime_geq: $since, datetime_leq: $until, bot: 0 }
         limit: $limit
-        orderBy: [sum_visits_DESC]
+        orderBy: [count_DESC]
       ) {
         count
         sum { visits }
@@ -72,7 +79,7 @@ export class CloudflareWebAnalyticsSource implements PageViewSource {
   /**
    * 閲覧の多いパスを取る。
    * @param query - 集計条件（{@link PageViewQuery}）。
-   * @returns 訪問数の多い順の {@link PagePathViews}。実績が無ければ空配列。
+   * @returns PV の多い順の {@link PagePathViews}。実績が無ければ空配列。
    * @throws {Error} HTTP が失敗した、または GraphQL がエラーを返した場合。
    */
   async topPaths(query: PageViewQuery): Promise<PagePathViews[]> {
@@ -107,12 +114,15 @@ export class CloudflareWebAnalyticsSource implements PageViewSource {
       );
     }
     const groups = body.data?.viewer?.accounts[0]?.rumPageloadEventsAdaptiveGroups ?? [];
-    return groups
-      .map((group) => ({
-        path: group.dimensions.requestPath,
-        visits: group.sum.visits,
-        views: group.count,
-      }))
-      .sort((a, b) => b.visits - a.visits);
+    return (
+      groups
+        .map((group) => ({
+          path: group.dimensions.requestPath,
+          visits: group.sum.visits,
+          views: group.count,
+        }))
+        // PV の多い順。同数なら外から入ってきた回数で割る（どちらも同じなら元の順のまま）。
+        .sort((a, b) => b.views - a.views || b.visits - a.visits)
+    );
   }
 }

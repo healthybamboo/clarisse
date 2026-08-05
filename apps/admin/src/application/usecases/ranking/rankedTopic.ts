@@ -9,12 +9,12 @@ import type { I18nText } from "@clarisse/i18n";
  * @property rank - 順位（1 始まり・連番）。
  * @property title - 見出し（{@link I18nText}）。配信時に JSON へ焼き込む。
  * @property sourceName - 出典・区分ラベル（当面はカテゴリ名）。無ければ `null`。
- * @property visits - 集計した訪問数。**配信はしない**（順位の根拠として画面・記録に出す）。
+ * @property views - 集計したページビュー数。**配信はしない**（順位の根拠として記録に出す）。
  */
 export interface RankedTopic {
   topicId: string;
   rank: number;
   title: I18nText;
   sourceName: I18nText | null;
-  visits: number;
+  views: number;
 }

@@ -101,10 +101,11 @@ describe("RefreshRanking", () => {
 
   it("正常系: 閲覧の多い順に公開中の記事だけを並べて配信する", async () => {
     const rows: PagePathViews[] = [
-      { path: "/", visits: 500, views: 900 },
-      { path: "/issues/yen-160", visits: 120, views: 200 },
-      { path: "/terms", visits: 90, views: 90 },
-      { path: "/issues/chip-plant", visits: 60, views: 80 },
+      { path: "/", visits: 40, views: 900 },
+      { path: "/issues/yen-160", visits: 2, views: 200 },
+      { path: "/terms", visits: 1, views: 90 },
+      // サイト内リンクからしか読まれていない記事（visits=0）も順位に入る。
+      { path: "/issues/chip-plant", visits: 0, views: 80 },
     ];
     const { usecase, publisher } = build(rows, [
       issue("i-yen", "yen-160", "円安", PublishStatus.Published),
@@ -114,9 +115,9 @@ describe("RefreshRanking", () => {
     const result = await usecase.execute();
 
     // 記事以外（トップ・規約）は順位に混ぜない。
-    expect(publisher.calls[0]?.map((e) => [e.rank, e.topicId, e.visits])).toEqual([
-      [1, "i-yen", 120],
-      [2, "i-chip", 60],
+    expect(publisher.calls[0]?.map((e) => [e.rank, e.topicId, e.views])).toEqual([
+      [1, "i-yen", 200],
+      [2, "i-chip", 80],
     ]);
     expect(result.matched).toBe(2);
     expect(result.paths).toBe(4);
@@ -169,5 +170,24 @@ describe("RefreshRanking", () => {
     expect(pageViews.queries[0]?.untilIso).toBe("2026-08-05T00:00:00.000Z");
     expect(pageViews.queries[0]?.sinceIso).toBe("2026-07-29T00:00:00.000Z");
     expect(result.windowDays).toBe(7);
+  });
+  it("正常系: 外部流入が 0 の記事でも PV が多ければ上位に来る", async () => {
+    // Web Analytics の visits は「サイトの外から入ってきた回数」なので、トップや一覧から辿って
+    // 読まれた記事は 0 のままになる。visits で並べると記事の大半が 0 で並んで順位が付かない
+    // （実データで確認済み）。順位は PV で決める。
+    const { usecase, publisher } = build(
+      [
+        { path: "/issues/entry-page", visits: 9, views: 3 },
+        { path: "/issues/read-inside", visits: 0, views: 30 },
+      ],
+      [
+        issue("i-entry", "entry-page", "入口", PublishStatus.Published),
+        issue("i-inside", "read-inside", "中で読まれた", PublishStatus.Published),
+      ],
+    );
+
+    await usecase.execute();
+
+    expect(publisher.calls[0]?.map((e) => e.topicId)).toEqual(["i-inside", "i-entry"]);
   });
 });
