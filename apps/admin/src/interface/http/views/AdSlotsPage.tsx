@@ -18,12 +18,12 @@ const MODE_OPTIONS: readonly { value: AdSlotMode; label: string; hint: string }[
 
 /**
  * 枠 1 件ぶんの実績。
- * @property clicks 期間内のクリック数。
- * @property views 枠が載っているページの期間内 PV。計測が未設定なら `null`。
+ * @property impressions 期間内の表示回数（実測）。
+ * @property clicks 期間内のクリック数（実測）。
  */
 export interface AdSlotStats {
+  impressions: number;
   clicks: number;
-  views: number | null;
 }
 
 /**
@@ -168,20 +168,19 @@ function AdSlotCard({ slot, stat }: { slot: AdSlot; stat?: AdSlotStats }) {
 }
 
 /**
- * 枠の実績表示（クリック数と CTR）。
+ * 枠の実績表示（表示回数・クリック数・CTR）。
  *
- * **CTR の分母はページの PV** なので、スクロールされず見られていない分も含む。実際の
- * クリック率より低めに出る、という前提で読む数字であることを添える。
+ * どちらも実測値（枠を描いた回数と、中継を通ったクリック）。実績がまだ無い枠は「—」にする
+ * ——0% と「まだ出していない」を取り違えないため。
  * @param props.stat - 実績。無ければ未計測。
  * @returns 実績表示の React 要素。
  */
 function AdSlotPerformance({ stat }: { stat?: AdSlotStats }) {
-  if (!stat) return <>計測は未設定</>;
-  if (stat.views === null) return <>過去 7 日 {stat.clicks} クリック（PV は未計測）</>;
-  const ctr = stat.views > 0 ? ((stat.clicks / stat.views) * 100).toFixed(2) : "0.00";
+  if (!stat || stat.impressions === 0) return <>過去 7 日 実績なし</>;
+  const ctr = ((stat.clicks / stat.impressions) * 100).toFixed(2);
   return (
-    <span title="CTR の分母はページの PV です。枠が画面に入らなかった分も含むので、実際のクリック率より低めに出ます。">
-      過去 7 日 {stat.clicks} クリック / {stat.views} PV（CTR {ctr}%）
+    <span title="枠を実際に描いた回数と、クリック中継を通った回数から出しています。">
+      過去 7 日 {stat.impressions} 表示 / {stat.clicks} クリック（CTR {ctr}%）
     </span>
   );
 }

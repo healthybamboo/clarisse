@@ -45,11 +45,14 @@ import { GeneratedIssueDraftMapper } from "../infrastructure/ai/mapper/generated
 import { GeneratedOpinionMapDraftMapper } from "../infrastructure/ai/mapper/generatedOpinionMapDraft.mapper.ts";
 import { OpenAiJsonSchemaMapper } from "../infrastructure/ai/mapper/openAiJsonSchema.mapper.ts";
 import { CloudflareWebAnalyticsSource } from "../infrastructure/analytics/cloudflareWebAnalyticsSource.ts";
+import {
+  EmptyAdStatsSource,
+  WaeAdStatsSource,
+} from "../infrastructure/analytics/waeAdStatsSource.ts";
 import { DEFAULT_ADMIN_BASIC_AUTH, loadConfig } from "../infrastructure/config/loadConfig.ts";
 import { BasicAuthGuard } from "../infrastructure/crypto/basicAuthGuard.ts";
 import { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
-import { D1AdClickSource, EmptyAdClickSource } from "../infrastructure/d1/adClickSource.ts";
 import { AdSlotProjector } from "../infrastructure/d1/adSlotProjector.ts";
 import { D1AdSlotPublisher } from "../infrastructure/d1/adSlotPublisher.ts";
 import { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
@@ -224,15 +227,12 @@ export function buildContainer(): DependencyContainer {
   c.register(TOKENS.AD_SLOT_REPOSITORY, { useClass: MariaDbAdSlotRepository });
   c.register(TOKENS.AD_SLOT_PROJECTOR, { useClass: AdSlotProjector });
   c.register(TOKENS.AD_SLOT_PUBLISHER, { useClass: D1AdSlotPublisher });
-  // クリック実績の読み取りは D1 の REST API を使う。ローカル（wrangler publish）には読み取り
-  // 経路が無いので、その環境では 0 件を返す実装に差し替える（画面は落とさない）。
-  c.register(TOKENS.AD_CLICK_SOURCE, {
+  // 広告の実績は Workers Analytics Engine の SQL API から読む（reader が書いている）。
+  // 計測が未設定の環境では「実績なし」を返す実装に差し替える（画面は落とさない）。
+  c.register(TOKENS.AD_DATASET, { useValue: cfg.adDataset });
+  c.register(TOKENS.AD_STATS_SOURCE, {
     useFactory: (container) =>
-      cfg.cloudflare ? container.resolve(D1AdClickSource) : new EmptyAdClickSource(),
-  });
-  // 計測が未設定でも実績画面は出す（PV だけ「未計測」になる）。
-  c.register(TOKENS.PAGE_VIEW_SOURCE_OPTIONAL, {
-    useFactory: (container) => (cfg.analytics ? container.resolve(TOKENS.PAGE_VIEW_SOURCE) : null),
+      cfg.analytics ? container.resolve(WaeAdStatsSource) : new EmptyAdStatsSource(),
   });
 
   // ランキングを実閲覧数で作る経路。**計測（Web Analytics）が設定されている環境でだけ配線する**

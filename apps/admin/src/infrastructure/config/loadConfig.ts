@@ -60,6 +60,8 @@ const EnvSchema = z
     // アカウント ID と API トークンは publish 設定と共有する（**同じトークンに D1:Edit と
     // Account Analytics:Read の両方を持たせる**）。ここで追加で要るのはサイトタグだけ。
     CF_WEB_ANALYTICS_SITE_TAG: z.string().min(1).optional(),
+    // 広告計測（Workers Analytics Engine）のデータセット名。reader の wrangler.toml と揃える。
+    CF_AD_DATASET: z.string().min(1).default("clarisse_ads"),
     // DB に置く機密値のマスタ鍵（base64 の 32 バイト）。`openssl rand -base64 32` で作る。
     // 長さが違えば誤設定として起動時に落とす（黙って平文保存や復号失敗にしない）。
     CLARISSE_SECRET_KEY: z
@@ -167,6 +169,7 @@ export function loadConfig(): AdminConfig {
     basicAuth: { credentials: env.BASIC_AUTH === "" ? null : env.BASIC_AUTH },
     // 3 つ揃ったときだけ有効。揃わないのは誤設定ではなく「まだ計測を繋いでいない」状態なので、
     // publish 設定のように all-or-none で落とさず、単に無効（＝ランキングを更新しない）にする。
+    adDataset: env.CF_AD_DATASET,
     analytics: buildAnalytics(
       env.CLOUDFLARE_ACCOUNT_ID,
       env.CF_WEB_ANALYTICS_SITE_TAG,

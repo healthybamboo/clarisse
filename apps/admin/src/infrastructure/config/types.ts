@@ -152,6 +152,7 @@ export interface BasicAuthConfig {
  * @property schedule 定期生成のティッカーを受け付けるための共有シークレット。
  * @property analytics Web Analytics の読み取り設定。未設定なら `null`（ランキングを実閲覧数で作らない）。
  * @property basicAuth 管理画面の Basic 認証。未設定なら認証を課さない。
+ * @property adDataset 広告計測（Analytics Engine）のデータセット名。reader 側と揃える。
  */
 export interface AdminConfig {
   port: number;
@@ -165,4 +166,5 @@ export interface AdminConfig {
   schedule: ScheduleConfig;
   analytics: AnalyticsConfig | null;
   basicAuth: BasicAuthConfig;
+  adDataset: string;
 }

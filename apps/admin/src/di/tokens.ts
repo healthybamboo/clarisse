@@ -14,9 +14,9 @@ import type {
 } from "@clarisse/db";
 import type { D1HttpPublisher, D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import type { InjectionToken } from "tsyringe";
-import type { AdClickSource } from "../application/ports/adClickSource.ts";
 import type { AdSlotPublisher } from "../application/ports/adSlotPublisher.ts";
 import type { AdSlotRepository } from "../application/ports/adSlotRepository.ts";
+import type { AdStatsSource } from "../application/ports/adStatsSource.ts";
 import type { AiCredentialRepository } from "../application/ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../application/ports/aiSettingsRepository.ts";
 import type { ArticleReviewerRegistry } from "../application/ports/articleReviewerRegistry.ts";
@@ -282,12 +282,10 @@ export const TOKENS = {
   AD_SLOT_REPOSITORY: Symbol("AdSlotRepository") as InjectionToken<AdSlotRepository>,
   AD_SLOT_PUBLISHER: Symbol("AdSlotPublisher") as InjectionToken<AdSlotPublisher>,
   AD_SLOT_PROJECTOR: Symbol("AdSlotProjector") as InjectionToken<AdSlotProjector>,
-  // 直販広告のクリック実績。reader が D1 に書いたものを admin が読む（唯一の原本）。
-  AD_CLICK_SOURCE: Symbol("AdClickSource") as InjectionToken<AdClickSource>,
-  // 計測が未設定の環境でも解決できる PageViewSource（未設定なら null）。
-  PAGE_VIEW_SOURCE_OPTIONAL: Symbol(
-    "PageViewSourceOptional",
-  ) as InjectionToken<PageViewSource | null>,
+  // 広告の実績（表示・クリック）。reader が Workers Analytics Engine に書いたものを admin が読む。
+  AD_STATS_SOURCE: Symbol("AdStatsSource") as InjectionToken<AdStatsSource>,
+  // 広告計測のデータセット名（環境ごとに分ける）。
+  AD_DATASET: Symbol("AdDataset") as InjectionToken<string>,
 
   // ランキング（実閲覧数 → v_ranking_entry）。計測が未設定の環境では配線しない。
   RANKING_PUBLISHER: Symbol("RankingPublisher") as InjectionToken<RankingPublisher>,

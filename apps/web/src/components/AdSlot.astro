@@ -8,6 +8,7 @@
 // 場所を空けておかないと本文が読んでいる最中に押し下げられる（CLS）。
 import type { AdSlot } from "@clarisse/domain";
 import { type AdSlotKey, AdSlotMode } from "@clarisse/domain";
+import { recordAdImpression } from "../server/adMetrics";
 import styles from "./AdSlot.module.css";
 
 interface Props {
@@ -30,6 +31,10 @@ const off = config?.mode === AdSlotMode.Off;
 const adsense = !off && Boolean(client) && Boolean(slot);
 // クリックは計測用の中継を必ず通す（広告主のリンクを直接張ると数えられない）。
 const clickHref = `/api/ad/${encodeURIComponent(slotKey)}/click`;
+// **実際に描いたときだけ**表示を数える（枠が停止・未設定のページで水増ししない）。
+if (direct || adsense) {
+  recordAdImpression(Astro.locals.runtime?.env?.AE, slotKey, direct?.advertiser ?? "");
+}
 ---
 
 {
