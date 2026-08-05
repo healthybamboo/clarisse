@@ -1,0 +1,22 @@
+---
+// AdSense 本体スクリプトの読み込み。**発行元 ID が設定されたときだけ**出す。
+// 未設定なら 1 バイトも読み込まない（審査前・ローカル・stg で外部通信を増やさない）。
+//
+// 個々の広告枠は {@link AdSlot} が `<ins>` を置いて push する。ここは本体の読み込みだけを担う。
+// `crossorigin="anonymous"` は AdSense の配布スニペットに合わせる。
+interface Props {
+  /** AdSense の発行元 ID（`ca-pub-…`）。未設定なら `null`。 */
+  client: string | null;
+}
+const { client } = Astro.props;
+---
+
+{
+  client && (
+    <script
+      async
+      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`}
+      crossorigin="anonymous"
+    />
+  )
+}

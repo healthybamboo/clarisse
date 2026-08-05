@@ -9,7 +9,7 @@ import { CONTACT_EMAIL, OPERATOR_NAME } from "../lib/siteInfo";
 
 const locale: Locale = Astro.locals.locale;
 /** ポリシー本文の改訂日（ISO 8601 UTC の日付部分）。 */
-const UPDATED = "2026-08-04";
+const UPDATED = "2026-08-05";
 const heading = t({ en: "Privacy Policy", ja: "プライバシーポリシー" }, locale);
 const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポリシー — Clarisse" }, locale);
 ---
@@ -45,7 +45,9 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
             <li>お問い合わせ・訂正／取り下げのご依頼への対応</li>
           </ul>
           <p>
-            <strong>広告配信・プロファイリング・第三者への販売には利用しません。</strong>
+            <strong>取得した情報を第三者へ販売することはありません。</strong>本サービスは広告
+            （Google AdSense）を表示しますが、その配信は下記「広告について」のとおり Google が行い、
+            運営者が利用者を特定して広告を出し分けることはしません。
           </p>
 
           <h2>3. Cookie の利用</h2>
@@ -59,7 +61,9 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
             </li>
           </ul>
           <p>
-            これらは機能目的のみで、広告やトラッキングには使用しません。ブラウザの設定で Cookie を無効化・削除できます（設定が保持されなくなるだけで、閲覧は続けられます）。
+            これらは本サービス自身が置く Cookie で、<strong>表示設定を覚えるためだけ</strong>に使います。
+            ブラウザの設定で無効化・削除できます（設定が保持されなくなるだけで、閲覧は続けられます）。
+            これとは別に、広告のために Google が Cookie 等を使う場合があります（下記「広告について」）。
           </p>
 
           <h2>4. 第三者サービス</h2>
@@ -73,17 +77,48 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
             記事の作成には外部の AI 事業者のサービスを利用しますが、<strong>そこへ利用者の情報を送ることはありません</strong>（送るのは記事の題材となる公開情報だけです。<a href="/ai">AI の使い方と免責</a>）。
           </p>
 
-          <h2>5. 第三者提供</h2>
+          <h2>5. 広告について</h2>
+          <p>
+            本サービスは運営費用をまかなうため <strong>Google AdSense</strong> による広告を表示します。
+            Google およびその提携事業者は、広告の配信・効果測定のために Cookie 等の識別子を使用し、
+            本サービスや他サイトへのアクセス情報にもとづいて広告を表示することがあります。
+            <strong>運営者はこれらの情報を受け取らず、利用者個人を特定できません。</strong>
+          </p>
+          <p>
+            パーソナライズ広告は
+            <a href="https://adssettings.google.com/" target="_blank" rel="noreferrer">
+              Google の広告設定
+            </a>
+            から無効にできます。third-party cookie を使う広告事業者全般の停止は
+            <a href="https://www.aboutads.info/choices/" target="_blank" rel="noreferrer">
+              aboutads.info
+            </a>
+            から行えます。ブラウザの設定で Cookie を拒否することもできます（広告の表示自体は残りますが、
+            閲覧履歴にもとづく出し分けが行われなくなります）。
+          </p>
+          <p>
+            Google がデータをどう扱うかは
+            <a
+              href="https://policies.google.com/technologies/partner-sites"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Google のポリシーと規約
+            </a>
+            をご確認ください。
+          </p>
+
+          <h2>6. 第三者提供</h2>
           <p>
             法令に基づく場合、または人の生命・身体・財産の保護に必要で本人の同意を得ることが困難な場合を除き、取得した情報を第三者へ提供することはありません。
           </p>
 
-          <h2>6. 保存期間</h2>
+          <h2>7. 保存期間</h2>
           <p>
             アクセスに伴う情報は、運用上必要な期間を過ぎたものから順次消去されます。お問い合わせの内容は、対応の記録として必要な期間保管します。
           </p>
 
-          <h2>7. 開示・訂正・利用停止の請求</h2>
+          <h2>8. 開示・訂正・利用停止の請求</h2>
           <p>
             ご自身に関する情報について、開示・訂正・利用停止などのご請求は<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>で承ります。ご本人であることを確認できる範囲で対応します。<strong>手数料はいただきません。</strong>
           </p>
@@ -91,17 +126,17 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
             なお、本サービスはアカウントを持たないため、アクセスログ中の情報とご本人とを結び付けて特定することはできない場合があります。
           </p>
 
-          <h2>8. 外部リンク</h2>
+          <h2>9. 外部リンク</h2>
           <p>
             本サービスは各報道機関等へのリンクを含みます。リンク先での情報の取り扱いについては、各サイトのプライバシーポリシーをご確認ください。
           </p>
 
-          <h2>9. ポリシーの変更</h2>
+          <h2>10. ポリシーの変更</h2>
           <p>
             本ポリシーは、必要に応じて変更することがあります。変更後の内容は、本ページに掲載した時点から適用されます。重要な変更を行う場合は、本ページ上で分かるように示します。
           </p>
 
-          <h2>10. お問い合わせ窓口</h2>
+          <h2>11. お問い合わせ窓口</h2>
           <p>
             本ポリシーに関するお問い合わせは<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>までご連絡ください（<a href="/contact">お問い合わせ</a>）。
           </p>
@@ -138,9 +173,9 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
             <li>to answer enquiries and act on correction or takedown requests.</li>
           </ul>
           <p>
-            <strong>
-              We do not use it for advertising, profiling, or sale to third parties.
-            </strong>
+            <strong>We never sell what we collect.</strong> The Service does show advertising
+            (Google AdSense); that is served by Google as described under “Advertising” below, and
+            we do not target ads at you ourselves.
           </p>
 
           <h2>3. Cookies</h2>
@@ -154,8 +189,9 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
             </li>
           </ul>
           <p>
-            These are used for functionality only, not for advertising or tracking. You can disable
-            or delete them in your browser; you will simply lose the saved preference.
+            These are our own cookies and are used <strong>only to remember your preferences</strong>.
+            You can disable or delete them in your browser; you will simply lose the saved
+            preference. Separately, Google may set cookies for advertising — see “Advertising” below.
           </p>
 
           <h2>4. Third-party services</h2>
@@ -175,20 +211,51 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
             material an article is about (see <a href="/ai">how we use AI</a>).
           </p>
 
-          <h2>5. Disclosure to third parties</h2>
+          <h2>5. Advertising</h2>
+          <p>
+            To cover running costs, the Service shows advertising through{" "}
+            <strong>Google AdSense</strong>. Google and its partners may use cookies and similar
+            identifiers to serve and measure ads, and may show ads based on your visits to this and
+            other sites. <strong>We do not receive that data and cannot identify you from it.</strong>
+          </p>
+          <p>
+            You can turn off personalised advertising at{" "}
+            <a href="https://adssettings.google.com/" target="_blank" rel="noreferrer">
+              Google Ad Settings
+            </a>
+            , or opt out of third-party advertising cookies more broadly at{" "}
+            <a href="https://www.aboutads.info/choices/" target="_blank" rel="noreferrer">
+              aboutads.info
+            </a>
+            . You can also refuse cookies in your browser (ads still appear, but are no longer
+            selected from your browsing history).
+          </p>
+          <p>
+            For how Google handles data, see{" "}
+            <a
+              href="https://policies.google.com/technologies/partner-sites"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Google's privacy &amp; terms
+            </a>
+            .
+          </p>
+
+          <h2>6. Disclosure to third parties</h2>
           <p>
             We do not disclose information to third parties except where required by law, or where
             it is necessary to protect someone's life, body, or property and consent cannot
             reasonably be obtained.
           </p>
 
-          <h2>6. Retention</h2>
+          <h2>7. Retention</h2>
           <p>
             Access data is deleted once it is no longer operationally needed. Correspondence is kept
             for as long as we need it as a record of how we responded.
           </p>
 
-          <h2>7. Access, correction, and erasure</h2>
+          <h2>8. Access, correction, and erasure</h2>
           <p>
             To request access to, correction of, or suspension of use of information about you,
             email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We will act on it so far
@@ -200,19 +267,19 @@ const title = t({ en: "Privacy Policy — Clarisse", ja: "プライバシーポ�
             to you specifically.
           </p>
 
-          <h2>8. External links</h2>
+          <h2>9. External links</h2>
           <p>
             The Service links to news outlets and other sites. For how those sites handle
             information, please refer to their own privacy policies.
           </p>
 
-          <h2>9. Changes to this Policy</h2>
+          <h2>10. Changes to this Policy</h2>
           <p>
             We may amend this Policy. An amended version applies from when it is posted on this
             page. We will make material changes visible here.
           </p>
 
-          <h2>10. Contact</h2>
+          <h2>11. Contact</h2>
           <p>
             For questions about this Policy, email{" "}
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> (see{" "}

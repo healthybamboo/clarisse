@@ -3,6 +3,7 @@
 // design/pc/pages/top.html のモック（Ember & Paper）に準拠。EN/JA は ?lang、ダークは BaseLayout のテーマ。
 import type { Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
+import AdSlot from "../components/AdSlot.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import UtilBar from "../components/UtilBar.astro";
 import TopicCard from "../features/issues/TopicCard.astro";
@@ -29,6 +30,8 @@ const sectionTitle = t({ en: "Stories to follow", ja: "いま追うべき出来�
 const sectionNote = t({ en: "with a story-behind map", ja: "裏側マップつき" }, locale);
 const emptyMsg = t({ en: "No published topics yet.", ja: "公開済みのトピックはまだありません。" }, locale);
 const title = t({ en: "Clarisse — News", ja: "Clarisse — ニュース" }, locale);
+// 広告は**記事の区切り**に 1 枠だけ置く（一覧の途中に差し込むと記事カードと紛れる）。
+const adLabel = t({ en: "Advertisement", ja: "広告" }, locale);
 ---
 
 <BaseLayout
@@ -78,6 +81,12 @@ const title = t({ en: "Clarisse — News", ja: "Clarisse — ニュース" }, lo
         </>
       )
     }
+
+    <AdSlot
+      client={env.ADSENSE_CLIENT ?? null}
+      slot={env.ADSENSE_SLOT_TOP ?? null}
+      label={adLabel}
+    />
 
     {categoryGroups.length > 0 && <CategoryColumns groups={categoryGroups} />}
   </main>

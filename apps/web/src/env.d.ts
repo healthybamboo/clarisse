@@ -8,6 +8,12 @@ interface Env {
   // Cloudflare Web Analytics のサイトトークン。未設定なら計測ビーコンを出さない。
   // HTML に出る公開値なので secret ではなく vars で持たせる。
   CF_BEACON_TOKEN?: string;
+  // Google AdSense の発行元 ID（`ca-pub-…`）。未設定なら広告スクリプトも枠も出さない。
+  ADSENSE_CLIENT?: string;
+  // 広告ユニットの枠 ID。トップ用と記事用で分ける（同じ枠を使い回すと計測が混ざる）。
+  // 発行元 ID と両方そろった枠だけが表示される。
+  ADSENSE_SLOT_TOP?: string;
+  ADSENSE_SLOT_ARTICLE?: string;
 }
 
 type Runtime = import("@astrojs/cloudflare").Runtime<Env>;

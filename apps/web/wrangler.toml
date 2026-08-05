@@ -19,6 +19,13 @@
 #   npx wrangler secret put CF_BEACON_TOKEN --env production
 #   # 値は HTML に出る公開値だが、secret にしておくと deploy で vars が上書きされても消えない。
 #   # ダッシュボード側の「自動挿入」は有効にしない（二重計測になる）。
+#   # Google AdSense。**3 つ揃った枠だけ表示される**（発行元 ID が無ければスクリプトも読まない）。
+#   # 審査に出す前でも発行元 ID だけ入れておけば、サイトにコードが載った状態を作れる。
+#   # 枠 ID は AdSense の管理画面で広告ユニットを作ると発行される。
+#   npx wrangler secret put ADSENSE_CLIENT --env production        # ca-pub-…
+#   npx wrangler secret put ADSENSE_SLOT_TOP --env production      # トップの記事一覧の下
+#   npx wrangler secret put ADSENSE_SLOT_ARTICLE --env production  # 記事ページの因果マップの下
+#   # /ads.txt は ADSENSE_CLIENT から自動生成される（未設定なら空を返す）。
 #
 # ローカル:
 #   pnpm --filter clarisse-web d1:migrate   # ローカル D1 に migration 適用（@clarisse/db）

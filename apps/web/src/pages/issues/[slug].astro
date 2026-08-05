@@ -2,6 +2,7 @@
 // 因果マップページ（MVP の主役）。/issues/[slug] で publish 済み issue の因果グラフを表示する。
 // ページは薄く: loader で取得 → features/causal-map で描画。トップ/カテゴリからの導線先。
 import { t, type Locale } from "@clarisse/i18n";
+import AdSlot from "../../components/AdSlot.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
 import UtilBar from "../../components/UtilBar.astro";
 import CausalMap from "../../features/causal-map/CausalMap.astro";
@@ -26,6 +27,9 @@ if (!view) {
 const opinions = await loadOpinionViews(env.DB, view.focalEventId, locale);
 
 const openLabel = t({ en: "Where the outlets stand", ja: "各メディアの立場" }, locale);
+// 広告は因果マップを読み終えた後に 1 枠。意見マップの右レールには入れない
+// （引用元の一覧と広告が並ぶと、どれが媒体の記事か紛らわしい）。
+const adLabel = t({ en: "Advertisement", ja: "広告" }, locale);
 const closeLabel = t({ en: "Close", ja: "閉じる" }, locale);
 
 const title = `${view.topicTitle} — Clarisse`;
@@ -65,6 +69,12 @@ const title = `${view.topicTitle} — Clarisse`;
         )
       }
     </div>
+
+    <AdSlot
+      client={env.ADSENSE_CLIENT ?? null}
+      slot={env.ADSENSE_SLOT_ARTICLE ?? null}
+      label={adLabel}
+    />
   </main>
   <SiteFooter locale={locale} />
 </BaseLayout>

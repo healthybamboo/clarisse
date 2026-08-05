@@ -1,0 +1,40 @@
+---
+// Google AdSense の広告枠。**発行元 ID と枠 ID が両方そろったときだけ**出す。
+// 未設定なら DOM ごと出さない（審査前・ローカル・stg で空箱や警告が出ないようにする）。
+//
+// 高さを先に確保する（{@link AdSlot.module.css} の `min-height`）。広告は後から読み込まれるので、
+// 場所を空けておかないと本文が読んでいる最中に押し下げられる（CLS）。
+import styles from "./AdSlot.module.css";
+
+interface Props {
+  /** AdSense の発行元 ID（`ca-pub-…`）。未設定なら `null`。 */
+  client: string | null;
+  /** 広告ユニットの枠 ID（AdSense の管理画面で発行）。未設定なら `null`。 */
+  slot: string | null;
+  /** 広告であることを示すラベル（ロケール解決済み）。 */
+  label: string;
+}
+const { client, slot, label } = Astro.props;
+const shown = Boolean(client) && Boolean(slot);
+---
+
+{
+  shown && (
+    <aside class={styles.wrap} aria-label={label}>
+      {/* 記事と広告の見分けが付くようにラベルを出す（広告に見えない広告は置かない）。 */}
+      <span class={styles.label}>{label}</span>
+      <ins
+        class={`adsbygoogle ${styles.ins}`}
+        style="display:block"
+        data-ad-client={client}
+        data-ad-slot={slot}
+        data-ad-format="auto"
+        data-full-width-responsive="true"
+      />
+      {/* ユニットごとに 1 回 push する（AdSense の作法）。スクリプト本体は BaseLayout が読む。 */}
+      <script is:inline>
+        (adsbygoogle = window.adsbygoogle || []).push({});
+      </script>
+    </aside>
+  )
+}
