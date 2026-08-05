@@ -34,7 +34,8 @@ export type NavKey =
   | "images"
   | "aiSettings"
   | "notifications"
-  | "analytics";
+  | "analytics"
+  | "ads";
 
 /**
  * サイドバーに渡す表示情報。
@@ -181,7 +182,7 @@ export function Sidebar({ current, draftCount }: SidebarProps) {
           on={current === "notifications"}
         />
         <div className="grp">その他</div>
-        <SoonItem icon={<SpeakerIcon />} label="広告" />
+        <NavItem href="/settings/ads" icon={<SpeakerIcon />} label="広告" on={current === "ads"} />
         {/* 数字は Cloudflare が持っているので、admin では画面を作らず**ダッシュボードへ送るだけ**。
             /analytics が環境ごとの遷移先を解決する（未設定なら理由を出す）。 */}
         <NavItem

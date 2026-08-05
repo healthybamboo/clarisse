@@ -1,5 +1,6 @@
 // DI トークンを 1 箇所（di 層）に全集約する。`@inject(TOKENS.HEALTH_PROBE)` の形で使う。
 import type {
+  AdSlotInsertMapper,
   CategoryInsertMapper,
   CausalLinkInsertMapper,
   ContestedPointMapper,
@@ -13,6 +14,9 @@ import type {
 } from "@clarisse/db";
 import type { D1HttpPublisher, D1Target, WranglerD1Publisher } from "@clarisse/db/node";
 import type { InjectionToken } from "tsyringe";
+import type { AdClickSource } from "../application/ports/adClickSource.ts";
+import type { AdSlotPublisher } from "../application/ports/adSlotPublisher.ts";
+import type { AdSlotRepository } from "../application/ports/adSlotRepository.ts";
 import type { AiCredentialRepository } from "../application/ports/aiCredentialRepository.ts";
 import type { AiSettingsRepository } from "../application/ports/aiSettingsRepository.ts";
 import type { ArticleReviewerRegistry } from "../application/ports/articleReviewerRegistry.ts";
@@ -68,6 +72,7 @@ import type { AiConfig, AnalyticsConfig } from "../infrastructure/config/types.t
 import type { BasicAuthGuard } from "../infrastructure/crypto/basicAuthGuard.ts";
 import type { SecretBox } from "../infrastructure/crypto/secretBox.ts";
 import type { SharedSecretGuard } from "../infrastructure/crypto/sharedSecretGuard.ts";
+import type { AdSlotProjector } from "../infrastructure/d1/adSlotProjector.ts";
 import type { D1StatementSink } from "../infrastructure/d1/d1StatementSink.ts";
 import type { EventGraphProjector } from "../infrastructure/d1/eventGraphProjector.ts";
 import type { IssueProjector } from "../infrastructure/d1/issueProjector.ts";
@@ -75,6 +80,8 @@ import type { OpinionMapProjector } from "../infrastructure/d1/opinionMapProject
 import type { RankingProjector } from "../infrastructure/d1/rankingProjector.ts";
 import type { MariaDb } from "../infrastructure/mariadb/db.ts";
 import type { HealthProbe } from "../infrastructure/mariadb/healthProbe.ts";
+import type { AdSlotMapper } from "../infrastructure/mariadb/mapper/adSlot.mapper.ts";
+import type { AdSlotRowMapper } from "../infrastructure/mariadb/mapper/adSlotRow.mapper.ts";
 import type { AiCredentialMapper } from "../infrastructure/mariadb/mapper/aiCredential.mapper.ts";
 import type { AiSettingsMapper } from "../infrastructure/mariadb/mapper/aiSettings.mapper.ts";
 import type { AiSettingsRowMapper } from "../infrastructure/mariadb/mapper/aiSettingsRow.mapper.ts";
@@ -262,6 +269,8 @@ export const TOKENS = {
 
   // 共有マスタ Region（配信国/地域）: CRUD リポジトリと、行↔ドメイン・コマンド→ドメインのマッパー。
   REGION_REPOSITORY: Symbol("RegionRepository") as InjectionToken<RegionRepository>,
+  AD_SLOT_MAPPER: Symbol("AdSlotMapper") as InjectionToken<AdSlotMapper>,
+  AD_SLOT_ROW_MAPPER: Symbol("AdSlotRowMapper") as InjectionToken<AdSlotRowMapper>,
   REGION_MAPPER: Symbol("RegionMapper") as InjectionToken<RegionMapper>,
   REGION_ROW_MAPPER: Symbol("RegionRowMapper") as InjectionToken<RegionRowMapper>,
   REGION_INPUT_MAPPER: Symbol("RegionInputMapper") as InjectionToken<RegionInputMapper>,
@@ -269,6 +278,17 @@ export const TOKENS = {
   // publish（編集元 → D1）: 配信ポート・投影・wrangler 実行・反映先。
   ISSUE_PUBLISHER: Symbol("IssuePublisher") as InjectionToken<IssuePublisher>,
   ISSUE_PROJECTOR: Symbol("IssueProjector") as InjectionToken<IssueProjector>,
+  // 広告枠（編集元 → D1）。位置ごとに 1 行で増減しないので upsert 1 文で反映する。
+  AD_SLOT_REPOSITORY: Symbol("AdSlotRepository") as InjectionToken<AdSlotRepository>,
+  AD_SLOT_PUBLISHER: Symbol("AdSlotPublisher") as InjectionToken<AdSlotPublisher>,
+  AD_SLOT_PROJECTOR: Symbol("AdSlotProjector") as InjectionToken<AdSlotProjector>,
+  // 直販広告のクリック実績。reader が D1 に書いたものを admin が読む（唯一の原本）。
+  AD_CLICK_SOURCE: Symbol("AdClickSource") as InjectionToken<AdClickSource>,
+  // 計測が未設定の環境でも解決できる PageViewSource（未設定なら null）。
+  PAGE_VIEW_SOURCE_OPTIONAL: Symbol(
+    "PageViewSourceOptional",
+  ) as InjectionToken<PageViewSource | null>,
+
   // ランキング（実閲覧数 → v_ranking_entry）。計測が未設定の環境では配線しない。
   RANKING_PUBLISHER: Symbol("RankingPublisher") as InjectionToken<RankingPublisher>,
   RANKING_PROJECTOR: Symbol("RankingProjector") as InjectionToken<RankingProjector>,
@@ -280,6 +300,7 @@ export const TOKENS = {
   D1_TARGET: Symbol("D1Target") as InjectionToken<D1Target>,
 
   // 投影に使う @clarisse/db マッパー（DI で解決）。
+  AD_SLOT_INSERT_MAPPER: Symbol("AdSlotInsertMapper") as InjectionToken<AdSlotInsertMapper>,
   CATEGORY_INSERT_MAPPER: Symbol("CategoryInsertMapper") as InjectionToken<CategoryInsertMapper>,
   TOPIC_INSERT_MAPPER: Symbol("TopicInsertMapper") as InjectionToken<TopicInsertMapper>,
   TOPIC_CARD_MAPPER: Symbol("TopicCardMapper") as InjectionToken<TopicCardMapper>,

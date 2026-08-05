@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { BasicAuthGuard } from "../../infrastructure/crypto/basicAuthGuard.ts";
 import type { HealthProbe } from "../../infrastructure/mariadb/healthProbe.ts";
 import { basicAuth } from "./basicAuth.ts";
+import { type AdRouteDeps, adsRoutes } from "./routes/ads.tsx";
 import { type AnalyticsRouteDeps, analyticsRoutes } from "./routes/analytics.tsx";
 import { type CategoryRouteDeps, categoriesRoutes } from "./routes/categories.tsx";
 import { type EventRouteDeps, eventsRoutes } from "./routes/events.tsx";
@@ -31,6 +32,7 @@ import { type SettingsRouteDeps, settingsRoutes } from "./routes/settings.tsx";
  * @property categories Category（記事カテゴリ）オーサリングのユースケース束。
  * @property basicAuthGuard 管理画面の Basic 認証。未設定なら素通しする。
  * @property analytics アナリティクスの遷移先を解決する依存束。
+ * @property ads 広告枠のユースケース束。
  */
 export interface ServerDeps {
   health: HealthProbe;
@@ -47,6 +49,7 @@ export interface ServerDeps {
   categories: CategoryRouteDeps;
   basicAuthGuard: BasicAuthGuard;
   analytics: AnalyticsRouteDeps;
+  ads: AdRouteDeps;
 }
 
 /**
@@ -77,5 +80,6 @@ export function createServer(deps: ServerDeps): Hono {
   app.route("/", pipelineRoutes(deps.pipeline));
   app.route("/", categoriesRoutes(deps.categories));
   app.route("/", analyticsRoutes(deps.analytics));
+  app.route("/", adsRoutes(deps.ads));
   return app;
 }
