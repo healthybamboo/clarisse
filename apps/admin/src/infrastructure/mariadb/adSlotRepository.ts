@@ -51,7 +51,6 @@ export class MariaDbAdSlotRepository implements AdSlotRepository {
     // 更新列は挿入行からそのまま導く。ここに列名を手で並べると、項目が増えたときに書き漏らして
     // 「保存したのに変わらない」が静かに起きる。
     const updatable = { ...row };
-    // biome-ignore lint/performance/noDelete: 主キーは更新対象から外す
     delete (updatable as { id?: string }).id;
     await this.db.insert(adSlots).values(row).onDuplicateKeyUpdate({ set: updatable });
   }

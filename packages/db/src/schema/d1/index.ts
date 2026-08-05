@@ -9,7 +9,6 @@
 //           (B) 派生ビュー v_*（写像時に算出する集計・非正規化。読み取り時の join を減らす）。
 
 // (A) コア部分集合 p_*
-export * from "./mAdClick";
 export * from "./pAdSlot";
 export * from "./pArticle";
 export * from "./pCategory";

@@ -14,6 +14,8 @@ interface Env {
   // 発行元 ID と両方そろった枠だけが表示される。
   ADSENSE_SLOT_TOP?: string;
   ADSENSE_SLOT_ARTICLE?: string;
+  // 広告の表示・クリックを数える Analytics Engine。未バインドなら計測しない（画面は動く）。
+  AE?: AnalyticsEngineDataset;
 }
 
 type Runtime = import("@astrojs/cloudflare").Runtime<Env>;

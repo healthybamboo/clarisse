@@ -28,7 +28,6 @@ interface D1ApiError {
 interface D1QueryResponse {
   success: boolean;
   errors: D1ApiError[];
-  result?: { results?: unknown[] }[];
 }
 
 /**
@@ -68,33 +67,6 @@ export class D1HttpPublisher {
     if (!response.ok || !body?.success) {
       throw new Error(`D1 publish failed (HTTP ${response.status}): ${this.describe(body)}`);
     }
-  }
-
-  /**
-   * SELECT を実行して行を読む（Node 専用）。
-   *
-   * publish（書き込み）と同じ `/query` を使う。**admin が D1 を読むのはここだけ**——reader が
-   * 書いた計測（`m_ad_click`）を取りに行く経路で、publish で再生成できないデータなので
-   * MariaDB 側には無い。
-   * @param sql - 実行する SELECT 文（パラメータは埋め込み済みであること）。
-   * @returns 行の配列。1 行も無ければ空配列。
-   * @throws {Error} HTTP が失敗した、または D1 が `success:false` を返した場合。
-   */
-  async query<T>(sql: string): Promise<T[]> {
-    const url = `${CLOUDFLARE_API_BASE}/accounts/${this.config.accountId}/d1/database/${this.config.databaseId}/query`;
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.config.apiToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ sql }),
-    });
-    const body = (await response.json().catch(() => null)) as D1QueryResponse | null;
-    if (!response.ok || !body?.success) {
-      throw new Error(`D1 query failed (HTTP ${response.status}): ${this.describe(body)}`);
-    }
-    return (body.result?.[0]?.results ?? []) as T[];
   }
 
   /**
