@@ -50,6 +50,7 @@ export interface CausalNodeView {
  * @property focalEventId 中心の事象 ID（意見マップの取得に使う）。
  * @property topicTitle トピック見出し。
  * @property lead リード文。
+ * @property categoryId カテゴリ ID（パンくずから一覧へ絞り込むリンクに使う）。無ければ空文字。
  * @property categoryName カテゴリ表示名（パンくず用）。
  * @property categoryColorToken カテゴリ配色トークン。
  * @property heroImageUrl ヒーロー画像の公開 URL（Cloudflare R2）。無ければ `null`。**借り物は載せない**
@@ -69,6 +70,7 @@ export interface CausalMapView {
   focalEventId: string;
   topicTitle: string;
   lead: string;
+  categoryId: string;
   categoryName: string;
   categoryColorToken: string;
   heroImageUrl: string | null;
