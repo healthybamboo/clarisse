@@ -41,7 +41,14 @@ const items: TrendItem[] = [
 describe("IssueTrendsPage", () => {
   it("正常系: 全候補を 1 つのまとめ生成フォームに収め、候補ごとにチェックと hidden を出す", () => {
     const html = renderToStaticMarkup(
-      <IssueTrendsPage items={items} categories={categories} causeCount={3} futureCount={3} />,
+      <IssueTrendsPage
+        items={items}
+        categories={categories}
+        regions={[]}
+        regionId=""
+        causeCount={3}
+        futureCount={3}
+      />,
     );
     expect(html).toContain("円安が加速");
     expect(html).toContain("AI 規制強化");
@@ -62,7 +69,14 @@ describe("IssueTrendsPage", () => {
 
   it("正常系: AI が分類したカテゴリを select の初期選択にする（先頭の速報に当たらない）", () => {
     const html = renderToStaticMarkup(
-      <IssueTrendsPage items={items} categories={categories} causeCount={3} futureCount={3} />,
+      <IssueTrendsPage
+        items={items}
+        categories={categories}
+        regions={[]}
+        regionId=""
+        causeCount={3}
+        futureCount={3}
+      />,
     );
     // React の SSR は defaultValue を該当 option の selected として描く。
     expect(html).toContain('<option value="c1" selected="">経済</option>');
@@ -75,6 +89,8 @@ describe("IssueTrendsPage", () => {
       <IssueTrendsPage
         items={[{ ...items[0], categoryId: null } as TrendItem]}
         categories={categories}
+        regions={[]}
+        regionId=""
         causeCount={3}
         futureCount={3}
       />,
@@ -85,7 +101,14 @@ describe("IssueTrendsPage", () => {
 
   it("正常系: 主操作と控えめな副操作（バックグラウンド）を縦に分けて出す", () => {
     const html = renderToStaticMarkup(
-      <IssueTrendsPage items={items} categories={categories} causeCount={3} futureCount={3} />,
+      <IssueTrendsPage
+        items={items}
+        categories={categories}
+        regions={[]}
+        regionId=""
+        causeCount={3}
+        futureCount={3}
+      />,
     );
     // 送信ボタンを横並びにする実行バーは使わない。
     expect(html).not.toContain('class="tactions"');
@@ -100,7 +123,14 @@ describe("IssueTrendsPage", () => {
 
   it("正常系: 候補が無いときは取得し直しの案内を出し、フォームは出さない", () => {
     const html = renderToStaticMarkup(
-      <IssueTrendsPage items={[]} categories={categories} causeCount={3} futureCount={3} />,
+      <IssueTrendsPage
+        items={[]}
+        categories={categories}
+        regions={[]}
+        regionId=""
+        causeCount={3}
+        futureCount={3}
+      />,
     );
     expect(html).toContain("取得できませんでした");
     expect(html).not.toContain('action="/issues/generate-batch"');
@@ -111,6 +141,8 @@ describe("IssueTrendsPage", () => {
       <IssueTrendsPage
         items={[]}
         categories={categories}
+        regions={[]}
+        regionId=""
         causeCount={3}
         futureCount={3}
         flash="2 件の下書きを生成しました"
@@ -123,7 +155,14 @@ describe("IssueTrendsPage", () => {
 
   it("正常系: 候補の日付を出して鮮度を確かめられるようにする", () => {
     const html = renderToStaticMarkup(
-      <IssueTrendsPage items={items} categories={categories} causeCount={3} futureCount={3} />,
+      <IssueTrendsPage
+        items={items}
+        categories={categories}
+        regions={[]}
+        regionId=""
+        causeCount={3}
+        futureCount={3}
+      />,
     );
 
     expect(html).toContain("2026-07-28");

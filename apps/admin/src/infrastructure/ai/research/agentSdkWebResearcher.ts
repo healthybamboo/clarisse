@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { logAiCallError } from "../aiErrorLog.ts";
+import { withoutAggregators } from "./sourcePolicy.ts";
 import { parseSourcesFromText } from "./sourceTextParser.ts";
 import type { WebResearcher, WebResearchRequest, WebResearchResult } from "./webResearcher.ts";
 
@@ -105,6 +106,7 @@ export class AgentSdkWebResearcher implements WebResearcher {
     if (brief.length === 0) {
       throw new Error("AI のリサーチ応答が空でした。");
     }
-    return { brief, sources: parseSourcesFromText(brief) };
+    // ポータルの転載は原典ではないので引用候補から外す（Messages API 経路と同じ扱い）。
+    return { brief, sources: withoutAggregators(parseSourcesFromText(brief)) };
   }
 }

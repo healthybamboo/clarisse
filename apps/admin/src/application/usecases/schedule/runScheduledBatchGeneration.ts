@@ -1,16 +1,20 @@
-import { type Category, PublishStatus } from "@clarisse/domain";
+import { type Category, PublishStatus, type Region } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import { GenerationJobKind } from "../../jobs/generationJobKind.ts";
 import { isRateLimitError } from "../../jobs/rateLimit.ts";
 import type { IdGenerator } from "../../ports/idGenerator.ts";
+import type { TrendRegion } from "../../ports/trendDiscoverer.ts";
 import { distributeArticleQuota } from "../../schedule/articleQuota.ts";
+import { assignRegions, rotationOf } from "../../schedule/regionRotation.ts";
 import { GetCategories } from "../category/getCategories.ts";
 import { EnqueueGenerationJob } from "../generationJob/enqueueGenerationJob.ts";
 import { DiscoverTrends } from "../issue/discoverTrends.ts";
+import { GetIssues } from "../issue/getIssues.ts";
 import type { IssueGenerationCommand } from "../issue/issueGenerationCommand.ts";
 import { mergeTrendDiscardReports, type TrendDiscardReport } from "../issue/trendDiscardReport.ts";
+import { GetRegions } from "../region/getRegions.ts";
 
 /** 定期生成で作る因果ノードの数（原因・未来それぞれ）。画面の既定値と揃える。 */
 const NODE_COUNT = 3;
@@ -24,6 +28,9 @@ const NODE_COUNT = 3;
  *   カテゴリが無い**——AI の問題ではないので、そう言い切れるように持つ。
  * @property returned - AI が返した生の候補の合計（鮮度で落とす前）。
  * @property sources - 検索が拾った実在ソースの合計。把握できない経路しか使わなかったなら `null`。
+ * @property regions - この回で回った地域の数。**0 なら地域が 1 件も登録されていない**（＝国を
+ *   限定せず国際ニュースだけを拾った）。日本のニュースが出ない原因がここなら記録から分かる。
+ * @property duplicates - すでにある記事・この回の他カテゴリと重なるとして落とした候補の数。
  * @property discarded - 鮮度で落とした候補の内訳（{@link TrendDiscardReport}）。**1 本も積めなかった
  *   回の原因**（書式違いで日付が読めない / 本当に古い話題しか無い）を記録から切り分けるために持つ。
  * @property failures - カテゴリごとのトレンド取得の失敗（「カテゴリ名: 理由」）。**画面に出すために持つ**
@@ -37,6 +44,8 @@ export interface ScheduledBatchResult {
   attempted: number;
   returned: number;
   sources: number | null;
+  regions: number;
+  duplicates: number;
   rateLimited: boolean;
   discarded: TrendDiscardReport;
   failures: string[];
@@ -59,6 +68,8 @@ export interface ScheduledBatchResult {
 export class RunScheduledBatchGeneration {
   constructor(
     @inject(GetCategories) private readonly categories: GetCategories,
+    @inject(GetRegions) private readonly regions: GetRegions,
+    @inject(GetIssues) private readonly issues: GetIssues,
     @inject(DiscoverTrends) private readonly trends: DiscoverTrends,
     @inject(EnqueueGenerationJob) private readonly enqueue: EnqueueGenerationJob,
     @inject(TOKENS.ID_GENERATOR) private readonly ids: IdGenerator,
@@ -76,6 +87,11 @@ export class RunScheduledBatchGeneration {
       (category) => category.status === PublishStatus.Published,
     );
     const quota = distributeArticleQuota(targetCount, categories.length);
+    // 地域は登録されているぶんだけ回す。1 件も無ければ地域を指定しない（＝これまでどおり国際）。
+    const regions = await this.regions.execute();
+    const regionOf = assignRegions(categories.length, regions.length, rotationOf(triggeredAtIso));
+    // すでにある記事の見出しを重複判定の材料にする。これが無いと、同じ出来事を毎回作り直す。
+    const existing = (await this.issues.execute()).map((issue) => t(issue.title, "ja"));
 
     const commands: IssueGenerationCommand[] = [];
     let covered = 0;
@@ -90,14 +106,22 @@ export class RunScheduledBatchGeneration {
     // 失敗は握りつぶさず持ち帰る。全カテゴリで失敗すると 0 件になるが、ログにしか書かないと
     // 画面には「対象なし」としか出ず、原因が運用者から見えない。
     const failures: string[] = [];
+    // 重複判定の材料。既存記事から始め、この回で採った主題を足していく（カテゴリ間の重なりも防ぐ）。
+    const seen: string[] = [...existing];
+    let duplicates = 0;
 
     for (const [index, category] of categories.entries()) {
       const count = quota[index] ?? 0;
       if (count === 0) continue;
       attempted += 1;
       try {
-        const found = await this.collect(category, count);
+        // 除外リストはその時点の写しを渡す（同じ配列を渡すと、呼び出し先が見る内容が後から増える）。
+        const found = await this.collect(category, count, this.regionAt(regions, regionOf[index]), [
+          ...seen,
+        ]);
         commands.push(...found.commands);
+        for (const command of found.commands) seen.push(command.topic);
+        duplicates += found.duplicates;
         discarded = mergeTrendDiscardReports(discarded, found.discarded);
         returned += found.returned;
         if (found.sourceCount !== null) sources = (sources ?? 0) + found.sourceCount;
@@ -114,7 +138,16 @@ export class RunScheduledBatchGeneration {
       }
     }
 
-    const stats = { categories: covered, attempted, returned, sources, rateLimited, discarded };
+    const stats = {
+      categories: covered,
+      attempted,
+      returned,
+      sources,
+      regions: regions.length,
+      duplicates,
+      rateLimited,
+      discarded,
+    };
     if (commands.length === 0) {
       return { jobId: null, queued: 0, ...stats, failures };
     }
@@ -133,22 +166,34 @@ export class RunScheduledBatchGeneration {
    * （{@link DiscoverTrends} が解決する `categoryId`）ではなく、走査中のカテゴリを割り当てる。
    * こうすると 1 回の定期生成が必ずカテゴリ横断になり、「全部が同じカテゴリ（速報）になる」ことが
    * 構造的に起こらない。AI の分類は照合に失敗すると未選択になり得るので、ここでは使わない。
+   * 地域も同じく**この呼び出しで確定**する。地域を渡さないと検索は英語圏の世界ニュースに偏り、
+   * 国内ニュースが一切出てこない。
    * @param category - 対象カテゴリ。
    * @param count - 拾いたい本数。
+   * @param region - 探す国/地域（{@link TrendRegion}）。`null` なら限定しない。
+   * @param seen - すでに扱っている主題（重複として落とす材料）。
    * @returns 生成条件（多く返ってきても `count` で切る）と、この 1 カテゴリぶんの取得実績
-   *   （鮮度で落とした内訳・AI の生候補数・検索の出典数）。
+   *   （鮮度で落とした内訳・重複で落とした数・AI の生候補数・検索の出典数）。
    * @throws {Error} トレンド取得に失敗した場合。
    */
   private async collect(
     category: Category,
     count: number,
+    region: TrendRegion | null,
+    seen: readonly string[],
   ): Promise<{
     commands: IssueGenerationCommand[];
     discarded: TrendDiscardReport;
+    duplicates: number;
     returned: number;
     sourceCount: number | null;
   }> {
-    const outcome = await this.trends.execute({ count, focus: category.name.en });
+    const outcome = await this.trends.execute({
+      count,
+      focus: category.name.en,
+      region,
+      exclude: seen,
+    });
     return {
       commands: outcome.trends.slice(0, count).map((candidate) => ({
         id: this.ids.next(),
@@ -159,9 +204,22 @@ export class RunScheduledBatchGeneration {
         futureCount: NODE_COUNT,
       })),
       discarded: outcome.discarded,
+      duplicates: outcome.duplicates,
       returned: outcome.returned,
       sourceCount: outcome.sourceCount,
     };
+  }
+
+  /**
+   * 割り当てられた添字の地域を、トレンド取得に渡す形へ直す。
+   * @param regions - 登録されている地域。
+   * @param index - {@link assignRegions} が割り当てた添字（未割り当てなら `undefined`）。
+   * @returns 渡す地域（{@link TrendRegion}）。地域が無い・添字が範囲外なら `null`。
+   */
+  private regionAt(regions: readonly Region[], index: number | undefined): TrendRegion | null {
+    if (index === undefined) return null;
+    const region = regions[index];
+    return region ? { code: region.code, name: t(region.name, "en") } : null;
   }
 
   /**

@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { Category, PublishStatus, Slug } from "@clarisse/domain";
+import { Category, type Issue, PublishStatus, Region, RegionCode, Slug } from "@clarisse/domain";
 import { container } from "tsyringe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TOKENS } from "../../../../di/tokens.ts";
@@ -13,8 +13,10 @@ import type {
   TrendDiscoveryQuery,
 } from "../../issue/discoverTrends.ts";
 import { DiscoverTrends } from "../../issue/discoverTrends.ts";
+import { GetIssues } from "../../issue/getIssues.ts";
 import type { IssueGenerationCommand } from "../../issue/issueGenerationCommand.ts";
 import { buildTrendDiscardReport } from "../../issue/trendDiscardReport.ts";
+import { GetRegions } from "../../region/getRegions.ts";
 import { RunScheduledBatchGeneration } from "../runScheduledBatchGeneration.ts";
 
 const TRIGGERED_AT = "2026-07-29T06:00:00.000Z";
@@ -58,6 +60,7 @@ class RecordingDiscoverTrends {
       returned: trends.length + this.discardedDates.length,
       sourceCount: this.sourceCount,
       discarded: buildTrendDiscardReport(this.discardedDates),
+      duplicates: 0,
       withinDays: 7,
     };
   }
@@ -89,7 +92,26 @@ class FakeGetCategories {
   }
 }
 
-function build(categories: Category[] = CATEGORIES): {
+/** 登録済み地域を返すだけの fake（既定は未登録＝地域を限定しない）。 */
+class FakeGetRegions {
+  constructor(private readonly stored: Region[] = []) {}
+  async execute(): Promise<Region[]> {
+    return this.stored;
+  }
+}
+
+/** 既存記事を返すだけの fake（既定は 1 本も無い）。 */
+class FakeGetIssues {
+  constructor(private readonly stored: Issue[] = []) {}
+  async execute(): Promise<Issue[]> {
+    return this.stored;
+  }
+}
+
+function build(
+  categories: Category[] = CATEGORIES,
+  regions: Region[] = [],
+): {
   usecase: RunScheduledBatchGeneration;
   trends: RecordingDiscoverTrends;
   enqueue: RecordingEnqueue;
@@ -100,6 +122,8 @@ function build(categories: Category[] = CATEGORIES): {
   c.register(GetCategories, {
     useValue: new FakeGetCategories(categories) as unknown as GetCategories,
   });
+  c.register(GetRegions, { useValue: new FakeGetRegions(regions) as unknown as GetRegions });
+  c.register(GetIssues, { useValue: new FakeGetIssues() as unknown as GetIssues });
   c.register(DiscoverTrends, { useValue: trends as unknown as DiscoverTrends });
   c.register(EnqueueGenerationJob, { useValue: enqueue as unknown as EnqueueGenerationJob });
   c.register(TOKENS.ID_GENERATOR, { useValue: new SequentialIds() });
@@ -166,5 +190,43 @@ describe("RunScheduledBatchGeneration", () => {
       "cat-econ",
       "cat-tech",
     ]);
+  });
+  it("正常系: 登録されている地域を横断して拾う（日本のニュースが出ない原因を潰す）", async () => {
+    // 地域を渡さないと検索は英語圏の世界ニュースに寄り、国内ニュースが一切出てこない。
+    const regions = [
+      new Region({ id: "r-jp", code: RegionCode.Japan, name: { en: "Japan", ja: "日本" } }),
+      new Region({
+        id: "r-intl",
+        code: RegionCode.International,
+        name: { en: "International", ja: "国際" },
+      }),
+    ];
+    const { usecase, trends } = build(CATEGORIES, regions);
+
+    const result = await usecase.execute(6, TRIGGERED_AT);
+
+    const codes = trends.queries.map((query) => query.region?.code ?? null);
+    expect(codes).toContain(RegionCode.Japan);
+    expect(new Set(codes).size).toBe(2);
+    expect(result.regions).toBe(2);
+  });
+
+  it("正常系: 地域が未登録なら地域を指定しない（これまでどおり動く）", async () => {
+    const { usecase, trends } = build();
+
+    const result = await usecase.execute(3, TRIGGERED_AT);
+
+    expect(trends.queries.every((query) => (query.region ?? null) === null)).toBe(true);
+    expect(result.regions).toBe(0);
+  });
+
+  it("正常系: すでに採った主題を次のカテゴリへ渡す（同じ出来事を重ねて作らない）", async () => {
+    const { usecase, trends } = build();
+
+    await usecase.execute(6, TRIGGERED_AT);
+
+    // 1 カテゴリ目は除外なし、2 カテゴリ目からは直前までに採った主題が渡る。
+    expect(trends.queries[0]?.exclude ?? []).toEqual([]);
+    expect(trends.queries[1]?.exclude ?? []).toContain("Breaking の話題 1");
   });
 });

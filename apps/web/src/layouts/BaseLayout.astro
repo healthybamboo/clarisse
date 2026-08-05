@@ -5,6 +5,7 @@
 import "@clarisse/ui/theme.css";
 import "@clarisse/ui/styles.css";
 import "../styles/global.css";
+import WebAnalytics from "../components/WebAnalytics.astro";
 
 interface Props {
   title: string;
@@ -12,6 +13,9 @@ interface Props {
   lang?: string;
 }
 const { title, description, lang = "en" } = Astro.props;
+// 計測ビーコンは全ページ共通なので外枠で 1 度だけ入れる（ページごとに入れると入れ忘れる）。
+// 未設定なら何も出ない。dev（platformProxy）でも runtime は在るが、トークンを置かなければ無効。
+const beaconToken = Astro.locals.runtime?.env?.CF_BEACON_TOKEN ?? null;
 ---
 
 <!doctype html>
@@ -29,6 +33,7 @@ const { title, description, lang = "en" } = Astro.props;
           document.documentElement.setAttribute("data-theme", "dark");
       } catch (e) {}
     </script>
+    <WebAnalytics token={beaconToken} />
   </head>
   <body>
     <slot />

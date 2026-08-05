@@ -1,0 +1,153 @@
+---
+// AI の使い方と免責。**記事上の「AI生成画像」の印から飛んでくる先**なので、読者が
+// 「これは何を意味するのか」をその場で確かめられるだけの説明を置く（画像の節に id を振る）。
+import { t, type Locale } from "@clarisse/i18n";
+import LegalPage from "../components/LegalPage.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { CONTACT_EMAIL } from "../lib/siteInfo";
+
+const locale: Locale = Astro.locals.locale;
+/** 本文の改訂日（ISO 8601 UTC の日付部分）。 */
+const UPDATED = "2026-08-04";
+const heading = t({ en: "How we use AI", ja: "AI の使い方と免責" }, locale);
+const title = t({ en: "How we use AI — Clarisse", ja: "AI の使い方と免責 — Clarisse" }, locale);
+const description = t(
+  {
+    en: "Where Clarisse uses AI, what is machine-generated, and what we do not guarantee.",
+    ja: "Clarisse のどこに AI を使い、何が機械生成で、何を保証しないかを説明します。",
+  },
+  locale,
+);
+---
+
+<BaseLayout title={title} description={description} lang={locale}>
+  <LegalPage locale={locale} heading={heading} updated={UPDATED}>
+    {
+      locale === "ja" ? (
+        <Fragment>
+          <p>
+            Clarisse は、出来事の原因と帰結、各メディアの立場を地図として整理するために AI
+            を使っています。どこに使い、何を保証しないのかを明示します。
+          </p>
+
+          <h2>1. AI を使っている箇所</h2>
+          <ul>
+            <li>
+              <strong>話題の選定</strong>:
+              公開されている報道を検索し、扱う出来事の候補を挙げる工程。
+            </li>
+            <li>
+              <strong>本文・要約</strong>: 見出し、リード文、各メディアの立場の一行要約。
+            </li>
+            <li>
+              <strong>因果マップ</strong>: 原因・この先のノードと、それらのつながりの下書き。
+            </li>
+            <li>
+              <strong>意見マップ</strong>: 各メディアの立場の位置づけ（是正寄り／中立／容認寄り）。
+            </li>
+            <li>
+              <strong>記事の画像</strong>: 一部の見出し画像（下記「<a href="#images">AI が生成した画像</a>」）。
+            </li>
+          </ul>
+          <p>
+            AI が作った下書きは、公開前に自動レビューを通します。ただし<strong>これは人手による事実確認の代わりにはなりません</strong>。
+          </p>
+
+          <h2 id="images">2. AI が生成した画像</h2>
+          <p>
+            記事に「<strong>AI生成画像</strong>」と表示されている画像は、その記事の見出しとリード文をもとに画像生成モデルが描いたもので、<strong>実際に撮影された写真ではありません</strong>。出来事の現場・人物・物を記録したものではなく、記事の雰囲気を示すための挿絵として置いています。
+          </p>
+          <p>
+            画像の中に写っているように見える人物・建物・文字・数字は、いずれも実在のものを写したものではありません。報道の証拠として扱わないでください。
+          </p>
+          <p>
+            出所の印が無い画像は、自前で用意した画像か、出所を明記して引用した各媒体の画像です（<a href="/citation">引用ポリシー</a>）。
+          </p>
+
+          <h2>3. 保証しないこと</h2>
+          <p>
+            AI の生成物は、もっともらしく書かれていても事実と異なることがあります。因果関係の向き・強さ、立場の位置づけ、日付や数値の細部について、正確性・完全性・最新性を保証しません。
+          </p>
+          <p>
+            重要な判断（投資・医療・法務・進路など）に用いる場合は、必ず一次情報および各媒体の原典をご確認ください。Clarisse は各記事から出典へのリンクを必ず用意しています。
+          </p>
+
+          <h2>4. 誤りを見つけたら</h2>
+          <p>
+            事実と異なる記載、立場の取り違え、不適切な画像を見つけた場合は、該当ページの URL
+            を添えて<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>までご連絡ください。確認のうえ、訂正または取り下げを行います。
+          </p>
+        </Fragment>
+      ) : (
+        <Fragment>
+          <p>
+            Clarisse uses AI to organize events into maps of cause and consequence and of where each
+            outlet stands. This page states where we use it and what we do not guarantee.
+          </p>
+
+          <h2>1. Where we use AI</h2>
+          <ul>
+            <li>
+              <strong>Choosing topics</strong>: searching published reporting to propose events to
+              cover.
+            </li>
+            <li>
+              <strong>Text</strong>: headlines, standfirsts, and the one-line summary of each
+              outlet's position.
+            </li>
+            <li>
+              <strong>Causal maps</strong>: drafting the cause and consequence nodes and the links
+              between them.
+            </li>
+            <li>
+              <strong>Opinion maps</strong>: placing each outlet on the axis.
+            </li>
+            <li>
+              <strong>Article images</strong>: some hero images (see{" "}
+              <a href="#images">AI-generated images</a> below).
+            </li>
+          </ul>
+          <p>
+            Drafts produced by AI pass an automated review before publication. That review{" "}
+            <strong>is not a substitute for human fact-checking</strong>.
+          </p>
+
+          <h2 id="images">2. AI-generated images</h2>
+          <p>
+            An image labelled “<strong>AI-generated image</strong>” was drawn by an image model from
+            that article's headline and standfirst. It is{" "}
+            <strong>not a photograph of anything</strong>. It does not record the scene, the people,
+            or the objects involved; it is an illustration that conveys the mood of the piece.
+          </p>
+          <p>
+            Any person, building, text, or number that appears in such an image depicts nothing
+            real. Please do not treat it as evidence.
+          </p>
+          <p>
+            Images without that label are either our own or are quoted from an outlet with the
+            source stated (see our <a href="/citation">citation policy</a>).
+          </p>
+
+          <h2>3. What we do not guarantee</h2>
+          <p>
+            AI output can read plausibly and still be wrong. We do not warrant the accuracy,
+            completeness, or currency of the direction or strength of causal links, of where an
+            outlet is placed, or of dates and figures.
+          </p>
+          <p>
+            For any consequential decision — financial, medical, legal, or otherwise — verify
+            against primary sources and the original reporting. Every article on Clarisse links out
+            to its sources.
+          </p>
+
+          <h2>4. If you find an error</h2>
+          <p>
+            If something is factually wrong, an outlet's position is misrepresented, or an image is
+            inappropriate, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with the
+            page URL. We will correct or withdraw it.
+          </p>
+        </Fragment>
+      )
+    }
+  </LegalPage>
+</BaseLayout>

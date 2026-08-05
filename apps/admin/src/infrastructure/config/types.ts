@@ -36,6 +36,22 @@ export interface CloudflarePublishConfig {
 }
 
 /**
+ * Cloudflare Web Analytics（RUM）を読むための設定。
+ *
+ * 記事ランキングを実際の閲覧数に基づけるために使う。**アカウント ID と API トークンは publish
+ * 設定と共有**する（同じアカウントの中の話なので 2 つ持たせない）。publish 用トークンに
+ * `Account Analytics:Read` を足して使う。ここで追加で要るのはサイトタグだけ。
+ * @property accountId Cloudflare アカウント ID（publish と共有）。
+ * @property siteTag Web Analytics のサイトタグ（ダッシュボードで発行される識別子）。
+ * @property apiToken API トークン（publish と共有。D1:Edit ＋ Account Analytics:Read）。
+ */
+export interface AnalyticsConfig {
+  accountId: string;
+  siteTag: string;
+  apiToken: string;
+}
+
+/**
  * publish 先 D1 と wrangler 実行の設定。
  * @property databaseName wrangler の D1 データベース名（`wrangler.toml` の `database_name`）。
  * @property wranglerCwd wrangler を実行するディレクトリ（`wrangler.toml`/`.wrangler/state` の場所）。未設定なら `null`。
@@ -126,6 +142,7 @@ export interface ScheduleConfig {
  * @property secret DB に置く機密値のマスタ鍵。
  * @property reader reader（公開ページ）の所在。未設定なら `null`（プレビュー導線を出さない）。
  * @property schedule 定期生成のティッカーを受け付けるための共有シークレット。
+ * @property analytics Web Analytics の読み取り設定。未設定なら `null`（ランキングを実閲覧数で作らない）。
  */
 export interface AdminConfig {
   port: number;
@@ -137,4 +154,5 @@ export interface AdminConfig {
   r2: R2Config | null;
   reader: ReaderConfig | null;
   schedule: ScheduleConfig;
+  analytics: AnalyticsConfig | null;
 }

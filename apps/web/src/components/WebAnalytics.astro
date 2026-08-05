@@ -1,0 +1,28 @@
+---
+// Cloudflare Web Analytics のビーコン。**Cookie を使わず、個人を識別する値も持たない**ので、
+// 同意バナー無しで載せられる（プライバシーポリシーの「トラッキングしません」と両立する）。
+//
+// トークンが未設定なら**何も出さない**。開発・プレビューで計測に混ざらないようにするのと、
+// 「設定しなければ動かないだけ」で済ませるため（環境変数が無いだけで壊れない）。
+//
+// 注意: Cloudflare 側の「自動挿入」（プロキシしているゾーンで有効化する方式）と**併用しない**。
+// 両方入れるとビーコンが 2 回走り、ページビューが二重に数えられる。ここで明示的に入れる方を正とする。
+interface Props {
+  /** Web Analytics のサイトトークン。未設定なら `null`（＝計測しない）。 */
+  token: string | null;
+}
+const { token } = Astro.props;
+---
+
+{
+  /* Cloudflare が配布するスニペットと同じ形にする（`type="module"`。module は既定で defer なので
+     `defer` は付けない）。読み込み方を独自に変えると、beacon 側の前提が変わったときに黙って
+     壊れるので、公式の形から離れない。 */
+  token && (
+    <script
+      type="module"
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon={JSON.stringify({ token })}
+    />
+  )
+}

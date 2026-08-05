@@ -8,6 +8,7 @@ import {
   createAnthropicClient,
   isSubscriptionToken,
 } from "../anthropic/anthropicClient.ts";
+import { withoutAggregators } from "./sourcePolicy.ts";
 import type {
   ResearchedSource,
   WebResearcher,
@@ -81,7 +82,9 @@ export class MessagesApiWebResearcher implements WebResearcher {
     if (brief.length === 0) {
       throw new Error("AI のリサーチ応答が空でした。");
     }
-    return { brief, sources: this.dedupe(sources) };
+    // ポータルの転載は原典ではないので引用候補から外す（プロンプトでも指示しているが、
+    // 守られなかった場合にそのまま引用されてしまうため、ここでも落とす）。
+    return { brief, sources: withoutAggregators(this.dedupe(sources)) };
   }
 
   /**

@@ -11,6 +11,8 @@ function result(overrides: Partial<ScheduledBatchResult> = {}): ScheduledBatchRe
     attempted: 3,
     returned: 0,
     sources: 0,
+    regions: 0,
+    duplicates: 0,
     rateLimited: false,
     discarded: { total: 0, undated: 0, stale: 0, samples: [] },
     failures: [],

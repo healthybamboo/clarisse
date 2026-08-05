@@ -15,6 +15,7 @@ const REQUEST: TrendDiscoveryRequest = {
   asOfIso: "2026-07-29T00:00:00Z",
   withinDays: 7,
   categories: ["Economy"],
+  region: null,
 };
 
 /** 渡された依頼を記録し、決まった結果を返す {@link WebResearcher} fake。 */

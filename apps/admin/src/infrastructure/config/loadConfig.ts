@@ -1,7 +1,7 @@
 // 環境変数は「外から来て型が保証できない」境界なので zod で検証してから値を組み立てる。
 import { z } from "zod";
 import { SECRET_KEY_BYTES } from "../crypto/secretBox.ts";
-import type { AdminConfig } from "./types.ts";
+import type { AdminConfig, AnalyticsConfig } from "./types.ts";
 
 const EnvSchema = z
   .object({
@@ -38,6 +38,10 @@ const EnvSchema = z
     // 定期生成のティッカー（k8s CronJob）が admin を叩くときの共有シークレット。未設定なら
     // 起動口は閉じる（fail closed）＝管理画面の設定は保存できるが、外から起こせない。
     CLARISSE_SCHEDULE_TOKEN: z.string().min(1).optional(),
+    // Cloudflare Web Analytics（RUM）の読み取り。記事ランキングを実閲覧数に基づけるために使う。
+    // アカウント ID と API トークンは publish 設定と共有する（**同じトークンに D1:Edit と
+    // Account Analytics:Read の両方を持たせる**）。ここで追加で要るのはサイトタグだけ。
+    CF_WEB_ANALYTICS_SITE_TAG: z.string().min(1).optional(),
     // DB に置く機密値のマスタ鍵（base64 の 32 バイト）。`openssl rand -base64 32` で作る。
     // 長さが違えば誤設定として起動時に落とす（黙って平文保存や復号失敗にしない）。
     CLARISSE_SECRET_KEY: z
@@ -142,5 +146,32 @@ export function loadConfig(): AdminConfig {
         : null,
     reader: env.READER_BASE_URL ? { baseUrl: env.READER_BASE_URL } : null,
     schedule: { tickToken: env.CLARISSE_SCHEDULE_TOKEN ?? null },
+    // 3 つ揃ったときだけ有効。揃わないのは誤設定ではなく「まだ計測を繋いでいない」状態なので、
+    // publish 設定のように all-or-none で落とさず、単に無効（＝ランキングを更新しない）にする。
+    analytics: buildAnalytics(
+      env.CLOUDFLARE_ACCOUNT_ID,
+      env.CF_WEB_ANALYTICS_SITE_TAG,
+      env.CLOUDFLARE_API_TOKEN,
+    ),
   };
+}
+
+/**
+ * Web Analytics の読み取り設定を組み立てる。
+ *
+ * 3 つ揃ったときだけ有効にする。1 つでも欠けていれば `null`（＝ランキングを実閲覧数で更新しない）。
+ * publish 設定と違って all-or-none で起動を止めないのは、**計測を繋いでいない状態が正常**だから
+ * （繋ぐ前から admin が起動しないと困る）。
+ * @param accountId - Cloudflare アカウント ID（publish 設定と共有）。
+ * @param siteTag - Web Analytics のサイトタグ。
+ * @param apiToken - publish と共有の API トークン（**Account Analytics:Read も持たせる**）。
+ * @returns 揃っていれば {@link AnalyticsConfig}。欠けていれば `null`。
+ */
+function buildAnalytics(
+  accountId: string | undefined,
+  siteTag: string | undefined,
+  apiToken: string | undefined,
+): AnalyticsConfig | null {
+  if (!accountId || !siteTag || !apiToken) return null;
+  return { accountId, siteTag, apiToken };
 }

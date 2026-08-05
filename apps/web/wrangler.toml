@@ -12,6 +12,12 @@
 #   # リーダーの Basic 認証は environment スコープの secret で prod/staging を分離する:
 #   npx wrangler secret put BASIC_AUTH --env production   # 値は "user:pass"（任意）
 #   npx wrangler secret put BASIC_AUTH --env staging      # src/middleware.ts が解決する
+#   # Cloudflare Web Analytics の計測ビーコン（BaseLayout が出す）。**本番だけに入れる**
+#   # （stg の閲覧が本番の数字に混ざらないようにする）。未設定ならビーコンを出さない。
+#   # ダッシュボードの Web Analytics でサイトを追加し、発行された JS token を入れる:
+#   npx wrangler secret put CF_BEACON_TOKEN --env production
+#   # 値は HTML に出る公開値だが、secret にしておくと deploy で vars が上書きされても消えない。
+#   # ダッシュボード側の「自動挿入」は有効にしない（二重計測になる）。
 #
 # ローカル:
 #   pnpm --filter clarisse-web d1:migrate   # ローカル D1 に migration 適用（@clarisse/db）
