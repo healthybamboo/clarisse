@@ -232,11 +232,17 @@ admin は全画面に Basic 認証が掛かる。**既定の資格情報はこ�
 - `/internal/*` … CronJob（定期生成・ランキング更新）。共有シークレット `CLARISSE_SCHEDULE_TOKEN` で
   別に守っており、そちらは**未設定なら誰も通さない**（fail closed）。
 
-reader の staging に認証を掛けるときは Cloudflare 側の secret を使う（コード変更は不要）:
+### reader（staging）の Basic 認証
+stg も同じ資格情報（`montag` / `burning-bright-451`）で守る。仕組みは既にあるので、
+Cloudflare 側に secret を入れるだけ（コード変更は不要）:
 ```
-npx wrangler secret put BASIC_AUTH --env staging   # "user:pass"
+npx wrangler secret put BASIC_AUTH --env staging   # montag:burning-bright-451
 ```
-**本番には入れない**（読者が読めなくなる）。
+**本番には入れない**（読者が読めなくなる）。設定済みかは `npx wrangler secret list --env staging` で分かる。
+
+admin との違いは、**stg は外部から到達できる**こと（`stg.clarisse.news`）。admin は LAN 内なので
+そもそも叩けないが、stg は誰でも認証画面まで来られる。中身は公開予定の記事なので実害は小さいが、
+機密を置く用途に使い始めたらここは別の値にする。
 
 ### D1 への publish（admin → D1）
 admin の「配信キャッシュへ publish」は編集元(MariaDB) の Issue を D1 に反映する。実行手段は環境で分かれる:
