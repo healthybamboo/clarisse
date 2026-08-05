@@ -18,11 +18,9 @@ interface Props {
 const { locale, hero } = Astro.props;
 const trace = t({ en: "Trace the story behind this →", ja: "この出来事の裏側をたどる →" }, locale);
 const href = `/issues/${hero.slug}`;
-// 画像は各媒体の報道記事から借りているので、誰の画像かを必ず添える（押せば元記事へ行ける）。
-// 主役全体がリンクなので、クレジットは**その外側**に出す（リンクの入れ子は作れない）。
-const creditLabel = t({ en: "Photo", ja: "画像" }, locale);
 // AI が描いた画像は、報道で使う以上その旨を必ず読者に示す（設定で消せる表示にしない）。
 // 印だけでは「何を意味するのか」が伝わらないので、説明ページの該当節へ飛べるようにする。
+// 主役全体がリンクなので、この印は**その外側**に出す（リンクの入れ子は作れない）。
 const aiNoticeLabel = t({ en: "AI-generated image", ja: "AI生成画像" }, locale);
 const AI_NOTICE_HREF = "/ai#images";
 ---
@@ -53,23 +51,11 @@ const AI_NOTICE_HREF = "/ai#images";
     <span class={styles.trace}>{trace}</span>
   </a>
   {
-    (hero.heroImageAiGenerated || hero.heroImageCredit) && (
+    hero.heroImageAiGenerated && (
       <div class={styles.credits}>
-        {hero.heroImageAiGenerated && (
-          <a class={styles.credit} href={AI_NOTICE_HREF}>
-            {aiNoticeLabel}
-          </a>
-        )}
-        {hero.heroImageCredit && (
-          <a
-            class={styles.credit}
-            href={hero.heroImageCredit.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {creditLabel}: {hero.heroImageCredit.outlet} ↗
-          </a>
-        )}
+        <a class={styles.credit} href={AI_NOTICE_HREF}>
+          {aiNoticeLabel}
+        </a>
       </div>
     )
   }

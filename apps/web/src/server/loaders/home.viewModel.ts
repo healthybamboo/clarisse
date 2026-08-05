@@ -9,8 +9,8 @@
  * @property categoryId カテゴリ ID。
  * @property categoryName カテゴリ表示名（ロケール解決済み）。
  * @property categoryColorToken カテゴリ配色トークン（テーマ変数名、例 `--cat-econ`）。
- * @property heroImageUrl ヒーロー画像の公開 URL（Cloudflare R2 または借用元の og:image）。無ければ `null`。
- * @property heroImageCredit 画像の出所（媒体名と記事 URL）。自前入稿・画像なしなら `null`。
+ * @property heroImageUrl ヒーロー画像の公開 URL（Cloudflare R2）。無ければ `null`。**借り物は載せない**
+ *   ので、出所つきの旧データはここへ来る前に落としている（{@link resolveHeroImageUrl}）。
  * @property heroImageAiGenerated 画像が AI 生成なら `true`（読者に必ず明示する）。
  * @property isBreaking 速報か。
  * @property publishedAt 公開日時（ISO 8601 UTC。`<time datetime>` にそのまま入れる）。無ければ `null`。
@@ -24,7 +24,6 @@ export interface TopicCardView {
   categoryName: string;
   categoryColorToken: string;
   heroImageUrl: string | null;
-  heroImageCredit: { outlet: string; url: string } | null;
   heroImageAiGenerated: boolean;
   isBreaking: boolean;
   publishedAt: string | null;

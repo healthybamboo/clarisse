@@ -52,8 +52,8 @@ export interface CausalNodeView {
  * @property lead リード文。
  * @property categoryName カテゴリ表示名（パンくず用）。
  * @property categoryColorToken カテゴリ配色トークン。
- * @property heroImageUrl ヒーロー画像の公開 URL（Cloudflare R2 または借用元の og:image）。無ければ `null`。
- * @property heroImageCredit 画像の出所（媒体名と記事 URL）。自前入稿・画像なしなら `null`。
+ * @property heroImageUrl ヒーロー画像の公開 URL（Cloudflare R2）。無ければ `null`。**借り物は載せない**
+ *   ので、出所つきの旧データはここへ来る前に落としている（{@link resolveHeroImageUrl}）。
  * @property heroImageAiGenerated 画像が AI 生成なら `true`。**読者に必ず明示する**ので、
  *   表示側が出し分けられるようにビューまで運ぶ。
  * @property publishedAt 公開日時（ISO 8601 UTC。`<time datetime>` にそのまま入れる）。無ければ `null`。
@@ -72,7 +72,6 @@ export interface CausalMapView {
   categoryName: string;
   categoryColorToken: string;
   heroImageUrl: string | null;
-  heroImageCredit: { outlet: string; url: string } | null;
   heroImageAiGenerated: boolean;
   publishedAt: string | null;
   publishedAtLabel: string | null;

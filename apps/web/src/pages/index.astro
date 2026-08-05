@@ -34,8 +34,6 @@ const emptyMsg = t({ en: "No published topics yet.", ja: "公開済みのトピ�
 const title = t({ en: "Clarisse — News", ja: "Clarisse — ニュース" }, locale);
 // 広告は**記事の区切り**に 1 枠だけ置く（一覧の途中に差し込むと記事カードと紛れる）。
 const adLabel = t({ en: "Advertisement", ja: "広告" }, locale);
-// 借りた画像は共有カードに使わない（記事ページと同じ理由。/citation）。
-const shareImage = hero && hero.heroImageCredit === null ? hero.heroImageUrl : null;
 // 何を出すかは admin の枠設定が決める（直販 → 停止 → AdSense の順に優先）。
 const adSlots = await fetchAdSlots(env.DB);
 ---
@@ -50,7 +48,7 @@ const adSlots = await fetchAdSlots(env.DB);
     locale,
   )}
   lang={locale}
-  image={shareImage}
+  image={hero?.heroImageUrl ?? null}
 >
   <UtilBar locale={locale} />
   <Masthead locale={locale} dateLabel={dateLabel} categories={categories} />

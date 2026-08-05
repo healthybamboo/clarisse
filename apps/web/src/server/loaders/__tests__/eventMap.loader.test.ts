@@ -171,6 +171,22 @@ describe("buildEventMapView", () => {
     expect(view.publishedAtLabel).toBeNull();
   });
 
+  it("異常系: 出所つき（借り物）のヒーロー画像は載せない（借用をやめる前の旧データ）", () => {
+    const base = rows();
+    const view = buildEventMapView(
+      rows({
+        topic: base.topic && {
+          ...base.topic,
+          heroImageUrl: "https://cdn.example.com/reuters/photo.jpg",
+          heroImageCreditOutlet: "Reuters",
+          heroImageCreditUrl: "https://www.reuters.com/markets/yen",
+        },
+      }),
+      "ja",
+    );
+    expect(view.heroImageUrl).toBeNull();
+  });
+
   it("正常系: 孤立した事象（リンク無し）は原因も未来も空", () => {
     const view = buildEventMapView(rows({ events: [event("focal", "孤立")], links: [] }), "ja");
     expect(view.causeRoots).toEqual([]);

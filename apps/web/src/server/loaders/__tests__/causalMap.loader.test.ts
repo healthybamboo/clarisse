@@ -106,6 +106,21 @@ describe("buildCausalGraphView（事象グラフ経由）", () => {
     expect(view.heroImageUrl).toBeNull();
   });
 
+  it("異常系: 出所つき（借り物）のヒーロー画像は載せない（借用をやめる前の旧データ）", () => {
+    const view = buildCausalGraphView(
+      {
+        ...rows,
+        topic: {
+          ...topic,
+          heroImageCreditOutlet: "Reuters",
+          heroImageCreditUrl: "https://www.reuters.com/markets/yen",
+        },
+      },
+      "ja",
+    );
+    expect(view.heroImageUrl).toBeNull();
+  });
+
   it("正常系: 公開日を機械可読な ISO と読者向け表記の両方でビューへ運ぶ", () => {
     expect(buildCausalGraphView(rows, "ja").publishedAt).toBe("2026-07-15T00:00:00Z");
     expect(buildCausalGraphView(rows, "ja").publishedAtLabel).toBe("2026年7月15日");

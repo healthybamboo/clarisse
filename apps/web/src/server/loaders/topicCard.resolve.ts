@@ -4,8 +4,8 @@ import { ImageProvenance } from "@clarisse/domain";
 import type { Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
 import { formatPublishedDate } from "../../lib/publishedDate";
+import { resolveHeroImageUrl } from "./heroImage.resolve";
 import type { TopicCardView } from "./home.viewModel";
-import { resolveImageCredit } from "./imageCredit.resolve";
 
 /**
  * `v_topic_card` の行を指定ロケールで記事カードのビューモデルへ解決する。
@@ -21,8 +21,11 @@ export function resolveTopicCard(row: schema.VTopicCardRow, locale: Locale): Top
     categoryId: row.categoryId,
     categoryName: t(row.categoryName, locale),
     categoryColorToken: row.categoryColorToken,
-    heroImageUrl: row.heroImageUrl,
-    heroImageCredit: resolveImageCredit(row.heroImageCreditOutlet, row.heroImageCreditUrl),
+    heroImageUrl: resolveHeroImageUrl(
+      row.heroImageUrl,
+      row.heroImageCreditOutlet,
+      row.heroImageCreditUrl,
+    ),
     heroImageAiGenerated: row.heroImageProvenance === ImageProvenance.AiGenerated,
     isBreaking: row.isBreaking === 1,
     publishedAt: row.publishedAt,
