@@ -39,10 +39,9 @@ const EnvSchema = z
     // 起動口は閉じる（fail closed）＝管理画面の設定は保存できるが、外から起こせない。
     CLARISSE_SCHEDULE_TOKEN: z.string().min(1).optional(),
     // Cloudflare Web Analytics（RUM）の読み取り。記事ランキングを実閲覧数に基づけるために使う。
-    // アカウント ID は publish 設定と共有する。トークンは publish 用（D1:Edit）とは別権限
-    // （Account Analytics:Read）なので専用に持てるようにし、無ければ publish 用へフォールバックする。
+    // アカウント ID と API トークンは publish 設定と共有する（**同じトークンに D1:Edit と
+    // Account Analytics:Read の両方を持たせる**）。ここで追加で要るのはサイトタグだけ。
     CF_WEB_ANALYTICS_SITE_TAG: z.string().min(1).optional(),
-    CF_ANALYTICS_API_TOKEN: z.string().min(1).optional(),
     // DB に置く機密値のマスタ鍵（base64 の 32 バイト）。`openssl rand -base64 32` で作る。
     // 長さが違えば誤設定として起動時に落とす（黙って平文保存や復号失敗にしない）。
     CLARISSE_SECRET_KEY: z
@@ -152,7 +151,7 @@ export function loadConfig(): AdminConfig {
     analytics: buildAnalytics(
       env.CLOUDFLARE_ACCOUNT_ID,
       env.CF_WEB_ANALYTICS_SITE_TAG,
-      env.CF_ANALYTICS_API_TOKEN ?? env.CLOUDFLARE_API_TOKEN,
+      env.CLOUDFLARE_API_TOKEN,
     ),
   };
 }
@@ -165,7 +164,7 @@ export function loadConfig(): AdminConfig {
  * （繋ぐ前から admin が起動しないと困る）。
  * @param accountId - Cloudflare アカウント ID（publish 設定と共有）。
  * @param siteTag - Web Analytics のサイトタグ。
- * @param apiToken - Account Analytics:Read 権限の API トークン。
+ * @param apiToken - publish と共有の API トークン（**Account Analytics:Read も持たせる**）。
  * @returns 揃っていれば {@link AnalyticsConfig}。欠けていれば `null`。
  */
 function buildAnalytics(

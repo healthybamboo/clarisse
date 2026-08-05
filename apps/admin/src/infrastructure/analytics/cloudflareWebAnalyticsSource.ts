@@ -61,8 +61,9 @@ interface RumResponse {
 /**
  * Cloudflare Web Analytics からパス別の閲覧実績を読むアダプタ。
  *
- * 必要な権限は **Account Analytics:Read**（publish 用の D1:Edit トークンとは別物）。設定が無い
- * 環境ではそもそも登録しないので、本クラスは「設定がある」前提で動く。
+ * トークンは publish と共有で、**D1:Edit に加えて Account Analytics:Read が要る**（片方しか
+ * 無いとここだけ 403 になる）。設定が無い環境ではそもそも登録しないので、本クラスは
+ * 「設定がある」前提で動く。
  */
 @injectable()
 export class CloudflareWebAnalyticsSource implements PageViewSource {
@@ -95,7 +96,7 @@ export class CloudflareWebAnalyticsSource implements PageViewSource {
     if (!response.ok) {
       throw new Error(
         `Cloudflare Analytics の呼び出しに失敗しました（HTTP ${response.status}）。` +
-          "API トークンに Account Analytics:Read 権限があるか確認してください。",
+          "publish と共有の API トークンに Account Analytics:Read 権限があるか確認してください。",
       );
     }
     const body = (await response.json()) as RumResponse;

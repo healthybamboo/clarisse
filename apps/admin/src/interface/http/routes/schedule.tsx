@@ -119,7 +119,7 @@ export function scheduleRoutes(deps: ScheduleRouteDeps): Hono {
       return c.json(
         {
           outcome: "disabled",
-          message: "Web Analytics が未設定です（CF_WEB_ANALYTICS_SITE_TAG / API トークン）",
+          message: "Web Analytics が未設定です（CF_WEB_ANALYTICS_SITE_TAG と Cloudflare の設定）",
         },
         503,
       );

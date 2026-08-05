@@ -38,12 +38,12 @@ export interface CloudflarePublishConfig {
 /**
  * Cloudflare Web Analytics（RUM）を読むための設定。
  *
- * 記事ランキングを実際の閲覧数に基づけるために使う。読み取り専用なので publish 用の設定とは
- * 別に持つ（publish を使わない環境でもランキングだけ動かせる）。**アカウント ID は publish と
- * 共有**する（同じアカウントの中の話なので 2 つ持たせない）。
- * @property accountId Cloudflare アカウント ID。
+ * 記事ランキングを実際の閲覧数に基づけるために使う。**アカウント ID と API トークンは publish
+ * 設定と共有**する（同じアカウントの中の話なので 2 つ持たせない）。publish 用トークンに
+ * `Account Analytics:Read` を足して使う。ここで追加で要るのはサイトタグだけ。
+ * @property accountId Cloudflare アカウント ID（publish と共有）。
  * @property siteTag Web Analytics のサイトタグ（ダッシュボードで発行される識別子）。
- * @property apiToken Account Analytics:Read 権限の API トークン。
+ * @property apiToken API トークン（publish と共有。D1:Edit ＋ Account Analytics:Read）。
  */
 export interface AnalyticsConfig {
   accountId: string;
