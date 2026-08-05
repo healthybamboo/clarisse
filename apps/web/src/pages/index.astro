@@ -3,6 +3,7 @@
 // design/pc/pages/top.html のモック（Ember & Paper）に準拠。EN/JA は ?lang、ダークは BaseLayout のテーマ。
 import type { Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
+import { AdSlotKey } from "@clarisse/domain";
 import AdSlot from "../components/AdSlot.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import UtilBar from "../components/UtilBar.astro";
@@ -14,6 +15,7 @@ import Hero from "../features/top/Hero.astro";
 import Masthead from "../features/top/Masthead.astro";
 import MostRead from "../features/top/MostRead.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { fetchAdSlots } from "../server/gateways/adSlot.gateway";
 import { loadHomeData } from "../server/loaders/home.loader";
 import styles from "./index.module.css";
 
@@ -32,6 +34,8 @@ const emptyMsg = t({ en: "No published topics yet.", ja: "公開済みのトピ�
 const title = t({ en: "Clarisse — News", ja: "Clarisse — ニュース" }, locale);
 // 広告は**記事の区切り**に 1 枠だけ置く（一覧の途中に差し込むと記事カードと紛れる）。
 const adLabel = t({ en: "Advertisement", ja: "広告" }, locale);
+// 何を出すかは admin の枠設定が決める（直販 → 停止 → AdSense の順に優先）。
+const adSlots = await fetchAdSlots(env.DB);
 ---
 
 <BaseLayout
@@ -86,6 +90,8 @@ const adLabel = t({ en: "Advertisement", ja: "広告" }, locale);
       client={env.ADSENSE_CLIENT ?? null}
       slot={env.ADSENSE_SLOT_TOP ?? null}
       label={adLabel}
+      config={adSlots.get(AdSlotKey.TopBelowStories) ?? null}
+      slotKey={AdSlotKey.TopBelowStories}
     />
 
     {categoryGroups.length > 0 && <CategoryColumns groups={categoryGroups} />}

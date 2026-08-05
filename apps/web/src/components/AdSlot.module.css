@@ -23,3 +23,12 @@
   display: block;
   width: 100%;
 }
+
+/* 直販バナー。枠いっぱいに収め、縦横比は素材のままにする（勝手に切らない）。 */
+.banner {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--r-sm);
+}

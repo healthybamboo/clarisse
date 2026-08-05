@@ -1,6 +1,8 @@
 // mapper/ — D1 行 ↔ ドメインの変換（Mapper / DualMapper 実装）。1 ファイル 1 マッパー、
 // 各マッパーに往復テスト。**クラスのみを export する**（定義側でインスタンス化しない）。
 // インスタンスは消費側の DI コンテナが解決する（合成マッパーは他マッパーを注入）。
+export * from "./adSlot.mapper";
+export * from "./adSlotInsert.mapper";
 export * from "./article.mapper";
 export * from "./articleInsert.mapper";
 export * from "./category.mapper";
