@@ -40,8 +40,15 @@ const adSlots = await fetchAdSlots(env.DB);
 
 <BaseLayout
   title={title}
-  description="Clarisse — news that traces the story behind the story, served from Cloudflare D1."
+  description={t(
+    {
+      en: "News that traces the story behind the story — cause, consequence, and where each outlet stands, on one map.",
+      ja: "出来事の“裏側”をたどるニュース。原因と未来、各メディアの立場を一枚の地図に。",
+    },
+    locale,
+  )}
   lang={locale}
+  image={hero?.heroImageUrl ?? null}
 >
   <UtilBar locale={locale} />
   <Masthead locale={locale} dateLabel={dateLabel} categories={categories} />

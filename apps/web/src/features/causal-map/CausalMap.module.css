@@ -153,13 +153,19 @@
 
 /* 記事の画像。説明する対象（中心の事象）と同じ塊に入れ、見出しの直上に置く。
    パネルの余白ぶん外へ広げて上辺いっぱいの帯にする（枠線 1px ぶん角丸を内側に詰める）。
-   `.focal` は背骨（::before）を外側へ出すため overflow を切れないので、負のマージンで合わせる。 */
+   `.focal` は背骨（::before）を外側へ出すため overflow を切れないので、負のマージンで合わせる。
+   注記を画像の隅へ重ねる位置基準も、この箱が持つ。 */
+.focalHeroWrap {
+  position: relative;
+  width: calc(100% + 44px);
+  margin: -20px -22px 16px;
+}
+
 .focalHero {
   display: block;
-  width: calc(100% + 44px);
+  width: 100%;
   height: 220px;
   object-fit: cover;
-  margin: -20px -22px 16px;
   border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;
 }
 
@@ -169,21 +175,11 @@
   }
 }
 
-/* 画像のクレジット。借用元の記事へのリンク。画像の直下に小さく置き、見出しの邪魔をしない
-   （出所を示さずに他社の画像を載せるわけにはいかないので、必ず出す）。 */
-.focalCredit {
-  display: inline-block;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--on-night-mute);
-  text-decoration: none;
-  margin-bottom: 8px;
-}
-
-.focalCredit:hover,
-.focalCredit:focus-visible {
-  color: #f7f3eb;
-  text-decoration: underline;
+/* AI 生成の明示。画像の右下へ重ねる（トップと同じ置き方で揃える）。 */
+.focalNotice {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
 }
 
 /* 中心の事象の概要。説明対象（見出し）の直下に置くことで対応関係を明示する（近接の法則）。

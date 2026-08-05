@@ -19,7 +19,7 @@ import {
 } from "../gateways/eventMap.gateway";
 import { kindLabel } from "./causalMap.loader";
 import type { CausalMapView, CausalNodeView } from "./causalMap.viewModel";
-import { resolveImageCredit } from "./imageCredit.resolve";
+import { resolveHeroImageUrl } from "./heroImage.resolve";
 
 const eventMapper = new EventMapper();
 const linkMapper = new CausalLinkMapper();
@@ -59,6 +59,12 @@ export function buildEventMapView(rows: EventMapRows, locale: Locale): CausalMap
     children: branch.children.map(toView),
   });
 
+  const heroImageUrl = resolveHeroImageUrl(
+    rows.topic?.heroImageUrl ?? null,
+    rows.topic?.heroImageCreditOutlet ?? null,
+    rows.topic?.heroImageCreditUrl ?? null,
+  );
+
   const causes = graph.branches(rows.focal.id, EventDirection.Cause, EVENT_MAP_DEPTH);
   const futures = graph.branches(rows.focal.id, EventDirection.Future, EVENT_MAP_DEPTH);
   const countTree = (branches: readonly EventBranch[]): number =>
@@ -72,14 +78,10 @@ export function buildEventMapView(rows: EventMapRows, locale: Locale): CausalMap
     lead: t(rows.focal.description, locale),
     categoryName: rows.category ? t(rows.category.name, locale) : "",
     categoryColorToken: rows.category?.colorToken ?? "--muted",
-    heroImageUrl: rows.topic?.heroImageUrl ?? null,
-    // 借りた画像には**必ず**出所を添える。ここが漏れていたため、事象マップ側では画像だけが出て
-    // クレジットが出ていなかった（引用ポリシーに反する）。記事ページと同じ解決を通す。
-    heroImageCredit: resolveImageCredit(
-      rows.topic?.heroImageCreditOutlet ?? null,
-      rows.topic?.heroImageCreditUrl ?? null,
-    ),
-    heroImageAiGenerated: rows.topic?.heroImageProvenance === ImageProvenance.AiGenerated,
+    heroImageUrl,
+    // 出さない画像に「AI生成画像」と添えても指すものが無い（落ちた行は代替ビジュアルになる）。
+    heroImageAiGenerated:
+      heroImageUrl !== null && rows.topic?.heroImageProvenance === ImageProvenance.AiGenerated,
     publishedAt: rows.topic?.publishedAt ?? null,
     publishedAtLabel: formatPublishedDate(rows.topic?.publishedAt ?? null, locale),
     causeRoots: causes.map(toView),

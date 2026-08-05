@@ -4,8 +4,8 @@ import { ImageProvenance } from "@clarisse/domain";
 import type { Locale } from "@clarisse/i18n";
 import { t } from "@clarisse/i18n";
 import { formatPublishedDate } from "../../lib/publishedDate";
+import { resolveHeroImageUrl } from "./heroImage.resolve";
 import type { TopicCardView } from "./home.viewModel";
-import { resolveImageCredit } from "./imageCredit.resolve";
 
 /**
  * `v_topic_card` の行を指定ロケールで記事カードのビューモデルへ解決する。
@@ -14,6 +14,11 @@ import { resolveImageCredit } from "./imageCredit.resolve";
  * @returns 解決済みの {@link TopicCardView}。
  */
 export function resolveTopicCard(row: schema.VTopicCardRow, locale: Locale): TopicCardView {
+  const heroImageUrl = resolveHeroImageUrl(
+    row.heroImageUrl,
+    row.heroImageCreditOutlet,
+    row.heroImageCreditUrl,
+  );
   return {
     topicId: row.topicId,
     slug: row.slug,
@@ -21,9 +26,10 @@ export function resolveTopicCard(row: schema.VTopicCardRow, locale: Locale): Top
     categoryId: row.categoryId,
     categoryName: t(row.categoryName, locale),
     categoryColorToken: row.categoryColorToken,
-    heroImageUrl: row.heroImageUrl,
-    heroImageCredit: resolveImageCredit(row.heroImageCreditOutlet, row.heroImageCreditUrl),
-    heroImageAiGenerated: row.heroImageProvenance === ImageProvenance.AiGenerated,
+    heroImageUrl,
+    // 出さない画像に「AI生成画像」と添えても指すものが無い（落ちた行は代替ビジュアルになる）。
+    heroImageAiGenerated:
+      heroImageUrl !== null && row.heroImageProvenance === ImageProvenance.AiGenerated,
     isBreaking: row.isBreaking === 1,
     publishedAt: row.publishedAt,
     publishedAtLabel: formatPublishedDate(row.publishedAt, locale),

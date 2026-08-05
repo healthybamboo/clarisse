@@ -244,6 +244,26 @@ admin との違いは、**stg は外部から到達できる**こと（`stg.clar
 そもそも叩けないが、stg は誰でも認証画面まで来られる。中身は公開予定の記事なので実害は小さいが、
 機密を置く用途に使い始めたらここは別の値にする。
 
+### 計測とランキング（admin → Cloudflare）
+「いま読まれている」の順位は Cloudflare Web Analytics の実閲覧数から作る。有効にするには
+**GitHub Environment（production / staging）の Variables** に次を登録する:
+
+| 種別 | 名前 | 値 |
+|---|---|---|
+| Variables | `CF_WEB_ANALYTICS_SITE_TAG` | ダッシュボードで発行されるサイトタグ |
+| Secrets | `ADMIN_BASIC_AUTH`（任意） | `"user:pass"`。未設定なら README 記載の既定値 |
+
+アカウント ID と API トークンは publish 用（`CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN`）を
+共用する。**トークンには `Account Analytics:Read` を足しておくこと**——publish 用の `D1:Edit` だけ
+だと、ランキング更新と広告の実績表示だけが 403 で落ちる。
+
+サイトタグは API でも引ける（`site_token` が reader の `CF_BEACON_TOKEN` と一致する行の `site_tag`）:
+```
+curl -s "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/rum/site_info/list" -H "Authorization: Bearer <API_TOKEN>"
+```
+
+未設定の間は admin の「アナリティクス」が未設定案内を出し、順位は編集ピック＋新着のままになる。
+
 ### D1 への publish（admin → D1）
 admin の「配信キャッシュへ publish」は編集元(MariaDB) の Issue を D1 に反映する。実行手段は環境で分かれる:
 - **ローカル / e2e**: wrangler の `--local` で web の `.wrangler/state`（miniflare の SQLite）へ書く。

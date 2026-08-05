@@ -1,0 +1,24 @@
+/* 写真の上に載るので、どんな絵でも読めるよう暗い下敷きを敷く（文字色だけで対処すると、
+   明るい写真でも暗い写真でも破綻する）。小さく・目立たず、しかし必ず読める大きさを保つ。 */
+.notice {
+  display: inline-block;
+  max-width: 100%;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.6;
+  color: rgb(255 255 255 / 82%);
+  text-decoration: none;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: rgb(0 0 0 / 45%);
+  backdrop-filter: blur(2px);
+  /* 素通しの箱に入れて置くので、札自身はクリックを受け取る。 */
+  pointer-events: auto;
+}
+
+.notice:where(a):hover,
+.notice:where(a):focus-visible {
+  color: #fff;
+  background: rgb(0 0 0 / 65%);
+  text-decoration: underline;
+}

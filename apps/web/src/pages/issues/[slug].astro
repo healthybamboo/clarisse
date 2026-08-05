@@ -38,7 +38,13 @@ const closeLabel = t({ en: "Close", ja: "閉じる" }, locale);
 const title = `${view.topicTitle} — Clarisse`;
 ---
 
-<BaseLayout title={title} description={view.lead} lang={locale}>
+<BaseLayout
+  title={title}
+  description={view.lead}
+  lang={locale}
+  image={view.heroImageUrl}
+  type="article"
+>
   <UtilBar locale={locale} />
   <MapHeader
     locale={locale}

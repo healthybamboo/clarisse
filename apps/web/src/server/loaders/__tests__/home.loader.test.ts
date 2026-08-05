@@ -70,6 +70,25 @@ describe("buildHomeData", () => {
     expect(data.stories[0]?.heroImageUrl).toBeNull();
   });
 
+  it("異常系: 出所つき（借り物）のヒーロー画像は載せない（借用をやめる前の旧データ）", () => {
+    const data = buildHomeData(
+      {
+        topicCards: [
+          topicRow({
+            heroImageUrl: "https://cdn.example.com/reuters/photo.jpg",
+            heroImageCreditOutlet: "Reuters",
+            heroImageCreditUrl: "https://www.reuters.com/markets/yen",
+          }),
+        ],
+        contestedPoints: [],
+        rankingEntries: [],
+        categories: [],
+      },
+      "en",
+    );
+    expect(data.hero?.heroImageUrl).toBeNull();
+  });
+
   it("正常系: 記事カードに公開日を ISO と読者向け表記で載せる（ロケール別）", () => {
     const rows: HomeRows = {
       topicCards: [topicRow()],

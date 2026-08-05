@@ -1,0 +1,35 @@
+---
+// AI が描いた画像であることの明示。**その画像を出す場所すべてに付ける**——読者から見れば同じ 1 枚
+// なので、トップでは明示して一覧では黙る、という出し分けに意味は無い（見た場所によって
+// 「本物の写真だと思った」が起きる）。
+//
+// 置き場所は画像の右下に重ねる（説明対象の隣＝近接の法則）。位置決めは文脈ごとに違うので
+// 呼び出し側が `class` で渡し、ここは札の見た目だけを持つ。
+import { t, type Locale } from "@clarisse/i18n";
+import styles from "./AiImageNotice.module.css";
+
+interface Props {
+  /** 表示ロケール。 */
+  locale: Locale;
+  /** 位置決め用に呼び出し側から渡す追加クラス。 */
+  class?: string;
+  /**
+   * 説明ページ（`/ai#images`）への導線にするか。印だけでは何を意味するのか伝わらないので既定は `true`。
+   * カード全体がリンクになっている場所ではリンクの入れ子を作れないため `false` を渡す。
+   */
+  link?: boolean;
+}
+const { locale, class: className, link = true } = Astro.props;
+const label = t({ en: "AI-generated image", ja: "AI生成画像" }, locale);
+const HREF = "/ai#images";
+---
+
+{
+  link ? (
+    <a class:list={[styles.notice, className]} href={HREF}>
+      {label}
+    </a>
+  ) : (
+    <span class:list={[styles.notice, className]}>{label}</span>
+  )
+}

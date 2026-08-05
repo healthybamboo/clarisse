@@ -9,7 +9,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { formatPublishedDate } from "../../lib/publishedDate";
 import { type CausalGraphRows, fetchCausalGraphRows } from "../gateways/causalMap.gateway";
 import type { CausalMapView, CausalNodeView, SourceView } from "./causalMap.viewModel";
-import { resolveImageCredit } from "./imageCredit.resolve";
+import { resolveHeroImageUrl } from "./heroImage.resolve";
 
 /** `p_causal_node.sources` 列 1 要素の形（publish が書いた JSON）。 */
 interface SourceJson {
@@ -102,6 +102,12 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
     };
   };
 
+  const heroImageUrl = resolveHeroImageUrl(
+    topic.heroImageUrl,
+    topic.heroImageCreditOutlet,
+    topic.heroImageCreditUrl,
+  );
+
   const roots = childrenByParent.get(focalEventId) ?? [];
   const byDirection = (direction: string): CausalNodeView[] =>
     roots
@@ -117,9 +123,10 @@ export function buildCausalGraphView(rows: CausalGraphRows, locale: Locale): Cau
     lead: t(topic.lead, locale),
     categoryName: category ? t(category.name, locale) : "",
     categoryColorToken: category?.colorToken ?? "--muted",
-    heroImageUrl: topic.heroImageUrl,
-    heroImageCredit: resolveImageCredit(topic.heroImageCreditOutlet, topic.heroImageCreditUrl),
-    heroImageAiGenerated: topic.heroImageProvenance === ImageProvenance.AiGenerated,
+    heroImageUrl,
+    // 出さない画像に「AI生成画像」と添えても指すものが無い（落ちた行は代替ビジュアルになる）。
+    heroImageAiGenerated:
+      heroImageUrl !== null && topic.heroImageProvenance === ImageProvenance.AiGenerated,
     publishedAt: topic.publishedAt,
     publishedAtLabel: formatPublishedDate(topic.publishedAt, locale),
     causeRoots: byDirection(EventDirection.Cause),
