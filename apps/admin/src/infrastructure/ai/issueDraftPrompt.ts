@@ -2,6 +2,7 @@
 // （プロバイダを変えても「何を作らせているか」が変わらないようにする＝比較の条件を揃える）。
 import type { IssueDraftRequest } from "../../application/ports/issueDraftGenerator.ts";
 import { SOURCED_ISSUE_DRAFT_JSON_SCHEMA } from "./issueDraft.schema.ts";
+import { ORIGINAL_SOURCE_RULE } from "./research/sourcePolicy.ts";
 
 /**
  * 因果マップの書き方をモデルに教えるシステムプロンプト。
@@ -45,7 +46,9 @@ Then output, in plain prose (no JSON):
 1. A short synthesis of what happened, the main causes, and the main outlooks.
 2. A numbered "Sources" list. For each: [n] OUTLET — "HEADLINE" — URL — one sentence on what it establishes.
 
-Only list URLs you actually opened via web_search.`;
+Only list URLs you actually opened via web_search.
+
+${ORIGINAL_SOURCE_RULE}`;
 
 /**
  * リサーチフェーズのユーザーメッセージを組み立てる。

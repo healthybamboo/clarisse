@@ -2,13 +2,14 @@ import { t } from "@clarisse/i18n";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../di/tokens.ts";
 import type { Clock } from "../../ports/clock.ts";
-import type { TrendCandidate } from "../../ports/trendDiscoverer.ts";
+import type { TrendCandidate, TrendRegion } from "../../ports/trendDiscoverer.ts";
 import type { TrendDiscovererRegistry } from "../../ports/trendDiscovererRegistry.ts";
 import { resolveEffort } from "../aiSettings/aiEffort.ts";
 import { AiProvider } from "../aiSettings/aiProvider.ts";
 import type { GetAiSettings } from "../aiSettings/getAiSettings.ts";
 import { GetCategories } from "../category/getCategories.ts";
 import { matchCategoryName } from "../category/matchCategoryName.ts";
+import { isDuplicateOfAny } from "./topicSimilarity.ts";
 import { buildTrendDiscardReport, type TrendDiscardReport } from "./trendDiscardReport.ts";
 import { isRecentTrend, TREND_RECENCY_DAYS } from "./trendRecency.ts";
 
@@ -20,11 +21,15 @@ const DISCOVER_COUNT = 6;
  * @property count - 拾う候補数の目安。未指定なら既定数。
  * @property focus - 探す分野の手掛かり（カテゴリの表示名など）。未指定なら分野を限定しない。
  * @property withinDays - 中心に据えてよい新しさ（日数）。未指定なら {@link TREND_RECENCY_DAYS}。
+ * @property region - 探す国/地域（{@link TrendRegion}）。未指定・`null` なら国を限定せず国際ニュースを拾う。
+ * @property exclude - すでに扱っている主題（重複を避けるために除外する見出し）。未指定なら除外しない。
  */
 export interface TrendDiscoveryQuery {
   count?: number;
   focus?: string | null;
   withinDays?: number;
+  region?: TrendRegion | null;
+  exclude?: readonly string[];
 }
 
 /**
@@ -52,6 +57,7 @@ export interface DiscoveredTrend {
  * @property returned - AI が返した生の候補数（鮮度で落とす前）。
  * @property sourceCount - 検索が拾った実在ソースの数。把握できない経路なら `null`（＝不明）。
  * @property discarded - 鮮度で落とした内訳（{@link TrendDiscardReport}）。
+ * @property duplicates - 重複として落とした候補の数（{@link isDuplicateOfAny}）。
  * @property withinDays - 適用した期間（日数）。文言の組み立てに使う。
  */
 export interface TrendDiscoveryOutcome {
@@ -59,6 +65,7 @@ export interface TrendDiscoveryOutcome {
   returned: number;
   sourceCount: number | null;
   discarded: TrendDiscardReport;
+  duplicates: number;
   withinDays: number;
 }
 
@@ -121,14 +128,27 @@ export class DiscoverTrends {
       withinDays,
       // 選択肢は EN 表示名（プロンプトが英語なので揃える）。照合は EN/JA/slug のどれでも通る。
       categories: categories.map((category) => t(category.name, "en")),
+      region: query.region ?? null,
     });
     // 期間はプロンプトでも指示しているが、**モデルの申告を信じずここでも落とす**。古い出来事を
     // 中心に据えた記事は「いまの話」にならないので、通してしまうと後段では取り返せない。
+    // 重複も同じ理由でここで落とす。1 回の検索でも同じ出来事を別の言い回しで並べてくることがあり、
+    // 呼び出し側が渡した「すでに扱っている主題」とも突き合わせる。
     const kept: TrendCandidate[] = [];
     const discarded: (string | null)[] = [];
+    const seen: string[] = [...(query.exclude ?? [])];
+    let duplicates = 0;
     for (const candidate of discovery.candidates) {
-      if (isRecentTrend(candidate.occurredOn, asOfIso, withinDays)) kept.push(candidate);
-      else discarded.push(candidate.occurredOn);
+      if (!isRecentTrend(candidate.occurredOn, asOfIso, withinDays)) {
+        discarded.push(candidate.occurredOn);
+        continue;
+      }
+      if (isDuplicateOfAny(candidate.headline, seen)) {
+        duplicates += 1;
+        continue;
+      }
+      seen.push(candidate.headline);
+      kept.push(candidate);
     }
 
     return {
@@ -142,6 +162,7 @@ export class DiscoverTrends {
       returned: discovery.candidates.length,
       sourceCount: discovery.sourceCount,
       discarded: buildTrendDiscardReport(discarded),
+      duplicates,
       withinDays,
     };
   }

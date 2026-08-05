@@ -1,7 +1,21 @@
 // いま話題になっているニュースの主題を Web 検索で拾うためのポート。消費側 admin の application 層に
 // 契約を置き、infrastructure（Web 検索対応の AI アダプタ）が実装する（依存性逆転）。
 // 「今のトレンド」はライブ Web 検索が要るので、実装は web_search を持つプロバイダに限る。
+import type { RegionCode } from "@clarisse/domain";
 import type { AiEffort } from "../usecases/aiSettings/aiEffort.ts";
+
+/**
+ * トレンドを探す国/地域。
+ *
+ * これを渡さないと、検索は英語圏の世界ニュースに偏る（英語で検索すれば英語の記事しか出ない）。
+ * 国内ニュースを拾わせるには「どの国のニュースか」を明示する必要がある。
+ * @property code - 地域コード（{@link RegionCode}）。実装は検索する言語をここから決める。
+ * @property name - 表示名（EN）。プロンプトに出す国名。
+ */
+export interface TrendRegion {
+  code: RegionCode;
+  name: string;
+}
 
 /**
  * 発見したトレンドの候補 1 件（ID なし・下書き生成の主題に使う）。
@@ -33,6 +47,7 @@ export interface TrendCandidate {
  * @property withinDays - 中心に据えてよい新しさ（日数）。この範囲より古い出来事は拾わせない。
  * @property categories - 候補に付けさせるカテゴリの選択肢（登録済みカテゴリの表示名）。実装は
  *   この一覧の中からだけ選ばせる（勝手なカテゴリ名を作らせない）。空配列なら分類させない。
+ * @property region - 探す国/地域（{@link TrendRegion}）。`null` なら国を限定せず国際ニュースを拾う。
  */
 export interface TrendDiscoveryRequest {
   model: string;
@@ -42,6 +57,7 @@ export interface TrendDiscoveryRequest {
   asOfIso: string;
   withinDays: number;
   categories: readonly string[];
+  region: TrendRegion | null;
 }
 
 /**

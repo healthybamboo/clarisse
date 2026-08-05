@@ -2,6 +2,7 @@
 // システムプロンプトと、リクエスト/リサーチ結果からユーザーメッセージを組み立てる関数を置く。
 // 生成は Anthropic 専用（web 検索が要る）だが、文面はアダプタから切り出して 1 箇所に集約する。
 import type { OpinionMapDraftRequest } from "../../application/ports/opinionMapDraftGenerator.ts";
+import { ORIGINAL_SOURCE_RULE } from "./research/sourcePolicy.ts";
 
 /**
  * リサーチ段（Phase A）のシステムプロンプト。
@@ -22,7 +23,9 @@ Rules:
 Write a plain-prose briefing that, for each outlet you found coverage for, summarizes its opinion on the issue and points to the article backing it. Note how the outlets divide — what the main line of disagreement is. End with a numbered Sources list, one line each, in the form:
 [n] OUTLET — "HEADLINE" — URL
 
-Write prose and the Sources list only. Do not output JSON in this step.`;
+Write prose and the Sources list only. Do not output JSON in this step.
+
+${ORIGINAL_SOURCE_RULE}`;
 
 /**
  * 構造化段（Phase B）のシステムプロンプト。

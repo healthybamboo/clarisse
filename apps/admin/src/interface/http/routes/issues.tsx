@@ -41,6 +41,7 @@ import type { GetOpinionMaps } from "../../../application/usecases/opinionMap/ge
 import type { PublishOpinionMap } from "../../../application/usecases/opinionMap/publishOpinionMap.ts";
 import type { UpdateOpinionMap } from "../../../application/usecases/opinionMap/updateOpinionMap.ts";
 import type { GetOutlets } from "../../../application/usecases/outlet/getOutlets.ts";
+import type { GetRegions } from "../../../application/usecases/region/getRegions.ts";
 import { formatError } from "../errorMessage.ts";
 import {
   CausalEdgeInputSchema,
@@ -73,6 +74,7 @@ import { renderPage } from "../views/render.tsx";
  * @property getIssue 単体取得（編集プリフィル）。
  * @property commandMapper Issue → コマンド（エディタ描画用のグラフ view-model を作る）。
  * @property getCategories カテゴリ選択肢の取得。
+ * @property getRegions 地域選択肢の取得（トレンドをどの国から拾うか）。
  * @property createIssueDraft メタだけの下書き作成。
  * @property updateIssueMeta メタ更新。
  * @property saveCausalNode 因果ノードの upsert。
@@ -106,6 +108,7 @@ export interface IssueRouteDeps {
   getIssue: GetIssue;
   commandMapper: IssueCommandMapper;
   getCategories: GetCategories;
+  getRegions: GetRegions;
   createIssueDraft: CreateIssueDraft;
   updateIssueMeta: UpdateIssueMeta;
   saveCausalNode: SaveCausalNode;
@@ -458,12 +461,20 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
   } as const;
 
   router.get("/issues/trends", async (c) => {
-    const categories = await deps.getCategories.execute();
+    const [categories, regions] = await Promise.all([
+      deps.getCategories.execute(),
+      deps.getRegions.execute(),
+    ]);
     // まとめ生成からの戻り（未選択など）で付く案内・エラーをそのまま出す。
     const flash = c.req.query("flash");
     const queryError = c.req.query("error");
+    // 地域を指定しないと検索は英語圏の世界ニュースに寄る。編集者がここで日本などを選べるようにする。
+    const regionId = c.req.query("region") ?? "";
+    const picked = regions.find((region) => region.id === regionId) ?? null;
     try {
-      const discovery = await deps.ai.discoverTrends.execute();
+      const discovery = await deps.ai.discoverTrends.execute({
+        region: picked === null ? null : { code: picked.code, name: t(picked.name, "en") },
+      });
       const items = discovery.trends.map((candidate) => ({
         issueId: crypto.randomUUID(),
         headline: candidate.headline,
@@ -477,6 +488,8 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
           <IssueTrendsPage
             items={items}
             categories={categories}
+            regions={regions}
+            regionId={regionId}
             causeCount={3}
             futureCount={3}
             flash={flash}
@@ -491,6 +504,8 @@ export function issuesRoutes(deps: IssueRouteDeps): Hono {
           <IssueTrendsPage
             items={[]}
             categories={categories}
+            regions={regions}
+            regionId={regionId}
             causeCount={3}
             futureCount={3}
             error={formatError(error)}

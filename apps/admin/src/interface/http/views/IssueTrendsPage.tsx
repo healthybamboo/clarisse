@@ -1,4 +1,4 @@
-import type { Category } from "@clarisse/domain";
+import type { Category, Region } from "@clarisse/domain";
 import { t } from "@clarisse/i18n";
 import { FlashMessage } from "./components/FlashMessage.tsx";
 import { PageHead } from "./layout/PageHead.tsx";
@@ -27,6 +27,8 @@ export interface TrendItem {
  * 全候補を 1 つのフォームに収め、チェックした候補ぶんだけ `/issues/generate-batch` が直列で下書きにする。
  * @param props.items - トレンド候補（{@link TrendItem}）。
  * @param props.categories - カテゴリ選択肢。
+ * @param props.regions - 地域の選択肢（登録済み Region）。1 件も無ければ選択欄を出さない。
+ * @param props.regionId - いま選んでいる地域の ID（未選択なら空文字＝国際）。
  * @param props.causeCount - 生成する原因の既定数。
  * @param props.futureCount - 生成する未来の既定数。
  * @param props.flash - 直前の操作結果メッセージ（任意）。
@@ -36,6 +38,8 @@ export interface TrendItem {
 export function IssueTrendsPage({
   items,
   categories,
+  regions,
+  regionId,
   causeCount,
   futureCount,
   flash,
@@ -43,6 +47,8 @@ export function IssueTrendsPage({
 }: {
   items: readonly TrendItem[];
   categories: readonly Category[];
+  regions: readonly Region[];
+  regionId: string;
   causeCount: number;
   futureCount: number;
   flash?: string;
@@ -55,7 +61,8 @@ export function IssueTrendsPage({
         description="AI が Web 検索でいまの話題を拾ってきます。生成したい話題にチェックを入れ、下の「まとめて生成」で複数の下書きを一度に作れます（直列処理）。"
         actions={
           <>
-            <a className="btn btn--ghost" href="/issues/trends">
+            <RegionPicker regions={regions} regionId={regionId} />
+            <a className="btn btn--ghost" href={refreshHref(regionId)}>
               ⟳ 取得し直す
             </a>
             <a className="btn btn--ghost" href="/issues">
@@ -136,5 +143,51 @@ export function IssueTrendsPage({
         </form>
       )}
     </>
+  );
+}
+
+/**
+ * 取得し直すリンクの遷移先（いま選んでいる地域を保つ）。
+ * @param regionId - いま選んでいる地域の ID（未選択なら空文字）。
+ * @returns トレンド取得ページの URL。
+ */
+function refreshHref(regionId: string): string {
+  return regionId === ""
+    ? "/issues/trends"
+    : `/issues/trends?region=${encodeURIComponent(regionId)}`;
+}
+
+/**
+ * 地域の切り替え。
+ *
+ * **地域を指定しないと検索は英語圏の世界ニュースに寄る**ので、日本の話題を見たいときはここで選ぶ。
+ * 選んだ時点で送信する（{@link ConsoleShell} の data-autosubmit）。地域が未登録なら何も出さない
+ * ——選べる先が無い欄を出しても混乱するだけ。
+ * @param props.regions - 地域の選択肢。
+ * @param props.regionId - いま選んでいる地域の ID。
+ * @returns 地域セレクトの React 要素。地域が未登録なら `null`。
+ */
+function RegionPicker({ regions, regionId }: { regions: readonly Region[]; regionId: string }) {
+  if (regions.length === 0) return null;
+  return (
+    <form method="get" action="/issues/trends">
+      <select
+        className="select"
+        name="region"
+        defaultValue={regionId}
+        aria-label="地域"
+        data-autosubmit=""
+      >
+        <option value="">地域を指定しない（国際）</option>
+        {regions.map((region) => (
+          <option key={region.id} value={region.id}>
+            {t(region.name, "ja")}
+          </option>
+        ))}
+      </select>
+      <button className="btn btn--sm" type="submit" data-autosubmit-fallback="">
+        取得
+      </button>
+    </form>
   );
 }

@@ -1,9 +1,12 @@
+import { RegionCode } from "@clarisse/domain";
 import { describe, expect, it } from "vitest";
 import { AiTrendListSchema, buildTrendListJsonSchema } from "../trend.schema.ts";
 import {
   buildTrendDiscoverPrompt,
+  buildTrendResearchPrompt,
   buildTrendStructurePrompt,
   TREND_DISCOVER_SYSTEM_PROMPT,
+  TREND_RESEARCH_SYSTEM_PROMPT,
   TREND_STRUCTURE_SYSTEM_PROMPT,
 } from "../trendPrompt.ts";
 
@@ -56,6 +59,7 @@ describe("トレンドのプロンプト", () => {
     asOfIso: "2026-07-29T00:00:00Z",
     withinDays: 7,
     categories: CATEGORIES,
+    region: null,
   };
 
   it("正常系: 構造化フェーズの本文に選択肢のカテゴリ一覧を載せる", () => {
@@ -77,5 +81,24 @@ describe("トレンドのプロンプト", () => {
   it("正常系: 速報カテゴリへ既定で寄せないよう system で釘を刺す", () => {
     expect(TREND_STRUCTURE_SYSTEM_PROMPT).toContain("Do not default to a breaking-news category");
     expect(TREND_DISCOVER_SYSTEM_PROMPT).toContain("Do not default to a breaking-news category");
+  });
+  it("正常系: 地域を渡すと検索言語まで含む指示を本文に入れる", () => {
+    // 英語だけで検索させると英語圏のニュースしか出てこない。国名だけでは足りない。
+    const jp = { ...request, region: { code: RegionCode.Japan, name: "Japan" } };
+
+    const research = buildTrendResearchPrompt(jp);
+    expect(research).toContain("Region: Japan");
+    expect(research).toContain("Run your searches in Japanese");
+    expect(buildTrendDiscoverPrompt(jp)).toContain("Region: Japan");
+  });
+
+  it("正常系: 地域を渡さなければ地域の指示句を出さない", () => {
+    expect(buildTrendResearchPrompt(request)).not.toContain("Region:");
+    expect(buildTrendDiscoverPrompt(request)).not.toContain("Region:");
+  });
+
+  it("正常系: ポータルではなく原典を引くよう system で指示する", () => {
+    expect(TREND_RESEARCH_SYSTEM_PROMPT).toContain("news.yahoo.co.jp");
+    expect(TREND_DISCOVER_SYSTEM_PROMPT).toContain("news.yahoo.co.jp");
   });
 });

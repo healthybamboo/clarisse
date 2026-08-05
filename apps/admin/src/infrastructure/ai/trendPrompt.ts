@@ -1,5 +1,25 @@
 // トレンド発見のプロンプト。プロバイダ非依存なので 1 箇所に置き、各アダプタが同じ文面を使う。
-import type { TrendDiscoveryRequest } from "../../application/ports/trendDiscoverer.ts";
+import { RegionCode } from "@clarisse/domain";
+import type {
+  TrendDiscoveryRequest,
+  TrendRegion,
+} from "../../application/ports/trendDiscoverer.ts";
+import { ORIGINAL_SOURCE_RULE } from "./research/sourcePolicy.ts";
+
+/**
+ * 地域ごとの検索指示（何語で探し、どの国の話題を拾うか）。
+ *
+ * **英語だけで検索すると英語圏のニュースしか出てこない**。国内ニュースを拾わせるには、その国の
+ * 言語で検索させ、その国の媒体を優先させる必要がある——地域名を英語で添えるだけでは足りない。
+ */
+const REGION_SEARCH_GUIDE: Readonly<Record<RegionCode, string>> = {
+  [RegionCode.Japan]:
+    "Focus on news from Japan. **Run your searches in Japanese** (日本 ニュース, 速報, 政治, 経済, …) as well as English, and prefer Japanese outlets (NHK, 日本経済新聞, 朝日新聞, 読売新聞, 毎日新聞, 共同通信, 時事通信 and the like). Report the stories a reader in Japan would consider the day's news — domestic politics, the economy, and business — not only the Japan-related stories that reach the English-language wires.",
+  [RegionCode.UnitedStates]:
+    "Focus on news from the United States. Search in English and prefer US outlets. Report the stories a reader in the US would consider the day's news — domestic politics, the economy, and business.",
+  [RegionCode.International]:
+    "Focus on international news of global consequence rather than any single country's domestic affairs. Search in English across several regions so the list is not dominated by one country.",
+};
 
 /**
  * トレンド調査（Web 検索）フェーズのシステムプロンプト。
@@ -17,7 +37,9 @@ Then write a short briefing (plain prose, no JSON):
 1. A numbered list of the most notable topics trending now. For each: a one-line headline, the date it happened or last developed (YYYY-MM-DD, taken from the sources), and one or two sentences on why it matters right now.
 2. A numbered "Sources" list. For each: [n] OUTLET — "HEADLINE" — URL.
 
-Ground it in what you actually found via search; do not invent topics, dates, or URLs. Only list URLs you actually opened via web_search.`;
+Ground it in what you actually found via search; do not invent topics, dates, or URLs. Only list URLs you actually opened via web_search.
+
+${ORIGINAL_SOURCE_RULE}`;
 
 /**
  * カテゴリ分類の指示（構造化フェーズ共通）。
@@ -47,9 +69,23 @@ Return only the structured object.`;
  * @returns モデルへ渡す本文。
  */
 export function buildTrendResearchPrompt(request: TrendDiscoveryRequest): string {
-  return `Today is ${asOfDay(request)}. Only report events that happened or newly developed on or after ${cutoffDay(request)} (the last ${request.withinDays} days).
+  return [
+    `Today is ${asOfDay(request)}. Only report events that happened or newly developed on or after ${cutoffDay(request)} (the last ${request.withinDays} days).`,
+    regionClause(request.region),
+    `Find the ${request.count} most notable news topics trending right now${focusClause(request)} and brief me on each. Include the date of each event as YYYY-MM-DD.`,
+  ]
+    .filter((part) => part.length > 0)
+    .join("\n\n");
+}
 
-Find the ${request.count} most notable news topics trending right now${focusClause(request)} and brief me on each. Include the date of each event as YYYY-MM-DD.`;
+/**
+ * 地域を絞る指示句を組み立てる（純粋関数）。
+ * @param region - 探す国/地域（{@link TrendRegion}）。`null` なら限定しない。
+ * @returns 地域が指定されていれば検索言語まで含む指示。無ければ空文字。
+ */
+function regionClause(region: TrendRegion | null): string {
+  if (region === null) return "";
+  return `Region: ${region.name}. ${REGION_SEARCH_GUIDE[region.code]}`;
 }
 
 /**
@@ -127,7 +163,9 @@ Rules:
 - \`occurredOn\`: the date the event happened or last developed, as YYYY-MM-DD, copied from the briefing. Do not guess today's date when the briefing gives a different one.
 - Drop any item whose date is older than the cutoff given in the user message. Returning fewer items is correct; padding the list with stale stories is not.
 ${CATEGORY_RULES}
-- Ground every item in what you actually found via search. Do not invent topics.`;
+- Ground every item in what you actually found via search. Do not invent topics.
+
+${ORIGINAL_SOURCE_RULE}`;
 
 /**
  * トレンド発見（1 回）のユーザーメッセージ。
@@ -137,6 +175,7 @@ ${CATEGORY_RULES}
 export function buildTrendDiscoverPrompt(request: TrendDiscoveryRequest): string {
   return [
     `Find the ${request.count} most notable news topics trending right now${focusClause(request)} and return them as the structured list.`,
+    regionClause(request.region),
     categoryClause(request),
   ]
     .filter((part) => part.length > 0)

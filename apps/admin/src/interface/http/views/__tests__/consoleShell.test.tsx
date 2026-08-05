@@ -45,7 +45,6 @@ describe("ConsoleShell の実行中オーバーレイ", () => {
       },
     };
     const win = { addEventListener: () => {} };
-    // biome-ignore lint/security/noGlobalEval: SSR 出力のスクリプトを検証する専用テスト
     new Function("document", "window", "location", script)(doc, win, { pathname: "/" });
 
     const submit = (action: string) =>
@@ -89,7 +88,6 @@ describe("ConsoleShell の実行中オーバーレイ", () => {
         listeners[type] = fn;
       },
     };
-    // biome-ignore lint/security/noGlobalEval: SSR 出力のスクリプトを検証する専用テスト
     new Function("document", "window", "location", script)(
       doc,
       { addEventListener: () => {} },
@@ -155,7 +153,6 @@ describe("ConsoleShell の自動送信スクリプト", () => {
       },
       querySelectorAll: () => [fallback],
     };
-    // biome-ignore lint/security/noGlobalEval: SSR 出力のスクリプトを検証する専用テスト
     new Function("document", script)(doc);
     return { change: listeners.change, fallback };
   }
