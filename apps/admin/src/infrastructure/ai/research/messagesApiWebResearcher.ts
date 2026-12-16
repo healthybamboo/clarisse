@@ -1,13 +1,7 @@
 // Messages API のサーバツール web_search を使う {@link WebResearcher} 実装。
-// 従量課金 API キー（sk-ant-api…）ではサーバツールが実結果を返すのでこの経路が最適
-// （検索結果ブロックから URL・見出しを厳密に拾える）。サブスクの OAuth トークンでは検索が空になるため、
-// その経路は代わりに {@link AgentSdkWebResearcher} を使う（{@link createWebResearcher} が振り分ける）。
+// 検索結果ブロックから URL・見出しを厳密に拾える。
 import type Anthropic from "@anthropic-ai/sdk";
-import {
-  buildSystem,
-  createAnthropicClient,
-  isSubscriptionToken,
-} from "../anthropic/anthropicClient.ts";
+import { createAnthropicClient } from "../anthropic/anthropicClient.ts";
 import { withoutAggregators } from "./sourcePolicy.ts";
 import type {
   ResearchedSource,
@@ -28,15 +22,12 @@ const MAX_PAUSE_RESUMES = 4;
  */
 export class MessagesApiWebResearcher implements WebResearcher {
   private readonly client: Anthropic;
-  /** サブスクの OAuth トークンで叩くか（true なら system に Claude Code identity を足す）。 */
-  private readonly usesOAuth: boolean;
 
   /**
-   * @param credential - Anthropic の API キー（または OAuth トークン）。
+   * @param apiKey - Anthropic の API キー。
    */
-  constructor(credential: string) {
-    this.client = createAnthropicClient(credential);
-    this.usesOAuth = isSubscriptionToken(credential);
+  constructor(apiKey: string) {
+    this.client = createAnthropicClient(apiKey);
   }
 
   /**
@@ -54,7 +45,7 @@ export class MessagesApiWebResearcher implements WebResearcher {
       const response = await this.client.messages.create({
         model: request.model,
         max_tokens: 8000,
-        system: buildSystem(this.usesOAuth, request.systemPrompt),
+        system: request.systemPrompt,
         thinking: { type: "adaptive" },
         // effort は `output_config` の中に入れる。非対応モデル（Haiku 等）では渡さない。
         ...(request.effort ? { output_config: { effort: request.effort } } : {}),

@@ -329,3 +329,6 @@ admin の「配信キャッシュへ publish」は編集元(MariaDB) の Issue �
   `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_D1_DATABASE_ID` の 4 つが揃うと remote publish が有効になる
   （k3s では `admin-publish-secret` として provision。`infra/k3s/README.md` 参照）。1 つでも欠ければ
   local publish にフォールバックする。
+
+## ライセンス
+[MIT License](LICENSE)。ただし `design/assets/` の写真は第三者のフリー素材で、MIT の対象に含まない。

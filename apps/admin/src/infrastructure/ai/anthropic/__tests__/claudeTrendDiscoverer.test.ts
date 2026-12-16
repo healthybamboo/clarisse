@@ -39,10 +39,8 @@ describe("ClaudeTrendDiscoverer", () => {
   });
 
   it("正常系: 検索は researcher へ委譲する（サーバツールを直に叩かない）", async () => {
-    // 経路の差し替え（サブスク OAuth = Agent SDK / 従量キー = Messages API）は researcher の責務。
-    // ここで直に web_search を叩くと、サブスクでは検索が空になり静かに 0 件で終わる。
     const researcher = new FakeResearcher({ brief: "調査文。", sources: [] });
-    const discoverer = new ClaudeTrendDiscoverer("sk-ant-oat-test", researcher);
+    const discoverer = new ClaudeTrendDiscoverer("sk-ant-api-test", researcher);
 
     await expect(discoverer.discover(REQUEST)).rejects.toThrow();
 

@@ -8,7 +8,7 @@ import type { AiConfig } from "../config/types.ts";
 import { ClaudeTrendDiscoverer } from "./anthropic/claudeTrendDiscoverer.ts";
 import type { OpenAiJsonSchemaMapper } from "./mapper/openAiJsonSchema.mapper.ts";
 import { OpenAiTrendDiscoverer } from "./openai/openAiTrendDiscoverer.ts";
-import { createWebResearcher } from "./research/webResearcherFactory.ts";
+import { MessagesApiWebResearcher } from "./research/messagesApiWebResearcher.ts";
 
 /** キーが変わっていなければ発見器（＝API クライアント）を使い回すためのキャッシュ 1 件。 */
 interface Cached {
@@ -58,9 +58,7 @@ export class AiTrendDiscovererRegistry implements TrendDiscovererRegistry {
   private build(provider: AiProvider, apiKey: string): TrendDiscoverer | null {
     switch (provider) {
       case AiProvider.Anthropic:
-        // Phase A の検索経路は資格情報で決まる（サブスク OAuth は Agent SDK、従量課金キーは
-        // Messages API のサーバツール）。イシュー生成・意見マップ生成と同じ振り分けに揃える。
-        return new ClaudeTrendDiscoverer(apiKey, createWebResearcher(apiKey));
+        return new ClaudeTrendDiscoverer(apiKey, new MessagesApiWebResearcher(apiKey));
       case AiProvider.OpenAI:
         return new OpenAiTrendDiscoverer(apiKey, this.schemaMapper);
       case AiProvider.Gemini:

@@ -2,8 +2,7 @@
 // application の {@link IssueDraftGenerator} を実装し、Anthropic 固有の呼び出し方をここに閉じる。
 //
 // 2 段構え（ディープリサーチ）で動く:
-//   Phase A（調査）: {@link WebResearcher} が web 検索で実在記事を集め、出典つきの調査文を得る
-//                     （経路はサブスク/API キーで差し替わる）。
+//   Phase A（調査）: {@link WebResearcher} が web 検索で実在記事を集め、出典つきの調査文を得る。
 //   Phase B（構造化）: 調査文と「実際に取得した URL の許可リスト」を渡し、structured outputs で
 //                       因果マップ JSON を作らせる。各ノードの出典 URL は許可リストからのみ引かせる。
 // こうして「どの記事がどう述べているか」を実在ソースに結びつけ、URL の捏造を防ぐ。
@@ -24,7 +23,7 @@ import {
 } from "../issueDraftPrompt.ts";
 import type { GeneratedIssueDraftMapper } from "../mapper/generatedIssueDraft.mapper.ts";
 import type { ResearchedSource, WebResearcher } from "../research/webResearcher.ts";
-import { buildSystem, createAnthropicClient, isSubscriptionToken } from "./anthropicClient.ts";
+import { createAnthropicClient } from "./anthropicClient.ts";
 
 /** 構造化フェーズの出力上限。因果マップ 1 つぶんの JSON に十分で、HTTP タイムアウトにも掛からない。 */
 const STRUCTURE_MAX_TOKENS = 16000;
@@ -34,21 +33,19 @@ const WEB_SEARCH_MAX_USES = 8;
 /**
  * Claude API を使った {@link IssueDraftGenerator} の実装（ディープリサーチ対応）。
  *
- * Phase A の web 検索は {@link WebResearcher} に委譲する（サブスクは Agent SDK、API キーは Messages API
- * のサーバツール）。適応的思考を有効にして、因果の妥当性にモデルの推論時間を使わせる。受け取った JSON
- * はさらに zod で検証してから写す。
+ * Phase A の web 検索は {@link WebResearcher} に委譲する。適応的思考を有効にして、因果の妥当性に
+ * モデルの推論時間を使わせる。受け取った JSON はさらに zod で検証してから写す。
  *
  * DI コンテナからは registry 経由で組み立てるため `@injectable` は付けず、鍵・マッパー・researcher を
  * 直接受ける。
  */
 export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
   private readonly client: Anthropic;
-  private readonly usesOAuth: boolean;
 
   /**
-   * @param apiKey - Anthropic API キー または サブスクの OAuth トークン。
+   * @param apiKey - Anthropic の API キー。
    * @param mapper - 検証済み出力を下書きへ写すマッパー。
-   * @param researcher - Phase A の web リサーチを担う {@link WebResearcher}（経路は資格情報で決まる）。
+   * @param researcher - Phase A の web リサーチを担う {@link WebResearcher}。
    */
   constructor(
     apiKey: string,
@@ -56,7 +53,6 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
     private readonly researcher: WebResearcher,
   ) {
     this.client = createAnthropicClient(apiKey);
-    this.usesOAuth = isSubscriptionToken(apiKey);
   }
 
   /**
@@ -113,7 +109,7 @@ export class ClaudeIssueDraftGenerator implements IssueDraftGenerator {
     const response = await this.client.messages.create({
       model: request.model,
       max_tokens: STRUCTURE_MAX_TOKENS,
-      system: buildSystem(this.usesOAuth, ISSUE_DRAFT_SYSTEM_PROMPT),
+      system: ISSUE_DRAFT_SYSTEM_PROMPT,
       thinking: { type: "adaptive" },
       // effort は `output_config` の中に入れる。非対応モデル（Haiku 等）では渡さない。
       ...(request.effort ? { output_config: { effort: request.effort } } : {}),

@@ -1,10 +1,6 @@
 // web リサーチ（実在記事の収集）の契約。イシュー生成・意見マップ生成の Phase A は「web 検索で
 // 実在ソースを集め、出典つきブリーフを書く」という同型の処理なので、ここに 1 つの契約として括り出し、
-// 認証経路ごとに実装を差し替えられるようにする（infra-local な運用契約なので実装と同居させる）。
-//
-// なぜ差し替えが要るか: Messages API のサーバツール web_search は従量課金 API でしか実結果を返さない。
-// サブスク（Pro/Max）の OAuth トークンでは検索が空になるため、その経路では Claude Agent SDK 経由の
-// WebSearch（サブスク枠で走る）を使う。生成器はこの契約にだけ依存し、経路の違いを知らない。
+// 生成器はこの契約にだけ依存する（infra-local な運用契約なので実装と同居させる）。
 import type { AiEffort } from "../../../application/usecases/aiSettings/aiEffort.ts";
 
 /**
@@ -21,8 +17,8 @@ export interface ResearchedSource {
  * web リサーチの依頼。生成器が「何を・どのモデルで・どれだけ考えて・何回まで検索して調べるか」を渡す。
  * @property model - 使用するモデル ID。
  * @property effort - 思考の深さ（{@link AiEffort}）。`null` なら実装は effort を渡さない
- *   （モデルが非対応なので送るとエラーになる）。Agent SDK 経路には該当する設定が無いので無視される。
- * @property systemPrompt - リサーチ役に与えるシステムプロンプト（Claude Code identity の付与は実装側の責務）。
+ *   （モデルが非対応なので送るとエラーになる）。
+ * @property systemPrompt - リサーチ役に与えるシステムプロンプト。
  * @property userPrompt - 調べてほしい主題を書いたユーザーメッセージ。
  * @property maxSearches - 1 リクエスト内で許す web 検索の最大回数。
  */
@@ -49,7 +45,6 @@ export interface WebResearchResult {
 /**
  * web 検索で実在記事を集め、出典つきブリーフを返す契約。
  *
- * 実装は認証経路ごとに分かれる（従量課金 API キー＝Messages API のサーバツール、サブスク＝Agent SDK）。
  * 生成器はコンストラクタでこの契約を受け取り、Phase A の検索をここへ委譲する。
  */
 export interface WebResearcher {

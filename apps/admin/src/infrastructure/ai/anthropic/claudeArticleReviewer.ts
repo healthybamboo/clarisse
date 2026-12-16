@@ -9,7 +9,7 @@ import type {
 import { logAiCallError } from "../aiErrorLog.ts";
 import { AiArticleReviewSchema, ARTICLE_REVIEW_JSON_SCHEMA } from "../articleReview.schema.ts";
 import { ARTICLE_REVIEW_SYSTEM_PROMPT, buildArticleReviewPrompt } from "../articleReviewPrompt.ts";
-import { buildSystem, createAnthropicClient, isSubscriptionToken } from "./anthropicClient.ts";
+import { createAnthropicClient } from "./anthropicClient.ts";
 
 /** 出力上限（点数と短い講評だけなので控えめ）。 */
 const MAX_TOKENS = 2000;
@@ -22,15 +22,12 @@ const MAX_TOKENS = 2000;
  */
 export class ClaudeArticleReviewer implements ArticleReviewer {
   private readonly client: Anthropic;
-  /** サブスクの OAuth トークンで叩くか（true なら system に Claude Code identity を足す）。 */
-  private readonly usesOAuth: boolean;
 
   /**
-   * @param apiKey - Anthropic API キー または サブスクの OAuth トークン。
+   * @param apiKey - Anthropic の API キー。
    */
   constructor(apiKey: string) {
     this.client = createAnthropicClient(apiKey);
-    this.usesOAuth = isSubscriptionToken(apiKey);
   }
 
   /**
@@ -44,7 +41,7 @@ export class ClaudeArticleReviewer implements ArticleReviewer {
       const response = await this.client.messages.create({
         model: request.model,
         max_tokens: MAX_TOKENS,
-        system: buildSystem(this.usesOAuth, ARTICLE_REVIEW_SYSTEM_PROMPT),
+        system: ARTICLE_REVIEW_SYSTEM_PROMPT,
         thinking: { type: "adaptive" },
         output_config: {
           format: { type: "json_schema", schema: ARTICLE_REVIEW_JSON_SCHEMA },
