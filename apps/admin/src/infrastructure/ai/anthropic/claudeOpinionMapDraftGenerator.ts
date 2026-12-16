@@ -1,7 +1,7 @@
 // Node 専用: Claude API のディープリサーチ（web 検索）で意見マップの下書きを書かせるアダプタ。
 // application の {@link OpinionMapDraftGenerator} を実装し、Anthropic 固有の呼び出し方をここに閉じる。
-// 生成は 2 段: Phase A で {@link WebResearcher} が各媒体の報じ方を web 検索で調べ（経路はサブスク/API
-// キーで差し替わる）、Phase B でその結果を structured outputs の意見マップへ落とす（リサーチと構造化を
+// 生成は 2 段: Phase A で {@link WebResearcher} が各媒体の報じ方を web 検索で調べ、
+// Phase B でその結果を structured outputs の意見マップへ落とす（リサーチと構造化を
 // 分けることで、検索の揺れを構造化に持ち込まない）。
 import type Anthropic from "@anthropic-ai/sdk";
 import type {
@@ -18,7 +18,7 @@ import {
   OPINION_STRUCTURE_SYSTEM_PROMPT,
 } from "../opinionMapDraftPrompt.ts";
 import type { ResearchedSource, WebResearcher } from "../research/webResearcher.ts";
-import { buildSystem, createAnthropicClient, isSubscriptionToken } from "./anthropicClient.ts";
+import { createAnthropicClient } from "./anthropicClient.ts";
 
 /** 構造化段（Phase B）の出力上限。意見マップ 1 つぶんの JSON には十分な幅。 */
 const STRUCTURE_MAX_TOKENS = 16000;
@@ -38,13 +38,11 @@ const MAX_WEB_SEARCHES = 8;
  */
 export class ClaudeOpinionMapDraftGenerator implements OpinionMapDraftGenerator {
   private readonly client: Anthropic;
-  /** サブスクの OAuth トークンで叩くか（true なら system に Claude Code identity を足す）。 */
-  private readonly usesOAuth: boolean;
 
   /**
-   * @param apiKey - Anthropic API キー または サブスクの OAuth トークン。
+   * @param apiKey - Anthropic の API キー。
    * @param mapper - 検証済み出力を意見マップの下書きへ写すマッパー。
-   * @param researcher - Phase A の web リサーチを担う {@link WebResearcher}（経路は資格情報で決まる）。
+   * @param researcher - Phase A の web リサーチを担う {@link WebResearcher}。
    */
   constructor(
     apiKey: string,
@@ -52,7 +50,6 @@ export class ClaudeOpinionMapDraftGenerator implements OpinionMapDraftGenerator 
     private readonly researcher: WebResearcher,
   ) {
     this.client = createAnthropicClient(apiKey);
-    this.usesOAuth = isSubscriptionToken(apiKey);
   }
 
   /**
@@ -67,7 +64,7 @@ export class ClaudeOpinionMapDraftGenerator implements OpinionMapDraftGenerator 
     const response = await this.client.messages.create({
       model: request.model,
       max_tokens: STRUCTURE_MAX_TOKENS,
-      system: buildSystem(this.usesOAuth, OPINION_STRUCTURE_SYSTEM_PROMPT),
+      system: OPINION_STRUCTURE_SYSTEM_PROMPT,
       thinking: { type: "adaptive" },
       output_config: {
         format: { type: "json_schema", schema: OPINION_MAP_JSON_SCHEMA },

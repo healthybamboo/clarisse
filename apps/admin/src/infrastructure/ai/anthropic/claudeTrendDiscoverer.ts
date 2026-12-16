@@ -4,10 +4,7 @@
 // 2 段構え: Phase A（調査）で web 検索により実在の話題を集めて文章にし、Phase B（構造化）で
 // structured outputs により候補リスト JSON にする。トレンドはライブ情報なので web 検索が要る。
 //
-// **Phase A は {@link WebResearcher} に委譲する**（イシュー生成・意見マップ生成と同じ）。ここで
-// Messages API のサーバツール web_search を直に叩くと、サブスク（Pro/Max）の OAuth トークンでは
-// 検索が空を返し、Phase B が「実在の話題が無い」と正しく判断して候補 0 件になる——エラーは出ない
-// ので、運用からは「AI が候補を返さない」としか見えない。経路の差し替えは researcher が持つ。
+// **Phase A は {@link WebResearcher} に委譲する**（イシュー生成・意見マップ生成と同じ）。
 import type Anthropic from "@anthropic-ai/sdk";
 import type {
   TrendCandidate,
@@ -24,35 +21,31 @@ import {
   TREND_RESEARCH_SYSTEM_PROMPT,
   TREND_STRUCTURE_SYSTEM_PROMPT,
 } from "../trendPrompt.ts";
-import { buildSystem, createAnthropicClient, isSubscriptionToken } from "./anthropicClient.ts";
+import { createAnthropicClient } from "./anthropicClient.ts";
 
 /** 構造化フェーズの出力上限（候補リスト JSON に十分）。 */
 const STRUCTURE_MAX_TOKENS = 4000;
-/** web 検索の実行回数上限（1 回の発見あたり）。サブスクのレート上限に当たりにくいよう控えめにする。 */
+/** web 検索の実行回数上限（1 回の発見あたり）。レート上限に当たりにくいよう控えめにする。 */
 const WEB_SEARCH_MAX_USES = 3;
 
 /**
  * Claude を使った {@link TrendDiscoverer} の実装。
  *
- * Phase A の web 検索は {@link WebResearcher} に委譲する（サブスクは Agent SDK、API キーは Messages
- * API のサーバツール）。適応的思考を有効にする。
+ * Phase A の web 検索は {@link WebResearcher} に委譲する。適応的思考を有効にする。
  * DI コンテナからは registry 経由で組み立てるため `@injectable` は付けず、鍵と researcher を直接受ける。
  */
 export class ClaudeTrendDiscoverer implements TrendDiscoverer {
   private readonly client: Anthropic;
-  /** サブスクの OAuth トークンで叩くか（true なら system に Claude Code identity を足す）。 */
-  private readonly usesOAuth: boolean;
 
   /**
-   * @param apiKey - Anthropic API キー または サブスクの OAuth トークン。
-   * @param researcher - Phase A の web リサーチを担う {@link WebResearcher}（経路は資格情報で決まる）。
+   * @param apiKey - Anthropic の API キー。
+   * @param researcher - Phase A の web リサーチを担う {@link WebResearcher}。
    */
   constructor(
     apiKey: string,
     private readonly researcher: WebResearcher,
   ) {
     this.client = createAnthropicClient(apiKey);
-    this.usesOAuth = isSubscriptionToken(apiKey);
   }
 
   /**
@@ -113,7 +106,7 @@ export class ClaudeTrendDiscoverer implements TrendDiscoverer {
     const response = await this.client.messages.create({
       model: request.model,
       max_tokens: STRUCTURE_MAX_TOKENS,
-      system: buildSystem(this.usesOAuth, TREND_STRUCTURE_SYSTEM_PROMPT),
+      system: TREND_STRUCTURE_SYSTEM_PROMPT,
       thinking: { type: "adaptive" },
       output_config: {
         format: { type: "json_schema", schema: buildTrendListJsonSchema(request.categories) },

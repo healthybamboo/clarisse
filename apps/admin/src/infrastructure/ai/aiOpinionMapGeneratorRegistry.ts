@@ -7,7 +7,7 @@ import { TOKENS } from "../../di/tokens.ts";
 import type { AiConfig } from "../config/types.ts";
 import { ClaudeOpinionMapDraftGenerator } from "./anthropic/claudeOpinionMapDraftGenerator.ts";
 import type { GeneratedOpinionMapDraftMapper } from "./mapper/generatedOpinionMapDraft.mapper.ts";
-import { createWebResearcher } from "./research/webResearcherFactory.ts";
+import { MessagesApiWebResearcher } from "./research/messagesApiWebResearcher.ts";
 
 /** キーが変わっていなければ生成器（＝API クライアント）を使い回すためのキャッシュ 1 件。 */
 interface CachedGenerator {
@@ -50,7 +50,7 @@ export class AiOpinionMapGeneratorRegistry implements OpinionMapDraftGeneratorRe
     const generator = new ClaudeOpinionMapDraftGenerator(
       apiKey,
       this.mapper,
-      createWebResearcher(apiKey),
+      new MessagesApiWebResearcher(apiKey),
     );
     this.cache = { apiKey, generator };
     return generator;

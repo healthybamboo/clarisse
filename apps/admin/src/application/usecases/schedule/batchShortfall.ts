@@ -40,7 +40,7 @@ export function describeBatchShortfall(batch: ScheduledBatchResult): string {
  * 「どの段で数が 0 になったか」を 1 行で述べる（純粋関数）。
  *
  * 検索の出典数と AI の生候補数を突き合わせる。検索が 0 件なら候補が無いのは当然なので、AI ではなく
- * 検索経路を疑わせる（サブスク/API キーで経路が変わるため、ここを取り違えると原因に辿り着けない）。
+ * 検索経路を疑わせる（ここを取り違えると原因に辿り着けない）。
  * @param batch - バッチの結果。
  * @returns 段の説明。述べることが無ければ空文字。
  */

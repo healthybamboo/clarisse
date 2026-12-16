@@ -118,13 +118,6 @@ function ProviderPanel({ provider, view }: { provider: AiProvider; view: AiSetti
             環境変数 <code className="mono">{AI_PROVIDER_ENV_KEYS[provider]}</code> でも渡せる（DB
             の登録が優先）。
           </div>
-          {provider === AiProvider.Anthropic ? (
-            <div className="hint">
-              サブスク（Pro/Max）で使うなら <code className="mono">claude setup-token</code> の
-              OAuth トークン（<code className="mono">sk-ant-oat…</code>）も貼れる。
-              ※対話/個人利用向けのため、プロダクト用途は従量課金 API を推奨。
-            </div>
-          ) : null}
         </div>
 
         <div className="field">
