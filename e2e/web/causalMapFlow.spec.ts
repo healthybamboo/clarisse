@@ -7,7 +7,7 @@ import mysql from "mysql2/promise";
 // 本流回帰: admin で作成 → publish（編集元 → D1）→ reader に因果マップが反映される、を貫通する。
 // データを永続化してフローを通す（使い捨てではなくリポジトリに残す回帰）。web プロジェクト
 // （baseURL=reader）で動くので admin へはフル URL で遷移する。
-// 作成は admin の構造化エディタ（メタ → 因果マップのノード/エッジ）を実際に操作して行う。
+// 作成は admin の構造化エディタ（メタ → 因果マップのノード）を実際に操作して行う。
 
 const ADMIN = "http://localhost:8787";
 const CATEGORY_ID = "cat-regression";
@@ -28,24 +28,14 @@ function resetPublishedTopic(): void {
   const webCwd = resolve(dirname(fileURLToPath(import.meta.url)), "../../apps/web");
   const sql = [
     `DELETE FROM v_topic_card WHERE topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}')`,
-    `DELETE FROM p_causal_edge WHERE causal_map_id IN (SELECT id FROM p_causal_map WHERE topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}'))`,
-    `UPDATE p_causal_node SET parent_id = NULL WHERE causal_map_id IN (SELECT id FROM p_causal_map WHERE topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}'))`,
-    `DELETE FROM p_causal_node WHERE causal_map_id IN (SELECT id FROM p_causal_map WHERE topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}'))`,
-    `DELETE FROM p_causal_map WHERE topic_id IN (SELECT id FROM p_topic WHERE slug = '${SLUG}')`,
     `DELETE FROM p_topic WHERE slug = '${SLUG}'`,
   ].join("; ");
-  try {
-    execFileSync(
-      "npx",
-      ["wrangler", "d1", "execute", "clarisse", "--local", "--command", sql, "--yes"],
-      {
-        cwd: webCwd,
-        stdio: "ignore",
-      },
-    );
-  } catch {
-    // まだ 1 度も publish していない環境ではテーブルが空なので無視してよい。
-  }
+  // 失敗は握りつぶさない（表の構成が変わって掃除が効かなくなったことに気づけるように）。
+  execFileSync(
+    "npx",
+    ["wrangler", "d1", "execute", "clarisse", "--local", "--command", sql, "--yes"],
+    { cwd: webCwd, stdio: "pipe" },
+  );
 }
 
 /**
@@ -125,27 +115,6 @@ async function addNode(page: Page, spec: NodeSpec): Promise<void> {
   await expect(page.getByRole("status")).toContainText("ノードを保存しました");
 }
 
-/**
- * 起点ノードを選び、インスペクタからエッジを 1 本追加する。
- * @param page - 操作するページ。
- * @param fromJa - 起点ノードの日本語見出し。焦点ノードなら `focal` を渡す。
- * @param toJa - 終点ノードの日本語見出し。
- * @param weight - リンクの強さ（0–1）。
- */
-async function addEdge(page: Page, fromJa: string | "focal", toJa: string, weight: number) {
-  const inspector = page.locator(".inspector");
-  if (fromJa === "focal") {
-    await page.locator(".focusband").click();
-  } else {
-    await page.locator(".ncard", { hasText: fromJa }).first().click();
-  }
-  await expect(inspector).toContainText("ノード詳細");
-  await inspector.locator('select[name="toNodeId"]').selectOption({ label: toJa });
-  await inspector.locator('input[name="weight"]').fill(String(weight));
-  await inspector.getByRole("button", { name: "エッジを追加" }).click();
-  await expect(page.getByRole("status")).toContainText("エッジを追加しました");
-}
-
 test("本流: admin 作成 → publish → reader に因果マップが反映される", async ({ page }) => {
   // ── admin: 構造化エディタで下書きを作る（焦点ノードが 1 つできる）──
   await page.goto(`${ADMIN}/issues/new`);
@@ -198,12 +167,8 @@ test("本流: admin 作成 → publish → reader に因果マップが反映さ
     parentJa: "予想される帰結",
   });
 
-  // ── エッジ: 原因 → 注目 → 未来 の向きに張る ──
-  await addEdge(page, "主因", "回帰フローのトピック", 0.8);
-  await addEdge(page, "背景要因", "主因", 0.6);
-  await addEdge(page, "異論のある見方", "回帰フローのトピック", 0.3);
-  await addEdge(page, "focal", "予想される帰結", 0.7);
-  await addEdge(page, "予想される帰結", "波及的な影響", 0.5);
+  // ── エッジ: 親子の線はノード保存時に自動で張られる（design/EVENT_GRAPH.md の親子補完）──
+  await expect(page.locator("main")).toContainText("エッジ5本");
 
   // ── メタ: 公開状態と公開日時を入れて保存 ──
   await page.getByRole("link", { name: "メタ" }).click();
@@ -226,8 +191,14 @@ test("本流: admin 作成 → publish → reader に因果マップが反映さ
 
   // ── reader: 因果マップに入れ子の原因・諸説あり・未来が反映される ──
   await page.goto(`/issues/${SLUG}`);
-  await expect(page.getByText("Underlying factor")).toBeVisible(); // 入れ子の子（原因）
   await expect(page.getByText("Contested angle")).toBeVisible(); // 諸説あり
   await expect(page.getByText("Likely consequence")).toBeVisible(); // 未来
-  await expect(page.getByText("Knock-on effect")).toBeVisible(); // 入れ子の子（未来）
+
+  // 入れ子の子は既定で畳まれ、読者が開いた枝だけ見える。
+  await expect(page.getByText("Underlying factor")).toBeHidden();
+  await page.getByText("Trace 1 earlier cause").click();
+  await expect(page.getByText("Underlying factor")).toBeVisible(); // 原因側
+  await expect(page.getByText("Knock-on effect")).toBeHidden();
+  await page.getByText("See 1 step further ahead").click();
+  await expect(page.getByText("Knock-on effect")).toBeVisible(); // 未来側
 });
