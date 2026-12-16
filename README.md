@@ -72,6 +72,15 @@ db:  D1 の DDL は packages/db（Drizzle スキーマ＋migration が唯一の�
 
 コード規約は `.claude/skills/clarisse-engineering`（DDD・純粋 domain・migration＋型付き SQL・TSDoc・Vitest）。
 
+## 運用状況
+**2026-12-16 に公開を停止した。** 下の「環境と URL」にある production / staging は、reader・admin とも現在は動いていない。
+
+ドメイン `clarisse.news`（お名前.com）は**自動更新を OFF** にしてある。
+
+- 有効期限は **2027-07-07**。更新しなければ失効し、以後は第三者が取得できる。
+- 残す場合は、期限の 15 日前（2027-06-22 頃）より前に自動更新を ON に戻す（それ以降は設定を変えられない）:
+  <https://navi.onamae.com/domain/setting/autorenew>
+
 ## 環境と URL
 
 | 環境 | reader（web） | admin |
